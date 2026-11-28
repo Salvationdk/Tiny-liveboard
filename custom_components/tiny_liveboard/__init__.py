@@ -19,7 +19,7 @@ from homeassistant.helpers.storage import Store
 from .agenda import Agenda
 from .news import NewsEngine, settings
 from .alerts import AlertEngine
-from .media import MediaEngine, configured_stream
+from .media import MediaEngine, MediaError, configured_stream
 from .motion import MotionEngine
 
 DOMAIN = "tiny_liveboard"
@@ -31,6 +31,11 @@ def validate_layout(config):
         return type(v) in (int,float) and math.isfinite(v)
     def box(v):
         return isinstance(v,dict) and all(number(v.get(k)) for k in ("x","y","w","h")) and v["x"]>=0 and v["y"]>=0 and v["w"]>=10 and v["h"]>=10 and v["x"]+v["w"]<=100.000001 and v["y"]+v["h"]<=100.000001
+    if config.get("screenFormat", "auto") not in ("auto", "16:9"):
+        raise ValueError("Invalid screen format")
+    scale = config.get("screenScale", 100)
+    if type(scale) not in (str, int, float) or not str(scale).replace(".", "", 1).isdigit() or not 90 <= float(scale) <= 150:
+        raise ValueError("Invalid screen scale")
     layout=config.get("layout")
     if layout is not None and (not isinstance(layout,dict) or not all(box(layout.get(k)) for k in ("c0","c1","weather"))):
         raise ValueError("Invalid main layout")
@@ -240,7 +245,7 @@ async def async_setup_entry(hass, entry):
         if 1 <= quota <= 10000:
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
-    frontend.async_register_built_in_panel(hass, "custom", sidebar_title="Tiny LiveBoard", sidebar_icon="mdi:monitor-dashboard", frontend_url_path="tiny-liveboard", config={"_panel_custom": {"name": "tiny-liveboard-panel", "module_url": "/tiny_liveboard/display.js?v=0.1.25", "embed_iframe": False, "trust_external": False}}, require_admin=False)
+    frontend.async_register_built_in_panel(hass, "custom", sidebar_title="Tiny LiveBoard", sidebar_icon="mdi:monitor-dashboard", frontend_url_path="tiny-liveboard", config={"_panel_custom": {"name": "tiny-liveboard-panel", "module_url": "/tiny_liveboard/display.js?v=0.1.26", "embed_iframe": False, "trust_external": False}}, require_admin=False)
     if warnings_enabled(config):
         data["alerts"].wis2.start()
     return True
@@ -498,7 +503,7 @@ async def camera_media(hass, connection, msg):
             if source:
                 entity = "camera.tiny_liveboard_direct_"+str(msg["slot"])
         if msg["action"] == "status":
-            result = {"recording": entity in engine.jobs, "elapsed": max(0, int(time.monotonic() - engine.started[entity])) if entity in engine.started else 0}
+            result = {"recording": entity in engine.jobs, "elapsed": max(0, int(time.monotonic() - engine.started[entity])) if entity in engine.started else 0, "error": engine.recording_errors.get(entity)}
         elif msg["action"] == "stop":
             result = await engine.stop(entity)
         elif msg["action"] == "snapshot":
@@ -506,8 +511,10 @@ async def camera_media(hass, connection, msg):
         else:
             result = await engine.start(entity, msg["minutes"], source)
         connection.send_result(msg["id"], result)
+    except MediaError as err:
+        connection.send_error(msg["id"], "media_failed", str(err))
     except Exception:
-        connection.send_error(msg["id"], "media_failed", "Camera media operation failed; verify camera stream, FFmpeg and media storage")
+        connection.send_error(msg["id"], "media_failed", "Kamerahandlingen mislykkedes. Kontrollér FFmpeg og medielageret.")
 
 @websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/media_gallery", vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)), vol.Required("action"): vol.In(("list","delete","resolve","lock","unlock","thumbnail")), vol.Optional("kind"): vol.In(("snapshots","recordings")), vol.Optional("file"): vol.Match(r"^[a-zA-Z0-9_]+\.(jpg|png|mp4)$")})
 @active_response
@@ -545,7 +552,7 @@ async def media_gallery(hass, connection, msg):
             await hass.async_add_executor_job(engine.delete_file, msg["kind"], msg["file"])
             result = {}
         else:
-            await hass.async_add_executor_job(engine.playback_file, msg["kind"], msg["file"])
+            await engine.verify_playback(msg["kind"], msg["file"])
             grants = hass.data[DOMAIN]["playback"]
             now = time.monotonic()
             for key, grant in list(grants.items()):
@@ -557,8 +564,10 @@ async def media_gallery(hass, connection, msg):
             grants[token] = (now + 3600, msg["kind"], msg["file"])
             result = {"url": "/api/tiny_liveboard/playback/" + token}
         connection.send_result(msg["id"], result)
+    except MediaError as err:
+        connection.send_error(msg["id"], "media_failed", str(err))
     except Exception:
-        connection.send_error(msg["id"], "media_failed", "Media operation failed")
+        connection.send_error(msg["id"], "media_failed", "Mediefilen kunne ikke åbnes eller ændres.")
 
 @websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/motion_history", vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64))})
 @active_response

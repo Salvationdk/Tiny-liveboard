@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.26
+
+- Added Chromium/WebView 96 fallbacks for Studio configuration cloning, request timeouts and responsive CSS.
+- Dashboard now fills the viewport by default, with optional 16:9 and adjustable text and controls per profile. Improved touch targets and ticker readability.
+- Improved camera fallback and retry behavior. Capture waits for real video frames, requests a fresh Home Assistant source once when needed and validates saved recordings.
+
 ## 0.1.25
 
 - Restored the administrator’s Studio button on the default kiosk dashboard. The toolbar stays within the viewport on narrow screens.

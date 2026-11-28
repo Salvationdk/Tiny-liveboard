@@ -1,6 +1,6 @@
 # Tiny LiveBoard
 
-Tiny LiveBoard is a Home Assistant integration for a 16:9 wall display. The sidebar panel and optional Lovelace card use the same saved configuration and renderer. Studio is available to administrators from the unprofiled sidebar panel.
+Tiny LiveBoard is a Home Assistant integration for a responsive wall display. The sidebar panel and optional Lovelace card use the same saved configuration and renderer. Studio is available to administrators from the unprofiled sidebar panel.
 
 ## Installation og opdatering
 
@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.25`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.26`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -24,6 +24,8 @@ profile: Køkken
 Højde angives i pixels fra 240 til 2400. `profile` er valgfri. Brug én aktiv visning af samme kamera pr. skærm, når videoforbruget skal holdes nede.
 
 ## Studio og skærmprofiler
+
+APPC-15DSKP med Android 9 og WebView 96 er det primære kompatibilitetsmål. Under **Studio → Layout** fylder **Tilpas automatisk** skærmen i stående og liggende format. **16:9** kan vælges til en bestemt skærmprofil. **Tekst og betjening** kan sættes til 90–150 %. Eksisterende brugerdefinerede placeringer beholder deres relative koordinater. Nyhedsbjælken får en separat linje til overskrifter på smalle skærme.
 
 Som administrator kan du åbne Studio direkte på `/tiny-liveboard?studio=1`. På standardpanelet vises Studio-knappen også, når kiosk er slået til.
 
@@ -45,6 +47,8 @@ Vælg op til otte HA-kalenderentiteter i Studio. Tiny Calendar viser en måned a
 ## Kameraer, bevægelse og medier
 
 HA-kameraentiteter er den anbefalede afspilningsvej for vægskærme. Ved eksisterende go2rtc kan administratoren angive serveren og vælge en stream. Til HTTPS skal go2rtc være tilgængelig via HTTPS/WSS. Discovery kræver browseradgang og CORS. go2rtc's egen adgang skal konfigureres hos udbyderen.
+
+Ved udfald prøver direkte go2rtc-visning WebRTC, MSE og MJPEG. Hvis profilen også har et Home Assistant-kamera, kan visningen fortsætte dér. Ved længere udfald kan HA-visningen vise et stillbillede og prøve livevideo igen. Kontrollér kamerakilden i Home Assistant eller go2rtc ved vedvarende RTSPS 404 eller timeout. Tiny LiveBoard henter en ny HA-streamadresse ved et mislykket første optageforsøg og validerer video før den melder en fil gemt.
 
 RTSP(S) bruges på serveren til optagelse og bevægelsesanalyse. Brug en HA-kameraentitet eller go2rtc til at vise selve streamen i browseren. Bevægelse kan komme fra billedanalyse eller en HA-binærsensor. Prebuffer på op til 30 sekunder bruger FFmpeg og kræver en fungerende stream. Arkivet gemmer snapshot- og optagelsesfilernes tid, størrelse og låsestatus. Låste filer er undtaget oprydning. Standardoprydning kører hver time med 30 dages opbevaring og 5 GiB kvote.
 
@@ -70,7 +74,7 @@ python scripts/test-local.py
 |---|---|---|
 | Installation | Opdatér fra 0.1.18 på en testinstallation og genstart | Sidebar og tidligere dashboard åbner. Tidligere skærmprofiler og layout kan indlæses. |
 | A | Vælg et fungerende RSS-/Atom-feed og en struktureret HTML-kilde. Gem en artikel, genstart, og find den på udgivelsesdatoen. Vælg en kalender med en heldagsaftale og en tidsbestemt aftale omkring et tidszoneskift. | Arkivet bevarer artiklen. Kalenderen viser korrekt lokaldato og eksklusiv slutdato. Fejl på én kalender er synlig. |
-| B | Flyt og skalér felter, brug Shift, skift lag, fortryd, anvend tema og gem. Genindlæs med to skærmopløsninger. | Preview og dashboard viser samme layout og tema. 16:9-fladen er centreret og scrollbar-fri. |
+| B | Flyt og skalér felter, brug Shift, skift lag, fortryd, anvend tema og gem. Genindlæs med to skærmopløsninger. | Preview og dashboard viser samme layout og tema. Automatisk format fylder skærmen uden dashboard-scroll. Valgt 16:9 holder billedformatet. |
 | C | Opret to profiler med hver sin adgang, en plan over midnat og en almindelig bruger. Prøv begge webadresser og gem et profil-eksport/import-forløb. Afbryd og genetablér forbindelsen. | Brugeren ser tilladte profiler, og skærmen skifter efter planen. Dashboardet genoptager opdatering. |
 | D | Vis HA- og go2rtc-kamera, afbryd streamen, og genetablér den. Optag via bevægelse med prebuffer. Afspil og søg i optagelsen, test galleritilladelser og oprydning. | Streamen kommer tilbage. Optagelsen bevares på tværs af genstart, og afspilning kræver gyldig adgang. |
 | E | Brug aktuel HA-vejrentitet, DMI-observationer, vindkort og MeteoAlarm/WIS2. Afbryd en kilde. | Datakilde, aktualitet og kildefejl fremgår. Sammenlign aktive varsler med DMI. |

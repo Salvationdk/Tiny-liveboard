@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const source=readFileSync(new URL("../custom_components/tiny_liveboard/frontend/display.js",import.meta.url),"utf8");
 const helpers=source.slice(source.indexOf("export function resolveProfile"),source.indexOf("class TinyLiveboard extends"));
-const {scheduledProfile,resolveProfile}=await import("data:text/javascript;base64,"+Buffer.from(helpers).toString("base64"));
+const {scheduledProfile,resolveProfile,defaultBoardBoxes}=await import("data:text/javascript;base64,"+Buffer.from(helpers).toString("base64"));
 const base={screens:{kitchen:"Day"},profiles:{Day:{news:"day"},Night:{news:"night"}},schedules:[{screen:"kitchen",profile:"Night",days:[1],start:"22:00",end:"07:00"}],_revision:4};
 const pick=t=>scheduledProfile(base,"kitchen",new Date(t),"Europe/Copenhagen");
 test("overnight schedule uses previous weekday after midnight",()=>{
@@ -15,3 +15,17 @@ test("schedule does not affect other screens",()=>assert.equal(scheduledProfile(
 test("profile preserves central revision",()=>assert.equal(resolveProfile(base,"Night")._revision,4));
 test("unknown profile returns base",()=>assert.equal(resolveProfile(base,"constructor"),base));
 test("invalid timezone falls back",()=>assert.equal(scheduledProfile(base,"kitchen",new Date(),"invalid"),"Day"));
+
+
+test("automatic dashboard stacks weather under cameras in portrait",()=>{
+ const {c0,c1,weather}=defaultBoardBoxes(390,740,["c0","c1"],true);
+ assert.ok(c0.x<c1.x&&c0.y===c1.y);
+ assert.ok(weather.y>c0.y+c0.h);
+ assert.ok(weather.w>90);
+});
+test("automatic landscape uses the width available to visible components",()=>{
+ const {c1,weather}=defaultBoardBoxes(1024,700,["c1"],true);
+ assert.ok(c1.x+c1.w<weather.x);
+ assert.ok(c1.h>90&&weather.h>90);
+ assert.ok(defaultBoardBoxes(1024,700,["c1"],false).c1.w>95);
+});

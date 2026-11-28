@@ -5,7 +5,7 @@ import time
 import re
 from collections import deque
 from homeassistant.helpers.storage import Store
-from .media import configured_stream
+from .media import configured_stream, ffmpeg_input
 import json
 import logging
 _LOGGER = logging.getLogger(__name__)
@@ -57,8 +57,10 @@ class MotionEngine:
             await self.media.stop_buffer(entity)
 
     async def keep_buffer(self, entity, seconds, source):
+        delay = 10
         try:
             while True:
+                started = time.monotonic()
                 try:
                     await asyncio.wait_for(self.media.start_buffer(entity,seconds,source),30)
                     job=self.media.buffers.get(entity)
@@ -68,12 +70,14 @@ class MotionEngine:
                     raise
                 except Exception:
                     _LOGGER.warning("Pre-recording buffer unavailable for %s",entity)
-                await asyncio.sleep(10)
+                if time.monotonic() - started > 60:
+                    delay = 10
+                await asyncio.sleep(delay)
+                delay = min(delay * 2, 120)
         finally:
             await self.media.stop_buffer(entity)
 
     async def run(self, entity, cfg, i, source_override):
-        from .media import async_get_stream_source
         sensor = "binary_sensor.tiny_liveboard_camera_"+str(int(i)+1)+"_motion"
         level_sensor = "sensor.tiny_liveboard_camera_"+str(int(i)+1)+"_motion_level"
         def number(key, default, low, high):
@@ -86,21 +90,23 @@ class MotionEngine:
         post = number("motionPost",20,5,120)
         fps = number("motionFps",2,1,5)
         mask = zone_mask(cfg.get('motionZones'+i,'[]'), cfg.get('motionExclude'+i,'[]'))
+        delay = 10
         try:
             while True:
                 proc = None
                 try:
-                    source = source_override or await asyncio.wait_for(async_get_stream_source(self.hass,entity),15)
+                    source = await self.media.resolve_source(entity, source_override)
                     ffmpeg = await self.hass.async_add_executor_job(shutil.which,"ffmpeg")
                     if not source or not ffmpeg:
                         raise ValueError("Stream unavailable")
-                    proc = await asyncio.create_subprocess_exec(ffmpeg,"-nostdin","-loglevel","error","-i",source,"-an","-vf",f"fps={fps},scale=160:90,format=gray","-f","rawvideo","-pix_fmt","gray","pipe:1",stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
+                    proc = await asyncio.create_subprocess_exec(ffmpeg,"-nostdin","-loglevel","error",*ffmpeg_input(source),"-an","-vf",f"fps={fps},scale=160:90,format=gray","-f","rawvideo","-pix_fmt","gray","pipe:1",stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
                     previous = None
                     last = 0
                     hits = 0
                     active = False
                     while True:
                         frame = await asyncio.wait_for(proc.stdout.readexactly(14400),15)
+                        delay = 10
                         level = motion_level(previous,frame,mask)
                         bounds = motion_bounds(previous,frame,mask)
                         previous = frame
@@ -146,7 +152,8 @@ class MotionEngine:
                             pass
                         await proc.wait()
                     await self.stop_owned(entity)
-                await asyncio.sleep(10)
+                await asyncio.sleep(delay)
+                delay = min(delay * 2, 120)
         finally:
             self.hass.states.async_remove(sensor)
             self.hass.states.async_remove(level_sensor)

@@ -22,6 +22,28 @@ async def async_get_stream_source(hass, entity):
     from homeassistant.components.camera import async_get_stream_source as resolve
     return await resolve(hass, entity)
 
+class MediaError(Exception):
+    """A camera error with a fixed, safe message for the dashboard."""
+
+
+def ffmpeg_input(source):
+    scheme = urlsplit(source).scheme.lower()
+    if scheme in ("rtsp", "rtsps"):
+        return ["-rtsp_transport", "tcp", "-timeout", "12000000", "-i", source]
+    if scheme in ("http", "https"):
+        return ["-rw_timeout", "12000000", "-i", source]
+    return ["-i", source]
+
+
+async def kill_process(proc):
+    if proc.returncode is None:
+        try:
+            proc.kill()
+        except ProcessLookupError:
+            pass
+    await proc.wait()
+
+
 class MediaEngine:
     def __init__(self, hass):
         self.hass = hass
@@ -31,9 +53,14 @@ class MediaEngine:
         self.started = {}
         self.finalizing = set()
         self.file_lock = threading.RLock()
-        self.lock = asyncio.Lock()
+        self.recording_locks = {}
+        self.starting = set()
+        self.source_locks = {}
+        self.captures = set()
+        self.recording_errors = {}
         self.snapshot_slots = asyncio.Semaphore(2)
         self.thumbnail_slots = asyncio.Semaphore(1)
+        self.validation_slots = asyncio.Semaphore(2)
 
     def migrate(self):
         """Move existing captures out of the shared Home Assistant media source."""
@@ -85,83 +112,220 @@ class MediaEngine:
         name = entity.replace(".", "_") + "_" + datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S") + "_" + uuid4().hex[:8]
         return folder / (name + suffix)
 
-    async def snapshot(self, entity, source=None):
-        if self.snapshot_slots.locked():
-            raise ValueError("Too many snapshots in progress")
-        async with self.snapshot_slots:
-            return await self._snapshot(entity, source)
-
-    async def _snapshot(self, entity, source):
-        if source:
-            ffmpeg = await self.hass.async_add_executor_job(shutil.which, 'ffmpeg')
-            if not ffmpeg:
-                raise ValueError('FFmpeg unavailable')
-            path = await self.hass.async_add_executor_job(self.destination, entity, 'snapshots', '.jpg')
-            proc = await asyncio.create_subprocess_exec(ffmpeg, '-nostdin', '-loglevel', 'error', '-i', source, '-frames:v', '1', str(path), stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+    async def resolve_source(self, entity, override=None):
+        if override:
+            return override
+        lock = self.source_locks.setdefault(entity, asyncio.Lock())
+        async with lock:
             try:
-                await asyncio.wait_for(proc.wait(), 20)
-                if proc.returncode:
-                    raise ValueError('Snapshot failed')
-                return {'file': path.name}
+                return await asyncio.wait_for(async_get_stream_source(self.hass, entity), 12)
+            except TimeoutError as err:
+                raise MediaError("Home Assistant-kameraet svarede ikke med en streamadresse.") from err
+            except Exception as err:
+                raise MediaError("Home Assistant-kameraets streamadresse kunne ikke hentes.") from err
+
+    async def ffmpeg(self):
+        binary = await self.hass.async_add_executor_job(shutil.which, "ffmpeg")
+        if not binary:
+            raise MediaError("FFmpeg mangler i Home Assistant-miljøet.")
+        return binary
+
+    async def remove_file(self, path):
+        await self.hass.async_add_executor_job(lambda: path.unlink(missing_ok=True))
+
+    async def snapshot(self, entity, source=None):
+        if entity in self.jobs or entity in self.captures or self.snapshot_slots.locked():
+            raise MediaError("Kameraet optager eller er optaget af en anden handling.")
+        self.captures.add(entity)
+        try:
+            async with self.snapshot_slots:
+                return await self._snapshot(entity, source)
+        finally:
+            self.captures.discard(entity)
+
+    async def _snapshot(self, entity, override):
+        source = await self.resolve_source(entity, override)
+        if not source:
+            # Snapshot-only cameras have no FFmpeg stream. Leave their reader
+            # lifecycle to HA and never call it concurrently for this entity.
+            try:
+                image = await async_get_image(self.hass, entity)
+            except Exception as err:
+                raise MediaError("Home Assistant kunne ikke hente et billede fra kameraet.") from err
+            content = image.content
+            if not content or len(content) > 16 * 1024**2:
+                raise MediaError("Kameraet returnerede et tomt eller for stort billede.")
+            suffix = ".png" if image.content_type == "image/png" else ".jpg"
+            path = await self.hass.async_add_executor_job(self.destination, entity, "snapshots", suffix)
+            await self.hass.async_add_executor_job(path.write_bytes, content)
+            return {"file": path.name}
+
+        ffmpeg = await self.ffmpeg()
+        path = await self.hass.async_add_executor_job(self.destination, entity, "snapshots", ".jpg")
+        for attempt in range(1 if override else 2):
+            if attempt:
+                source = await self.resolve_source(entity)
+                if not source:
+                    break
+            proc = await asyncio.create_subprocess_exec(
+                ffmpeg, "-nostdin", "-loglevel", "error", *ffmpeg_input(source),
+                "-frames:v", "1", "-y", str(path),
+                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
+            )
+            saved = False
+            try:
+                result = await asyncio.wait_for(proc.wait(), 18)
+                if result == 0 and await self.hass.async_add_executor_job(
+                    lambda: path.is_file() and path.stat().st_size > 0
+                ):
+                    saved = True
+                    return {"file": path.name}
+            except TimeoutError:
+                pass
             finally:
-                if proc.returncode is None:
-                    proc.kill()
-                    await proc.wait()
-                if proc.returncode:
-                    await self.hass.async_add_executor_job(lambda: path.unlink(missing_ok=True))
-        image = await asyncio.wait_for(async_get_image(self.hass, entity), 15)
-        if len(image.content) > 16 * 1024**2:
-            raise ValueError("Snapshot too large")
-        suffix = ".png" if image.content_type == "image/png" else ".jpg"
-        path = await self.hass.async_add_executor_job(self.destination, entity, "snapshots", suffix)
-        await self.hass.async_add_executor_job(path.write_bytes, image.content)
-        return {"file": path.name}
+                await kill_process(proc)
+                if not saved:
+                    await self.remove_file(path)
+        raise MediaError("Kameraets stream leverede intet billede. Kontrollér kilden i Home Assistant eller go2rtc.")
+
+    async def _read_progress(self, proc, ready):
+        """One reader owns FFmpeg's stdout until the process ends."""
+        try:
+            async for line in proc.stdout:
+                if line.startswith(b"frame=") and line.strip()[6:].isdigit() and int(line[6:]) > 0:
+                    if not ready.done():
+                        ready.set_result(True)
+        finally:
+            if not ready.done():
+                ready.set_result(False)
 
     async def start(self, entity, minutes, source_override=None):
-        async with self.lock:
-            if entity in self.jobs:
-                raise ValueError("Camera already recording")
-            if len(self.jobs) >= 2:
-                raise ValueError("Maximum two recordings")
-            source = source_override or await asyncio.wait_for(async_get_stream_source(self.hass, entity), 15)
-            if not source:
-                raise ValueError("Camera has no server-side stream source")
-            ffmpeg = await self.hass.async_add_executor_job(shutil.which, "ffmpeg")
-            if not ffmpeg:
-                raise ValueError("FFmpeg unavailable")
-            path = await self.hass.async_add_executor_job(self.destination, entity, "recordings", ".mp4")
-            proc = await asyncio.create_subprocess_exec(ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", source, "-map", "0:v:0", "-c:v", "copy", "-an", "-t", str(minutes*60), "-fs", str(512*1024**2), "-movflags", "+frag_keyframe+empty_moov", str(path), stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
-            with self.file_lock:
-                self.jobs[entity] = (proc, path)
-                self.started[entity] = time.monotonic()
-            self.hass.async_create_task(self.watch(entity, proc, path, minutes))
-            try:
-                await self.save_preroll(entity, path)
-            except Exception:
-                _LOGGER.warning('Pre-recording export failed; keeping main recording', exc_info=True)
-            return {"recording": True, "file": path.name}
+        lock = self.recording_locks.setdefault(entity, asyncio.Lock())
+        if entity in self.captures or entity in self.jobs or lock.locked():
+            raise MediaError("Kameraet optager eller tager et billede.")
+        if len(self.jobs.keys() | self.starting) >= 2:
+            raise MediaError("Der kan højst køre to optagelser samtidigt.")
+        self.captures.add(entity)
+        self.starting.add(entity)
+        self.recording_errors.pop(entity, None)
+        try:
+            async with lock:
+                return await self._start(entity, minutes, source_override)
+        finally:
+            self.starting.discard(entity)
+            self.captures.discard(entity)
 
-    async def watch(self, entity, proc, path, minutes):
+    async def _start(self, entity, minutes, source_override):
+        ffmpeg = await self.ffmpeg()
+        path = await self.hass.async_add_executor_job(self.destination, entity, "recordings", ".mp4")
+        with self.file_lock:
+            self.finalizing.add(path.name)
+        try:
+            for _ in range(1 if source_override else 2):
+                source = await self.resolve_source(entity, source_override)
+                if not source:
+                    raise MediaError("Kameraet har ingen optagelig streamadresse i Home Assistant.")
+                proc = await asyncio.create_subprocess_exec(
+                    ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-progress", "pipe:1",
+                    *ffmpeg_input(source), "-map", "0:v:0", "-c:v", "copy", "-an",
+                    "-t", str(minutes * 60), "-fs", str(512 * 1024**2),
+                    "-movflags", "+frag_keyframe+empty_moov", "-y", str(path),
+                    stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.DEVNULL,
+                )
+                ready = asyncio.get_running_loop().create_future()
+                reader = asyncio.create_task(self._read_progress(proc, ready))
+                started = False
+                try:
+                    started = await asyncio.wait_for(ready, 18)
+                except TimeoutError:
+                    pass
+                finally:
+                    if not started:
+                        await kill_process(proc)
+                        await reader
+                        await self.remove_file(path)
+                if not started:
+                    continue
+                with self.file_lock:
+                    self.jobs[entity] = (proc, path)
+                    self.started[entity] = time.monotonic()
+                self.hass.async_create_task(self.watch(entity, proc, path, minutes, reader))
+                try:
+                    await self.save_preroll(entity, path)
+                except Exception:
+                    _LOGGER.warning("Pre-recording export failed")
+                return {"recording": True}
+            raise MediaError("Optagelsen fik ingen videobilleder. Kontrollér kameraets stream eller go2rtc.")
+        finally:
+            with self.file_lock:
+                self.finalizing.discard(path.name)
+
+    async def has_video(self, path):
+        if not await self.hass.async_add_executor_job(lambda: path.is_file() and path.stat().st_size > 0):
+            return False
+        ffmpeg = await self.ffmpeg()
+        proc = await asyncio.create_subprocess_exec(
+            ffmpeg, "-nostdin", "-loglevel", "error", "-progress", "pipe:1",
+            "-i", str(path), "-map", "0:v:0", "-frames:v", "1", "-f", "null", "-",
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+        )
+        ready = asyncio.get_running_loop().create_future()
+        reader = asyncio.create_task(self._read_progress(proc, ready))
+        try:
+            result = await asyncio.wait_for(proc.wait(), 12)
+            return result == 0 and await ready
+        except TimeoutError:
+            return False
+        finally:
+            await kill_process(proc)
+            await reader
+
+    async def verify_playback(self, kind, name):
+        path = await self.hass.async_add_executor_job(self.playback_file, kind, name)
+        if kind != "recordings":
+            return
+        async with self.validation_slots:
+            if not await self.has_video(path):
+                raise MediaError("Filen indeholder ingen afspillelige videobilleder.")
+
+    async def _finalize(self, entity, path):
+        try:
+            await self.merge_preroll(path)
+            if await self.has_video(path):
+                return {"recording": False, "file": path.name}
+            await self.remove_file(path)
+            error = "Optagelsen indeholdt ingen afspillelige videobilleder."
+        except Exception:
+            error = "Kunne ikke kontrollere optagelsen."
+            await self.remove_file(path)
+        finally:
+            with self.file_lock:
+                self.jobs.pop(entity, None)
+                self.started.pop(entity, None)
+        self.recording_errors[entity] = error
+        return {"recording": False, "error": error}
+
+    async def watch(self, entity, proc, path, minutes, reader):
         try:
             await asyncio.wait_for(proc.wait(), minutes * 60 + 30)
         except TimeoutError:
             if self.jobs.get(entity, (None,))[0] is proc:
-                await self.stop(entity)
-            return
-        async with self.lock:
-            if self.jobs.get(entity, (None,))[0] is proc:
-                try:
-                    await self.merge_preroll(path)
-                finally:
-                    with self.file_lock:
-                        self.jobs.pop(entity, None)
-                        self.started.pop(entity, None)
+                await self.stop(entity, expected=proc)
+        else:
+            async with self.recording_locks[entity]:
+                if self.jobs.get(entity, (None,))[0] is proc:
+                    await self._finalize(entity, path)
+        finally:
+            await reader
 
-    async def stop(self, entity):
-        async with self.lock:
+    async def stop(self, entity, expected=None):
+        if entity in self.starting and not expected:
+            raise MediaError("Vent til kameraet har startet optagelsen.")
+        async with self.recording_locks.setdefault(entity, asyncio.Lock()):
             job = self.jobs.get(entity)
-            if not job:
-                return {"recording": False}
+            if not job or (expected is not None and job[0] is not expected):
+                return {"recording": False, "error": self.recording_errors.get(entity)}
             proc, path = job
             if proc.returncode is None:
                 try:
@@ -170,16 +334,9 @@ class MediaEngine:
                     pass
                 try:
                     await asyncio.wait_for(proc.wait(), 10)
-                except asyncio.TimeoutError:
-                    proc.kill()
-                    await proc.wait()
-            try:
-                await self.merge_preroll(path)
-            finally:
-                with self.file_lock:
-                    self.jobs.pop(entity, None)
-                    self.started.pop(entity, None)
-            return {"recording": False, "file": path.name}
+                except TimeoutError:
+                    await kill_process(proc)
+            return await self._finalize(entity, path)
 
     async def close(self):
         for entity in list(self.buffers):
@@ -266,13 +423,13 @@ class MediaEngine:
         await self.stop_buffer(entity)
         if not seconds:
             return
-        source = source_override or await asyncio.wait_for(async_get_stream_source(self.hass, entity), 15)
+        source = await self.resolve_source(entity, source_override)
         ffmpeg = await self.hass.async_add_executor_job(shutil.which, "ffmpeg")
         if not source or not ffmpeg:
             raise ValueError("Buffer source unavailable")
         folder = tempfile.TemporaryDirectory(prefix="tiny-motion-")
         try:
-            proc = await asyncio.create_subprocess_exec(ffmpeg,"-nostdin","-loglevel","error","-i",source,"-map","0:v:0","-an","-vf","scale=640:-2","-c:v","libx264","-preset","ultrafast","-b:v","600k","-maxrate","800k","-bufsize","800k","-force_key_frames","expr:gte(t,n_forced*2)","-f","hls","-hls_time","2","-hls_list_size",str((seconds+1)//2),"-hls_flags","delete_segments+omit_endlist","-hls_segment_filename",folder.name+"/part%09d.ts",folder.name+"/index.m3u8",stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
+            proc = await asyncio.create_subprocess_exec(ffmpeg,"-nostdin","-loglevel","error",*ffmpeg_input(source),"-map","0:v:0","-an","-vf","scale=640:-2","-c:v","libx264","-preset","ultrafast","-b:v","600k","-maxrate","800k","-bufsize","800k","-force_key_frames","expr:gte(t,n_forced*2)","-f","hls","-hls_time","2","-hls_list_size",str((seconds+1)//2),"-hls_flags","delete_segments+omit_endlist","-hls_segment_filename",folder.name+"/part%09d.ts",folder.name+"/index.m3u8",stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
         except BaseException:
             folder.cleanup()
             raise
@@ -350,7 +507,7 @@ class MediaEngine:
                     pre.unlink(missing_ok=True)
             await self.hass.async_add_executor_job(commit)
         except Exception:
-            _LOGGER.warning("Recording merge failed; retaining original clips",exc_info=True)
+            _LOGGER.warning("Recording merge failed; retaining original clips")
         finally:
             if worker is not None and worker.returncode is None:
                 try:
