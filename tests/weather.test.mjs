@@ -22,6 +22,22 @@ assert.deepEqual(tilePosition(0,0,2),{x:2,y:2});
 const {dailyRows}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
 assert.equal(forecastRows([{datetime:"2026-01-01T00:00:00Z"},{datetime:"2026-01-01T01:00:00+01:00"}],Date.parse("2026-01-01T00:00:00Z")).length,1);
 assert.equal(dailyRows([{datetime:"2026-01-01T23:00:00Z"},{datetime:"2026-01-02T23:00:00Z"}],Date.parse("2026-01-02T12:00:00Z"),"Europe/Copenhagen").length,2);
+const periods=[
+ {datetime:"2026-01-02T08:00:00Z",is_daytime:true,temperature:12},
+ {datetime:"2026-01-02T21:00:00Z",is_daytime:false,temperature:3}
+];
+assert.deepEqual(dailyRows(periods,Date.parse("2026-01-02T12:00:00Z"),"Europe/Copenhagen",true),[
+ {...periods[0],templow:3}
+]);
+
+
+const {weatherMeasure}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+assert.deepEqual(weatherMeasure("temperature",0,"°C","°F"),{value:32,unit:"°F"});
+assert.deepEqual(weatherMeasure("wind",36,"km/h","m/s"),{value:10,unit:"m/s"});
+assert.deepEqual(weatherMeasure("rain",25.4,"mm","in"),{value:1,unit:"in"});
+assert.deepEqual(weatherMeasure("pressure",1,"inHg","hPa"),{value:33.8638866667,unit:"hPa"});
+assert.deepEqual(weatherMeasure("wind",8,"unknown","m/s"),{value:8,unit:"unknown"});
+assert.deepEqual(weatherMeasure("temperature",null,"°C","°F"),{value:null,unit:"°C"});
 
 const {weatherTime}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
 assert.equal(weatherTime("2026-07-01T12:00:00Z","Europe/Copenhagen"),weatherTime("2026-07-01T14:00:00Z","UTC"));

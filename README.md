@@ -11,9 +11,9 @@ Tiny LiveBoard is a Home Assistant integration for a responsive wall display. Th
 
 HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal være installeret i samme miljø som Home Assistant for direkte RTSP, optagelse, bevægelsesanalyse og videominiaturer.
 
-### Lovelace
+### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.29`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.30`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -22,6 +22,14 @@ profile: Køkken
 ```
 
 Højde angives i pixels fra 240 til 2400. `profile` er valgfri. Brug én aktiv visning af samme kamera pr. skærm, når videoforbruget skal holdes nede.
+
+### Indsæt et Lovelace-kort i Tiny LiveBoard
+
+1. Åbn **Studio → Layout**, vælg **Lovelace-kort** og tryk **Tilføj element**.
+2. Vælg **Fra mit HA-dashboard**, hent kort og vælg det kort, du vil bruge. Du kan også vælge en enkel skabelon eller indsætte kortets YAML eller JSON fra Home Assistants kodeeditor. Tryk **Anvend kortkode** efter en ændring af koden.
+3. Placér kortet i layoutet. Markér **Vis knap til fuld skærm**, hvis du vil kunne udvide kortet. Tryk **Gem** eller **Gem på målskærm**.
+
+Kortet gemmes som en kopi. HA's kortmotor står for rendering og betjening. Tiny LiveBoard kan vises som kort på andre dashboards. At indlejre det i sig selv giver en fejlbesked. Kort fra et automatisk opbygget dashboard kan kræve YAML fra kodeeditoren. Understøttelse af tredjepartskort afhænger af deres registrerede Lovelace-ressourcer og målskærmens browser. Kort, der kræver en bestemt Lovelace-visning eller funktioner, som WebView 96 mangler, kan have begrænset funktionalitet. For andre HA-elementer vælger du først typen, f.eks. **Tænd / sluk**, og søger på venligt navn eller entitets-ID.
 
 ## Live Remote Studio
 
@@ -49,6 +57,8 @@ Som administrator kan du åbne **Tiny LiveBoard Studio** direkte fra Home Assist
 
 ## Nyheder og Tiny Calendar
 
+Nyhedsbjælken viser kildens ikon alene, når det er tilgængeligt. Kildenavnet vises som tekst, hvis ikonet mangler.
+
 Under **Studio → Nyheder** kan du vælge danske kilder og tilføje egne med `Navn | https://eksempel.dk/feed` pr. linje. RSS, Atom og offentlige HTML-sider med struktureret artikelmetadata understøttes. Google News-kilder kan levere links uden synlig udgiveradresse. Artikler åbnes fra tickeren. Den tilgængelige beskrivelse og udgiverens link bruges, hvis siden kræver abonnement eller mangler åbne artikeldata. Breaking kræver en eksplicit kategori i feedet og en gyldig, aktuel udgivelsesdato.
 
 Gem en artikel i læseren og åbn kalenderikonet i tickeren. Arkivet er personligt. Det bruger udgivelsesdatoen eller en markeret gemmedato. Arkivet har højst 500 gemte artikler pr. bruger og et fælles lagringsbudget på ca. 32 MiB. Ved overskridelse fjernes de ældste gemninger først. Du kan også fjerne artikler manuelt.
@@ -66,6 +76,10 @@ RTSP(S) bruges på serveren til optagelse og bevægelsesanalyse. Brug en HA-kame
 Galleriet kontrollerer profilens tilladelser og HA-kameraadgang. Afspilningslinks er tidsbegrænsede og filspecifikke. Del dem kun med brugere, der må se optagelsen.
 
 ## Vejr og varsler
+
+Du kan tilføje særskilte visninger under **Studio → Layout → Vejrwidget**. Vælg mellem vejret lige nu, timeprognose, døgnprognose, nedbør og lyn, vind, varsler, sol og måne, DMI-målinger samt pollen og hverdagsvejr. Hver widget kan bruge dashboardets vejrkilde eller sin egen HA-vejrentitet. Afkryds **Vis knap til fuld skærm** på de widgets, der skal kunne udvides. Under **Studio → Vejr** styrer afkrydsningen **Åbn hovedvejret i fuld skærm ved tryk** den oprindelige vejrvisning.
+
+Under **Studio → Vejr** vælger du måleenheder for temperatur (°C eller °F), vindhastighed (m/s, km/h, mph eller knob), nedbør (mm eller tommer) og lufttryk (hPa eller inHg). Som standard bruges kildens enhed. Indstillingerne gælder Tiny LiveBoards egne vejrvisninger og kan gemmes pr. profil eller pr. målskærm i Live Remote Studio. Et indsat Lovelace-kort følger Home Assistants og kortets indstillinger.
 
 Home Assistant leverer aktuelle vejrforhold og de time- og døgnprognoser, som den valgte vejrplatform tilbyder. I Studio kan du desuden aktivere eksterne vejrdata og kort. DMI leverer stationsobservationer, Open-Meteo leverer modellens vind og pollen, og OpenStreetMap leverer kortbaggrunden. Kilderne får regionale koordinater, når de relevante visninger åbnes.
 

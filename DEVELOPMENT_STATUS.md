@@ -2,6 +2,16 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.30 – vejrwidgets, Lovelace-kort og fuld skærm
+
+- Bygger på `4fdd419` (0.1.29). Integration, panel og frontend-importer er versionssat samlet.
+- `frontend/weather.js` genbruger vejrmotoren i ni selvstændige widgets og deler prognosecache pr. Home Assistant-forbindelse. Målinger, prognoser, beregninger og varsler vises med kilde og fejlstatus. Tilgængelighed fra MeteoAlarm og WIS2 fremgår hver for sig. Temperatur, vind, nedbør og tryk kan vises i valgte enheder på tværs af vejrmotorens visninger.
+- `frontend/widgets.js` og `frontend/display.js` vælger eksisterende Lovelace-kort fra et HA-dashboard, tilbyder kortskabeloner og bruger søgning efter entitetsnavn eller ID. Kortkode kan indsættes som YAML eller JSON. Den almindelige Studio-installation og målskærmen bruger samme kortmotor. Hvert element kan få en fuldskærmsknap. Hovedvejrets funktion styres separat. Vejrwidgets og entiteter har ikoner. Nyhedskilder bruger kildetekst som reserve, når logoet ikke kan vises.
+- `__init__.py` validerer de nye widgetfelter og giver administratorer et begrænset YAML-endpoint. `remote.py` overfører fuldskærmsindstillingen i Live Remote Studio. Panelstart bevarer den HA-forbindelse, der sættes, før browseren er færdig med at registrere custom elementet.
+- Lokalt kontrolleret under Python 3.14.10. Den eksisterende Python- og JavaScript-suite er kørt, og vejrsuiten dækker nu også døgnprognosen med separate dag- og nattetemperaturer. Live HTTP-kontrol gav 200 fra DMI-observationer, DMI-lyn, MeteoAlarm Atom samt Open-Meteo vind og pollen.
+- Lokal browsertest med HA Core 2026.11.3 og Python 3.14.10 bestod i Linux Chromium 96.0.4663.0 og 158.0.8127.0. Testen dækkede Studio direkte fra sidepanelet, kopiering af et eksisterende Markdown-kort, YAML for et stakket kort, prognose fra en HA-testentitet og konvertering til °F, gem og genindlæsning, åbning og lukning af widget i fuld skærm, samt ikon uden dobbelt kildenavn med en lokal billedfixture.
+- Afventer praktisk afprøvning af tredjepartskort, aktive WIS2-varsler og touch på den fysiske APPC-15DSKP med Android 9/WebView 96. Kontroller alle relevante vejrtilstande på installationsstedet og gem et layout fra telefonen til vægskærmen.
+
 ## A – første ændring
 
 - `agenda.py`, `__init__.py`, `frontend/display.js` og `news.py` ændret. Tiny Calendar henter en måned ad gangen fra Home Assistant, og viser heldagsaftaler på hver dato i deres interval. Nyhedsarkivet anvender udgiverens dato, når den findes.

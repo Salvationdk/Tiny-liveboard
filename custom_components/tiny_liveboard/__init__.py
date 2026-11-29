@@ -1,6 +1,8 @@
 """Home Assistant setup, configuration and WebSocket API for Tiny LiveBoard."""
 import asyncio
+import json
 import logging
+import re
 import secrets
 import time
 from datetime import date, timedelta
@@ -9,6 +11,7 @@ from pathlib import Path
 
 from aiohttp import web
 import voluptuous as vol
+import yaml
 
 from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.components import frontend, websocket_api
@@ -28,6 +31,19 @@ _LOGGER = logging.getLogger(__name__)
 
 def validate_layout(config):
     import math
+    import re
+
+    if config.get("weatherFullscreen", "yes") not in ("yes", "no"):
+        raise ValueError("Invalid weather fullscreen setting")
+    for key, units in (
+        ("weatherTemperatureUnit", ("°C", "°F")),
+        ("weatherWindUnit", ("m/s", "km/h", "mph", "kn")),
+        ("weatherRainUnit", ("mm", "in")),
+        ("weatherPressureUnit", ("hPa", "inHg")),
+    ):
+        if config.get(key, "") not in ("", *units):
+            raise ValueError(f"Invalid weather display unit for {key}")
+
     def number(v):
         return type(v) in (int,float) and math.isfinite(v)
     def box(v):
@@ -47,9 +63,19 @@ def validate_layout(config):
         if not box(widget) or type(widget.get("z")) is not int or not 0<=widget["z"]<=9:
             raise ValueError("Invalid widget geometry")
         kind=widget.get("kind","state")
-        if kind not in ("state","toggle","button","brightness","temperature","history","gauge","lovelace"):
+        if kind not in ("state","toggle","button","brightness","temperature","history","gauge","lovelace","weather"):
             raise ValueError("Unsupported widget type")
-        if kind=="lovelace":
+        if type(widget.get("fullscreen", False)) is not bool:
+            raise ValueError("Invalid widget fullscreen setting")
+        if kind == "weather":
+            if widget.get("weatherView", "current") not in (
+                "current", "hourly", "daily", "observations", "rain", "wind", "sun", "advice", "alerts"
+            ):
+                raise ValueError("Invalid weather widget view")
+            entity = widget.get("entity", "")
+            if not isinstance(entity, str) or (entity and not re.fullmatch(r"weather\.[a-z0-9_]+", entity)):
+                raise ValueError("Invalid weather widget entity")
+        elif kind=="lovelace":
             card=widget.get("card")
             if not isinstance(card,dict) or not isinstance(card.get("type"),str) or not card["type"]:
                 raise ValueError("Invalid Lovelace card")
@@ -227,6 +253,7 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, media_gallery)
         websocket_api.async_register_command(hass, motion_history)
         websocket_api.async_register_command(hass, save_config)
+        websocket_api.async_register_command(hass, parse_card_config)
         websocket_api.async_register_command(hass, get_news)
         websocket_api.async_register_command(hass, news_archive)
         websocket_api.async_register_command(hass, news_article)
@@ -250,7 +277,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-029", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.29",
+        "name": "tiny-liveboard-panel-030", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.30",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -306,6 +333,45 @@ def active_response(handler):
 @active_response
 async def get_config(hass, connection, msg):
     connection.send_result(msg["id"], view_config(hass.data[DOMAIN]["config"], connection.user))
+
+def parse_card_yaml(source):
+    """Read a standalone Lovelace card using JSON-compatible YAML."""
+    if len(source.encode("utf-8")) > 65536:
+        raise ValueError("Card configuration too large")
+    depth = 0
+    for token in yaml.scan(source, Loader=yaml.SafeLoader):
+        if isinstance(token, (yaml.tokens.AliasToken, yaml.tokens.AnchorToken, yaml.tokens.TagToken)):
+            raise ValueError("YAML aliases, anchors and tags are unsupported")
+        if isinstance(token, (yaml.tokens.BlockMappingStartToken, yaml.tokens.BlockSequenceStartToken,
+                              yaml.tokens.FlowMappingStartToken, yaml.tokens.FlowSequenceStartToken)):
+            depth += 1
+            if depth > 32:
+                raise ValueError("Card configuration nested too deeply")
+        elif isinstance(token, (yaml.tokens.BlockEndToken, yaml.tokens.FlowMappingEndToken,
+                                yaml.tokens.FlowSequenceEndToken)):
+            depth -= 1
+    card = yaml.safe_load(source)
+    if not isinstance(card, dict) or not isinstance(card.get("type"), str) or not re.fullmatch(
+        r"(?:custom:)?[a-zA-Z][a-zA-Z0-9_-]{0,99}", card["type"]
+    ):
+        raise ValueError("A single card with a valid type is required")
+    return json.loads(json.dumps(card, allow_nan=False))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "tiny_liveboard/parse_card",
+    vol.Required("source"): vol.All(str, vol.Length(max=65536)),
+})
+@websocket_api.require_admin
+@active_response
+async def parse_card_config(hass, connection, msg):
+    try:
+        card = await hass.async_add_executor_job(parse_card_yaml, msg["source"])
+    except (TypeError, ValueError, yaml.YAMLError, RecursionError):
+        connection.send_error(msg["id"], "invalid_card", "Invalid standalone Lovelace card")
+        return
+    connection.send_result(msg["id"], card)
+
 
 @websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/save", vol.Required("config"): dict, vol.Required("expected_revision"): vol.All(int, vol.Range(min=0))})
 @websocket_api.require_admin

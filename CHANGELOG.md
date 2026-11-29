@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.30
+
+- Added standalone weather widgets for current conditions, hourly and daily forecasts, rain and lightning, wind, warnings, sun and moon, DMI measurements, and pollen and advice.
+- Improved weather source and freshness feedback, shared forecast caching, and separate MeteoAlarm and WIS2 statuses.
+- Added Lovelace card selection from existing dashboards, templates, and validated YAML or JSON. Native cards render through Home Assistant's card factory.
+- Added searchable entity selection and optional full-screen controls per widget and for the main weather panel.
+- Added selectable units for temperature, wind speed, precipitation and pressure in LiveBoard weather views.
+- Added weather and entity icons. News sources show their icon with a text fallback if it cannot load.
+- Fixed startup when Home Assistant assigns its connection before the LiveBoard panel finishes loading.
+
 ## 0.1.29
 
 - Added automatic, persistent browser registration with viewport and device diagnostics, naming, online status and a primary display.
