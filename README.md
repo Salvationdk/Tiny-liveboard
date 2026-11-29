@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.35`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.36`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -110,7 +110,7 @@ Fra 0.1.34 migreres gemte vejrwidgets med en HA-vejrentitet til Home Assistants 
 ### Testlog fra telefon og vægskærm
 
 1. På telefonen åbner du **Studio → Diagnostik → Testlog** og trykker **Start logning**.
-2. På APPC'en åbner du Tiny LiveBoard med `/tiny-liveboard?debug=1`. Hvis adressen allerede har parametre, tilføjer du `&debug=1` og genindlæser siden. **Testlog** vises øverst til venstre.
+2. Vælg APPC'en under **Målskærm**, og tryk **Diagnostik → Åbn testlog på målskærmen**. Skærmen skal være online med 0.1.36 eller nyere. Den åbner testloggen og starter logning uden at genindlæse dashboardet. Lokalt på APPC'en virker `?debug=1` stadig.
 3. Genskab fejlen. Tryk **Hent testlog** på hver enhed, der indgår i testen. Hvis browseren ikke henter filen, brug **Vis log til kopiering**.
 
 Loggen bliver i browserfanen, rummer op til 180 hændelser og kan stoppes og ryddes. Rapporten indeholder frontendversion, browserens hovedversion, viewport, tidsstempler og tekniske resultater. Den udelader adresser, tokens, enheds- og entitetsnavne samt kort-, kalender- og artikelindhold.

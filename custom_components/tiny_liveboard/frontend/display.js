@@ -1,11 +1,11 @@
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.35";
-import {DisplayConnection, RemoteEdit, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.35";
-import {cloneConfig} from "./compat.js?v=0.1.35";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.35";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.35";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.35";
-import {studioCSS} from "./studio.js?v=0.1.35";
-import {appendOptions,buildCard,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.35";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.36";
+import {DisplayConnection, RemoteEdit, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.36";
+import {cloneConfig} from "./compat.js?v=0.1.36";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.36";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.36";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.36";
+import {studioCSS} from "./studio.js?v=0.1.36";
+import {appendOptions,buildCard,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.36";
 const EMPTY_NEWS=[];
 export function resolveProfile(base,name){const profile=name&&Object.hasOwn(base.profiles||{},name)?base.profiles[name]:null;return profile&&typeof profile==="object"&&!Array.isArray(profile)?{...base,...profile,profiles:base.profiles,_revision:base._revision}:base}
 export function scheduledProfile(base,screen,now=new Date(),zone="UTC"){
@@ -39,6 +39,12 @@ export function boardScale(width,height,requested=100){
 class TinyLiveboard extends HTMLElement {
 get debugSurface(){return this.previewMode?"preview":this.studioRequested||this.shadowRoot?.querySelector(".editor")?"studio":"dashboard"}
 debug(event,result,metrics){debugEvent(this.debugSurface,event,result,metrics)}
+openRemoteDiagnostics(){
+  const board=this.shadowRoot?.querySelector(".board");
+  if(!board||!this.isConnected)return false;
+  installDebugPanel(board,frontendVersion,()=>this.watchCameraDiagnostics(),true);
+  return true;
+}
 watchCameraDiagnostics(){
   this.debugCameraObserver?.disconnect();
   if(!diagnosticsEnabled()||this.previewMode||this.studioRequested)return;
@@ -1380,7 +1386,7 @@ if(remoteEdit){
   return;
 }
 const cfg={...this.cfg,news:input.value,sources:sources.filter((_,i)=>checks[i].checked)};for(const k in inputs)cfg[k]=inputs[k].value;cfg.layout=custom.checked?draft:null;cfg.elementSettings=cloneConfig(mainElements);delete cfg._activeProfile;cfg.profiles=profiles;cfg.themeLibrary=themeLibrary;try{const screens=JSON.parse(screenAssignments.value);if(!screens||typeof screens!=="object"||Array.isArray(screens)||Object.entries(screens).some(([id,name])=>! /^[a-zA-Z0-9_-]{1,64}$/.test(id)||typeof name!=="string"||!Object.hasOwn(profiles,name)))throw Error("screens");cfg.screens=screens;const rules=JSON.parse(schedules.value);if(!Array.isArray(rules)||rules.length>100||rules.some(v=>!v||!Object.hasOwn(screens,v.screen)||!Object.hasOwn(profiles,v.profile)||!Array.isArray(v.days)||!v.days.length||v.days.some(d=>!Number.isInteger(d)||d<0||d>6)||![v.start,v.end].every(t=>typeof t==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t))||v.start===v.end))throw Error("schedule");cfg.schedules=rules}catch{profileStatus.textContent="Ugyldig skærmtildeling eller profilplan";return}cfg.widgets=widgets.filter(widgetConfigured).map(v=>({...v,w:Math.min(v.w,100-v.x),h:Math.min(v.h,100-v.y)}));cfg.visibility=Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,v.visible.checked]));cfg.layers=Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,Number(v.layer.value)||0]));save.disabled=true;try{const latest=await this._hass.callWS({type:"tiny_liveboard/get"});if(JSON.stringify(latest)!==JSON.stringify(this.baseConfig)){profileStatus.textContent="Konfigurationen er ændret på en anden skærm. Luk og genåbn Studio før du gemmer.";save.disabled=false;return}const saved=await this._hass.callWS({type:"tiny_liveboard/save",config:cfg,expected_revision:this.cfg._revision??0});delete cfg._activeProfile;cfg._revision=saved._revision;this.debug("layout_save","confirmed")}catch(err){this.debug("layout_save",errorKind(err));profileStatus.textContent=err?.code==="conflict"?"Konfigurationen er ændret på en anden skærm – eksportér eventuelt dine ændringer før genåbning":"Kunne ikke gemme – dine ændringer er bevaret i Studio";save.disabled=false;return}e.dispose();e.remove();this.applyConfig(this.setBaseConfig(cfg))};e.append(save);const close=document.createElement("button");close.textContent="Luk";close.onclick=()=>{e.dispose();e.remove()};e.append(close);
-const live=document.createElement("tiny-liveboard-board-035");
+const live=document.createElement("tiny-liveboard-board-036");
 live.previewMode=true;
 live.mode="normal";
 live.previewRatios=this.cameras?.map(camera=>camera.ratio);
@@ -1428,6 +1434,29 @@ primary.type="checkbox";primaryLabel.append(primary,document.createTextNode(" Pr
 const nameSave=document.createElement("button");
 nameSave.type="button";nameSave.textContent="Gem skærmnavn";
 const targetInfo=document.createElement("small");
+const openTargetLog=document.createElement("button"), targetLogStatus=document.createElement("output"), targetLogHelp=document.createElement("p");
+targetLogHelp.textContent="Vælg en online skærm under Målskærm. Knappen åbner testloggen på den skærm.";
+openTargetLog.type="button";
+openTargetLog.textContent="Åbn testlog på målskærmen";
+openTargetLog.disabled=true;
+targetLogStatus.setAttribute("role","status");
+let openingTargetLog=false;
+openTargetLog.onclick=async()=>{
+  const row=pickedTarget();
+  if(!row?.online||openingTargetLog)return;
+  openingTargetLog=true;
+  openTargetLog.disabled=true;
+  targetLogStatus.textContent="Venter på at målskærmen åbner testloggen…";
+  try{
+    await this._hass.callWS({type:"tiny_liveboard/remote_open_debug",device:row.device});
+    if(pickedTarget()?.device===row.device)targetLogStatus.textContent="Målskærmen har åbnet testloggen. Logning er startet.";
+  }catch(error){
+    if(pickedTarget()?.device===row.device)targetLogStatus.textContent=error?.message||"Målskærmen svarede ikke. Kontrollér forbindelsen.";
+  }finally{
+    openingTargetLog=false;
+    openTargetLog.disabled=!pickedTarget()?.online;
+  }
+};
 naming.hidden=true;naming.append(nameLabel,primaryLabel,nameSave);
 previewControls.append(targetLabel,updateTargets,remoteButton,cancelButton);
 dimensions.className="studio-preview-dimensions";
@@ -1485,6 +1514,7 @@ const updateSelection=()=>{
   const row=pickedTarget(), editing=!!remoteEdit;
   target.disabled=editing;
   updateTargets.disabled=editing;
+  openTargetLog.disabled=!row?.online||openingTargetLog;
   remoteButton.hidden=editing;
   remoteButton.disabled=!row?.online||editing||!this._hass.connection?.subscribeMessage;
   cancelButton.hidden=!editing;
@@ -1504,7 +1534,7 @@ const updateSelection=()=>{
     if(editing)openTab("Layout");
   }
 };
-target.onchange=()=>{updateSelection();queuePreview()};
+target.onchange=()=>{targetLogStatus.textContent="";updateSelection();queuePreview()};
 updateTargets.onclick=async()=>{
   if(remoteEdit)return;
   updateTargets.disabled=true;
@@ -1625,6 +1655,8 @@ const help=details("Hjælp til opsætning af en ekstra skærm");const steps=["Op
 const sourceSettings=group("Nyheder",sharedNews);
 const calendarSettings=group("Kalender",calendarLabel);
 const cameraSettings=group("Kameraer",cameraSources,cameraMotion,cameraMedia);
+const targetDiagnostics=group("Målskærmens testlog",targetLogHelp,openTargetLog,targetLogStatus);
+targetDiagnostics.open=true;
 const tabs=[
   {name:"Layout",icon:"view-dashboard-outline",controls:[settings],live:true},
   {name:"Tilføj element",icon:"plus-box-outline",controls:[widgetPanel],live:true},
@@ -1634,7 +1666,7 @@ const tabs=[
   {name:"Tidsstyring",icon:"clock-outline",controls:[selectedSchedule],live:true},
   {name:"Datakilder",icon:"database-outline",controls:[sourceSettings,calendarSettings,cameraSettings]},
   {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[group("Registreret skærm",naming),profileSettings,assignmentSettings,scheduleSettings,group("Skærmens drift",kl,dimLabel),group("Backup",backup),help]},
-  {name:"Diagnostik",icon:"information-outline",controls:[diagnosticsPanel(frontendVersion,()=>this.watchCameraDiagnostics()),targetInfo,monitorButton,monitor]},
+  {name:"Diagnostik",icon:"information-outline",controls:[targetDiagnostics,diagnosticsPanel(frontendVersion,()=>this.watchCameraDiagnostics()),targetInfo,monitorButton,monitor],live:true},
 ];
 sourceSettings.open=true;
 const navSelect=document.createElement("select");
@@ -1703,7 +1735,7 @@ openTab("Layout");updateTargets.click()
 }
 }
 if(!customElements.get("tiny-liveboard"))customElements.define("tiny-liveboard",TinyLiveboard);
-customElements.define("tiny-liveboard-board-035",class extends TinyLiveboard {});
+customElements.define("tiny-liveboard-board-036",class extends TinyLiveboard {});
 class TinyLiveboardPanel extends HTMLElement {
   connectedCallback(){
     this.style.cssText="display:block;position:relative;width:100%;min-height:0;overflow:hidden";
@@ -1715,7 +1747,7 @@ class TinyLiveboardPanel extends HTMLElement {
       delete this.hass;
     }
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-035");
+      this.board=document.createElement("tiny-liveboard-board-036");
       this.board.panelView=true;
       this.board.style.cssText="display:block;width:100%;height:100%;min-height:0";
       this.append(this.board);
@@ -1725,14 +1757,14 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-customElements.define("tiny-liveboard-panel-035",class extends TinyLiveboardPanel {});
+customElements.define("tiny-liveboard-panel-036",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);
     if(!Number.isFinite(height)||height<240||height>2400)throw new Error("Tiny LiveBoard: height must be 240–2400 px");
     this.config={height,profile:typeof config.profile==="string"?config.profile:""};
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-035");
+      this.board=document.createElement("tiny-liveboard-board-036");
       const card=document.createElement("ha-card");
       card.style.cssText="overflow:hidden;position:relative";
       card.append(this.board);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.36
+
+- Åbn testloggen på den valgte skærm fra Studio. Skærmen bekræfter selv åbningen og starter logning uden genindlæsning.
+
 ## 0.1.35
 
 - Tilføj en frivillig testlog i Studio og på målskærmen. Log indlæsning, Lovelace, nyheder, kalender, kameraer, medier og Live Remote Studio.

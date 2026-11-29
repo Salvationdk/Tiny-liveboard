@@ -2,6 +2,11 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.36 – åbn testlog på målskærmen
+
+- Studio-administratorer kan åbne testloggen på den valgte online skærm via dens eksisterende abonnement. Kun den valgte skærms aktuelle forbindelse kan kvittere for åbningen. Loggen bliver i målskærmens fane.
+- Lokal runner bestod på Python 3.14.10 med 24 tests og 10 deltests samt JavaScript-tests og syntakskontrol. To Linux Chromium 96-sessioner med simuleret Home Assistant verificerede åbning og logstart på målskærmen uden genindlæsning. Fysisk APPC afventer.
+
 ## 0.1.35 – lokal testlog
 
 Udgangspunkt `3df2e3d` (0.1.34). `frontend/diagnostics.js` gemmer op til 180 hændelser i den aktive browserfane. Dashboard og Studio registrerer konkrete resultater. Telefon og målskærm eksporterer hver sin log. Gemning til Home Assistant er uændret.

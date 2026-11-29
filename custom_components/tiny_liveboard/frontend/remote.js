@@ -1,7 +1,7 @@
-import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.35";
+import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.36";
 
 // Only JSON messages cross the Home Assistant WebSocket.
-export const frontendVersion = "0.1.35";
+export const frontendVersion = "0.1.36";
 
 function deviceId() {
   const key = "tiny-liveboard-device";
@@ -76,6 +76,13 @@ export class DisplayConnection {
       if (!this.stop) {
         const stop = await this.connection.subscribeMessage(event => {
           if (generation !== this.generation) return;
+          if (event.open_debug) {
+            if (this.board.openRemoteDiagnostics()) {
+              void this.board._hass.callWS(command("debug_opened", {device: this.device, token: event.open_debug}))
+                .catch(error => debugEvent("dashboard", "remote_debug", errorKind(error)));
+            }
+            return;
+          }
           if (event.reload || event.superseded) {
             debugEvent("dashboard", "remote_subscription", event.superseded ? "superseded" : "reload");
             this.superseded = !!event.superseded;

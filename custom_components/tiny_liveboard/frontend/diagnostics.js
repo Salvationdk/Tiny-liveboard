@@ -185,12 +185,22 @@ export function diagnosticsPanel(version, onEnable = () => {}) {
   return panel;
 }
 
-export function installDebugPanel(host, version, onEnable) {
-  if (!requested) return;
+export function installDebugPanel(host, version, onEnable, open = false) {
+  if (!requested && !open) return;
+  if (open) {
+    enabled = true;
+    updateErrorCapture();
+    debugEvent("dashboard", "remote_debug", "opened");
+    onEnable?.();
+  }
+  const existing = host.querySelector(".tl-debug-panel");
+  if (existing && !open) return;
+  existing?.remove();
   const wrapper = document.createElement("div");
+  wrapper.className = "tl-debug-panel";
   wrapper.style.cssText = "position:absolute;top:4px;left:4px;z-index:80;max-width:min(92%,420px);max-height:90%;overflow:auto;background:#15273b;color:white;padding:6px;font:14px system-ui;border-radius:6px";
   const panel = diagnosticsPanel(version, onEnable);
-  panel.open = false;
+  panel.open = open;
   wrapper.append(panel);
   host.append(wrapper);
 }

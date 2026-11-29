@@ -80,6 +80,7 @@ class RemoteStudio:
         self.primary = ""
         self.watchers = {}
         self.edits = {}
+        self.debug_requests = {}
         self.lock = asyncio.Lock()
         self.config_lock = config_lock
 
@@ -194,6 +195,32 @@ class RemoteStudio:
                 self.devices[device]["name"], self.primary = previous_name, previous_primary
                 raise
 
+    async def open_debug(self, device):
+        watch = self.watchers.get(device)
+        if not watch or not self.allowed_profile(self.config(), watch.connection.user, watch.profile):
+            raise RemoteError("offline", "Målskærmen er offline eller uden adgang til profilen.")
+        if device in self.debug_requests:
+            raise RemoteError("busy", "Venter allerede på svar fra målskærmen.")
+        token = secrets.token_hex(16)
+        reply = asyncio.get_running_loop().create_future()
+        self.debug_requests[device] = (watch, token, reply)
+        try:
+            watch.connection.send_event(watch.message_id, {"open_debug": token})
+            await asyncio.wait_for(reply, 5)
+        except TimeoutError as err:
+            raise RemoteError("timeout", "Skærmen bekræftede ikke åbningen. Kontrollér version og forbindelse.") from err
+        finally:
+            self.debug_requests.pop(device, None)
+
+    def confirm_debug(self, connection, device, token):
+        request = self.debug_requests.get(device)
+        if not request:
+            return
+        watch, expected, reply = request
+        if (self.watchers.get(device) is watch and watch.connection is connection
+                and secrets.compare_digest(token, expected) and not reply.done()):
+            reply.set_result(None)
+
     def begin(self, connection, msg):
         device = msg["device"]
         watch = self.watchers.get(device)
@@ -304,6 +331,8 @@ class RemoteStudio:
                 self.end(device, "Live-sessionen er udløbet eller konfigurationen blev ændret.")
 
     def close(self):
+        for _, _, reply in self.debug_requests.values():
+            reply.cancel()
         for device in list(self.edits):
             self.end(device, "Tiny LiveBoard genindlæses.")
         for watch in self.watchers.values():
@@ -324,6 +353,8 @@ def register_commands(hass, websocket_api, active_response):
         ("client_name", {**key, vol.Required("name"): vol.All(str, vol.Length(max=64)),
                          vol.Required("primary"): bool},
          True, False, lambda r, c, m: r.name_device(m["device"], m["name"], m["primary"])),
+        ("remote_open_debug", key, True, False, lambda r, _, m: r.open_debug(m["device"])),
+        ("debug_opened", session, False, False, lambda r, c, m: r.confirm_debug(c, m["device"], m["token"])),
         ("remote_begin", key, True, True, lambda r, c, m: r.begin(c, m)),
         ("remote_update", {**session, vol.Optional("layout"): dict},
          True, False, lambda r, c, m: r.update(c, m)),
