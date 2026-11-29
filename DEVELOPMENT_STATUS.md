@@ -2,6 +2,33 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.32 – Studio, nyhedsdesign og stabilitet
+
+Udgangspunkt `c7706d0` (0.1.31). Frontend-, panel- og integrationsversion er opdateret samlet.
+
+| Pakke | Kode og status |
+|---|---|
+| A–C | Fælles lærred med den eksisterende dashboard-renderer, valgtelement, kategorier, søgning, indstillinger i foldbare områder, justering, lagoversigt, lås, vis/skjul, duplikering og fjernelse af ekstra widgets. Native og installerede custom cards anvender HA’s kortmotor. Kort kan afprøves med layoutgreb slået fra. |
+| D–E | Nyhedsbjælker er flytbare widgets med egen stil, kildevalg, ur, retning, pause og visningsfelter. Migreringsknappen flytter den faste bjælke uden at efterlade en ekstra bjælke. Katalogkilder kan vælges pr. widget. Egne URL-feeds følger det fælles profilvalg. Fælles design anvendes på elementernes ramme og tekst. Kortets interne CSS afhænger af kortet. |
+| F | Per-element-intervaller efter HA’s tidszone, også over midnat, med valgfri fade og midlertidig tilsidesættelse på den aktuelle skærm. Planlagt skjulte hovedkameraer frigiver afspilleren. |
+| G–H | Atmosfærefane, kilde og opdateringstid, ikoner omkring de faktiske målinger og valgfri enheder pr. vejrwidget. Kelvin, retningsformat og tidsformat kan gemmes i profiler og live-layout. |
+| I–K | Frame-watchdog i HA-afspilleren og ved direkte WebRTC/MSE. Afbrydelser opretter en ny afspilning med tidsbegrænsede forsøg. Direkte go2rtc har foretrukken genforbindelse og manuel genstart. MJPEG og stillbilleder mærkes uden bekræftet frameprogression. Utilgængelige kamera- og vejrentiteter kontrolleres inden kald. |
+| L–M | Se verificering nedenfor. Denne revision omfatter også README, ændringslog, manifest og cacheversioner. |
+
+### Gennemført lokal verificering
+
+- Python 3.14.10. Lokal runner bestod med 38 Python-tests, 10 Python-subtests, tre JavaScript-testsuiter og syntakskontrol af alle frontendmoduler. Tests omfatter nedbørs-/temperaturomregning, vindretning, fraværende vejrentitet, frameprogression og intervaller over midnat ved skift til sommertid.
+- Linux Chromium 96.0.4663.0 og 158.0.8127.0 med fixtures. Kontrollerede layoutfladen, flere nyhedsbjælker, lag, kildevalg, baggrundsindstilling, valg af tidsinterval samt gem og genindlæsning. Frontendens mock-data simulerede de eksterne feeds.
+- Home Assistant Core 2026.11.3 på Python 3.14.10 med to samtidige browsersessioner på samme HA-konto. Linux Chromium 96 var målskærm i liggende format, og Chromium 158 var redigeringsklient i stående mobilformat. Verificerede liveflytning, fortryd/gentag, servergemning, genindlæsning, annullering, den migrerede bjælke, native Markdown, et lokalt installeret custom Lovelace-testkort, Kelvin-prognose fra en HA-testentitet og fuldskærm.
+- Streamudfald er testet med frame-tællere i JavaScript. Testmiljøet havde ingen fysiske Tuya-kameraer eller APPC. Ingen GitHub Actions eller release.
+
+### Loggen og praktisk afprøvning
+
+- `logs-5.txt` indeholder 1.000 linjer. De mange 404-fejl kommer fra to HA-streamworkers ved åbning af kilder via FFmpeg. Loggen indeholder også afsluttede streams uden flere pakker og EOF fra HA’s go2rtc. Tiny LiveBoard kan oprette en ny afspilning og skifte transport. En afvist eller udløbet upstream-kilde skal leveres korrekt af kameraintegrationen.
+- Tuya rapporterer `sign invalid` og efterfølgende krav om ny godkendelse. Derefter ses gentagne `Camera not found` fra HA’s WebSocket-API. Brug HA’s Tuya-genautentificering, og kontrollér begge kameraentiteter i et normalt HA-kamerakort.
+- De to fejl fra `weather.get_forecasts` falder sammen med manglende eller utilgængelig `weather.forecast_hjem`. Frontend validerer nu den aktuelle HA-tilstand, før den henter prognoser. Vælg en fungerende vejrentitet, hvis `weather.forecast_hjem` ikke kommer tilbage.
+- Den fysiske APPC, faktiske Tuya-/go2rtc-strømme, installerede tredjeparts-Lovelace-kort og døgnkørsel afventer praktisk afprøvning. Kameraer inde i tredjepartskort styres af kortets egen livscyklus.
+
 ## 0.1.31 – flere måleenheder for vejr
 
 - Nedbør kan vises i mm, cm, m eller tommer. Sigtbarhed kan vises i m, km, miles eller fod. Lufttryk kan vises i hPa, mbar, kPa, Pa, inHg eller mmHg. Vindhastighed i kilometer pr. time vises som km/t.

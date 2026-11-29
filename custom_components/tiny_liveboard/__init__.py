@@ -20,7 +20,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
 from .agenda import Agenda
-from .news import NewsEngine, settings
+from .news import SOURCES, NewsEngine, settings
 from .alerts import AlertEngine
 from .media import MediaEngine, MediaError, configured_stream
 from .motion import MotionEngine
@@ -35,20 +35,88 @@ def validate_layout(config):
 
     if config.get("weatherFullscreen", "yes") not in ("yes", "no"):
         raise ValueError("Invalid weather fullscreen setting")
-    for key, units in (
-        ("weatherTemperatureUnit", ("°C", "°F")),
+    unit_options = dict((
+        ("weatherTemperatureUnit", ("°C", "°F", "K")),
         ("weatherWindUnit", ("m/s", "km/h", "mph", "kn")),
         ("weatherRainUnit", ("mm", "cm", "m", "in")),
         ("weatherVisibilityUnit", ("m", "km", "mi", "ft")),
+        ("weatherDirectionUnit", ("degrees", "compass")),
+        ("weatherTimeFormat", ("12", "24")),
         ("weatherPressureUnit", ("hPa", "mbar", "kPa", "Pa", "inHg", "mmHg")),
-    ):
-        if config.get(key, "") not in ("", *units):
-            raise ValueError(f"Invalid weather display unit for {key}")
+    ))
+
+    def validate_units(values, *, nested=False):
+        if not isinstance(values, dict) or (nested and set(values) - unit_options.keys()):
+            raise ValueError("Invalid weather display units")
+        for key, units in unit_options.items():
+            if values.get(key, "") not in ("", *units):
+                raise ValueError(f"Invalid weather display unit for {key}")
+
+    validate_units(config)
 
     def number(v):
         return type(v) in (int,float) and math.isfinite(v)
-    def box(v):
-        return isinstance(v,dict) and all(number(v.get(k)) for k in ("x","y","w","h")) and v["x"]>=0 and v["y"]>=0 and v["w"]>=10 and v["h"]>=10 and v["x"]+v["w"]<=100.000001 and v["y"]+v["h"]<=100.000001
+    def box(v, minimum=10):
+        return isinstance(v,dict) and all(number(v.get(k)) for k in ("x","y","w","h")) and v["x"]>=0 and v["y"]>=0 and v["w"]>=minimum and v["h"]>=minimum and v["x"]+v["w"]<=100.000001 and v["y"]+v["h"]<=100.000001
+    def options(element):
+        for key in ("hidden", "locked", "fullscreen", "fade"):
+            if type(element.get(key, False)) is not bool:
+                raise ValueError("Invalid element option")
+        if not isinstance(element.get("title", ""), str) or len(element.get("title", "")) > 160:
+            raise ValueError("Invalid element title")
+        schedule = element.get("schedule", [])
+        if not isinstance(schedule, list) or len(schedule) > 8:
+            raise ValueError("Invalid element schedule")
+        for rule in schedule:
+            if not isinstance(rule, dict):
+                raise ValueError("Invalid time interval")
+            days = rule.get("days")
+            times = (rule.get("from"), rule.get("to"))
+            if (not isinstance(days, list) or not 1 <= len(days) <= 7
+                    or any(type(day) is not int or not 0 <= day <= 6 for day in days)
+                    or any(not isinstance(t, str) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t) for t in times)
+                    or times[0] == times[1]):
+                raise ValueError("Invalid time interval")
+        design = element.get("design", {})
+        if not isinstance(design, dict) or len(design) > 30:
+            raise ValueError("Invalid element design")
+        colors = {"background", "gradient", "textColor", "iconColor", "borderColor",
+                  "headlineColor", "descriptionColor", "sourceColor", "timestampColor"}
+        ranges = {
+            "backgroundOpacity": (0, 100), "contentOpacity": (0, 100),
+            "fontSize": (10, 120), "fontWeight": (100, 900), "iconSize": (10, 120),
+            "borderWidth": (0, 20), "radius": (0, 100), "padding": (0, 60),
+            "margin": (0, 60), "gap": (0, 60),
+            "headlineSize": (10, 120), "descriptionSize": (10, 120),
+            "sourceSize": (10, 120), "timestampSize": (10, 120),
+        }
+        choices = {"font": ("system", "sans", "serif", "mono"), "align": ("left", "center", "right"),
+                   "vertical": ("start", "center", "end")}
+        for key, value in design.items():
+            if key in colors:
+                valid = isinstance(value, str) and bool(re.fullmatch(
+                    r"#[0-9a-fA-F]{3,8}|rgba?\([0-9.,% ]{1,36}\)", value))
+            elif key in ranges:
+                valid = number(value) and ranges[key][0] <= value <= ranges[key][1]
+            elif key in choices:
+                valid = value in choices[key]
+            elif key in ("shadow", "dividers"):
+                valid = type(value) is bool
+            else:
+                valid = False
+            if not valid:
+                raise ValueError("Invalid element design option")
+
+    main = config.get("elementSettings", {})
+    if not isinstance(main, dict) or set(main) - {"c0", "c1", "weather"}:
+        raise ValueError("Invalid main element settings")
+    for element in main.values():
+        if not isinstance(element, dict):
+            raise ValueError("Invalid main element settings")
+        options(element)
+    if config.get("dockNews", "yes") not in ("yes", "no"):
+        raise ValueError("Invalid news dock setting")
+
     if config.get("screenFormat", "auto") not in ("auto", "16:9"):
         raise ValueError("Invalid screen format")
     scale = config.get("screenScale", 100)
@@ -61,16 +129,32 @@ def validate_layout(config):
     if not isinstance(widgets,list) or len(widgets)>20:
         raise ValueError("Invalid widget list")
     for widget in widgets:
-        if not box(widget) or type(widget.get("z")) is not int or not 0<=widget["z"]<=9:
+        if not box(widget, 3) or type(widget.get("z")) is not int or not 0<=widget["z"]<=29:
             raise ValueError("Invalid widget geometry")
         kind=widget.get("kind","state")
-        if kind not in ("state","toggle","button","brightness","temperature","history","gauge","lovelace","weather"):
+        if kind not in ("state","toggle","button","brightness","temperature","history","gauge","lovelace","weather","news","calendar","clock","text","image"):
             raise ValueError("Unsupported widget type")
-        if type(widget.get("fullscreen", False)) is not bool:
-            raise ValueError("Invalid widget fullscreen setting")
+        options(widget)
+        if kind == "news":
+            feeds = widget.get("newsFeeds", [])
+            if (not isinstance(feeds, list) or len(feeds) > 20
+                    or any(not isinstance(feed,str) or len(feed)>64 for feed in feeds)
+                    or widget.get("newsDirection","left") not in ("left","right","none")
+                    or not number(widget.get("newsSpeed",60)) or not 5<=widget.get("newsSpeed",60)<=300
+                    or any(type(widget.get(key,False)) is not bool for key in
+                           ("newsHeadline","newsDescription","newsDate","newsIcon","newsName","newsClock"))):
+                raise ValueError("Invalid news widget")
+        if kind in ("clock","news") and widget.get("clockFormat","24") not in ("12","24"):
+            raise ValueError("Invalid clock format")
+        if kind == "image" and widget.get("imageFit","contain") not in ("contain","cover"):
+            raise ValueError("Invalid image fit")
+        for key in ("text", "imageUrl"):
+            if not isinstance(widget.get(key,""),str) or len(widget.get(key,""))>2048:
+                raise ValueError("Invalid widget content")
         if kind == "weather":
+            validate_units(widget.get("weatherUnits", {}), nested=True)
             if widget.get("weatherView", "current") not in (
-                "current", "hourly", "daily", "observations", "rain", "wind", "sun", "advice", "alerts"
+                "current", "hourly", "daily", "observations", "rain", "wind", "sun", "advice", "alerts", "atmosphere"
             ):
                 raise ValueError("Invalid weather widget view")
             entity = widget.get("entity", "")
@@ -80,14 +164,14 @@ def validate_layout(config):
             card=widget.get("card")
             if not isinstance(card,dict) or not isinstance(card.get("type"),str) or not card["type"]:
                 raise ValueError("Invalid Lovelace card")
-        elif not isinstance(widget.get("entity"),str):
+        elif kind not in ("news","calendar","clock","image","text") and not isinstance(widget.get("entity"),str):
             raise ValueError("Invalid widget entity")
     for key in ("visibility","layers"):
         values=config.get(key,{})
         if not isinstance(values,dict):
             raise ValueError("Invalid "+key)
         for value in values.values():
-            if key=="visibility" and type(value) is not bool or key=="layers" and (not number(value) or not 0<=value<=9):
+            if key=="visibility" and type(value) is not bool or key=="layers" and (not number(value) or not 0<=value<=29):
                 raise ValueError("Invalid "+key)
     return config
 
@@ -278,7 +362,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-031", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.31",
+        "name": "tiny-liveboard-panel-032", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.32",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -437,7 +521,7 @@ async def news_article(hass, connection, msg):
     config = request_config(hass, connection, msg)
     if config is None:
         return
-    selected = settings(config)
+    selected = {**SOURCES, **settings(config)}
     item = engine.find(url, selected)
     if item is None:
         connection.send_error(msg["id"], "not_found", "Article unavailable")
@@ -464,7 +548,7 @@ async def news_archive(hass, connection, msg):
         url = msg["url"]
         key = hashlib.sha256(url.encode()).hexdigest()
         if msg["action"] == "save":
-            selected = settings(config)
+            selected = {**SOURCES, **settings(config)}
             item = data["news"].find(url, selected)
             if item is None:
                 connection.send_error(msg["id"], "not_found", "Article is no longer in feed cache")
@@ -511,7 +595,11 @@ async def news_archive(hass, connection, msg):
             await store.async_save(archive)
         connection.send_result(msg["id"], {"items": entries})
 
-@websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/news", vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64))})
+@websocket_api.websocket_command({
+    vol.Required("type"): "tiny_liveboard/news",
+    vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)),
+    vol.Optional("feeds"): vol.All([vol.In(tuple(SOURCES))], vol.Length(max=20)),
+})
 @active_response
 async def get_news(hass, connection, msg):
     data = hass.data[DOMAIN]
@@ -519,6 +607,8 @@ async def get_news(hass, connection, msg):
     if config is None:
         return
     selected = settings(config)
+    if "feeds" in msg:
+        selected = {name: SOURCES[name] for name in msg["feeds"]}
     items = await data["news"].get(selected)
     connection.send_result(msg["id"], {"items": items, "status": {name: data["news"].status[name] for name in selected if name in data["news"].status}})
 
@@ -593,6 +683,11 @@ async def camera_media(hass, connection, msg):
             source = configured_stream(cfg, msg["slot"])
             if source:
                 entity = "camera.tiny_liveboard_direct_"+str(msg["slot"])
+        if source is None and msg["action"] in ("start", "snapshot"):
+            state = hass.states.get(entity)
+            if state is None or state.state in ("unknown", "unavailable"):
+                connection.send_error(msg["id"], "unavailable", "Home Assistant-kameraet er utilgængeligt.")
+                return
         if msg["action"] == "status":
             result = {"recording": entity in engine.jobs, "elapsed": max(0, int(time.monotonic() - engine.started[entity])) if entity in engine.started else 0, "error": engine.recording_errors.get(entity)}
         elif msg["action"] == "stop":

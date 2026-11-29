@@ -42,5 +42,22 @@ class ScreenConfigTests(unittest.TestCase):
         self.config["widgets"]=[{"kind":"lovelace","x":0,"y":0,"w":50,"h":50,"z":1}]
         with self.assertRaises(ValueError): validate(self.config)
     def test_invalid_layer(self):
-        self.config["layers"]={"weather":10}
+        self.config["layers"]={"weather":30}
         with self.assertRaises(ValueError): validate(self.config)
+
+    def test_movable_news_and_overnight_visibility(self):
+        self.config["dockNews"] = "no"
+        widget = {
+            "kind": "news", "x": 0, "y": 92, "w": 100, "h": 8, "z": 15,
+            "design": {"background": "rgba(10, 20, 30, 0.4)", "backgroundOpacity": 65},
+            "schedule": [{"days": [6], "from": "22:00", "to": "04:00"}],
+        }
+        self.config["widgets"] = [widget]
+        self.assertEqual(validate(self.config), self.config)
+        for key, value in [("schedule", [{"days": [True], "from": "22:00", "to": "04:00"}]),
+                           ("design", {"background": "url(test)"}), ("fullscreen", "yes")]:
+            with self.subTest(key=key):
+                config = deepcopy(self.config)
+                config["widgets"][0][key] = value
+                with self.assertRaises(ValueError):
+                    validate(config)

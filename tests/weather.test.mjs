@@ -112,3 +112,21 @@ assert.equal(dmiObservation(observations(measurement(5),measurement(-1),measurem
 assert.equal(dmiObservation(observations(measurement(120,"humidity")),55,11,nowDmi,"humidity"),null);
 assert.equal(dmiObservation(observations(measurement(-.1,"precip_past1h")),55,11,nowDmi,"precip_past1h").value,-.1);
 assert.equal(dmiObservation(observations(measurement(5,"wind_speed","2026-01-01T11:50:00Z",[15,55])),55,11,nowDmi,"wind_speed"),null);
+
+const {windDirection}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+assert.equal(weatherMeasure("temperature",0,"°C","K").value,273.15);
+assert.equal(weatherMeasure("temperature",273.15,"K","°F").value,32);
+assert.equal(windDirection(90,"compass"),"Ø");
+assert.equal(windDirection("WNW","degrees"),"292.5°");
+assert.equal(windDirection(null,"compass"),"—");
+assert.match(weatherTime("2026-07-01T12:00:00Z","Europe/Copenhagen","12"),/PM/i);
+
+const {WeatherEngine}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+let requestCount=0;
+const forecastContext={
+ id:"weather.missing",el:{isConnected:true},hass:{states:{},callWS(){requestCount++;}}
+};
+await WeatherEngine.prototype.load.call(forecastContext);
+forecastContext.hass.states["weather.missing"]={state:"unavailable"};
+await WeatherEngine.prototype.load.call(forecastContext);
+assert.equal(requestCount,0);

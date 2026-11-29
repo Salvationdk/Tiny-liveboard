@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.32
+
+- Show rendered cards on Studio’s editable canvas with shared layering, selection, positioning, design and visibility controls.
+- Added movable news tickers, clock, calendar, text and image widgets. Existing profiles can move the dock into the layout with their settings.
+- Added per-element weekly schedules, overnight intervals and a temporary display override.
+- Added entity registry filters, weather measurement icons, unit overrides, Kelvin, wind bearing formats and 12/24-hour time.
+- Check actual video frame progression, retry stopped streams and report camera status without including stream URLs. Avoid requests for unavailable Home Assistant camera and weather entities.
+
 ## 0.1.31
 
 - Extended weather unit choices for precipitation, visibility and air pressure. Wind speed uses the Danish label km/t.

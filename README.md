@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.31`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.32`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -49,15 +49,25 @@ Studio måler det tilgængelige visningsområde i browseren i CSS-pixel. En skæ
 Som administrator kan du åbne **Tiny LiveBoard Studio** direkte fra Home Assistants sidebjælke eller via `/tiny-liveboard-studio`. Studio åbner uden at starte dashboardets videostreams. Den tidligere adresse `/tiny-liveboard?studio=1` virker også. På standardpanelet vises Studio-knappen også, når kiosk er slået til.
 
 - **Layout** har flytning, størrelsesændring, lag, synlighed, fortryd og gentag. Hold Shift for et grovere gitter. Forhåndsvisningen bruger dashboardets renderer og viser de aktuelle entitetstilstande. Kamerafelter repræsenteres af navn og billedformat. Brug **Forhåndsvis** under kameraopsætningen til en rigtig kameratest.
-- **Design** indeholder temaer, farver og vejrikoner. Gem et tema i det centrale bibliotek og indlæs det i et andet layout eller en anden profil. Tryk **Gem** nederst for at gemme biblioteket på serveren.
-- **Skærmprofiler** gemmer layout og indstillinger under et navn. Tildel et skærm-ID, fx `kitchen`, og åbn `/tiny-liveboard?screen=kitchen` på skærmen. Tidsplaner bruger Home Assistants tidszone, understøtter intervaller over midnat og vælger den første regel, der passer. En tilladt eksplicit profil kan vælges med `?profile=Køkken`.
+- **Tema og design** indeholder temaer, farver og vejrikoner. Gem et tema i det centrale bibliotek og indlæs det i et andet layout eller en anden profil. Tryk **Gem** nederst for at gemme biblioteket på serveren.
+- **Skærme og profiler** gemmer layout og indstillinger under et navn. Tildel et skærm-ID, fx `kitchen`, og åbn `/tiny-liveboard?screen=kitchen` på skærmen. Tidsplaner bruger Home Assistants tidszone, understøtter intervaller over midnat og vælger den første regel, der passer. En tilladt eksplicit profil kan vælges med `?profile=Køkken`.
 - Angiv de tilladte Home Assistant-bruger-ID’er på hver profil, som skal have begrænset adgang. Et tomt felt tillader alle aktive HA-brugere. Sidebjælkens standardkonfiguration kan tildeles på samme måde. Brug en almindelig Home Assistant-bruger på vægskærmen.
 - **Kiosk** skjuler LiveBoards værktøjslinje på skærmen. Fuldskærm styres af browseren og kræver normalt et tryk. Home Assistant-menuen og enhedens strømstyring håndteres via klienten eller operativsystemet.
 - **Diagnostik** viser skærmenes seneste livstegn. En skærm markeres offline efter 90 sekunder. Studio kan eksportere og importere konfigurationsbackup. Backup fra en administrator kan indeholde private adresser og legitimationsoplysninger og skal opbevares privat.
 
+### Placering, lag og tidsstyring
+
+Under **Studio → Layout** vises dashboardets faktiske indhold på layoutfladen. Vælg et element på fladen eller i **Lagoversigt**. Træk i elementet eller dets nederste højre håndtag, eller indtast procentmål under **Position og størrelse**. Træk rækkefølgen i lagoversigten, eller brug knapperne til at flytte forrest, bagest, ét lag frem eller ét lag tilbage. Elementer kan ligge oven på hinanden. Vælg **Afprøv kort** for at betjene de indsatte Lovelace-kort i forhåndsvisningen og **Redigér placering** for at genoptage layoutredigering.
+
+**Elementindstillinger** viser navn, synlighed, lås, fuldskærm, design og tidsstyring for det valgte element. Under **Tilføj element** kan du søge i korttyper. Ved valg af Home Assistant-entitet kan du søge eller filtrere efter entitetstype, område, enhed og integration, når oplysningerne findes i HA-registret. Den centrale temafarve gælder som udgangspunkt. Hvor elementet understøtter det, kan du sætte blandt andet baggrund, gradient, indholdets gennemsigtighed, ramme og typografi. Indlejrede Lovelace-kort styrer fortsat deres eget indre design.
+
+Et element uden tidsintervaller er synligt hele døgnet, når det er aktiveret. Vælg ugedage og et eller flere intervaller i **Tidsstyring**. Ved et interval fra 22.00 til 04.00 hører tiden efter midnat til den valgte startdag. Klokkeslættene følger Home Assistants lokale tidszone. Brug **Vis planlagte i 15 min.** på dashboardet for midlertidigt at vise ellers skjulte planlagte elementer. Faste hovedkameraer frigiver visningsforbindelsen, mens deres tidsstyring skjuler dem. Hovedkameraer og hovedvejr kan skjules og låses. Duplikerede hovedkameraer oprettes som et Lovelace-kamerakort og bruger Home Assistants kortfunktioner.
+
 ## Nyheder og Tiny Calendar
 
-Nyhedsbjælken viser kildens ikon alene, når det er tilgængeligt. Kildenavnet vises som tekst, hvis ikonet mangler.
+Brug **Studio → Layout → Flyt den faste nyhedsbjælke til layoutet** for at flytte den eksisterende bjælke. Det slår den faste bjælke fra og opretter ét flytbart element med profilens kilder, hastighed og farve. Ældre profiler bevarer den faste bjælke, indtil du flytter den. Brug **Tilføj element → Nyhedsbjælke** til flere samtidige bjælker. Egne kilder pr. bjælke vælges fra kataloget. Et tomt kildevalg følger profilens kilder, herunder de brugerdefinerede feeds.
+
+Hver bjælke har egne indstillinger for hastighed, retning, ur, overskrift, beskrivelse, tidspunkt, kildeikon og kildenavn. Ikon og kildenavn styres hver for sig. Tryk på pause eller på en overskrift for at klikke sig videre til nyheden.
 
 Under **Studio → Nyheder** kan du vælge danske kilder og tilføje egne med `Navn | https://eksempel.dk/feed` pr. linje. RSS, Atom og offentlige HTML-sider med struktureret artikelmetadata understøttes. Google News-kilder kan levere links uden synlig udgiveradresse. Artikler åbnes fra tickeren. Den tilgængelige beskrivelse og udgiverens link bruges, hvis siden kræver abonnement eller mangler åbne artikeldata. Breaking kræver en eksplicit kategori i feedet og en gyldig, aktuel udgivelsesdato.
 
@@ -79,11 +89,17 @@ Galleriet kontrollerer profilens tilladelser og HA-kameraadgang. Afspilningslink
 
 Du kan tilføje særskilte visninger under **Studio → Layout → Vejrwidget**. Vælg mellem vejret lige nu, timeprognose, døgnprognose, nedbør og lyn, vind, varsler, sol og måne, DMI-målinger samt pollen og hverdagsvejr. Hver widget kan bruge dashboardets vejrkilde eller sin egen HA-vejrentitet. Afkryds **Vis knap til fuld skærm** på de widgets, der skal kunne udvides. Under **Studio → Vejr** styrer afkrydsningen **Åbn hovedvejret i fuld skærm ved tryk** den oprindelige vejrvisning.
 
-Under **Studio → Vejr** vælger du måleenheder for temperatur (°C eller °F), vindhastighed (m/s, km/t, mph eller knob), nedbør (mm, cm, m eller tommer), sigtbarhed (m, km, miles eller fod) og lufttryk (hPa, mbar, kPa, Pa, inHg eller mmHg). Som standard bruges kildens enhed. Indstillingerne gælder Tiny LiveBoards egne vejrvisninger og kan gemmes pr. profil eller pr. målskærm i Live Remote Studio. Et indsat Lovelace-kort følger Home Assistants og kortets indstillinger.
+Under **Studio → Vejr** vælger du måleenheder for temperatur (°C, °F eller K), vindhastighed (m/s, km/t, mph eller knob), nedbør (mm, cm, m eller tommer), sigtbarhed (m, km, miles eller fod) og lufttryk (hPa, mbar, kPa, Pa, inHg eller mmHg). Som standard bruges kildens enhed. Indstillingerne gælder Tiny LiveBoards egne vejrvisninger og kan gemmes pr. profil eller pr. målskærm i Live Remote Studio. Vælg også kompasretning eller grader og 12- eller 24-timers visning. En vejrwidget kan tilsidesætte dashboardets valg under **Indhold → Måleenheder for denne widget**. Et indsat Lovelace-kort følger Home Assistants og kortets indstillinger.
 
 Home Assistant leverer aktuelle vejrforhold og de time- og døgnprognoser, som den valgte vejrplatform tilbyder. I Studio kan du desuden aktivere eksterne vejrdata og kort. DMI leverer stationsobservationer, Open-Meteo leverer modellens vind og pollen, og OpenStreetMap leverer kortbaggrunden. Kilderne får regionale koordinater, når de relevante visninger åbnes.
 
 DMI-varsler kan aktiveres via MeteoAlarm. WIS2 og Atom har separate forbindelsesstatusser. Lokale varsler filtreres på gyldig geometri. Varsler uden verificerbart område vises med den usikkerhed; ved en feedfejl kan der stadig blive vist cachede, gyldige varsler. Brug [DMI's officielle varsler](https://www.dmi.dk/varsler) for den aktuelle officielle visning.
+
+### Fejlsøg kamera og vejr
+
+- **Kamera ikke fundet eller Tuya kræver godkendelse.** Genautentificér Tuya under **Indstillinger → Enheder og tjenester**. Kontrollér, at kameraentiteten findes og kan afspilles i et almindeligt HA-kort, før den vælges i Studio. [Tuya i Home Assistant](https://www.home-assistant.io/integrations/tuya/)
+- **RTSPS 404, EOF eller ingen videopakker.** Kontrollér den oprindelige kilde i Home Assistant eller go2rtc. Tiny LiveBoard opretter en ny afspilning efter forbindelsesfejl og viser den seneste bekræftede videoframe under **Signal**. Åbn kameraet i fokus og brug **Genstart kamera** til at prøve manuelt. MJPEG og stillbilleder er markeret særskilt, fordi en billedvisning alene ikke bekræfter, at frames fortsat kommer frem.
+- **Manglende vejrentitet.** Vælg en tilgængelig `weather.*` under **Studio → Vejr**. Prognosetyper og målinger afhænger af vejrtjenesten. [Vejr i Home Assistant](https://www.home-assistant.io/integrations/weather/)
 
 ## Lokal kontrol
 

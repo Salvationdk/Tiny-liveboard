@@ -37,3 +37,12 @@ test("landscape display scales controls within readable bounds",()=>{
  assert.equal(boardScale(480,270,90),.9);
  assert.equal(boardScale(3840,2160,150),1.8);
 });
+
+const layoutSource=readFileSync(new URL("../custom_components/tiny_liveboard/frontend/layout.js",import.meta.url),"utf8");
+const {elementVisible,localSlot}=await import("data:text/javascript;base64,"+Buffer.from(layoutSource).toString("base64"));
+const overnight={schedule:[{days:[6],from:"22:00",to:"04:00"}]};
+const zone="Europe/Copenhagen";
+assert.equal(elementVisible(overnight,localSlot(zone,new Date("2026-03-28T23:45:00Z"))),true);
+assert.equal(elementVisible(overnight,localSlot(zone,new Date("2026-03-29T01:45:00Z"))),true);
+assert.equal(elementVisible(overnight,localSlot(zone,new Date("2026-03-29T02:00:00Z"))),false);
+assert.equal(elementVisible({...overnight,hidden:true},{day:6,minute:1350}),false);

@@ -26,13 +26,13 @@ METRICS = {
     vol.Optional("error", default=""): vol.All(str, vol.Length(max=100)),
 }
 VISUAL_KEYS = frozenset("""
-    layout widgets visibility layers screenFormat screenScale news newsColor breakingColor
+    layout widgets visibility layers elementSettings dockNews screenFormat screenScale news newsColor breakingColor
     newsSpeed boardTheme themebg themesurface themetext themeaccent themeRadius themeGlass
     themeBlur themeFont themeWeight themeBackground themeDay themeNight themeDayStart
     themeNightStart scaleBoard scaleWeather scaleTemperature scaleTicker scaleReader
     scaleCapture weatherTheme weatherIcons weatherAnimation weatherIconSize
     weatherForecastIconSize weatherAnimationSpeed weatherSpeedFactor weatherFullscreen
-    weatherTemperatureUnit weatherWindUnit weatherRainUnit weatherPressureUnit weatherVisibilityUnit
+    weatherTemperatureUnit weatherWindUnit weatherRainUnit weatherPressureUnit weatherVisibilityUnit weatherDirectionUnit weatherTimeFormat
 """.split())
 
 LEASE = 20
@@ -237,7 +237,7 @@ class RemoteStudio:
                 raise ValueError
             self.validate_layout(value)
             for key, item in value.items():
-                if key not in {"layout", "widgets", "visibility", "layers"} and (
+                if key not in {"layout", "widgets", "visibility", "layers", "elementSettings"} and (
                     type(item) not in (str, int, float) or len(str(item)) > 2048
                 ):
                     raise ValueError

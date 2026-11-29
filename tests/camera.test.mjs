@@ -28,3 +28,15 @@ assert.equal(cameraMetrics(new Map()),null);
 const {fallbackURL}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
 assert.equal(fallbackURL("wss://example.org/api/ws?src=front"),"https://example.org/api/stream.mjpeg?src=front");
 assert.throws(()=>fallbackURL("ws://example.org/api/ws"));
+
+const {frameMonitor}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+let frames=3,dropped=0;
+const video={paused:false,readyState:3,videoWidth:1280,currentTime:1,getVideoPlaybackQuality:()=>({totalVideoFrames:frames,droppedVideoFrames:dropped})};
+const monitor=frameMonitor();
+assert.deepEqual(monitor(video,1000),{progressed:true,last:1000});
+video.currentTime=2;
+assert.deepEqual(monitor(video,4000),{progressed:false,last:1000});
+frames++;dropped++;
+assert.deepEqual(monitor(video,7000),{progressed:false,last:1000});
+frames++;
+assert.deepEqual(monitor(video,10000),{progressed:true,last:10000});

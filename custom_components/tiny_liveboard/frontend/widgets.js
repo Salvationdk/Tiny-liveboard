@@ -1,7 +1,9 @@
-import {cloneConfig} from "./compat.js?v=0.1.31";
+import {cloneConfig} from "./compat.js?v=0.1.32";
+import {weatherUnitLabel,weatherUnitSettings} from "./weather.js?v=0.1.32";
 
 export const widgetKinds = [
-  ["lovelace", "Lovelace-kort"], ["weather", "Vejrwidget"], ["state", "Sensor eller status"],
+  ["lovelace", "Lovelace-kort"], ["weather", "Vejrwidget"], ["news","Nyhedsbjælke"],
+  ["clock","Ur"], ["calendar","Kalender"], ["text","Tekst"], ["image","Billede"], ["state", "Sensor eller status"],
   ["toggle", "Tænd / sluk"], ["button", "Trykknap"], ["brightness", "Lysstyrke"],
   ["temperature", "Termostat"], ["history", "Historikgraf"], ["gauge", "Måleinstrument"]
 ];
@@ -9,12 +11,12 @@ export const widgetKinds = [
 export const weatherViews = [
   ["current", "Vejret lige nu"], ["hourly", "Timeprognose"], ["daily", "Døgnprognose"],
   ["rain", "Nedbør og lyn"], ["wind", "Vind og vindkort"], ["alerts", "Vejrvarsler"],
-  ["sun", "Sol og måne"], ["observations", "DMI-stationsmålinger"], ["advice", "Pollen og hverdagsvejr"]
+  ["sun", "Sol og måne"], ["observations", "DMI-stationsmålinger"], ["atmosphere","Atmosfæriske forhold"], ["advice", "Pollen og hverdagsvejr"]
 ];
 
 export function widgetConfigured(widget) {
   if (widget.kind === "lovelace") return !!widget.card?.type;
-  return widget.kind === "weather" || !!widget.entity;
+  return ["weather","news","clock","calendar","text","image"].includes(widget.kind) || !!widget.entity;
 }
 
 export function appendOptions(select, options, value) {
@@ -30,6 +32,19 @@ const widgetDomains = {
   weather: ["weather"]
 };
 
+const registryCache=new WeakMap();
+function entityRegistries(hass){
+  const connection=hass.connection||hass;
+  if(!registryCache.has(connection)){
+    const list=type=>hass.callWS({type}).then(rows=>Array.isArray(rows)?rows:[]).catch(()=>[]);
+    registryCache.set(connection,Promise.all([
+      list("config/entity_registry/list"),
+      list("config/device_registry/list"),
+      list("config/area_registry/list")
+    ]));
+  }
+  return registryCache.get(connection);
+}
 export function entityPicker(hass, selected, onChange, {
   domains, multiple = false, placeholder = "Vælg entitet", title = "Entitet"
 } = {}) {
@@ -47,9 +62,50 @@ export function entityPicker(hass, selected, onChange, {
     .filter(([id]) => !domains || domains.includes(id.split(".")[0]))
     .map(([id, state]) => [id, state.attributes?.friendly_name || id])
     .sort((a, b) => a[1].localeCompare(b[1], "da"));
+  const preview=document.createElement("span");
+  preview.className="entity-choice-status";preview.setAttribute("role","status");
+  const filterPanel=document.createElement("details"),summary=document.createElement("summary");
+  summary.textContent="Filtrér entiteter";filterPanel.append(summary);
+  const filters={};
+  for(const [key,name] of [["domain","Entitetstype"],["area","Område"],["device","Enhed"],["integration","Integration"]]){
+    const field=document.createElement("select");
+    field.setAttribute("aria-label",name);
+    field.add(new Option("Alle · "+name,""));
+    field.onchange=()=>update();
+    filters[key]=field;filterPanel.append(field);
+  }
+  const entityData=new Map();
+  for(const type of [...new Set(choices.map(([id])=>id.split(".")[0]))].sort()){
+    filters.domain.add(new Option(type,type));
+  }
+  filterPanel.ontoggle=async()=>{
+    if(!filterPanel.open||filterPanel.dataset.loaded)return;
+    filterPanel.dataset.loaded="true";
+    const [entities,devices,areas]=await entityRegistries(hass);
+    const groups={
+      device:new Map(devices.map(device=>[device.id,device.name_by_user||device.name||device.id])),
+      area:new Map(areas.map(area=>[area.area_id,area.name])),
+      integration:new Map()
+    };
+    const deviceArea=new Map(devices.map(device=>[device.id,device.area_id]));
+    for(const entity of entities){
+      if(entity.platform)groups.integration.set(entity.platform,entity.platform);
+      entityData.set(entity.entity_id,{area:entity.area_id||deviceArea.get(entity.device_id),device:entity.device_id,integration:entity.platform});
+    }
+    for(const [key,options] of Object.entries(groups)){
+      for(const [id,name] of [...options].sort((a,b)=>a[1].localeCompare(b[1],"da")))filters[key].add(new Option(name,id));
+      filters[key].disabled=!options.size;
+    }
+    update();
+  };
   const update = () => {
     const terms = search.value.toLowerCase().trim().split(/\s+/);
-    const matches = choices.filter(([id, name]) => terms.every(term => (name + " " + id).toLowerCase().includes(term)));
+        const matches = choices.filter(([id, name]) => {
+      const metadata=entityData.get(id)||{};
+      return terms.every(term=>(name+" "+id).toLowerCase().includes(term))&&
+        (!filters.domain.value||id.startsWith(filters.domain.value+"."))&&
+        ["area","device","integration"].every(key=>!filters[key].value||metadata[key]===filters[key].value);
+    });
     const ids = new Set([...selected, ...matches.slice(0, 16).map(([id]) => id)]);
     select.replaceChildren();
     if (!multiple) select.add(new Option(placeholder, ""));
@@ -58,11 +114,21 @@ export function entityPicker(hass, selected, onChange, {
       select.add(new Option(name === id ? id : name + " (" + id + ")", id, false, selected.includes(id)));
     }
     if (!multiple) select.value = selected[0] || "";
+    const id=selected[0],state=hass.states[id];
+    preview.replaceChildren();
+    if(state){
+      const icon=document.createElement("ha-icon");
+      const value=state.attributes?.icon||"mdi:information-outline";
+      if(/^mdi:[a-z0-9-]+$/.test(value))icon.setAttribute("icon",value);
+      icon.setAttribute("aria-hidden","true");
+      preview.append(icon,document.createTextNode(" "+state.state+(state.attributes?.unit_of_measurement?" "+state.attributes.unit_of_measurement:"")));
+    }else if(id)preview.textContent="Entiteten er utilgængelig";
   };
   search.oninput = update;
   select.onchange = () => {
     selected = Array.from(select.selectedOptions, option => option.value).filter(Boolean);
     onChange(selected);
+    update();
   };
   update();
   if (!multiple) Object.defineProperty(label, "value", {
@@ -73,7 +139,7 @@ export function entityPicker(hass, selected, onChange, {
       update();
     }
   });
-  label.append(search, select);
+  label.append(search, filterPanel, select, preview);
   return label;
 }
 
@@ -227,10 +293,62 @@ function cardEditor(hass, widget, change) {
   return editor;
 }
 
-export function widgetInputs(hass, widget, change) {
+function contentInputs(widget,change,sources){
+  const fields=document.createDocumentFragment();
+  const field=(key,title,type,fallback)=>{
+    const label=document.createElement("label"),control=document.createElement(Array.isArray(type)?"select":type==="textarea"?"textarea":"input");
+    label.textContent=title;
+    if(Array.isArray(type))appendOptions(control,type,widget[key]??fallback);
+    else if(type==="checkbox"){
+      control.type="checkbox";control.checked=widget[key]??fallback;
+    }else{
+      if(type!=="textarea")control.type=type;
+      control.value=widget[key]??fallback;
+      if(type==="number"){control.min=5;control.max=300}
+      if(type==="url")control.type="text";
+      control.maxLength=2048;
+    }
+    control.onchange=()=>{
+      if(control.reportValidity())change(key,type==="checkbox"?control.checked:type==="number"?Number(control.value):control.value);
+    };
+    label.append(control);fields.append(label);
+  };
+  if(widget.kind==="news"){
+    field("newsSpeed","Sekunder pr. gennemløb","number",60);
+    field("newsDirection","Rulleretning",[["left","Mod venstre"],["right","Mod højre"],["none","Stille"]],"left");
+    for(const [key,label,fallback] of [["newsHeadline","Overskrift",true],["newsDescription","Beskrivelse",false],
+      ["newsDate","Dato og tidspunkt",false],["newsIcon","Kildeikon",true],["newsName","Kildenavn",false],
+      ["newsClock","Ur i bjælken",false]])field(key,label,"checkbox",fallback);
+    const label=document.createElement("label"),search=document.createElement("input"),select=document.createElement("select");
+    label.textContent="Vælg egne kilder · tomt valg følger profilen";
+    search.type="search";search.placeholder="Søg i nyhedskilder";
+    select.multiple=true;select.size=5;
+    const paint=()=>{
+      select.replaceChildren();
+      for(const source of sources)if(widget.newsFeeds?.includes(source)||source.toLowerCase().includes(search.value.toLowerCase())){
+        select.add(new Option(source,source,false,widget.newsFeeds?.includes(source)));
+      }
+    };
+    search.oninput=paint;select.onchange=()=>change("newsFeeds",[...select.selectedOptions].slice(0,20).map(option=>option.value));
+    paint();label.append(search,select);fields.append(label);
+  }else if(widget.kind==="clock"){
+    field("clockFormat","Tidsformat",[["24","24 timer"],["12","12 timer"]],"24");
+    field("clockDate","Vis dato","checkbox",true);
+  }else if(widget.kind==="text"){
+    field("text","Tekst","textarea","");
+  }else if(widget.kind==="image"){
+    field("imageUrl","Billedadresse (HTTPS eller /local/…)","url","");
+    field("imageFit","Tilpas billede",[["contain","Vis hele billedet"],["cover","Fyld feltet"]],"contain");
+  }
+  return fields;
+}
+
+export function widgetInputs(hass, widget, change, sources=[]) {
   const fragment = document.createDocumentFragment();
   if (widget.kind === "lovelace") {
     fragment.append(cardEditor(hass, widget, change));
+  } else if(["news","clock","calendar","text","image"].includes(widget.kind)){
+    fragment.append(contentInputs(widget,change,sources));
   } else {
     const weather = widget.kind === "weather";
     if (weather) {
@@ -239,6 +357,21 @@ export function widgetInputs(hass, widget, change) {
       appendOptions(select, weatherViews, widget.weatherView || "current");
       select.onchange = () => change("weatherView", select.value);
       fragment.append(select);
+      const units=document.createElement("details"),summary=document.createElement("summary");
+      summary.textContent="Måleenheder for denne widget";
+      units.append(summary);
+      for(const [key,name,options] of weatherUnitSettings){
+        const label=document.createElement("label"),field=document.createElement("select");
+        label.textContent=name;
+        appendOptions(field,[["","Følg dashboardet"],...options.map(value=>[value,weatherUnitLabel(value)])],widget.weatherUnits?.[key]||"");
+        field.onchange=()=>{
+          const update={...widget.weatherUnits};
+          if(field.value)update[key]=field.value;else delete update[key];
+          change("weatherUnits",update);
+        };
+        label.append(field);units.append(label);
+      }
+      fragment.append(units);
     }
     fragment.append(entityPicker(hass, widget.entity ? [widget.entity] : [],
       ids => change("entity", ids[0] || ""), {
