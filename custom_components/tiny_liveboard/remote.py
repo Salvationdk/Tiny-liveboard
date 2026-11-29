@@ -32,7 +32,7 @@ VISUAL_KEYS = frozenset("""
     themeNightStart scaleBoard scaleWeather scaleTemperature scaleTicker scaleReader
     scaleCapture weatherTheme weatherIcons weatherAnimation weatherIconSize
     weatherForecastIconSize weatherAnimationSpeed weatherSpeedFactor weatherFullscreen
-    weatherTemperatureUnit weatherWindUnit weatherRainUnit weatherPressureUnit
+    weatherTemperatureUnit weatherWindUnit weatherRainUnit weatherPressureUnit weatherVisibilityUnit
 """.split())
 
 LEASE = 20

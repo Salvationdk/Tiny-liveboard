@@ -2,6 +2,12 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.31 – flere måleenheder for vejr
+
+- Nedbør kan vises i mm, cm, m eller tommer. Sigtbarhed kan vises i m, km, miles eller fod. Lufttryk kan vises i hPa, mbar, kPa, Pa, inHg eller mmHg. Vindhastighed i kilometer pr. time vises som km/t.
+- `frontend/weather.js` konverterer kendte enheder og bevarer præcisionen ved små nedbørsmængder. `frontend/display.js`, `__init__.py` og `remote.py` giver valg, validerer dem og gemmer dem pr. profil eller målskærm.
+- Lokal verificering dækker enhedskonvertering og manglende data. Visningen på den fysiske APPC afventer praktisk test.
+
 ## 0.1.30 – vejrwidgets, Lovelace-kort og fuld skærm
 
 - Bygger på `4fdd419` (0.1.29). Integration, panel og frontend-importer er versionssat samlet.

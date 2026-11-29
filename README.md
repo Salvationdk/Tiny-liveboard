@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.30`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.31`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -79,7 +79,7 @@ Galleriet kontrollerer profilens tilladelser og HA-kameraadgang. Afspilningslink
 
 Du kan tilføje særskilte visninger under **Studio → Layout → Vejrwidget**. Vælg mellem vejret lige nu, timeprognose, døgnprognose, nedbør og lyn, vind, varsler, sol og måne, DMI-målinger samt pollen og hverdagsvejr. Hver widget kan bruge dashboardets vejrkilde eller sin egen HA-vejrentitet. Afkryds **Vis knap til fuld skærm** på de widgets, der skal kunne udvides. Under **Studio → Vejr** styrer afkrydsningen **Åbn hovedvejret i fuld skærm ved tryk** den oprindelige vejrvisning.
 
-Under **Studio → Vejr** vælger du måleenheder for temperatur (°C eller °F), vindhastighed (m/s, km/h, mph eller knob), nedbør (mm eller tommer) og lufttryk (hPa eller inHg). Som standard bruges kildens enhed. Indstillingerne gælder Tiny LiveBoards egne vejrvisninger og kan gemmes pr. profil eller pr. målskærm i Live Remote Studio. Et indsat Lovelace-kort følger Home Assistants og kortets indstillinger.
+Under **Studio → Vejr** vælger du måleenheder for temperatur (°C eller °F), vindhastighed (m/s, km/t, mph eller knob), nedbør (mm, cm, m eller tommer), sigtbarhed (m, km, miles eller fod) og lufttryk (hPa, mbar, kPa, Pa, inHg eller mmHg). Som standard bruges kildens enhed. Indstillingerne gælder Tiny LiveBoards egne vejrvisninger og kan gemmes pr. profil eller pr. målskærm i Live Remote Studio. Et indsat Lovelace-kort følger Home Assistants og kortets indstillinger.
 
 Home Assistant leverer aktuelle vejrforhold og de time- og døgnprognoser, som den valgte vejrplatform tilbyder. I Studio kan du desuden aktivere eksterne vejrdata og kort. DMI leverer stationsobservationer, Open-Meteo leverer modellens vind og pollen, og OpenStreetMap leverer kortbaggrunden. Kilderne får regionale koordinater, når de relevante visninger åbnes.
 

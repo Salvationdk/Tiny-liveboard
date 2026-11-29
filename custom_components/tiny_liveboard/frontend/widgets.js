@@ -1,4 +1,4 @@
-import {cloneConfig} from "./compat.js?v=0.1.30";
+import {cloneConfig} from "./compat.js?v=0.1.31";
 
 export const widgetKinds = [
   ["lovelace", "Lovelace-kort"], ["weather", "Vejrwidget"], ["state", "Sensor eller status"],

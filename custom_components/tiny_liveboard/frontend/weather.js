@@ -1,4 +1,4 @@
-import {timeoutSignal} from "./compat.js?v=0.1.30";
+import {timeoutSignal} from "./compat.js?v=0.1.31";
 export const weatherCatalog=["sunny","clear-night","partlycloudy","partlycloudy-night","cloudy","rainy","pouring","snowy","snowy-rainy","lightning","lightning-rainy","fog","windy","windy-variant","hail","exceptional","drizzle","showers","showers-night","freezing-rain","heavy-snow","snow-showers","snow-showers-night","sleet","mist","haze","smoke","dust","sandstorm","storm","hurricane","tornado","frost","ice","heat","cold","sunrise","sunset","moon-new","moon-waxing","moon-quarter","moon-full","moon-waning","humidity","uv","pollen","pressure","visibility","flood","warning"];
 function catalogArt(condition,night){
  const svg=baseWeatherArt("unknown");svg.replaceChildren();
@@ -96,12 +96,18 @@ export function graphSegments(rows,key,w=600,h=100){const valid=rows.filter(r=>f
 export function graphPoints(rows,key,w=600,h=100){return graphSegments(rows,key,w,h).flat()}
 function node(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
 const windFactors={"m/s":1,"km/h":1/3.6,"mph":.44704,"kn":.514444444};
-const unitFactors={wind:windFactors,rain:{mm:1,in:25.4},pressure:{hPa:1,mbar:1,inHg:33.8638866667}};
+const unitFactors={
+ wind:windFactors,
+ rain:{mm:1,cm:10,m:1000,in:25.4},
+ visibility:{m:1,km:1000,mi:1609.344,ft:.3048},
+ pressure:{Pa:.01,hPa:1,kPa:10,mbar:1,inHg:33.8638866667,mmHg:1.33322387415}
+};
 export const weatherUnitSettings = [
  ["weatherTemperatureUnit","Temperaturenhed",["°C","°F"]],
  ["weatherWindUnit","Vindhastighed",["m/s","km/h","mph","kn"]],
- ["weatherRainUnit","Nedbørsenhed",["mm","in"]],
- ["weatherPressureUnit","Lufttryksenhed",["hPa","inHg"]]
+ ["weatherRainUnit","Nedbørsenhed",["mm","cm","m","in"]],
+ ["weatherVisibilityUnit","Sigtbarhedsenhed",["m","km","mi","ft"]],
+ ["weatherPressureUnit","Lufttryksenhed",["hPa","mbar","kPa","Pa","inHg","mmHg"]]
 ];
 export function weatherMeasure(kind,value,source,target){
  if(!finite(value)||!target||source===target)return {value,unit:source||""};
@@ -114,10 +120,16 @@ export function weatherMeasure(kind,value,source,target){
  }
  return {value,unit:source||""};
 }
-const displayMeasure=(kind,value,source,target)=>{
+export const weatherUnitLabel = unit => unit==="km/h"?"km/t":unit==="kn"?"knob":unit;
+
+export function displayMeasure(kind,value,source,target){
  const result=weatherMeasure(kind,value,source,target);
- return fmt(result.value,result.unit&& !result.unit.startsWith("°")?" "+result.unit:result.unit);
-};
+ if(!finite(result.value))return "—";
+ const unit=weatherUnitLabel(result.unit);
+ const digits=kind==="rain"&&result.value!==0&&Math.abs(result.value)<1?4:1;
+ const formatted=Number(result.value.toFixed(digits));
+ return formatted+(unit&&!unit.startsWith("°")?" ":"")+unit;
+}
 const weatherViewIcons={
  current:"weather-partly-cloudy",hourly:"clock-outline",daily:"calendar-week",rain:"weather-lightning-rainy",
  wind:"weather-windy",alerts:"alert-outline",sun:"weather-sunset",observations:"map-marker-outline",advice:"flower-pollen-outline"
@@ -230,7 +242,7 @@ update(hass,focus){
  const view=this.view||(this.focus?this.tab:"overview");
  const detailed=!!this.view||this.focus;
  const {weatherTemperatureUnit:tempUnit,weatherWindUnit:windUnit,weatherRainUnit:rainUnit,
-   weatherPressureUnit:pressureUnit}=this.cfg;
+   weatherPressureUnit:pressureUnit,weatherVisibilityUnit:visibilityUnit}=this.cfg;
  const st=this.hass.states[this.id],a=st&&st.state!=="unknown"&&st.state!=="unavailable"?st.attributes||{}:{},u=a.temperature_unit||"°",wind=a.wind_speed_unit||"",rain=a.precipitation_unit||"";this.el.dataset.tab=this.view|| (this.focus?this.tab:"compact");this.el.dataset.animation=this.cfg.weatherAnimation==="no"?"off":"on";this.el.style.setProperty("--wx-hero-scale",String(Math.max(.5,Math.min(2,Number(this.cfg.weatherIconSize||100)/100||1))));this.el.style.setProperty("--wx-forecast-scale",String(Math.max(.5,Math.min(2,Number(this.cfg.weatherForecastIconSize||100)/100||1))));this.el.dataset.theme=this.cfg.weatherTheme||"dynamic";this.el.dataset.condition=st?.state||"unknown";this.el.classList.toggle("wx-focused",detailed);this.el.replaceChildren();const hero=node("div",null,"wx-hero");hero.append(node("div","VEJRET · "+(a.friendly_name||"Vælg vejr i Studio"),"wx-kicker"),node("div",icon(st?.state),"wx-icon"),node("div",displayMeasure("temperature",a.temperature,u,tempUnit),"wx-temp"),node("div",conditions[st?.state]?.[1]||"Vejrdata ikke tilgængelig"),node("small","Føles som "+displayMeasure("temperature",a.apparent_temperature,u,tempUnit)));if(st?.last_updated&&Date.now()-Date.parse(st.last_updated)>3600000)hero.append(node("small","Seneste HA-opdatering · "+weatherTime(st.last_updated,this.hass.config?.time_zone),"wx-data-warning"));hero.querySelector(".wx-icon").replaceChildren(weatherArt(st?.state,this.hass.states["sun.sun"]?.state==="below_horizon",this.cfg));if(!this.view||view==="current")this.el.append(hero);const scene=node("div",null,"wx-scene");scene.setAttribute("aria-hidden","true");this.el.append(scene);
  if(this.focus&&!this.view){const tabs=node("div",null,"wx-tabs");for(const [key,label] of [["overview","Oversigt"],["observations","DMI"],["rain","Nedbør"],["wind","Vind"],["sun","Sol & måne"],["advice","Hverdagsvejr"],["alerts","Varsler"]]){const b=node("button",label);b.classList.toggle("active",this.tab===key);b.onclick=e=>{e.stopPropagation();this.tab=key;const body=this.el.querySelector(".wx-body");if(body)body.scrollTop=0;this.render()};tabs.append(b)}this.el.append(tabs)}
  const body=node("div",null,"wx-body");this.el.append(body);
@@ -298,7 +310,7 @@ update(hass,focus){
  panel.append(node("small","MeteoAlarm: "+(data.ok&&!stale?"tilgængelig":"utilgængelig")+" · WIS2: "+(data.wis2_connected&&!stale?"forbundet":"ikke forbundet")));const groups=localAlerts(data.items,this.hass.config?.latitude,this.hass.config?.longitude);if(!connected&&(data.last_success||data.wis2_last_success))panel.append(node("small","Cachede varsler – seneste kontakt mislykkedes"));const map=warningMap(data.items,this.hass.config?.latitude,this.hass.config?.longitude,!!this.cfg.externalWeather);if(map){panel.append(node("small","Varslingsområder · hvid prik = HA-position"),map);if(this.cfg.externalWeather){const credit=node("a","© OpenStreetMap contributors");credit.href="https://www.openstreetmap.org/copyright";credit.target="_blank";credit.rel="noopener noreferrer";panel.append(credit)}}for(const [label,items] of [["Lokalt område",groups.local],["Geografi ikke verificeret",groups.unknown]]){panel.append(node("small",label+" · "+items.length));for(const item of items.slice(0,20)){const card=node("div",null,"wx-metric");const severity={Minor:"#8bc985",Moderate:"#f3d34a",Severe:"#ff9b49",Extreme:"#ff6565"}[item.severity]||"#a5bdd4";card.style.borderLeft="4px solid "+severity;card.append(node("strong",item.title),node("small",[item.area,item.severity].filter(Boolean).join(" · ")),node("small",item.effective||item.expires?"Fra "+(item.effective||"ukendt")+" til "+(item.expires||"ukendt"):"Tidspunkt ukendt"));if(Array.isArray(item.geocodes)&&item.geocodes.length)card.append(node("small","Områdekoder: "+item.geocodes.map(g=>g.name+": "+g.value).join(" · ")));if(item.description)card.append(node("small",item.description));panel.append(card)}}}).catch(()=>panel.append(node("small","Varslingsfeed utilgængeligt")))}const available=alert&&!["unknown","unavailable"].includes(alert.state);body.append(node("strong",available?alert.state:"Ingen verificerede lokale varslingsdata"),node("small",available&&alert.attributes?.description||"Kontrollér officielle varsler hos DMI."));if(available&&Array.isArray(alert.attributes?.alerts)){const result=localAlerts(alert.attributes.alerts,this.hass.config?.latitude,this.hass.config?.longitude);for(const [label,items] of [["Geografisk relevante varsler",result.local],["Varsler uden verificerbar geografisk afgrænsning",result.unknown]]){body.append(node("small",label+" · "+items.length));for(const item of items.slice(0,10))body.append(node("strong",String(item.title||item.headline||"Varsel")),node("small",String(item.description||"")))}}const link=node("a","DMI – officielle varsler");link.href="https://www.dmi.dk/varsler";link.target="_blank";link.rel="noopener noreferrer";link.onclick=e=>e.stopPropagation();body.append(link)}
  if(view==="current"||view==="overview"&&this.focus){
   const metrics=node("div",null,"wx-metrics");
-  for(const [label,value,icon] of [["Vind",displayMeasure("wind",a.wind_speed,wind,windUnit),"weather-windy"],["Vindretning",finite(a.wind_bearing)?fmt(a.wind_bearing,"°"):typeof a.wind_bearing==="string"?a.wind_bearing:"—","compass-outline"],["Luftfugtighed",fmt(a.humidity,"%"),"water-percent"],["Lufttryk",displayMeasure("pressure",a.pressure,a.pressure_unit||"",pressureUnit),"gauge"],["UV",fmt(a.uv_index),"weather-sunny"],["Sigtbarhed",fmt(a.visibility,a.visibility_unit||""),"eye-outline"],["Vindstød",displayMeasure("wind",a.wind_gust_speed,wind,windUnit),"weather-tornado"]])this.metric(metrics,label,value,icon);
+  for(const [label,value,icon] of [["Vind",displayMeasure("wind",a.wind_speed,wind,windUnit),"weather-windy"],["Vindretning",finite(a.wind_bearing)?fmt(a.wind_bearing,"°"):typeof a.wind_bearing==="string"?a.wind_bearing:"—","compass-outline"],["Luftfugtighed",fmt(a.humidity,"%"),"water-percent"],["Lufttryk",displayMeasure("pressure",a.pressure,a.pressure_unit||"",pressureUnit),"gauge"],["UV",fmt(a.uv_index),"weather-sunny"],["Sigtbarhed",displayMeasure("visibility",a.visibility,a.visibility_unit,visibilityUnit),"eye-outline"],["Vindstød",displayMeasure("wind",a.wind_gust_speed,wind,windUnit),"weather-tornado"]])this.metric(metrics,label,value,icon);
   body.append(metrics);
  }
  body.scrollTop=previousScroll;

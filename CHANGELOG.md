@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.31
+
+- Extended weather unit choices for precipitation, visibility and air pressure. Wind speed uses the Danish label km/t.
+- Preserve small precipitation measurements when choosing metres.
+
 ## 0.1.30
 
 - Added standalone weather widgets for current conditions, hourly and daily forecasts, rain and lightning, wind, warnings, sun and moon, DMI measurements, and pollen and advice.
