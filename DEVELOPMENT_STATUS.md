@@ -81,3 +81,10 @@ Næste opgave: kør accepttesten i README på den faktiske vægskærm og med den
 - Chromium 96.0.4663.0 på Linux og moderne Chromium 158.0.8127.0 gennemførte Studio, træk, fortryd/gentag, tema, backup-eksport/import, profil, automatisk layout, 16:9 og en større nyhedsbjælke. Viewports: 390 × 740, 740 × 390, 1024 × 768, 1280 × 720 og 1920 × 1080. Browserforsøget brugte simuleret HA-data.
 - HA Core 2026.11.3 med Python 3.14.10 bestod konfigurationsdialog, sidepanel, frontendmoduler, gemning og genindlæsning af skærmprofil. Den lokale HA-installation brugte loopback i stedet for fysisk netværksopdagelse.
 - FFmpeg med lokale videofiler verificerede snapshot, frisk HA-kilde efter fejl, afspilning, afvisning af ugyldig video og afvisning af overlappende snapshot/optagelse. Den faktiske APPC-15DSKP, brugerens kamerakilder, go2rtc og længere drift afventer praktisk test. En fortsat 404 fra kameraets udbyder kræver fejlsøgning i HA, go2rtc eller kameraets integration.
+
+
+## 0.1.27 – skalering og forhåndsvisning på APPC
+
+- Studio måler dashboardets browserareal i CSS-pixel på den aktuelle enhed. Registrerede skærme sender målene med deres eksisterende livstegn. En administrator kan vælge online skærme i Studio. Sidste mål er knyttet til den kørende HA-session.
+- Forhåndsvisningen rendres i de valgte mål med dashboardets almindelige renderer og nedskaleres samlet i editoren. Layoutfeltet til træk bruger forholdet mellem dashboardets faktiske indholdsmål, efter der er afsat plads til værktøjer og nyheder. Større og mindre skærme får automatisk tekst- og kontrolskalering med nedre grænser for læsbarhed og trykflader.
+- Chromium med simuleret HA verificerede en registreret 1280 × 800-skærms livstegn, samme scenegeometri og nyhedstypografi i dashboard og forhåndsvisning, valg af den lokale skærm samt rotation fra 390 × 740 til 740 × 390. Fysisk APPC og andre installerede skærme afventer praktisk afprøvning.

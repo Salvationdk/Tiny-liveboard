@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.26`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.27`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -26,6 +26,8 @@ Højde angives i pixels fra 240 til 2400. `profile` er valgfri. Brug én aktiv v
 ## Studio og skærmprofiler
 
 APPC-15DSKP med Android 9 og WebView 96 er det primære kompatibilitetsmål. Under **Studio → Layout** fylder **Tilpas automatisk** skærmen i stående og liggende format. **16:9** kan vælges til en bestemt skærmprofil. **Tekst og betjening** kan sættes til 90–150 %. Eksisterende brugerdefinerede placeringer beholder deres relative koordinater. Nyhedsbjælken får en separat linje til overskrifter på smalle skærme.
+
+Studio måler det tilgængelige visningsområde i browseren i CSS-pixel. En registreret skærm rapporterer også sine mål til Home Assistant. Hvis du redigerer fra telefon eller computer, kan du vælge skærm-ID'et (fx `appc`) under **Forhåndsvis på**. Åbn den registrerede skærms adresse på APPC'en, så Studio kan hente målene. Forhåndsvisningen beregnes i skærmens egne mål og vises skaleret ned, hvis editoren er smallere. Vælg en skærmprofil særskilt, hvis du vil redigere dens indhold. Tekst og betjening skaleres automatisk efter visningsområdet, og profilens procent finjusterer den automatiske skalering.
 
 Som administrator kan du åbne Studio direkte på `/tiny-liveboard?studio=1`. På standardpanelet vises Studio-knappen også, når kiosk er slået til.
 

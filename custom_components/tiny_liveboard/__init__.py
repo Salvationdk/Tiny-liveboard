@@ -245,7 +245,7 @@ async def async_setup_entry(hass, entry):
         if 1 <= quota <= 10000:
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
-    frontend.async_register_built_in_panel(hass, "custom", sidebar_title="Tiny LiveBoard", sidebar_icon="mdi:monitor-dashboard", frontend_url_path="tiny-liveboard", config={"_panel_custom": {"name": "tiny-liveboard-panel", "module_url": "/tiny_liveboard/display.js?v=0.1.26", "embed_iframe": False, "trust_external": False}}, require_admin=False)
+    frontend.async_register_built_in_panel(hass, "custom", sidebar_title="Tiny LiveBoard", sidebar_icon="mdi:monitor-dashboard", frontend_url_path="tiny-liveboard", config={"_panel_custom": {"name": "tiny-liveboard-panel", "module_url": "/tiny_liveboard/display.js?v=0.1.27", "embed_iframe": False, "trust_external": False}}, require_admin=False)
     if warnings_enabled(config):
         data["alerts"].wis2.start()
     return True
@@ -448,7 +448,10 @@ async def get_dmi(hass, connection, msg):
         return
     connection.send_result(msg["id"], await data["alerts"].get())
 
-@websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/screen_heartbeat",vol.Required("screen"):vol.Match(r"^[a-zA-Z0-9_-]{1,64}$"),vol.Required("profile"):vol.All(str,vol.Length(max=64)),vol.Required("visible"):bool,vol.Required("revision"):vol.All(int,vol.Range(min=0))})
+@websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/screen_heartbeat",vol.Required("screen"):vol.Match(r"^[a-zA-Z0-9_-]{1,64}$"),vol.Required("profile"):vol.All(str,vol.Length(max=64)),vol.Required("visible"):bool,vol.Required("revision"):vol.All(int,vol.Range(min=0)),
+    vol.Optional("viewport"): {vol.Required("width"): vol.All(int, vol.Range(min=1, max=16384)),
+                              vol.Required("height"): vol.All(int, vol.Range(min=1, max=16384))},
+})
 @active_response
 async def screen_heartbeat(hass, connection, msg):
     data=hass.data[DOMAIN]
@@ -461,6 +464,8 @@ async def screen_heartbeat(hass, connection, msg):
         return
     live=data["screens_live"]
     live[msg["screen"]]={"last_seen":time.time(),"profile":msg["profile"],"visible":msg["visible"],"revision":msg["revision"]}
+    if "viewport" in msg:
+        live[msg["screen"]]["viewport"] = msg["viewport"]
     for key in list(live):
         if key not in data["config"].get("screens",{}): live.pop(key,None)
     connection.send_result(msg["id"])

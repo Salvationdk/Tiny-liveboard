@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.27
+
+- Studio can preview the measured viewport of a registered screen, with the same layout geometry and type scale as the dashboard.
+- Screen-aware scaling adjusts text and controls while retaining minimum readable text and touch targets.
+
 ## 0.1.26
 
 - Added Chromium/WebView 96 fallbacks for Studio configuration cloning, request timeouts and responsive CSS.

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const source=readFileSync(new URL("../custom_components/tiny_liveboard/frontend/display.js",import.meta.url),"utf8");
 const helpers=source.slice(source.indexOf("export function resolveProfile"),source.indexOf("class TinyLiveboard extends"));
-const {scheduledProfile,resolveProfile,defaultBoardBoxes}=await import("data:text/javascript;base64,"+Buffer.from(helpers).toString("base64"));
+const {scheduledProfile,resolveProfile,defaultBoardBoxes,boardScale}=await import("data:text/javascript;base64,"+Buffer.from(helpers).toString("base64"));
 const base={screens:{kitchen:"Day"},profiles:{Day:{news:"day"},Night:{news:"night"}},schedules:[{screen:"kitchen",profile:"Night",days:[1],start:"22:00",end:"07:00"}],_revision:4};
 const pick=t=>scheduledProfile(base,"kitchen",new Date(t),"Europe/Copenhagen");
 test("overnight schedule uses previous weekday after midnight",()=>{
@@ -28,4 +28,12 @@ test("automatic landscape uses the width available to visible components",()=>{
  assert.ok(c1.x+c1.w<weather.x);
  assert.ok(c1.h>90&&weather.h>90);
  assert.ok(defaultBoardBoxes(1024,700,["c1"],false).c1.w>95);
+});
+
+
+test("landscape display scales controls within readable bounds",()=>{
+ assert.ok(boardScale(1920,1080)>boardScale(1280,720));
+ assert.ok(boardScale(800,480)<boardScale(1280,720));
+ assert.equal(boardScale(480,270,90),.9);
+ assert.equal(boardScale(3840,2160,150),1.8);
 });
