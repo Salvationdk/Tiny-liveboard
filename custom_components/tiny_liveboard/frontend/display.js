@@ -1,7 +1,7 @@
-import {cloneConfig} from "./compat.js?v=0.1.27";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.27";
-import {WeatherEngine,weatherCSS} from "./weather.js?v=0.1.27";
-import {CameraEngine, streamURL, discoverStreams} from "./camera.js?v=0.1.27";
+import {cloneConfig} from "./compat.js?v=0.1.28";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.28";
+import {WeatherEngine,weatherCSS} from "./weather.js?v=0.1.28";
+import {CameraEngine, streamURL, discoverStreams} from "./camera.js?v=0.1.28";
 export function resolveProfile(base,name){const profile=name&&Object.hasOwn(base.profiles||{},name)?base.profiles[name]:null;return profile&&typeof profile==="object"&&!Array.isArray(profile)?{...base,...profile,profiles:base.profiles,_revision:base._revision}:base}
 export function scheduledProfile(base,screen,now=new Date(),zone="UTC"){
  const fallback=Object.hasOwn(base.screens||{},screen)?base.screens[screen]:"";
@@ -41,7 +41,10 @@ export function boardScale(width,height,requested=100){
 }
 class TinyLiveboard extends HTMLElement {
 get studioRequested(){
-  return this.panelView&&this._hass?.user?.is_admin===true&&new URLSearchParams(location.search).get("studio")==="1";
+  return this.panelView&&this._hass?.user?.is_admin===true&&(
+    location.pathname.replace(/\/$/,"")==="/tiny-liveboard-studio"||
+    new URLSearchParams(location.search).get("studio")==="1"
+  );
 }
 get profileName(){
   if(this.studioRequested)return "";
@@ -67,21 +70,22 @@ set hass(h){
 }
 updateToolbar(){
   const tools=this.shadowRoot.querySelector(".tools");
-  const canEdit=!this.previewMode&&this._hass.user?.is_admin===true&&!this.profileName;
-  tools.querySelector("#edit").hidden=!canEdit;
-  tools.hidden=!!this.previewMode||(this.cfg.kiosk==="yes"&&!canEdit);
+  const admin=!this.previewMode&&this._hass.user?.is_admin===true;
+  const kiosk=this.cfg.kiosk==="yes"&&(!admin||!!this.profileName);
+  tools.querySelector("#edit").hidden=!admin;
+  tools.hidden=!!this.previewMode||kiosk;
   this.shadowRoot.querySelector(".board").dataset.tools=String(this.previewMode?this.previewTools:!tools.hidden);
 }
 openRequestedStudio(){
   if(this.studioRequested&&!this.studioOpened){
     this.studioOpened=true;
-    this.editor();
+    this.openStudio();
   }
 }
 connectedCallback(){if(this._hass&&!this.ready)this.start()}
 async start(){if(this.starting||this.startRetry)return;this.starting=true;const generation=this.generation??0;if(!this.shadowRoot)this.attachShadow({mode:"open"});try{this.cfg=this.setBaseConfig(await this._hass.callWS({type:"tiny_liveboard/get"}))}catch{this.starting=false;this.ready=false;this.shadowRoot.textContent="LiveBoard afventer forbindelse til Home Assistant";
 if(this.isConnected)this.startRetry=setTimeout(()=>{this.startRetry=0;this.start()},5000);
-return}this.starting=false;if(!this.isConnected||generation!==(this.generation??0)){if(this.isConnected)this.start();return}this.mode="normal";this.render();this.ready=true;this.openRequestedStudio();this.timer=setInterval(()=>{this.refresh();if(this.cfg.boardTheme==="schedule"||this.cfg.boardTheme==="auto")applyTheme(this,this.cfg)},1000);this.newsTimer=setInterval(()=>this.updateNews(),60000);this.syncTimer=setInterval(()=>this.syncConfig(),10000);this.heartbeatTimer=setInterval(()=>this.heartbeat(),30000);this.heartbeat();this.updateNews()}
+return}this.starting=false;if(!this.isConnected||generation!==(this.generation??0)){if(this.isConnected)this.start();return}this.mode="normal";this.render();this.ready=true;this.openRequestedStudio();this.timer=setInterval(()=>{this.refresh();if(this.cfg.boardTheme==="schedule"||this.cfg.boardTheme==="auto")applyTheme(this,this.cfg)},1000);if(!this.studioRequested)this.newsTimer=setInterval(()=>this.updateNews(),60000);this.syncTimer=setInterval(()=>this.syncConfig(),10000);this.heartbeatTimer=setInterval(()=>this.heartbeat(),30000);this.heartbeat();if(!this.studioRequested)this.updateNews()}
 async heartbeat(){if(this.studioRequested||!this.clientWidth||!this.clientHeight)return;const screen=new URLSearchParams(location.search).get("screen");if(!screen||!this.isConnected||!Object.hasOwn(this.baseConfig?.screens||{},screen)||this.heartbeatBusy)return;this.heartbeatBusy=true;try{await this._hass.callWS({type:"tiny_liveboard/screen_heartbeat",screen,profile:this.activeProfile||"",visible:!document.hidden,revision:this.baseConfig._revision??0,viewport:{width:this.clientWidth,height:this.clientHeight}})}catch{}finally{this.heartbeatBusy=false}}
 async syncConfig(){if(this.syncing||!this.isConnected||this.shadowRoot.querySelector(".editor"))return;this.syncing=true;try{const cfg=await this._hass.callWS({type:"tiny_liveboard/get"});if(!this.isConnected||this.shadowRoot.querySelector(".editor")||!cfg||typeof cfg!=="object")return;if(JSON.stringify(cfg)!==JSON.stringify(this.baseConfig)||this.activeProfile!==this.profileName){this.applyConfig(this.setBaseConfig(cfg))}}catch{/* Keep last working configuration while disconnected. */}finally{this.syncing=false}}
 disconnectedCallback(){clearTimeout(this.startRetry);this.startRetry=0;this.generation=(this.generation??0)+1;clearInterval(this.syncTimer);clearInterval(this.heartbeatTimer);clearTimeout(this.returnTimer);clearInterval(this.timer);clearInterval(this.newsTimer);this.shadowRoot?.querySelector(".editor")?.dispose?.();this.observer?.disconnect();this.weatherEngine?.close();this.cameras?.forEach(c=>c.close());this.ready=false;this.studioOpened=false}
@@ -109,6 +113,8 @@ render(){applyTheme(this,this.cfg);this.observer?.disconnect();this.weatherEngin
 .tools button,.capture-tools button,.camera-diag{min-width:44px;min-height:calc(44px * max(1,var(--tl-text-scale,1)))}
 .editor{inset:4px;touch-action:pan-y}
 .editor label{overflow-wrap:anywhere}
+.studio-opening{position:absolute;top:56px;right:8px;z-index:19;max-width:calc(100% - 16px);padding:8px 12px;background:var(--tl-bg);color:var(--tl-text);border-radius:8px}
+.studio-opening:empty{display:none}
 .editor input,.editor select,.editor textarea{font-size:16px}
 .camera-status{z-index:2;top:8px;bottom:auto;white-space:normal}.camera-status:empty{display:none}
 .camera-status,.capture-tools{font-size:calc(14px * var(--tl-text-scale,1))}
@@ -118,8 +124,8 @@ render(){applyTheme(this,this.cfg);this.observer?.disconnect();this.weatherEngin
 .weather .wx-hour,.weather .wx-day,.weather .wx-kicker,.weather .wx-metric{font-size:calc(14px * var(--tl-text-scale,1) * var(--tl-scale-weather,1))!important}
 .weather small{font-size:inherit}
 @media(pointer:coarse){.wx-tabs button,.news-calendar button{min-height:44px}}
-</style><div class="board"><div class="stage"><div class="camera" id="c0"><video autoplay muted playsinline></video><div class="camera-status"></div><div class="camera-metrics" hidden></div></div><div class="camera" id="c1"><video autoplay muted playsinline></video><div class="camera-status"></div><div class="camera-metrics" hidden></div></div><div class="weather"><div>VEJRET LIGE NU</div><div class="temp"></div><div class="condition"></div><div class="forecast"></div><div class="details"></div></div></div><div class="ticker"><b>NYHEDER</b><button id="news-calendar" title="Tiny Calendar" aria-label="Tiny Calendar">▦</button><div class="track"><div class="news"></div></div><div class="date"></div></div></div><div class="tools"><button id="full" aria-label="Fuldskærm">⛶</button><button id="edit">⚙ Studio</button></div>`;const q=s=>this.shadowRoot.querySelector(s);q("#news-calendar").onclick=()=>this.newsArchive();[0,1].forEach(i=>q("#c"+i).onclick=()=>this.focus("c"+i));q(".weather").onclick=()=>this.focus("weather");q(".ticker b").onclick=()=>this.showNews(this.newsItems||[]);this.updateToolbar();q("#edit").onclick=()=>this.editor();q("#full").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await this.requestFullscreen()}catch{q("#full").textContent="Ikke tilgængelig"}};q(".news").style.animationDuration=Math.max(10,Math.min(300,Number(this.cfg.newsSpeed)||60))+"s";q(".news").textContent=this.cfg.news||"Tiny LiveBoard · Nyhedskilde ikke konfigureret";this.weatherEngine=new WeatherEngine(q(".weather"),this._hass,this.cfg.weather,this.cfg,this.previewMode);this.cameras=[0,1].map(i=>{
-  if(!this.previewMode)return this.connectCamera(i);
+</style><div class="board"><div class="stage"><div class="camera" id="c0"><video autoplay muted playsinline></video><div class="camera-status"></div><div class="camera-metrics" hidden></div></div><div class="camera" id="c1"><video autoplay muted playsinline></video><div class="camera-status"></div><div class="camera-metrics" hidden></div></div><div class="weather"><div>VEJRET LIGE NU</div><div class="temp"></div><div class="condition"></div><div class="forecast"></div><div class="details"></div></div></div><div class="ticker"><b>NYHEDER</b><button id="news-calendar" title="Tiny Calendar" aria-label="Tiny Calendar">▦</button><div class="track"><div class="news"></div></div><div class="date"></div></div></div><div class="tools"><button id="full" aria-label="Fuldskærm">⛶</button><button id="edit" type="button">⚙ Studio</button></div><output class="studio-opening" role="status"></output>`;const q=s=>this.shadowRoot.querySelector(s);q("#news-calendar").onclick=()=>this.newsArchive();[0,1].forEach(i=>q("#c"+i).onclick=()=>this.focus("c"+i));q(".weather").onclick=()=>this.focus("weather");q(".ticker b").onclick=()=>this.showNews(this.newsItems||[]);this.updateToolbar();q("#edit").onclick=()=>this.openStudio();q("#full").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await this.requestFullscreen()}catch{q("#full").textContent="Ikke tilgængelig"}};q(".news").style.animationDuration=Math.max(10,Math.min(300,Number(this.cfg.newsSpeed)||60))+"s";q(".news").textContent=this.cfg.news||"Tiny LiveBoard · Nyhedskilde ikke konfigureret";this.weatherEngine=new WeatherEngine(q(".weather"),this._hass,this.cfg.weather,this.cfg,this.previewMode);this.cameras=[0,1].map(i=>{
+  if(!this.previewMode&&!this.studioRequested)return this.connectCamera(i);
   q("#c"+i+" .camera-status").textContent=this._hass.states[this.cfg["camera"+i]]?.attributes?.friendly_name||"Kamera "+(i+1);
   return {ratio:this.previewRatios?.[i]||16/9,close(){}};
 });this.observer=new ResizeObserver(()=>{this.layout();this.updateTickerSpeed()});this.observer.observe(this);this.observer.observe(q(".stage"));this.renderWidgets();this.layout();this.updateTickerSpeed();this.refresh();
@@ -128,7 +134,7 @@ if(this.previewMode){
   q(".board").classList.add("preview-board");
   q(".board").querySelectorAll("button,input,select,a").forEach(el=>el.tabIndex=-1);
   this.renderNews(this.previewNews||[],this.cfg.news||"Ingen nyheder tilgængelige");
-}else{
+}else if(!this.studioRequested){
   this.updateNews();
   this.forecast();
 }}
@@ -316,7 +322,7 @@ nativeCamera(frame,entity){
   };
 }
 
-applyConfig(cfg){const old=this.cfg,urls=[0,1].map(i=>this.cameraURL(i));this.cfg=cfg;applyTheme(this,cfg);[0,1].forEach(i=>this.cameraMediaControls(i));this.updateToolbar();for(let i=0;i<2;i++){if(urls[i]!==this.cameraURL(i)||old["camera"+i]!==cfg["camera"+i]||old.visibility?.["c"+i]!==cfg.visibility?.["c"+i]){this.cameras[i].close();this.cameras[i]=this.connectCamera(i)}}if(JSON.stringify(old.widgets)!==JSON.stringify(cfg.widgets)){this.shadowRoot.querySelectorAll(".ha-widget").forEach(el=>el.remove());this.renderWidgets()}if(old.weather!==cfg.weather){this.weatherEngine?.close();this.weatherEngine=new WeatherEngine(this.shadowRoot.querySelector(".weather"),this._hass,cfg.weather,cfg)}else if(this.weatherEngine){this.weatherEngine.setConfig(cfg)}this.updateTickerSpeed();if(this.mode!=="normal"&&cfg.visibility?.[this.mode]===false){clearTimeout(this.returnTimer);this.mode="normal"}this.layout();this.refresh();this.updateNews();this.forecast()}
+applyConfig(cfg){const old=this.cfg,urls=[0,1].map(i=>this.cameraURL(i));this.cfg=cfg;applyTheme(this,cfg);[0,1].forEach(i=>this.cameraMediaControls(i));this.updateToolbar();for(let i=0;i<2;i++){if(!this.studioRequested&&(urls[i]!==this.cameraURL(i)||old["camera"+i]!==cfg["camera"+i]||old.visibility?.["c"+i]!==cfg.visibility?.["c"+i])){this.cameras[i].close();this.cameras[i]=this.connectCamera(i)}}if(JSON.stringify(old.widgets)!==JSON.stringify(cfg.widgets)){this.shadowRoot.querySelectorAll(".ha-widget").forEach(el=>el.remove());this.renderWidgets()}if(old.weather!==cfg.weather){this.weatherEngine?.close();this.weatherEngine=new WeatherEngine(this.shadowRoot.querySelector(".weather"),this._hass,cfg.weather,cfg)}else if(this.weatherEngine){this.weatherEngine.setConfig(cfg)}this.updateTickerSpeed();if(this.mode!=="normal"&&cfg.visibility?.[this.mode]===false){clearTimeout(this.returnTimer);this.mode="normal"}this.layout();this.refresh();if(!this.studioRequested){this.updateNews();this.forecast()}}
 cameraURL(i){try{return this.cfg.go2rtc&&this.cfg["streamName"+i]?streamURL(this.cfg.go2rtc,this.cfg["streamName"+i]):this.cfg["stream"+i]}catch{return ""}}
 focus(mode){this.mode=this.mode===mode?"normal":mode;clearTimeout(this.returnTimer);const delay=Number(this.cfg.autoReturn);if(this.mode!=="normal"&&delay>0)this.returnTimer=setTimeout(()=>{this.mode="normal";this.layout()},Math.min(3600,delay)*1000);this.layout();if(this.mode==="weather")this.forecast()}
 fitBoard(){
@@ -374,6 +380,30 @@ async widgetHistory(el){if(this.previewMode||el.dataset.loading||Date.now()-Numb
 refresh(){this.cameras?.forEach(c=>c.refresh?.());if(this.mode==="c0"||this.mode==="c1")this.shadowRoot.querySelector("#"+this.mode+" .capture-tools")?.syncStatus?.();if(!this.shadowRoot?.querySelector(".date"))return;const q=s=>this.shadowRoot.querySelector(s),d=new Date(),zone=this._hass.config?.time_zone||"UTC",hour=Number(d.toLocaleTimeString("en-GB",{hour:"2-digit",hourCycle:"h23",timeZone:zone}));q(".board").style.filter=(hour>=22||hour<7)?"brightness("+Math.max(20,Math.min(100,Number(this.cfg.nightBrightness)||100))+"%)":"";const compact=this.clientWidth<600;q(".date").textContent=d.toLocaleDateString("da-DK",compact?{day:"numeric",month:"short",timeZone:zone}:{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:zone})+"  "+d.toLocaleTimeString("da-DK",{hour:"2-digit",minute:"2-digit",timeZone:zone});for(const el of this.shadowRoot.querySelectorAll(".ha-widget")){const st=this._hass.states[el.dataset.entity];el.hidden=this.mode!=="normal";el.style.display=el.hidden?"none":el.dataset.kind==="lovelace"?"block":"flex";if(el.dataset.kind==="lovelace"){if(el.lovelaceCard)el.lovelaceCard.hass=this._hass;continue}el.firstChild.lastChild.textContent=el.dataset.title||st?.attributes?.friendly_name||el.dataset.entity;el.querySelector("strong").textContent=st?st.state+(st.attributes?.unit_of_measurement?" "+st.attributes.unit_of_measurement:""):"Ikke tilgængelig";const meter=el.querySelector("meter");if(meter){const n=Number(st?.state);meter.hidden=!Number.isFinite(n)||!st?.state?.trim();if(!meter.hidden)meter.value=n}if(!el.hidden&&el.dataset.kind==="history")this.widgetHistory(el);const slider=el.querySelector('input[type="range"]');if(slider&&!slider.dataset.busy){const light=el.dataset.kind==="brightness",a=st?.attributes||{},valid=!!st&&!["unknown","unavailable"].includes(st.state)&&(light?el.dataset.entity.startsWith("light.")&&Array.isArray(a.supported_color_modes)&&a.supported_color_modes.some(m=>!["onoff","unknown"].includes(m)):el.dataset.entity.startsWith("climate.")&&Number.isFinite(a.temperature)&&Number.isFinite(a.min_temp)&&Number.isFinite(a.max_temp)&&a.max_temp>a.min_temp);slider.disabled=!valid;if(valid&&this.shadowRoot.activeElement!==slider){slider.min=light?0:a.min_temp;slider.max=light?100:a.max_temp;slider.step=light?1:(Number(a.target_temp_step)>0?a.target_temp_step:0.5);slider.value=light?(st.state==="off"?0:Math.round((a.brightness??0)*100/255)):a.temperature;el.querySelector("output").textContent=slider.value+(light?" %":"°")}}}if(!q(".weather").hidden)this.weatherEngine?.update(this._hass,this.mode==="weather")}
 
 async forecast(){await this.weatherEngine?.load()}
+openStudio(){
+  if(!this._hass.user?.is_admin||this.studioOpening||this.shadowRoot.querySelector(".editor"))return;
+  if(this.profileName&&!this.studioRequested){
+    location.assign("/tiny-liveboard-studio");
+    return;
+  }
+  const status=this.shadowRoot.querySelector(".studio-opening");
+  status.textContent="Åbner Studio…";
+  this.studioOpening=true;
+  requestAnimationFrame(()=>setTimeout(()=>{
+    this.studioOpening=false;
+    if(!this.isConnected||!status.isConnected)return;
+    try{
+      this.editor();
+      status.textContent="";
+    }catch(error){
+      const editor=this.shadowRoot.querySelector(".editor");
+      editor?.dispose?.();
+      editor?.remove();
+      status.textContent="Studio kunne ikke åbnes. Tryk på Studio for at prøve igen.";
+      console.error("Tiny LiveBoard Studio:",error.name);
+    }
+  },0));
+}
 editor(){if(!this._hass.user?.is_admin||this.profileName||this.shadowRoot.querySelector(".editor"))return;const e=document.createElement("div");e.className="editor";e.tabIndex=-1;e.addEventListener("keydown",event=>{if(event.target.matches("input,textarea,select")||!(event.ctrlKey||event.metaKey)||event.key.toLowerCase()!=="z")return;event.preventDefault();event.shiftKey?restore(redoStack,undoStack):restore(undoStack,redoStack)});const title=document.createElement("h2");title.textContent="Tiny LiveBoard Studio";e.append(title);const inputs={};const themeLibrary=Object.assign(Object.create(null),cloneConfig(this.cfg.themeLibrary||{}));
 try{
   const old=JSON.parse(localStorage.getItem("tiny-liveboard-themes")||"{}");

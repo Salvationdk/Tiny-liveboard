@@ -245,7 +245,18 @@ async def async_setup_entry(hass, entry):
         if 1 <= quota <= 10000:
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
-    frontend.async_register_built_in_panel(hass, "custom", sidebar_title="Tiny LiveBoard", sidebar_icon="mdi:monitor-dashboard", frontend_url_path="tiny-liveboard", config={"_panel_custom": {"name": "tiny-liveboard-panel", "module_url": "/tiny_liveboard/display.js?v=0.1.27", "embed_iframe": False, "trust_external": False}}, require_admin=False)
+    panel_config = {"_panel_custom": {
+        "name": "tiny-liveboard-panel", "module_url": "/tiny_liveboard/display.js?v=0.1.28",
+        "embed_iframe": False, "trust_external": False,
+    }}
+    frontend.async_register_built_in_panel(
+        hass, "custom", sidebar_title="Tiny LiveBoard", sidebar_icon="mdi:monitor-dashboard",
+        frontend_url_path="tiny-liveboard", config=panel_config, require_admin=False,
+    )
+    frontend.async_register_built_in_panel(
+        hass, "custom", sidebar_title="Tiny LiveBoard Studio", sidebar_icon="mdi:pencil-ruler",
+        frontend_url_path="tiny-liveboard-studio", config=panel_config, require_admin=True,
+    )
     if warnings_enabled(config):
         data["alerts"].wis2.start()
     return True
@@ -253,6 +264,7 @@ async def async_setup_entry(hass, entry):
 async def async_unload_entry(hass, entry):
     data = hass.data[DOMAIN]
     data["closing"] = True
+    frontend.async_remove_panel(hass, "tiny-liveboard-studio")
     frontend.async_remove_panel(hass, "tiny-liveboard")
     pending = [task for task in data.get("requests", ()) if not task.done()]
     for task in pending:

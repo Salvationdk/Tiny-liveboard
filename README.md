@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.27`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.28`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -29,7 +29,7 @@ APPC-15DSKP med Android 9 og WebView 96 er det primære kompatibilitetsmål. Und
 
 Studio måler det tilgængelige visningsområde i browseren i CSS-pixel. En registreret skærm rapporterer også sine mål til Home Assistant. Hvis du redigerer fra telefon eller computer, kan du vælge skærm-ID'et (fx `appc`) under **Forhåndsvis på**. Åbn den registrerede skærms adresse på APPC'en, så Studio kan hente målene. Forhåndsvisningen beregnes i skærmens egne mål og vises skaleret ned, hvis editoren er smallere. Vælg en skærmprofil særskilt, hvis du vil redigere dens indhold. Tekst og betjening skaleres automatisk efter visningsområdet, og profilens procent finjusterer den automatiske skalering.
 
-Som administrator kan du åbne Studio direkte på `/tiny-liveboard?studio=1`. På standardpanelet vises Studio-knappen også, når kiosk er slået til.
+Som administrator kan du åbne **Tiny LiveBoard Studio** direkte fra Home Assistants sidebjælke eller via `/tiny-liveboard-studio`. Studio åbner uden at starte dashboardets videostreams. Den tidligere adresse `/tiny-liveboard?studio=1` virker også. På standardpanelet vises Studio-knappen også, når kiosk er slået til.
 
 - **Layout** har flytning, størrelsesændring, lag, synlighed, fortryd og gentag. Hold Shift for et grovere gitter. Forhåndsvisningen bruger dashboardets renderer og viser de aktuelle entitetstilstande. Kamerafelter repræsenteres af navn og billedformat. Brug **Forhåndsvis** under kameraopsætningen til en rigtig kameratest.
 - **Design** indeholder temaer, farver og vejrikoner. Gem et tema i det centrale bibliotek og indlæs det i et andet layout eller en anden profil. Tryk **Gem** nederst for at gemme biblioteket på serveren.

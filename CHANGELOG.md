@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.28
+
+- Added an administrator-only Studio sidebar entry that starts without camera streams.
+- Kept a Studio shortcut on non-kiosk screen profiles and displayed feedback when Studio opens or fails to open.
+
 ## 0.1.27
 
 - Studio can preview the measured viewport of a registered screen, with the same layout geometry and type scale as the dashboard.

@@ -88,3 +88,10 @@ Næste opgave: kør accepttesten i README på den faktiske vægskærm og med den
 - Studio måler dashboardets browserareal i CSS-pixel på den aktuelle enhed. Registrerede skærme sender målene med deres eksisterende livstegn. En administrator kan vælge online skærme i Studio. Sidste mål er knyttet til den kørende HA-session.
 - Forhåndsvisningen rendres i de valgte mål med dashboardets almindelige renderer og nedskaleres samlet i editoren. Layoutfeltet til træk bruger forholdet mellem dashboardets faktiske indholdsmål, efter der er afsat plads til værktøjer og nyheder. Større og mindre skærme får automatisk tekst- og kontrolskalering med nedre grænser for læsbarhed og trykflader.
 - Chromium med simuleret HA verificerede en registreret 1280 × 800-skærms livstegn, samme scenegeometri og nyhedstypografi i dashboard og forhåndsvisning, valg af den lokale skærm samt rotation fra 390 × 740 til 740 × 390. Fysisk APPC og andre installerede skærme afventer praktisk afprøvning.
+
+
+## 0.1.28 – direkte Studio-indgang til APPC
+
+- Chromium 96 kunne åbne Studio via touch på standarddashboardet i 0.1.27. En navngivet skærmprofil skjulte Studio-knappen. Den fysiske APPC-fejl er endnu ikke reproduceret.
+- Home Assistant registrerer nu en særskilt administratorindgang på `/tiny-liveboard-studio`. Direkte Studio-visning og `?studio=1` åbner uden at starte dashboardets kamerastreams. En administratorknap på almindelige profiler åbner den særskilte indgang. Kioskprofiler beholder skjulte værktøjer.
+- Chromium 96.0.4663.0 med touch og simuleret HA-data bestod åbning fra standarddashboard, genvej fra navngivet profil, direkte Studio-adresser, fravær af kameraafspillere og afvisning af almindelig bruger. Sidebjælkeregistreringen afventer bekræftelse på brugerens Home Assistant.
