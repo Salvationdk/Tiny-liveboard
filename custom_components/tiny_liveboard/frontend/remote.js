@@ -1,5 +1,5 @@
 // Only JSON messages cross the Home Assistant WebSocket.
-export const frontendVersion = "0.1.33";
+export const frontendVersion = "0.1.34";
 
 function deviceId() {
   const key = "tiny-liveboard-device";

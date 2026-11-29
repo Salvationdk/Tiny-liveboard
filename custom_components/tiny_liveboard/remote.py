@@ -29,10 +29,7 @@ VISUAL_KEYS = frozenset("""
     layout widgets visibility layers elementSettings dockNews screenFormat screenScale news newsColor breakingColor
     newsSpeed boardTheme themebg themesurface themetext themeaccent themeRadius themeGlass
     themeBlur themeFont themeWeight themeBackground themeDay themeNight themeDayStart
-    themeNightStart scaleBoard scaleWeather scaleTemperature scaleTicker scaleReader
-    scaleCapture weatherTheme weatherIcons weatherAnimation weatherIconSize
-    weatherForecastIconSize weatherAnimationSpeed weatherSpeedFactor weatherFullscreen
-    weatherTemperatureUnit weatherWindUnit weatherRainUnit weatherPressureUnit weatherVisibilityUnit weatherDirectionUnit weatherTimeFormat
+    themeNightStart scaleBoard scaleTicker scaleReader scaleCapture
 """.split())
 
 LEASE = 20
@@ -86,10 +83,21 @@ class RemoteStudio:
         self.lock = asyncio.Lock()
         self.config_lock = config_lock
 
-    async def load(self):
+    async def load(self, migrate_patch=None):
         stored = await self.store.async_load() or {}
         self.devices = stored.get("devices", {})
         self.primary = stored.get("primary", "")
+        if migrate_patch is not None:
+            changed = False
+            for record in self.devices.values():
+                saved = record.get("saved", {})
+                migrated = {profile: visual_settings(migrate_patch(profile, patch))
+                            for profile, patch in saved.items()}
+                if migrated != saved:
+                    record["saved"] = migrated
+                    changed = True
+            if changed:
+                await self.store.async_save(self.storage())
 
     def storage(self):
         return {"devices": self.devices, "primary": self.primary}

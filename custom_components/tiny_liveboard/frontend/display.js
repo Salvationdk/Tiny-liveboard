@@ -1,10 +1,11 @@
-import {DisplayConnection, RemoteEdit, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.33";
-import {cloneConfig} from "./compat.js?v=0.1.33";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.33";
-import {WeatherEngine,weatherCSS,weatherUnitLabel,weatherUnitSettings} from "./weather.js?v=0.1.33";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.33";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.33";
-import {appendOptions,buildCard,entityPicker,weatherViews,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.33";
+import {DisplayConnection, RemoteEdit, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.34";
+import {cloneConfig} from "./compat.js?v=0.1.34";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.34";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.34";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.34";
+import {studioCSS} from "./studio.js?v=0.1.34";
+import {appendOptions,buildCard,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.34";
+const EMPTY_NEWS=[];
 export function resolveProfile(base,name){const profile=name&&Object.hasOwn(base.profiles||{},name)?base.profiles[name]:null;return profile&&typeof profile==="object"&&!Array.isArray(profile)?{...base,...profile,profiles:base.profiles,_revision:base._revision}:base}
 export function scheduledProfile(base,screen,now=new Date(),zone="UTC"){
  const fallback=Object.hasOwn(base.screens||{},screen)?base.screens[screen]:"";
@@ -18,24 +19,16 @@ export function scheduledProfile(base,screen,now=new Date(),zone="UTC"){
  if(a<b?rule.days.includes(day)&&minute>=a&&minute<b:(rule.days.includes(day)&&minute>=a)||(rule.days.includes((day+6)%7)&&minute<b))return rule.profile;
  }return fallback;
 }
-export function defaultBoardBoxes(width,height,cameras,showWeather,gap=8){
-  if(width<=0||height<=0)return {};
-  const box=(x,y,w,h)=>({x:100*x/width,y:100*y/height,w:100*Math.max(0,w)/width,h:100*Math.max(0,h)/height});
-  const result={};
-  if(!cameras.length){if(showWeather)result.weather=box(gap,gap,width-2*gap,height-2*gap);return result}
+export function defaultBoardBoxes(width,height,cameras,gap=8){
+  if(width<=0||height<=0||!cameras.length)return {};
   const portrait=height>width*1.12;
-  if(portrait){
-    const cameraHeight=showWeather?height*.36:height-2*gap;
-    const cameraWidth=(width-gap*(cameras.length+1))/cameras.length;
-    cameras.forEach((id,i)=>result[id]=box(gap+i*(cameraWidth+gap),gap,cameraWidth,cameraHeight));
-    if(showWeather)result.weather=box(gap,cameraHeight+2*gap,width-2*gap,height-cameraHeight-3*gap);
-  }else{
-    const area=showWeather?width*.46:width-gap;
-    const cameraHeight=(height-gap*(cameras.length+1))/cameras.length;
-    cameras.forEach((id,i)=>result[id]=box(gap,gap+i*(cameraHeight+gap),area-gap,cameraHeight));
-    if(showWeather)result.weather=box(area+gap,gap,width-area-2*gap,height-2*gap);
-  }
-  return result;
+  const w=portrait?Math.max(0,width-2*gap):Math.max(0,(width-gap*(cameras.length+1))/cameras.length);
+  const h=portrait?Math.max(0,(height-gap*(cameras.length+1))/cameras.length):Math.max(0,height-2*gap);
+  return Object.fromEntries(cameras.map((id,index)=>[id,{
+    x:(gap+(portrait?0:index*(w+gap)))*100/width,
+    y:(gap+(portrait?index*(h+gap):0))*100/height,
+    w:w*100/width,h:h*100/height
+  }]));
 }
 export function boardScale(width,height,requested=100){
   const configured=Math.max(.9,Math.min(1.5,(Number(requested)||100)/100));
@@ -113,14 +106,14 @@ return}this.starting=false;if(!this.isConnected||generation!==(this.generation??
 }this.ready=true;this.connectDisplay();this.openRequestedStudio();this.timer=setInterval(()=>{this.refresh();if(this.cfg.boardTheme==="schedule"||this.cfg.boardTheme==="auto")applyTheme(this,this.cfg)},1000);if(!this.studioRequested)this.newsTimer=setInterval(()=>this.updateNews(),60000);this.syncTimer=setInterval(()=>this.syncConfig(),10000);this.heartbeatTimer=setInterval(()=>this.heartbeat(),30000);this.heartbeat();if(!this.studioRequested)this.updateNews()}
 async heartbeat(){if(this.studioRequested||!this.clientWidth||!this.clientHeight)return;const screen=new URLSearchParams(location.search).get("screen");if(!screen||!this.isConnected||!Object.hasOwn(this.baseConfig?.screens||{},screen)||this.heartbeatBusy)return;this.heartbeatBusy=true;try{await this._hass.callWS({type:"tiny_liveboard/screen_heartbeat",screen,profile:this.activeProfile||"",visible:!document.hidden,revision:this.baseConfig._revision??0,viewport:{width:this.clientWidth,height:this.clientHeight}})}catch{}finally{this.heartbeatBusy=false}}
 async syncConfig(){if(this.syncing||!this.isConnected||this.shadowRoot.querySelector(".editor"))return;this.syncing=true;try{const cfg=await this._hass.callWS({type:"tiny_liveboard/get"});if(!this.isConnected||this.shadowRoot.querySelector(".editor")||!cfg||typeof cfg!=="object")return;if(JSON.stringify(cfg)!==JSON.stringify(this.baseConfig)||this.activeProfile!==this.profileName){this.applyConfig(this.setBaseConfig(cfg))}}catch{/* Keep last working configuration while disconnected. */}finally{this.syncing=false}}
-disconnectedCallback(){this.displayConnection?.close();this.displayConnection=null;this.remoteLayout={};clearTimeout(this.startRetry);this.startRetry=0;this.generation=(this.generation??0)+1;clearInterval(this.syncTimer);clearInterval(this.heartbeatTimer);clearTimeout(this.returnTimer);clearInterval(this.timer);clearInterval(this.newsTimer);this.shadowRoot?.querySelector(".editor")?.dispose?.();this.observer?.disconnect();this.weatherEngine?.close();this.closeWidgetWeather();this.cameras?.forEach(c=>c.close());this.ready=false;this.studioOpened=false}
-render(){applyTheme(this,this.cfg);this.observer?.disconnect();this.weatherEngine?.close();this.closeWidgetWeather();this.cameras?.forEach(c=>c.close());this.shadowRoot.innerHTML=`<style>:host{display:block;position:relative;height:100%;background:#07111e;color:#eef6ff;font:16px system-ui;}.board{position:absolute;inset:0;margin:auto;width:var(--tl-width,100%);height:var(--tl-height,100%);display:grid;grid-template-rows:minmax(0,1fr) clamp(20px,calc(6 * var(--tl-wx-height,3px)),52px);overflow:hidden}.stage{position:relative;overflow:hidden}.camera,.weather{position:absolute;transition:left .55s cubic-bezier(.22,1,.36,1),top .55s cubic-bezier(.22,1,.36,1),width .55s cubic-bezier(.22,1,.36,1),height .55s cubic-bezier(.22,1,.36,1),opacity .35s ease;overflow:hidden;border-radius:12px;cursor:pointer}.camera{background:#172636}.camera video{width:100%;height:100%;object-fit:contain;display:block}.camera-status{position:absolute;bottom:8px;left:8px;background:#07111ecc;padding:4px 8px;border-radius:4px;font-size:12px;pointer-events:none}.camera-diag{position:absolute;right:8px;bottom:8px;z-index:3;background:#07111ee8;color:white;border:1px solid #ffffff44;border-radius:6px;padding:5px 9px}.camera-metrics{position:absolute;right:8px;bottom:44px;z-index:3;background:#07111eee;padding:10px;border-radius:8px;max-width:85%;font-size:13px;white-space:pre-line;pointer-events:none}.camera-metrics[hidden]{display:none}.weather{background:linear-gradient(145deg,#284e73,#0b182b);box-sizing:border-box;padding:2%;display:flex;flex-direction:column;justify-content:space-evenly}.temp{font-size:clamp(30px,7vw,110px)}.ticker{display:flex;align-items:center;background:#174e85;overflow:hidden}.ticker b,.date{padding:0 16px;white-space:nowrap}.date{background:#0b192b;height:100%;display:flex;align-items:center}.track{flex:1;overflow:hidden}.news{width:max-content;white-space:nowrap;animation:scroll 25s linear infinite}@media(prefers-reduced-motion:reduce){.camera,.weather{transition:none}}@keyframes scroll{from{transform:translateX(var(--ticker-start,50vw))}to{transform:translateX(-100%)}}button,input,select{font:inherit}button{cursor:pointer}.editor{position:absolute;inset:5%;background:#15273b;padding:20px;z-index:20;overflow:auto}.editor label{display:block;margin:12px}.editor select,.editor input{max-width:90%}.forecast{display:flex;gap:12px;flex-wrap:wrap}.day{background:#ffffff12;padding:12px;border-radius:8px}.tools{position:absolute;right:12px;top:12px;z-index:40}.ticker{min-width:0;gap:0}.track{min-width:0}.ticker b,.date{font-size:clamp(10px,1.6vw,16px);padding-inline:clamp(4px,1vw,16px)}.date{flex-shrink:0;font-variant-numeric:tabular-nums}.news{font-size:clamp(12px,1.8vw,19px)}.camera,.weather,.ha-widget{box-shadow:0 4px 18px #0003}.tools button,.editor button{border:1px solid #ffffff30;border-radius:8px;background:#233d56;color:#eef6ff;padding:7px 12px}.tools button:focus-visible,.editor button:focus-visible{outline:2px solid #9cd5ff;outline-offset:2px}.editor{box-sizing:border-box;inset:clamp(4px,3%,24px);border:1px solid #ffffff30;border-radius:14px;overscroll-behavior:contain}.editor fieldset{min-width:0;border:1px solid #ffffff25;border-radius:10px;margin:12px 0;padding:12px}.editor input,.editor select,.editor textarea{box-sizing:border-box;background:#0d1c2c;color:#eef6ff;border:1px solid #ffffff40;border-radius:6px;padding:6px;max-width:100%}.editor input[type=checkbox]{accent-color:#77b9ef}.editor textarea{width:100%;min-height:70px}.editor button{margin:3px}.editor button:disabled{opacity:.5;cursor:wait}.camera-status{max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board[data-narrow="true"] .ticker b{overflow:hidden;text-overflow:ellipsis}.board[data-narrow="true"] .date{overflow:hidden}@media(max-width:600px){.editor{padding:10px}.editor label{margin:6px}.tools{top:4px;right:4px}}@media(prefers-reduced-motion:reduce){.news{animation:none;white-space:normal;width:auto;max-height:2.5em;overflow:hidden}.camera,.weather{transition:none!important}}${weatherCSS}${themeCSS}
+disconnectedCallback(){this.displayConnection?.close();this.displayConnection=null;this.remoteLayout={};clearTimeout(this.startRetry);this.startRetry=0;this.generation=(this.generation??0)+1;clearInterval(this.syncTimer);clearInterval(this.heartbeatTimer);clearTimeout(this.returnTimer);clearInterval(this.timer);clearInterval(this.newsTimer);this.shadowRoot?.querySelector(".editor")?.dispose?.();this.observer?.disconnect();this.cameras?.forEach(c=>c.close());this.ready=false;this.studioOpened=false}
+render(){applyTheme(this,this.cfg);this.observer?.disconnect();this.cameras?.forEach(c=>c.close());this.shadowRoot.innerHTML=`<style>:host{display:block;position:relative;height:100%;background:#07111e;color:#eef6ff;font:16px system-ui;}.board{position:absolute;inset:0;margin:auto;width:var(--tl-width,100%);height:var(--tl-height,100%);display:grid;grid-template-rows:minmax(0,1fr) clamp(20px,calc(6 * var(--tl-host-height,3px)),52px);overflow:hidden}.stage{position:relative;overflow:hidden}.camera{position:absolute;transition:left .55s cubic-bezier(.22,1,.36,1),top .55s cubic-bezier(.22,1,.36,1),width .55s cubic-bezier(.22,1,.36,1),height .55s cubic-bezier(.22,1,.36,1),opacity .35s ease;overflow:hidden;border-radius:12px;cursor:pointer}.camera{background:#172636}.camera video{width:100%;height:100%;object-fit:contain;display:block}.camera-status{position:absolute;bottom:8px;left:8px;background:#07111ecc;padding:4px 8px;border-radius:4px;font-size:12px;pointer-events:none}.camera-diag{position:absolute;right:8px;bottom:8px;z-index:3;background:#07111ee8;color:white;border:1px solid #ffffff44;border-radius:6px;padding:5px 9px}.camera-metrics{position:absolute;right:8px;bottom:44px;z-index:3;background:#07111eee;padding:10px;border-radius:8px;max-width:85%;font-size:13px;white-space:pre-line;pointer-events:none}.camera-metrics[hidden]{display:none}.temp{font-size:clamp(30px,7vw,110px)}.ticker{display:flex;align-items:center;background:#174e85;overflow:hidden}.ticker b,.date{padding:0 16px;white-space:nowrap}.date{background:#0b192b;height:100%;display:flex;align-items:center}.track{flex:1;overflow:hidden}.news{width:max-content;white-space:nowrap;animation:scroll 25s linear infinite}@media(prefers-reduced-motion:reduce){.camera{transition:none}}@keyframes scroll{from{transform:translateX(var(--ticker-start,50vw))}to{transform:translateX(-100%)}}button,input,select{font:inherit}button{cursor:pointer}.editor{position:absolute;inset:5%;background:#15273b;padding:20px;z-index:20;overflow:auto}.editor label{display:block;margin:12px}.editor select,.editor input{max-width:90%}.day{background:#ffffff12;padding:12px;border-radius:8px}.tools{position:absolute;right:12px;top:12px;z-index:40}.ticker{min-width:0;gap:0}.track{min-width:0}.ticker b,.date{font-size:clamp(10px,1.6vw,16px);padding-inline:clamp(4px,1vw,16px)}.date{flex-shrink:0;font-variant-numeric:tabular-nums}.news{font-size:clamp(12px,1.8vw,19px)}.camera,.ha-widget{box-shadow:0 4px 18px #0003}.tools button,.editor button{border:1px solid #ffffff30;border-radius:8px;background:#233d56;color:#eef6ff;padding:7px 12px}.tools button:focus-visible,.editor button:focus-visible{outline:2px solid #9cd5ff;outline-offset:2px}.editor{box-sizing:border-box;inset:clamp(4px,3%,24px);border:1px solid #ffffff30;border-radius:14px;overscroll-behavior:contain}.editor fieldset{min-width:0;border:1px solid #ffffff25;border-radius:10px;margin:12px 0;padding:12px}.editor input,.editor select,.editor textarea{box-sizing:border-box;background:#0d1c2c;color:#eef6ff;border:1px solid #ffffff40;border-radius:6px;padding:6px;max-width:100%}.editor input[type=checkbox]{accent-color:#77b9ef}.editor textarea{width:100%;min-height:70px}.editor button{margin:3px}.editor button:disabled{opacity:.5;cursor:wait}.camera-status{max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board[data-narrow="true"] .ticker b{overflow:hidden;text-overflow:ellipsis}.board[data-narrow="true"] .date{overflow:hidden}@media(max-width:600px){.editor{padding:10px}.editor label{margin:6px}.tools{top:4px;right:4px}}@media(prefers-reduced-motion:reduce){.news{animation:none;white-space:normal;width:auto;max-height:2.5em;overflow:hidden}.camera{transition:none!important}}${themeCSS}
 .news-source-icon{width:1.25em;height:1.25em;object-fit:contain;vertical-align:middle}.news-badge{display:inline-flex;align-items:center}
 .news-article-image{display:block;max-width:100%;max-height:38vh;object-fit:contain;margin:12px auto;border-radius:var(--tl-radius)}.news-article-image[hidden]{display:none}
-.calendar-dots{display:flex;justify-content:center;gap:4px}.calendar-dots i{width:6px;height:6px;border-radius:50%;background:#3b82f6}.calendar-dots i[data-type="agenda"]{background:#c084fc}.calendar-dots i[data-type="snapshots"]{background:#22c55e}.calendar-dots i[data-type="recordings"]{background:#ef4444}.calendar-dots i[data-type="motion"]{background:#eab308}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}.calendar-grid button{min-height:42px}.calendar-grid button[aria-pressed="true"]{background:var(--tl-accent);color:var(--tl-bg)}.calendar-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}.news-calendar input{width:100%;box-sizing:border-box;margin:12px 0}.news-calendar section{display:flex;gap:8px;margin:6px 0}.news-calendar section button:first-child{flex:1;text-align:left}#news-calendar{background:transparent;color:inherit;border:0;font-size:1.2em;cursor:pointer} .media-grid.media-timeline{display:flex;flex-direction:column;gap:12px;border-left:2px solid var(--tl-accent);padding-left:14px}.media-timeline h3{margin:12px 0 0;color:var(--tl-text)}.media-timeline section{position:relative}.media-timeline section:before{content:"";position:absolute;left:-20px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--tl-accent)}.media-gallery input,.media-gallery select{max-width:100%;padding:8px;border-radius:8px;background:var(--tl-surface);color:var(--tl-text)} .studio-nav{position:sticky;top:0;z-index:4;display:flex;gap:8px;overflow-x:auto;background:var(--tl-surface);padding:10px 0;scrollbar-width:thin}.studio-nav button{flex:none;padding:10px 16px;border:1px solid var(--tl-accent);border-radius:10px}.studio-nav button[aria-pressed="true"]{background:var(--tl-accent);color:#101820;font-weight:700}.studio-section[hidden]{display:none!important}.studio-section{padding:12px 0;min-height:35vh}.studio-section fieldset{background:var(--tl-bg)}.studio-section label{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.studio-section input:not([type=checkbox]),.studio-section select,.studio-section textarea{padding:8px;border-radius:8px;max-width:100%;box-sizing:border-box}.studio-footer{position:sticky;bottom:0;z-index:4;background:var(--tl-surface);display:flex;gap:10px;padding:12px 0}.studio-footer button{padding:12px 24px;border-radius:10px}.studio-footer button:first-child{background:var(--tl-accent);color:#101820;font-weight:700}.editor h2{margin:0 0 8px}.news-reader p{font-size:inherit;line-height:1.55} .weather{display:grid;justify-items:stretch;align-items:stretch;justify-content:stretch;min-width:0}.weather .wx-hero,.weather .wx-body,.weather .wx-tabs{width:100%;max-width:none;min-width:0;box-sizing:border-box}.weather .wx-body{align-self:stretch}.weather .wx-tabs{overflow-x:auto}.weather .wx-tabs button{flex:1 0 auto;color:inherit}.weather .wx-chart svg{width:100%;height:clamp(40px,calc(12 * var(--tl-host-height,7.2px)),140px)}.weather .wx-hours>*{flex:1;min-width:0}.weather .wx-day{grid-template-columns:1.2fr .8fr 1fr 1fr}.weather .wx-focused{min-width:0}.news-reader{width:min(1100px,92vw)!important;font-size:calc(clamp(18px,2.8vh,30px) * var(--tl-scale-reader,1))!important}.capture-tools button{min-width:44px;min-height:44px} .stage .camera .camera-status,.stage .camera .camera-diag,.stage .camera .camera-metrics{display:none!important} .motion-bounds{position:absolute;box-sizing:border-box;border:2px solid #00ffba;z-index:9;pointer-events:none}.motion-bounds[hidden]{display:none} .motion-indicator{position:absolute;top:8px;left:8px;z-index:10;background:#b51e30;color:white;border-radius:5px;padding:5px 9px;font-size:12px;font-weight:bold;pointer-events:none}.motion-indicator[hidden]{display:none} .media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.media-grid section{min-width:0;background:var(--tl-bg);padding:8px;border-radius:8px}.media-grid img,.media-grid video{width:100%;max-height:180px;object-fit:contain}.media-grid small{display:block;overflow-wrap:anywhere;margin:6px 0}.media-grid button{margin:3px}.media-gallery input,.media-gallery select{max-width:100%;margin:5px;padding:8px} .capture-tools{position:absolute;bottom:8px;right:8px;z-index:12;display:flex;align-items:center;gap:6px;background:#0009;border-radius:9px;padding:5px;color:white}.capture-tools[hidden]{display:none!important}.capture-tools button{display:grid;place-items:center;background:#ffffff16;border:1px solid #ffffff30;border-radius:50%;color:white;padding:6px;cursor:pointer;transition:background .18s,transform .18s}.capture-tools button:hover,.capture-tools button:focus-visible{background:#ffffff40;outline:2px solid var(--tl-accent)}.capture-tools button:active{transform:scale(.92)}.capture-tools button[data-recording="true"]{background:#b91c1c;border-color:#ff8888}.capture-tools{backdrop-filter:blur(12px);border:1px solid #ffffff25;border-radius:28px!important;padding:6px!important}.capture-tools span{padding:0 5px;font-variant-numeric:tabular-nums}@media(prefers-reduced-motion:reduce){.capture-tools button{transition:none}}.capture-tools span{font-size:11px;max-width:130px;overflow-wrap:anywhere}.capture-tools .rec-stop{display:none}.capture-tools [data-recording="true"] .rec-stop{display:block}.capture-tools [data-recording="true"] .rec-dot{display:none} .news-item{display:inline-flex;align-items:center;gap:10px;margin-right:36px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}.news-badge{display:inline-flex;align-items:center;background:#fff;color:#172636;font-weight:800;border-radius:4px;padding:3px 7px;font-size:.8em}.news-badge[data-source="DR"]{background:#000;color:white}.news-badge[data-source="TV 2"]{background:#d71920;color:white}.news-reader{box-sizing:border-box;width:min(760px,94vw);max-height:88vh;overflow:auto;background:var(--tl-surface,#15273b);color:var(--tl-text,#fff);border:1px solid var(--tl-accent,#64aaff);border-radius:var(--tl-radius,12px);padding:clamp(16px,4vw,36px)}.news-reader::backdrop{background:#000a}.news-reader header,.news-reader footer{display:flex;justify-content:space-between;gap:12px}.news-reader article{white-space:pre-wrap;line-height:1.65;margin:24px 0}.news-reader button{background:var(--tl-bg,#07111e);color:inherit;border:1px solid var(--tl-accent,#64aaff);border-radius:8px;padding:10px;cursor:pointer}.news-reader button:disabled{opacity:.4}
+.calendar-dots{display:flex;justify-content:center;gap:4px}.calendar-dots i{width:6px;height:6px;border-radius:50%;background:#3b82f6}.calendar-dots i[data-type="agenda"]{background:#c084fc}.calendar-dots i[data-type="snapshots"]{background:#22c55e}.calendar-dots i[data-type="recordings"]{background:#ef4444}.calendar-dots i[data-type="motion"]{background:#eab308}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}.calendar-grid button{min-height:42px}.calendar-grid button[aria-pressed="true"]{background:var(--tl-accent);color:var(--tl-bg)}.calendar-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}.news-calendar input{width:100%;box-sizing:border-box;margin:12px 0}.news-calendar section{display:flex;gap:8px;margin:6px 0}.news-calendar section button:first-child{flex:1;text-align:left}#news-calendar{background:transparent;color:inherit;border:0;font-size:1.2em;cursor:pointer} .media-grid.media-timeline{display:flex;flex-direction:column;gap:12px;border-left:2px solid var(--tl-accent);padding-left:14px}.media-timeline h3{margin:12px 0 0;color:var(--tl-text)}.media-timeline section{position:relative}.media-timeline section:before{content:"";position:absolute;left:-20px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--tl-accent)}.media-gallery input,.media-gallery select{max-width:100%;padding:8px;border-radius:8px;background:var(--tl-surface);color:var(--tl-text)} .studio-nav{position:sticky;top:0;z-index:4;display:flex;gap:8px;overflow-x:auto;background:var(--tl-surface);padding:10px 0;scrollbar-width:thin}.studio-nav button{flex:none;padding:10px 16px;border:1px solid var(--tl-accent);border-radius:10px}.studio-nav button[aria-pressed="true"]{background:var(--tl-accent);color:#101820;font-weight:700}.studio-section[hidden]{display:none!important}.studio-section{padding:12px 0;min-height:35vh}.studio-section fieldset{background:var(--tl-bg)}.studio-section label{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.studio-section input:not([type=checkbox]),.studio-section select,.studio-section textarea{padding:8px;border-radius:8px;max-width:100%;box-sizing:border-box}.studio-footer{position:sticky;bottom:0;z-index:4;background:var(--tl-surface);display:flex;gap:10px;padding:12px 0}.studio-footer button{padding:12px 24px;border-radius:10px}.studio-footer button:first-child{background:var(--tl-accent);color:#101820;font-weight:700}.editor h2{margin:0 0 8px}.news-reader p{font-size:inherit;line-height:1.55}.news-reader{width:min(1100px,92vw)!important;font-size:calc(clamp(18px,2.8vh,30px) * var(--tl-scale-reader,1))!important}.capture-tools button{min-width:44px;min-height:44px} .stage .camera .camera-status,.stage .camera .camera-diag,.stage .camera .camera-metrics{display:none!important} .motion-bounds{position:absolute;box-sizing:border-box;border:2px solid #00ffba;z-index:9;pointer-events:none}.motion-bounds[hidden]{display:none} .motion-indicator{position:absolute;top:8px;left:8px;z-index:10;background:#b51e30;color:white;border-radius:5px;padding:5px 9px;font-size:12px;font-weight:bold;pointer-events:none}.motion-indicator[hidden]{display:none} .media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.media-grid section{min-width:0;background:var(--tl-bg);padding:8px;border-radius:8px}.media-grid img,.media-grid video{width:100%;max-height:180px;object-fit:contain}.media-grid small{display:block;overflow-wrap:anywhere;margin:6px 0}.media-grid button{margin:3px}.media-gallery input,.media-gallery select{max-width:100%;margin:5px;padding:8px} .capture-tools{position:absolute;bottom:8px;right:8px;z-index:12;display:flex;align-items:center;gap:6px;background:#0009;border-radius:9px;padding:5px;color:white}.capture-tools[hidden]{display:none!important}.capture-tools button{display:grid;place-items:center;background:#ffffff16;border:1px solid #ffffff30;border-radius:50%;color:white;padding:6px;cursor:pointer;transition:background .18s,transform .18s}.capture-tools button:hover,.capture-tools button:focus-visible{background:#ffffff40;outline:2px solid var(--tl-accent)}.capture-tools button:active{transform:scale(.92)}.capture-tools button[data-recording="true"]{background:#b91c1c;border-color:#ff8888}.capture-tools{backdrop-filter:blur(12px);border:1px solid #ffffff25;border-radius:28px!important;padding:6px!important}.capture-tools span{padding:0 5px;font-variant-numeric:tabular-nums}@media(prefers-reduced-motion:reduce){.capture-tools button{transition:none}}.capture-tools span{font-size:11px;max-width:130px;overflow-wrap:anywhere}.capture-tools .rec-stop{display:none}.capture-tools [data-recording="true"] .rec-stop{display:block}.capture-tools [data-recording="true"] .rec-dot{display:none} .news-item{display:inline-flex;align-items:center;gap:10px;margin-right:36px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}.news-badge{display:inline-flex;align-items:center;background:#fff;color:#172636;font-weight:800;border-radius:4px;padding:3px 7px;font-size:.8em}.news-badge[data-source="DR"]{background:#000;color:white}.news-badge[data-source="TV 2"]{background:#d71920;color:white}.news-reader{box-sizing:border-box;width:min(760px,94vw);max-height:88vh;overflow:auto;background:var(--tl-surface,#15273b);color:var(--tl-text,#fff);border:1px solid var(--tl-accent,#64aaff);border-radius:var(--tl-radius,12px);padding:clamp(16px,4vw,36px)}.news-reader::backdrop{background:#000a}.news-reader header,.news-reader footer{display:flex;justify-content:space-between;gap:12px}.news-reader article{white-space:pre-wrap;line-height:1.65;margin:24px 0}.news-reader button{background:var(--tl-bg,#07111e);color:inherit;border:1px solid var(--tl-accent,#64aaff);border-radius:8px;padding:10px;cursor:pointer}.news-reader button:disabled{opacity:.4}
 .board{box-sizing:border-box;grid-template-rows:minmax(0,1fr) minmax(44px,auto);text-size-adjust:100%;-webkit-text-size-adjust:100%}
 .board[data-tools="true"]{padding-top:calc(8px + 44px * max(1,var(--tl-text-scale,1)))}
-.camera[hidden],.weather[hidden],.tools[hidden],.camera-diag[hidden]{display:none!important}
+.camera[hidden],.tools[hidden],.camera-diag[hidden]{display:none!important}
 .preview-board{pointer-events:none}
 .studio-preview-controls{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .studio-preview-window{position:relative;margin:12px auto;max-width:100%;overflow:hidden;background:var(--tl-bg)}
@@ -178,7 +171,7 @@ render(){applyTheme(this,this.cfg);this.observer?.disconnect();this.weatherEngin
 .ha-widget ha-icon,.ha-widget .news-source-icon{--mdc-icon-size:var(--element-icon-size,20px);color:var(--element-icon-color,currentColor)}
 .ha-widget .news-source-icon{width:var(--element-icon-size,1.25em);height:var(--element-icon-size,1.25em)}
 .ha-widget>.widget-content{margin:var(--element-margin,0px)}
-.ha-widget:not(.widget-card)>:not(.element-background):not(.widget-fullscreen),.camera>video,.camera>ha-camera-stream,.weather>.wx-body{opacity:var(--element-content-opacity,1)}
+.ha-widget:not(.widget-card)>:not(.element-background):not(.widget-fullscreen),.camera>video,.camera>ha-camera-stream{opacity:var(--element-content-opacity,1)}
 .ha-widget:not(.widget-card){padding:var(--element-content-padding,12px)!important;gap:var(--element-gap,6px)!important}
 .widget-image{display:block;width:100%;height:100%}
 .widget-text{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -194,17 +187,14 @@ render(){applyTheme(this,this.cfg);this.observer?.disconnect();this.weatherEngin
 .widget-title{padding:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .widget-expandable>.widget-title{min-height:42px;box-sizing:border-box;padding-inline-start:52px}
 .ha-widget.widget-expandable.widget-titled>.widget-content{padding-top:0}
-.ha-widget>.wx-widget{position:relative;inset:auto;height:100%;width:100%;overflow:hidden}
 .ha-widget.widget-expandable>.widget-content{padding-top:42px}
 .ha-widget>.widget-fullscreen{position:absolute;top:0;left:0;z-index:4;min-width:44px;min-height:42px;border:1px solid #a3c6e177;border-radius:8px;color:var(--tl-text);background:#081522e8;font-size:18px;cursor:pointer}
-.weather .wx-temp{font-size:calc(clamp(23px,min(calc(9 * var(--tl-wx-width,4px)),calc(13 * var(--tl-wx-height,3px))),82px) * var(--tl-text-scale,1) * var(--tl-scale-temperature,1))!important}
-.weather .wx-hour,.weather .wx-day,.weather .wx-kicker,.weather .wx-metric{font-size:calc(14px * var(--tl-text-scale,1) * var(--tl-scale-weather,1))!important}
-.weather small{font-size:inherit}
-@media(pointer:coarse){.wx-tabs button,.news-calendar button{min-height:44px}}
-</style><div class="board"><div class="stage"><div class="camera" id="c0"><video autoplay muted playsinline></video><div class="camera-status"></div><div class="camera-metrics" hidden></div></div><div class="camera" id="c1"><video autoplay muted playsinline></video><div class="camera-status"></div><div class="camera-metrics" hidden></div></div><div class="weather"><div>VEJRET LIGE NU</div><div class="temp"></div><div class="condition"></div><div class="forecast"></div><div class="details"></div></div></div><div class="ticker"><b>NYHEDER</b><button id="news-calendar" title="Tiny Calendar" aria-label="Tiny Calendar">▦</button><div class="track"><div class="news"></div></div><div class="date"></div></div></div><div class="tools"><button id="full" aria-label="Fuldskærm">⛶</button><button id="schedule-override" type="button" hidden></button><button id="edit" type="button">⚙ Studio</button></div><output class="studio-opening" role="status"></output>`;const q=s=>this.shadowRoot.querySelector(s);q("#news-calendar").onclick=()=>this.newsArchive();[0,1].forEach(i=>q("#c"+i).onclick=()=>{if(this.cfg.elementSettings?.["c"+i]?.fullscreen!==false)this.focus("c"+i)});q(".weather").onclick=e=>{if((this.cfg.elementSettings?.weather?.fullscreen??(this.cfg.weatherFullscreen!=="no"))&&!e.target.closest("button,a"))this.focus("weather")};q(".ticker b").onclick=()=>this.showNews(this.newsItems||[]);this.updateToolbar();q("#edit").onclick=()=>this.openStudio();q("#schedule-override").onclick=()=>{
+@media(pointer:coarse){.news-calendar button{min-height:44px}}
+${studioCSS}
+</style><div class="board"><div class="stage"><div class="camera" id="c0"><video autoplay muted playsinline></video><div class="camera-status"></div><div class="camera-metrics" hidden></div></div><div class="camera" id="c1"><video autoplay muted playsinline></video><div class="camera-status"></div><div class="camera-metrics" hidden></div></div></div><div class="ticker"><b>NYHEDER</b><button id="news-calendar" title="Tiny Calendar" aria-label="Tiny Calendar">▦</button><div class="track"><div class="news"></div></div><div class="date"></div></div></div><div class="tools"><button id="full" aria-label="Fuldskærm">⛶</button><button id="schedule-override" type="button" hidden></button><button id="edit" type="button">⚙ Studio</button></div><output class="studio-opening" role="status"></output>`;const q=s=>this.shadowRoot.querySelector(s);q("#news-calendar").onclick=()=>this.newsArchive();[0,1].forEach(i=>q("#c"+i).onclick=()=>{if(this.cfg.elementSettings?.["c"+i]?.fullscreen!==false)this.focus("c"+i)});q(".ticker b").onclick=()=>this.showNews(this.newsItems||[]);this.updateToolbar();q("#edit").onclick=()=>this.openStudio();q("#schedule-override").onclick=()=>{
   this.scheduleOverride=this.scheduleOverride>Date.now()?0:Date.now()+900000;
   this.syncSchedules();this.layout();
-};q("#full").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await this.requestFullscreen()}catch{q("#full").textContent="Ikke tilgængelig"}};q(".news").style.animationDuration=Math.max(10,Math.min(300,Number(this.cfg.newsSpeed)||60))+"s";q(".news").textContent=this.cfg.news||"Tiny LiveBoard · Nyhedskilde ikke konfigureret";this.weatherEngine=new WeatherEngine(q(".weather"),this._hass,this.cfg.weather,this.cfg);this.cameras=[0,1].map(i=>{
+};q("#full").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await this.requestFullscreen()}catch{q("#full").textContent="Ikke tilgængelig"}};q(".news").style.animationDuration=Math.max(10,Math.min(300,Number(this.cfg.newsSpeed)||60))+"s";q(".news").textContent=this.cfg.news||"Tiny LiveBoard · Nyhedskilde ikke konfigureret";this.cameras=[0,1].map(i=>{
   if(!this.previewMode&&!this.studioRequested)return this.connectCamera(i);
   q("#c"+i+" .camera-status").textContent=this._hass.states[this.cfg["camera"+i]]?.attributes?.friendly_name||"Kamera "+(i+1);
   return {ratio:this.previewRatios?.[i]||16/9,close(){}};
@@ -213,10 +203,10 @@ if(this.previewMode){
   q(".board").setAttribute("aria-hidden","true");
   q(".board").classList.add("preview-board");
   q(".board").querySelectorAll("button,input,select,a").forEach(el=>el.tabIndex=-1);
-  this.renderNews(this.previewNews||[],this.cfg.news||"Ingen nyheder tilgængelige");
+  this.renderNews([],this.cfg.news||"Henter nyheder…");
+  void this.updateNews();
 }else if(!this.studioRequested){
   this.updateNews();
-  this.forecast();
 }}
 positionWidget(el,box){
   Object.assign(el.style,{
@@ -230,7 +220,7 @@ positionWidget(el,box){
 updateWidgets(oldWidgets,widgets){
   const content=rows=>(Array.isArray(rows)?rows:[]).map(row=>{
     if(!row)return row;
-    const {x,y,w,h,z,schedule,hidden,locked,design,weatherUnits,...rest}=row;
+    const {x,y,w,h,z,schedule,hidden,locked,design ,...rest}=row;
     return rest;
   });
   if(JSON.stringify(content(oldWidgets))===JSON.stringify(content(widgets))){
@@ -245,12 +235,12 @@ updateWidgets(oldWidgets,widgets){
       }
     }
   }else{
-    this.closeWidgetWeather();
+
     this.shadowRoot.querySelectorAll(".ha-widget").forEach(el=>el.remove());
     this.renderWidgets();
   }
 }
-renderWidgets(){const stage=this.shadowRoot.querySelector(".stage");for(const [index,v] of (Array.isArray(this.cfg.widgets)?this.cfg.widgets:[]).slice(0,20).entries()){if(!v||!widgetConfigured(v)||!["x","y","w","h","z"].every(k=>Number.isFinite(v[k])))continue;const el=document.createElement("div");el.className="ha-widget";el.dataset.widgetIndex=String(index);el.dataset.entity=v.entity||"";el.dataset.title=v.title||"";el.dataset.kind=["state","toggle","button","brightness","temperature","history","gauge","lovelace","weather","news","clock","calendar","text","image"].includes(v.kind)?v.kind:"state";el.style.cssText="position:absolute;overflow:hidden;box-sizing:border-box;border-radius:12px;background:var(--tl-surface);padding:12px;display:flex;flex-direction:column;justify-content:center;gap:6px";this.positionWidget(el,v);if(/^#[0-9a-f]{6}$/i.test(v.color||""))el.style.background=v.color;if(["lovelace","weather","news","clock","calendar","text","image"].includes(el.dataset.kind)){
+renderWidgets(){const stage=this.shadowRoot.querySelector(".stage");for(const [index,v] of (Array.isArray(this.cfg.widgets)?this.cfg.widgets:[]).slice(0,21).entries()){if(!v||!widgetConfigured(v)||!["x","y","w","h","z"].every(k=>Number.isFinite(v[k])))continue;const el=document.createElement("div");el.className="ha-widget";el.dataset.widgetIndex=String(index);el.dataset.entity=v.entity||"";el.dataset.title=v.title||"";el.dataset.kind=["state","toggle","button","brightness","temperature","history","gauge","lovelace","news","clock","calendar","text","image"].includes(v.kind)?v.kind:"state";el.style.cssText="position:absolute;overflow:hidden;box-sizing:border-box;border-radius:12px;background:var(--tl-surface);padding:12px;display:flex;flex-direction:column;justify-content:center;gap:6px";this.positionWidget(el,v);if(/^#[0-9a-f]{6}$/i.test(v.color||""))el.style.background=v.color;if(["lovelace","news","clock","calendar","text","image"].includes(el.dataset.kind)){
   el.classList.add("widget-card");
   el.style.padding="0";
   if(v.title){
@@ -267,7 +257,6 @@ renderWidgets(){const stage=this.shadowRoot.querySelector(".stage");for(const [i
   applyElementDesign(el,v,content);
   stage.append(el);
   if(v.kind==="lovelace")this.mountLovelace(content,v.card);
-  else if(v.kind==="weather")this.updateWidgetWeather(el,v,false);
   else this.renderContentWidget(el,v);
   continue
 }const heading=document.createElement("small"),value=document.createElement("strong"),glyph=document.createElement("ha-icon");glyph.setAttribute("aria-hidden","true");heading.append(glyph,document.createElement("span"));el.append(heading,value);if(el.dataset.kind==="history"){const chart=document.createElement("div");chart.className="widget-history";chart.textContent="Henter historik…";el.append(chart);el.dataset.hours=String([1,6,12,24,48,168].includes(Number(v.hours))?Number(v.hours):24)}else if(el.dataset.kind==="gauge"){const meter=document.createElement("meter");meter.style.width="100%";meter.min=Number.isFinite(Number(v.min))?Number(v.min):0;meter.max=Number(v.max)>meter.min?Number(v.max):meter.min+100;el.append(meter)}else if(["brightness","temperature"].includes(el.dataset.kind)){const slider=document.createElement("input"),label=document.createElement("output");slider.type="range";slider.setAttribute("aria-label",el.dataset.kind==="brightness"?"Lysstyrke":"Ønsket temperatur");slider.oninput=()=>{label.textContent=slider.value+(el.dataset.kind==="brightness"?" %":"°")};slider.onchange=async()=>{const st=this._hass.states[v.entity],n=Number(slider.value),light=el.dataset.kind==="brightness";if(!st||["unavailable","unknown"].includes(st.state)||!Number.isFinite(n)||!(light?v.entity.startsWith("light."):v.entity.startsWith("climate.")))return;slider.dataset.busy="1";slider.disabled=true;try{await this._hass.callService(light?"light":"climate",light?(n===0?"turn_off":"turn_on"):"set_temperature",{entity_id:v.entity,...(light?(n===0?{}:{brightness_pct:n}):{temperature:n})});slider.title=""}catch{slider.title="Handlingen mislykkedes";label.textContent="Fejl ved ændring"}finally{delete slider.dataset.busy;slider.disabled=false}};el.append(slider,label)}else if(el.dataset.kind!=="state"){const button=document.createElement("button");button.textContent=el.dataset.kind==="toggle"?"Skift tilstand":"Aktivér";button.onclick=async()=>{const domain=v.entity.split(".")[0],service=el.dataset.kind==="toggle"&&["light","switch","fan","input_boolean"].includes(domain)?"toggle":el.dataset.kind==="button"&&["button","input_button"].includes(domain)?"press":null;if(!service)return;button.disabled=true;try{await this._hass.callService(domain,service,{entity_id:v.entity});button.title=""}catch{button.title="Handlingen mislykkedes";button.textContent="Prøv igen"}finally{button.disabled=false}};el.append(button)}this.addWidgetFullscreen(el,v,index);applyElementDesign(el,v);stage.append(el)}}
@@ -305,9 +294,9 @@ refreshWidgetClock(body,widget){
   if(body.textContent!==text)body.textContent=text;
 }
 
-renderNewsWidget(el,widget,items=widget.newsFeeds?.length?[]:this.newsItems||[]){
+renderNewsWidget(el,widget,items=widget.newsFeeds?.length?EMPTY_NEWS:this.newsItems||EMPTY_NEWS,status=widget.newsFeeds?.length?"":this.newsMessage){
   const {x,y,w,h,z,...options}=widget;
-  const signature=JSON.stringify([options,this.cfg.news]);
+  const signature=JSON.stringify([options,this.cfg.news,status]);
   if(el.newsRendered===signature&&el.newsRenderedItems===items)return;
   el.newsRendered=signature;el.newsRenderedItems=items;
   const body=el.querySelector(".widget-content");
@@ -357,7 +346,8 @@ renderNewsWidget(el,widget,items=widget.newsFeeds?.length?[]:this.newsItems||[])
     button.onclick=()=>this.showNews(items,index);
     track.append(button);
   });
-  if(!items.length)track.textContent=this.cfg.news||"Ingen nyheder tilgængelige";
+  if(!items.length)track.textContent=status||this.cfg.news||"Ingen nyheder tilgængelige";
+  if(status)body.title=status;else body.removeAttribute("title");
   const header=document.createElement("div");header.className="widget-news-header";header.append(pause);
   if(widget.newsClock){const clock=document.createElement("span");clock.className="widget-news-clock";this.refreshWidgetClock(clock,{clockDate:false,clockFormat:widget.clockFormat});header.append(clock)}
   body.replaceChildren(header,track);
@@ -366,7 +356,7 @@ renderNewsWidget(el,widget,items=widget.newsFeeds?.length?[]:this.newsItems||[])
 async refreshNewsWidgets(){
   this.widgetNewsCache??=new Map();
   const active=new Set();
-  const profile=this.activeProfile||"";
+  const profile=this.newsProfileName();
   for(const el of this.shadowRoot.querySelectorAll('.ha-widget[data-kind="news"]')){
     if(el.hidden)continue;
     const widget=this.cfg.widgets[Number(el.dataset.widgetIndex)];
@@ -376,14 +366,15 @@ async refreshNewsWidgets(){
     active.add(key);
     let entry=this.widgetNewsCache.get(key);
     if(!entry){
-      entry={attempt:0,items:[]};this.widgetNewsCache.set(key,entry);
+      entry={attempt:0,items:[],status:"Henter nyheder…"};this.widgetNewsCache.set(key,entry);
     }
-    this.renderNewsWidget(el,widget,entry.items);
+    this.renderNewsWidget(el,widget,entry.items,entry.status);
     if(Date.now()-entry.attempt<60000||entry.pending)continue;
     entry.attempt=Date.now();
     entry.pending=this._hass.callWS({type:"tiny_liveboard/news",profile,feeds:widget.newsFeeds})
-      .then(result=>{entry.items=Array.isArray(result.items)?result.items:[]})
-      .catch(()=>{}).finally(()=>{entry.pending=null});
+      .then(result=>{entry.items=Array.isArray(result.items)?result.items:[];entry.status=this.newsFailures(result.status)})
+      .catch(()=>{entry.status="Nyhedsforbindelsen er utilgængelig"})
+      .finally(()=>{entry.pending=null;if(el.isConnected&&profile===this.newsProfileName())this.refreshNewsWidgets()});
   }
   for(const [key,entry] of this.widgetNewsCache)if(!active.has(key)&&!entry.pending)this.widgetNewsCache.delete(key);
 }
@@ -409,7 +400,7 @@ mainVisible(id){
 syncSchedules(){
   if(!this.ready||this.previewMode||this.studioRequested)return;
   this.scheduleSlot();
-  const visible=["c0","c1","weather"].map(id=>this.mainVisible(id));
+  const visible=["c0","c1"].map(id=>this.mainVisible(id));
   const signature=JSON.stringify([visible,(this.cfg.widgets||[]).map(item=>this.scheduledVisible(item))]);
   if(this.scheduleSignature===signature)return;
   const before=this.scheduledMain;
@@ -455,27 +446,6 @@ refreshAgendaWidgets(){
   state.pending=this._hass.callWS({type:"tiny_liveboard/calendar",profile,start,end}).then(result=>{
     state.error=result.unavailable;state.items=(result.items||[]).slice(0,12);
   }).catch(()=>{state.error=true}).finally(()=>{state.pending=null;state.version=now});
-}
-
-closeWidgetWeather(){
-  this.shadowRoot?.querySelectorAll(".ha-widget").forEach(el=>el.weatherEngine?.close());
-}
-
-updateWidgetWeather(el,widget,focused){
-  const content=el.querySelector(".widget-content");
-  const id=widget.entity||this.cfg.weather;
-  const units=JSON.stringify(widget.weatherUnits||{});
-  if(!el.weatherEngine||el.weatherEngine.id!==id){
-    el.weatherEngine?.close();
-    content.classList.add("weather","wx-widget");
-    el.weatherEngine=new WeatherEngine(content,this._hass,id,{...this.cfg,...widget.weatherUnits},widget.weatherView||"current");
-  }else if(el.weatherSettings!==this.cfg||el.weatherUnits!==units){
-    el.weatherEngine.setConfig({...this.cfg,...widget.weatherUnits});
-  }
-  el.weatherSettings=this.cfg;el.weatherUnits=units;
-  content.style.setProperty("--tl-wx-width",content.clientWidth/100+"px");
-  content.style.setProperty("--tl-wx-height",content.clientHeight/100+"px");
-  el.weatherEngine.update(this._hass,focused);
 }
 
 addWidgetFullscreen(el,widget,index){
@@ -547,11 +517,60 @@ list.replaceChildren();const query=search.value.toLocaleLowerCase("da-DK");for(c
 }if(item.type!=="news"){const row=document.createElement("section"),label=document.createElement("span");label.textContent=format.format(t)+" · "+({snapshots:"📷",recordings:"🎥",motion:"🟢"}[item.type])+" "+item.title;row.append(label);if(item.type!=="motion"&&permit("captureAllowPlayback")){const b=document.createElement("button");b.textContent=item.type==="snapshots"?"Vis":"Afspil";b.onclick=async()=>{try{const result=await this._hass.callWS({type:"tiny_liveboard/media_gallery",profile:this.activeProfile||"",action:"resolve",kind:item.kind,file:item.file});const el=document.createElement(item.kind==="snapshots"?"img":"video");el.controls=true;el.style.maxWidth="100%";el.src=this._hass.hassUrl?this._hass.hassUrl(result.url):result.url;row.after(el);b.disabled=true}catch(e){b.textContent=e.message}};row.append(b)}list.append(row);continue}const row=document.createElement("section"),open=document.createElement("button"),del=document.createElement("button");open.textContent=(item.published==null?"Udgivelsesdato ukendt · gemt ":"Udgivet ")+format.format(t)+" · "+item.title;open.onclick=()=>{d.close();this.showNews([item])};del.textContent="Fjern";del.onclick=async()=>{try{items=(await ws("delete",item.url)).items;paint()}catch(e){del.textContent=e.message}};row.append(open,del);list.append(row)}if(!list.childElementCount)list.textContent="Ingen hændelser i det valgte tidsrum"};
 const move=delta=>{month.setUTCMonth(month.getUTCMonth()+delta);selected="";allDates=false;agenda=[];paint();void loadAgenda()};
 prev.onclick=()=>move(-1);next.onclick=()=>move(1);all.onclick=()=>{selected="";allDates=true;paint()};search.oninput=paint;filter.onchange=paint;camera.oninput=paint;void loadAgenda();try{items=(await ws("list")).items;paint()}catch(e){list.textContent=e.message}try{media=(await this._hass.callWS({type:"tiny_liveboard/media_gallery",profile:this.activeProfile||"",action:"list"})).items||[];paint()}catch{}if(permit("captureAllowGallery")){try{motion=await this._hass.callWS({type:"tiny_liveboard/motion_history",profile:this.activeProfile||""});paint()}catch{}}}
-renderNews(items,fallback){const news=this.shadowRoot.querySelector(".news");news.replaceChildren();this.newsItems=items;this.refreshNewsWidgets();items.forEach((item,i)=>{const b=document.createElement("button");b.className="news-item";b.append(this.newsBadge(item),document.createTextNode(item.title));b.onclick=()=>this.showNews(items,i);news.append(b)});if(!items.length)news.textContent=fallback;news.style.animationName="none";void news.offsetWidth;news.style.animationName="scroll";this.updateTickerSpeed()}
+renderNews(items,fallback,allItems=items){const news=this.shadowRoot.querySelector(".news");news.replaceChildren();this.newsItems=allItems;this.refreshNewsWidgets();items.forEach((item,i)=>{const b=document.createElement("button");b.className="news-item";b.append(this.newsBadge(item),document.createTextNode(item.title));b.onclick=()=>this.showNews(items,i);news.append(b)});if(!items.length)news.textContent=fallback;news.style.animationName="none";void news.offsetWidth;news.style.animationName="scroll";this.updateTickerSpeed()}
 updateNewsIfNeeded(){
   if(!this.previewMode&&!this.studioRequested&&(this.cfg.dockNews!=="no"||(this.cfg.widgets||[]).some(item=>item.kind==="news"&&!item.newsFeeds?.length))&&!this.newsItems?.length)void this.updateNews();
 }
-async updateNews(){if(this.cfg.dockNews==="no"&&!(this.cfg.widgets||[]).some(widget=>widget.kind==="news"&&!widget.newsFeeds?.length))return;if(this.newsLoading){this.newsPending=true;return}this.newsLoading=true;const requestedProfile=this.profileName||"";if(this.newsProfile!==requestedProfile){this.lastNormalNews="";this.newsProfile=requestedProfile;}try{const profile=this.profileName||"";const result=await this._hass.callWS({type:"tiny_liveboard/news",profile});if(profile!==(this.profileName||""))return;const items=Array.isArray(result.items)?result.items:[];this.newsStatus=result.status;const q=s=>this.shadowRoot.querySelector(s);if(!q(".news"))return;const urgent=items.filter(x=>x.breaking===true);const list=urgent.length?urgent:items;const normal=items.filter(x=>x.breaking!==true).map(x=>(x.source||"Nyheder")+" • "+x.title).join("   •   ");if(normal)this.lastNormalNews=normal;const value=list.map(x=>(x.source||"Nyheder")+" • "+x.title).join("   •   ")||this.lastNormalNews||this.cfg.news||"Ingen nyheder tilgængelige";const signature=JSON.stringify(list);if(this.newsSignature!==signature||!q(".news").childElementCount){this.newsSignature=signature;this.renderNews(list,value)}const degraded=Object.values(result.status||{}).some(s=>s.ok===false);q(".ticker b").title=Object.entries(result.status||{}).map(([name,state])=>name+": "+(state.ok===false?(state.error||"Kilde utilgængelig"):"OK")).join("\n");q(".ticker b").textContent=urgent.length?"BREAKING NEWS":degraded&&!items.length?"NYHEDER · KILDEFEJL":"NYHEDER";q(".ticker").style.background=urgent.length?(this.cfg.breakingColor||"#ffda19"):(this.cfg.boardTheme?"var(--tl-surface)":this.cfg.newsColor||"#174e85");q(".ticker").style.color=urgent.length?"#111":this.cfg.boardTheme?"var(--tl-text)":"#fff";q(".date").style.color=urgent.length?"#111":this.cfg.boardTheme?"var(--tl-text)":"#fff"}catch(e){const q=s=>this.shadowRoot?.querySelector(s);if(q(".ticker b")){q(".ticker b").textContent="NYHEDER · OFFLINE";if(!this.newsItems?.length)this.renderNews([],"Nyhedsforbindelsen er utilgængelig – afventer opdatering");q(".ticker").style.background=this.cfg.boardTheme?"var(--tl-surface)":this.cfg.newsColor||"#174e85";q(".ticker").style.color=this.cfg.boardTheme?"var(--tl-text)":"#fff";q(".date").style.color=this.cfg.boardTheme?"var(--tl-text)":"#fff"}}finally{this.newsLoading=false;if(this.newsPending){this.newsPending=false;if(this.isConnected)queueMicrotask(()=>this.updateNews())}}}
+newsProfileName(){return (this.previewMode?this.previewProfile:this.profileName)||""}
+newsFailures(status){
+  return Object.entries(status||{}).filter(([,state])=>state.ok===false)
+    .map(([name,state])=>name+": "+(state.error||"Kilde utilgængelig")).join(" · ");
+}
+async updateNews(){
+  if(this.cfg.dockNews==="no"&&!(this.cfg.widgets||[]).some(widget=>widget.kind==="news"&&!widget.newsFeeds?.length))return;
+  if(this.newsLoading){this.newsPending=true;return}
+  this.newsLoading=true;
+  const profile=this.newsProfileName();
+  if(this.newsProfile!==profile){
+    this.newsProfile=profile;
+    this.newsSignature="";
+    this.newsItems=[];
+    this.newsMessage="Henter nyheder…";
+    if(this.shadowRoot.querySelector(".news"))this.renderNews([],this.newsMessage);
+  }
+  try{
+    const result=await this._hass.callWS({type:"tiny_liveboard/news",profile});
+    if(profile!==this.newsProfileName()||!this.isConnected)return;
+    const items=Array.isArray(result.items)?result.items:[];
+    this.newsStatus=result.status;
+    this.newsMessage=this.newsFailures(result.status);
+    const q=s=>this.shadowRoot.querySelector(s);
+    if(!q(".news"))return;
+    const urgent=items.filter(item=>item.breaking===true);
+    const list=urgent.length?urgent:items;
+    const signature=JSON.stringify([items,this.newsMessage]);
+    if(this.newsSignature!==signature){
+      this.newsSignature=signature;
+      this.renderNews(list,this.newsMessage||this.cfg.news||"Ingen nyheder tilgængelige",items);
+    }
+    q(".ticker b").title=this.newsMessage;
+    q(".ticker b").textContent=urgent.length?"BREAKING NEWS":this.newsMessage&&!items.length?"NYHEDER · KILDEFEJL":"NYHEDER";
+    q(".ticker").style.background=urgent.length?(this.cfg.breakingColor||"#ffda19"):(this.cfg.boardTheme?"var(--tl-surface)":this.cfg.newsColor||"#174e85");
+    q(".ticker").style.color=urgent.length?"#111":this.cfg.boardTheme?"var(--tl-text)":"#fff";
+    q(".date").style.color=urgent.length?"#111":this.cfg.boardTheme?"var(--tl-text)":"#fff";
+  }catch{
+    if(profile!==this.newsProfileName()||!this.isConnected)return;
+    this.newsMessage="Nyhedsforbindelsen er utilgængelig";
+    this.newsSignature="";
+    const label=this.shadowRoot.querySelector(".ticker b");
+    if(label){label.textContent="NYHEDER · OFFLINE";label.title=this.newsMessage}
+    if(!this.newsItems?.length&&label)this.renderNews([],this.newsMessage);
+    else this.refreshNewsWidgets();
+  }finally{
+    this.newsLoading=false;
+    if(this.newsPending){this.newsPending=false;if(this.isConnected)queueMicrotask(()=>this.updateNews())}
+  }
+}
 editMotionZones(i,input,exclude){const d=document.createElement("dialog");d.className="news-reader";const stage=document.createElement("div");stage.style.cssText="position:relative;aspect-ratio:16/9;background:#111;touch-action:none;overflow:hidden";const entity=this.cfg["camera"+i];const image=document.createElement("img");image.style.cssText="width:100%;height:100%;object-fit:fill;pointer-events:none";const state=this._hass.states[entity];if(state?.attributes.entity_picture)image.src=state.attributes.entity_picture;stage.append(image);let zones=[];try{zones=JSON.parse(input.value);if(!Array.isArray(zones))zones=[]}catch{}const paint=()=>{stage.querySelectorAll(".zone-box").forEach(e=>e.remove());for(const z of zones){const b=document.createElement("div");b.className="zone-box";b.style.cssText="position:absolute;pointer-events:none;border:2px solid "+(exclude?"#ff4444":"#00ffba")+";background:"+(exclude?"#ff444433":"#00ffba33")+";left:"+z[0]+"%;top:"+z[1]+"%;width:"+z[2]+"%;height:"+z[3]+"%;box-sizing:border-box";stage.append(b)}};let start=null;const point=e=>{const r=stage.getBoundingClientRect();return [Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))]};stage.onpointerdown=e=>{start=point(e);stage.setPointerCapture(e.pointerId)};stage.onpointerup=e=>{if(!start)return;const end=point(e),z=[Math.min(start[0],end[0]),Math.min(start[1],end[1]),Math.abs(end[0]-start[0]),Math.abs(end[1]-start[1])];start=null;if(z[2]>1&&z[3]>1&&zones.length<20){zones.push(z.map(n=>Math.round(n*100)/100));paint()}};const undo=document.createElement("button"),clear=document.createElement("button"),save=document.createElement("button"),cancel=document.createElement("button");undo.textContent="Fortryd zone";undo.onclick=()=>{zones.pop();paint()};clear.textContent="Ryd";clear.onclick=()=>{zones=[];paint()};save.textContent="Gem zoner";save.onclick=()=>{input.value=JSON.stringify(zones);input.dispatchEvent(new Event("change",{bubbles:true}));d.close()};cancel.textContent="Annuller";cancel.onclick=()=>d.close();d.append(stage,undo,clear,save,cancel);d.addEventListener("close",()=>d.remove(),{once:true});this.shadowRoot.append(d);d.showModal();paint()}
 async mediaGallery(){const permit=k=>this._hass.user?.is_admin||(String(this.cfg.captureUsers||"").split(",").map(x=>x.trim()).includes(this._hass.user?.id)&&this.cfg[k]==="yes");if(!permit("captureAllowGallery"))return;const dialog=document.createElement("dialog");dialog.className="news-reader media-gallery";const header=document.createElement("header"),title=document.createElement("h2"),close=document.createElement("button");title.textContent="Tiny LiveBoard Media";close.textContent="Luk ✕";close.onclick=()=>dialog.close();header.append(title,close);const filter=document.createElement("select");for(const [v,t] of [["","Alle medier"],["snapshots","Snapshots"],["recordings","Videoer"],["locked","Låste filer"]]){const o=document.createElement("option");o.value=v;o.textContent=t;filter.append(o)}const search=document.createElement("input");search.placeholder="Kamera eller dato";const info=document.createElement("p"),grid=document.createElement("div");grid.className="media-grid";const date=document.createElement("input");date.type="date";date.setAttribute("aria-label","Optagelsesdato");const view=document.createElement("select");view.add(new Option("Galleri","grid"));view.add(new Option("Tidslinje","timeline"));const clear=document.createElement("button");clear.textContent="Alle datoer";clear.onclick=()=>{date.value="";paint()};dialog.append(header,filter,search,date,clear,view,info,grid);dialog.addEventListener("close",()=>dialog.remove(),{once:true});this.shadowRoot.append(dialog);dialog.showModal();const ws=(action,item={})=>this._hass.callWS({type:"tiny_liveboard/media_gallery",profile:this.activeProfile||"",action,...item});const resolve=async item=>{const r=await ws("resolve",{kind:item.kind,file:item.file});return this._hass.hassUrl?this._hass.hassUrl(r.url):r.url};let items=[];const localDate=x=>{const m=x.file.match(/_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})_/);const d=m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6])):new Date(x.modified*1000);return d};const day=x=>{const d=localDate(x);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};const paint=()=>{grid.replaceChildren();grid.classList.toggle("media-timeline",view.value==="timeline");let previous="";for(const item of [...items].sort((a,b)=>localDate(b)-localDate(a)).filter(x=>(!date.value||day(x)===date.value)&&(!filter.value||x.kind===filter.value||filter.value==="locked"&&x.locked)&&x.file.toLowerCase().includes(search.value.toLowerCase()))){if(view.value==="timeline"&&previous!==day(item)){const h=document.createElement("h3");h.textContent=localDate(item).toLocaleDateString("da-DK",{dateStyle:"full"});grid.append(h);previous=day(item)}const tile=document.createElement("section"),label=document.createElement("small");label.textContent=localDate(item).toLocaleTimeString("da-DK")+" · "+item.file+" · "+(item.size/1048576).toFixed(1)+" MB";const preview=document.createElement(item.kind==="snapshots"?"img":"video");if(item.kind==="recordings"){preview.controls=true;preview.preload="none"}else preview.loading="lazy";const load=document.createElement("button");load.textContent=item.kind==="snapshots"?"Vis billede":"Afspil";load.onclick=async()=>{try{preview.src=await resolve(item);if(preview.tagName==="VIDEO")await preview.play()}catch(e){info.textContent=e.message}};const download=document.createElement("button");download.textContent="Hent";download.onclick=async()=>{try{const a=document.createElement("a");a.href=await resolve(item);a.download=item.file;a.click()}catch(e){info.textContent=e.message}};const del=document.createElement("button");del.textContent="Slet";del.disabled=!!item.locked;del.title=item.locked?"Lås filen op før sletning":"Slet permanent";del.onclick=async()=>{if(!confirm("Slet "+item.file+" permanent?"))return;try{await ws("delete",{kind:item.kind,file:item.file});await refresh()}catch(e){info.textContent=e.message}};const lock=document.createElement("button");lock.textContent=item.locked?"🔒 Lås op":"🔓 Lås";lock.setAttribute("aria-pressed",String(!!item.locked));lock.onclick=async()=>{lock.disabled=true;try{await ws(item.locked?"unlock":"lock",{kind:item.kind,file:item.file});await refresh()}catch(e){info.textContent=e.message;lock.disabled=false}};if(item.locked)label.textContent="🔒 "+label.textContent;tile.append(preview,label);if(permit("captureAllowPlayback"))tile.append(load,download);if(permit("captureAllowLock"))tile.append(lock);if(permit("captureAllowDelete"))tile.append(del);grid.append(tile);if(permit("captureAllowPlayback")&&item.kind==="snapshots")resolve(item).then(url=>{if(preview.isConnected)preview.src=url}).catch(()=>{});else if(permit("captureAllowPlayback")&&item.kind==="recordings"){const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();ws("thumbnail",{kind:item.kind,file:item.file}).then(r=>{if(preview.isConnected)preview.poster=r.image}).catch(()=>{})}});observer.observe(preview);dialog.addEventListener("close",()=>observer.disconnect(),{once:true})}}};const refresh=async()=>{try{const r=await ws("list");items=r.items;info.textContent=items.length+" filer · "+(r.bytes/1048576).toFixed(1)+" MB";paint()}catch(e){info.textContent=e.message}};filter.onchange=date.onchange=view.onchange=paint;search.oninput=paint;await refresh()}
 cameraMediaControls(i){const frame=this.shadowRoot.querySelector("#c"+i);
@@ -725,17 +744,12 @@ applyConfig(cfg){
     }else if(permissionsChanged)this.cameraMediaControls(i);
   }
   if(changed("widgets"))this.updateWidgets(old.widgets,cfg.widgets);
-  if(changed("dockNews")||changed("widgets"))this.updateNewsIfNeeded();
-  if(changed("weather")){
-    this.weatherEngine?.close();
-    this.weatherEngine=new WeatherEngine(this.shadowRoot.querySelector(".weather"),this._hass,cfg.weather,cfg);
-  }else if(Object.keys(cfg).some(key=>(key.startsWith("weather")||key.startsWith("theme")||key==="dmiFeed"||key==="externalWeather")&&changed(key))){
-    this.weatherEngine?.setConfig(cfg);
-  }else if(this.weatherEngine){
-    this.weatherEngine.cfg=cfg;
+  if(changed("dockNews")||changed("widgets")){
+    if(this.previewMode&&this.newsProfile!==this.newsProfileName()&&!this.newsLoading)void this.updateNews();
+    else this.updateNewsIfNeeded();
   }
   if(this.mode!=="normal"&&(cfg.visibility?.[this.mode]===false||
-      this.mode==="weather"&&!(cfg.elementSettings?.weather?.fullscreen??(cfg.weatherFullscreen!=="no"))||
+
       this.mode?.startsWith("widget:")&&(!cfg.widgets?.[Number(this.mode.slice(7))]?.fullscreen||changed("widgets")&&
         JSON.stringify(old.widgets?.map(v=>v.kind))!==JSON.stringify(cfg.widgets?.map(v=>v.kind))))){
     clearTimeout(this.returnTimer);this.mode="normal";
@@ -746,12 +760,11 @@ applyConfig(cfg){
   this.refresh();
   if(!this.previewMode&&!this.studioRequested){
     if(changed("_activeProfile")||changed("sources")||changed("customNewsFeeds")||changed("newsColor")||changed("breakingColor")||changed("boardTheme"))this.updateNews();
-    if(changed("weather"))this.forecast();
   }
 }
 
 cameraURL(i){try{return this.cfg.go2rtc&&this.cfg["streamName"+i]?streamURL(this.cfg.go2rtc,this.cfg["streamName"+i]):this.cfg["stream"+i]}catch{return ""}}
-focus(mode){this.mode=this.mode===mode?"normal":mode;clearTimeout(this.returnTimer);const delay=Number(this.cfg.autoReturn);if(this.mode!=="normal"&&delay>0)this.returnTimer=setTimeout(()=>{this.mode="normal";this.layout()},Math.min(3600,delay)*1000);this.layout();if(this.mode==="weather")this.forecast()}
+focus(mode){this.mode=this.mode===mode?"normal":mode;clearTimeout(this.returnTimer);const delay=Number(this.cfg.autoReturn);if(this.mode!=="normal"&&delay>0)this.returnTimer=setTimeout(()=>{this.mode="normal";this.layout()},Math.min(3600,delay)*1000);this.layout();}
 fitBoard(){
   const board=this.shadowRoot.querySelector(".board");
   const width=this.clientWidth,height=this.clientHeight;
@@ -772,7 +785,7 @@ layout(){
   const q=selector=>this.shadowRoot.querySelector(selector),stage=q(".stage");
   if(!stage)return;
   this.fitBoard();
-  q(".board").classList.toggle("widget-focused",this.mode==="weather"||this.mode?.startsWith("widget:"));
+  q(".board").classList.toggle("widget-focused",!!this.mode?.startsWith("widget:"));
   q(".board").classList.toggle("no-news-dock",this.cfg.dockNews==="no");
   const override=q("#schedule-override");
   const scheduled=Object.values(this.cfg.elementSettings||{}).some(item=>item.schedule?.length)||(this.cfg.widgets||[]).some(item=>item.schedule?.length);
@@ -780,9 +793,9 @@ layout(){
   override.textContent=this.scheduleOverride>Date.now()?"Gendan tidsstyring":"Vis planlagte i 15 min.";
   const width=stage.clientWidth,height=stage.clientHeight,gap=Math.round(8*this.layoutScale);
   const visible=["c0","c1"].filter(id=>this.mainVisible(id));
-  const automatic=defaultBoardBoxes(width,height,visible,this.mainVisible("weather"),gap);
-  for(const id of ["c0","c1","weather"]){
-    const el=q(id==="weather"?".weather":"#"+id);
+  const automatic=defaultBoardBoxes(width,height,visible,gap);
+  for(const id of ["c0","c1"]){
+    const el=q("#"+id);
     const hidden=!this.mainVisible(id)||(this.mode!=="normal"&&this.mode!==id);
     const focused=this.mode===id;
     const box=focused?{x:0,y:0,w:100,h:100}:this.cfg.layout?.[id]||automatic[id];
@@ -795,7 +808,7 @@ layout(){
       el.appliedDesign=settings.design;
     }
     el.classList.toggle("element-fade",!!settings.fade);
-    if(id!=="weather"&&settings.title)el.setAttribute("aria-label",settings.title);
+    if(settings.title)el.setAttribute("aria-label",settings.title);
     const capture=el.querySelector(".capture-tools");
     if(capture){capture.hidden=!focused;capture.syncStatus?.()}
     const diagnostics=el.querySelector(".camera-diag"),metrics=el.querySelector(".camera-metrics");
@@ -819,13 +832,6 @@ layout(){
       button.setAttribute("aria-label",label);
     }
     if(widget.kind==="news")el.style.setProperty("--widget-news-travel",el.clientWidth+"px");
-    if(!el.hidden&&widget.kind==="weather")this.updateWidgetWeather(el,widget,focused);
-  }
-  const weather=q(".weather");
-  if(!weather.hidden){
-    weather.style.setProperty("--tl-wx-width",weather.clientWidth/100+"px");
-    weather.style.setProperty("--tl-wx-height",weather.clientHeight/100+"px");
-    this.weatherEngine?.update(this._hass,this.mode==="weather");
   }
   this.afterLayout?.(width,height);
 }
@@ -853,15 +859,14 @@ refresh(){this.syncSchedules();this.cameras?.forEach(c=>c.refresh?.());if(this.m
 }if(["news","calendar","text","image","clock"].includes(el.dataset.kind)){
   if(!el.hidden&&el.dataset.kind==="clock")this.refreshWidgetClock(el.querySelector(".widget-content"),this.cfg.widgets[Number(el.dataset.widgetIndex)]);
   continue;
-}if(el.dataset.kind==="weather"){if(!el.hidden)this.updateWidgetWeather(el,this.cfg.widgets[Number(el.dataset.widgetIndex)],this.mode==="widget:"+el.dataset.widgetIndex);continue}const widget=this.cfg.widgets[Number(el.dataset.widgetIndex)];
+}const widget=this.cfg.widgets[Number(el.dataset.widgetIndex)];
 const fallbackIcon={state:"information-outline",toggle:"toggle-switch-outline",button:"gesture-tap-button",brightness:"brightness-6",temperature:"thermometer",history:"chart-line",gauge:"gauge"};
 const configuredIcon=widget.icon||st?.attributes?.icon;
 const icon=/^mdi:[a-z0-9-]+$/.test(configuredIcon||"")?configuredIcon:"mdi:"+fallbackIcon[el.dataset.kind];
 const glyph=el.firstChild.firstChild;
 if(glyph.getAttribute("icon")!==icon)glyph.setAttribute("icon",icon);
-el.firstChild.lastChild.textContent=el.dataset.title||st?.attributes?.friendly_name||el.dataset.entity;el.querySelector("strong").textContent=st?st.state+(st.attributes?.unit_of_measurement?" "+st.attributes.unit_of_measurement:""):"Ikke tilgængelig";const meter=el.querySelector("meter");if(meter){const n=Number(st?.state);meter.hidden=!Number.isFinite(n)||!st?.state?.trim();if(!meter.hidden)meter.value=n}if(!el.hidden&&el.dataset.kind==="history")this.widgetHistory(el);const slider=el.querySelector('input[type="range"]');if(slider&&!slider.dataset.busy){const light=el.dataset.kind==="brightness",a=st?.attributes||{},valid=!!st&&!["unknown","unavailable"].includes(st.state)&&(light?el.dataset.entity.startsWith("light.")&&Array.isArray(a.supported_color_modes)&&a.supported_color_modes.some(m=>!["onoff","unknown"].includes(m)):el.dataset.entity.startsWith("climate.")&&Number.isFinite(a.temperature)&&Number.isFinite(a.min_temp)&&Number.isFinite(a.max_temp)&&a.max_temp>a.min_temp);slider.disabled=!valid;if(valid&&this.shadowRoot.activeElement!==slider){slider.min=light?0:a.min_temp;slider.max=light?100:a.max_temp;slider.step=light?1:(Number(a.target_temp_step)>0?a.target_temp_step:0.5);slider.value=light?(st.state==="off"?0:Math.round((a.brightness??0)*100/255)):a.temperature;el.querySelector("output").textContent=slider.value+(light?" %":"°")}}}if(!q(".weather").hidden)this.weatherEngine?.update(this._hass,this.mode==="weather")}
+el.firstChild.lastChild.textContent=el.dataset.title||st?.attributes?.friendly_name||el.dataset.entity;el.querySelector("strong").textContent=st?st.state+(st.attributes?.unit_of_measurement?" "+st.attributes.unit_of_measurement:""):"Ikke tilgængelig";const meter=el.querySelector("meter");if(meter){const n=Number(st?.state);meter.hidden=!Number.isFinite(n)||!st?.state?.trim();if(!meter.hidden)meter.value=n}if(!el.hidden&&el.dataset.kind==="history")this.widgetHistory(el);const slider=el.querySelector('input[type="range"]');if(slider&&!slider.dataset.busy){const light=el.dataset.kind==="brightness",a=st?.attributes||{},valid=!!st&&!["unknown","unavailable"].includes(st.state)&&(light?el.dataset.entity.startsWith("light.")&&Array.isArray(a.supported_color_modes)&&a.supported_color_modes.some(m=>!["onoff","unknown"].includes(m)):el.dataset.entity.startsWith("climate.")&&Number.isFinite(a.temperature)&&Number.isFinite(a.min_temp)&&Number.isFinite(a.max_temp)&&a.max_temp>a.min_temp);slider.disabled=!valid;if(valid&&this.shadowRoot.activeElement!==slider){slider.min=light?0:a.min_temp;slider.max=light?100:a.max_temp;slider.step=light?1:(Number(a.target_temp_step)>0?a.target_temp_step:0.5);slider.value=light?(st.state==="off"?0:Math.round((a.brightness??0)*100/255)):a.temperature;el.querySelector("output").textContent=slider.value+(light?" %":"°")}}}}
 
-async forecast(){await this.weatherEngine?.load()}
 openStudio(){
   if(!this._hass.user?.is_admin||this.studioOpening||this.shadowRoot.querySelector(".editor"))return;
   if(this.profileName&&!this.studioRequested){
@@ -900,65 +905,14 @@ try{
 }catch{}
 const themePanel=document.createElement("div");
 const cameraSources=document.createElement("div");
-const weatherSources=document.createElement("div");
-const weatherDisplay=document.createElement("div");
-const weatherIcons=document.createElement("div");
 const newsSources=document.createElement("div");
 const newsDisplay=document.createElement("div");
-themeControls(themePanel,inputs,this.cfg,themeLibrary,weatherIcons);const mediaSettings=document.createElement('fieldset');const legend=document.createElement('legend');legend.textContent='Kameraoptagelse (administrator)';mediaSettings.append(legend);for(const [key,label] of [['capture0','Kamera 1'],['capture1','Kamera 2']]){const l=document.createElement('label'),v=document.createElement('select');l.textContent=label;for(const [value,name] of [['no','Deaktiveret'],['yes','Aktiveret']]){const o=document.createElement('option');o.value=value;o.textContent=name;v.append(o)}v.value=this.cfg[key]||'no';inputs[key]=v;l.append(v);mediaSettings.append(l)}const ml=document.createElement('label'),mv=document.createElement('input');ml.textContent='Maks. optagelse (minutter)';mv.type='number';mv.min=1;mv.max=60;mv.value=this.cfg.captureMinutes||30;inputs.captureMinutes=mv;ml.append(mv);mediaSettings.append(ml);const rl=document.createElement('label'),rv=document.createElement('input');rl.textContent='Automatisk sletning efter dage (0 = aldrig)';rv.type='number';rv.min=0;rv.max=365;rv.value=this.cfg.captureRetention||0;inputs.captureRetention=rv;rl.append(rv);mediaSettings.append(rl);const quotaLabel=document.createElement("label"),quota=document.createElement("input");quotaLabel.textContent="Lagergrænse i GiB (0 = ingen, ældste ulåste filer slettes hver time)";quota.type="number";quota.min=0;quota.max=10000;quota.value=this.cfg.captureQuotaGB||0;inputs.captureQuotaGB=quota;quotaLabel.append(quota);mediaSettings.append(quotaLabel);for(let i=0;i<2;i++){const l=document.createElement("label"),v=document.createElement("input");l.textContent="Kamera "+(i+1)+" – go2rtc RTSP (valgfri, uden loginoplysninger)";v.placeholder="rtsp://go2rtc:8554/stream";v.value=this.cfg["captureRtsp"+i]||"";inputs["captureRtsp"+i]=v;l.append(v);mediaSettings.append(l)}const users=document.createElement("input");users.value=this.cfg.captureUsers||"";users.placeholder="HA bruger-ID, kommasepareret";inputs.captureUsers=users;mediaSettings.append(document.createTextNode("Tillad vægpanelbrugere (bruger-ID)"),users);this._hass.callWS({type:"config/auth/list"}).then(list=>{if(!Array.isArray(list))return;const select=document.createElement("select");select.multiple=true;for(const u of list.filter(u=>u.is_active&&!u.system_generated)){const o=new Option(u.name||u.id,u.id);o.selected=users.value.split(",").map(x=>x.trim()).includes(u.id);select.add(o)}select.onchange=()=>{users.value=Array.from(select.selectedOptions,o=>o.value).join(",");users.dispatchEvent(new Event("change",{bubbles:true}))};users.after(select)}).catch(()=>{});for(const [key,label] of [["captureAllowSnapshot","Tillad snapshot"],["captureAllowRecord","Tillad optagelse"],["captureAllowGallery","Åbn mediegalleri"],["captureAllowPlayback","Afspil og hent medier"],["captureAllowDelete","Slet medier"],["captureAllowLock","Lås og oplås medier"]]){const l=document.createElement("label"),v=document.createElement("select");v.add(new Option("Nej","no"));v.add(new Option("Ja","yes"));v.value=this.cfg[key]||"no";inputs[key]=v;l.append(label,v);mediaSettings.append(l)}e.append(mediaSettings);const motionSettings=document.createElement("fieldset");const mh=document.createElement("legend");mh.textContent="Tiny Motion Engine (global kamerakonfiguration)";motionSettings.append(mh);for(let i=0;i<2;i++){const heading=document.createElement("h4");heading.textContent="Kamera "+(i+1);motionSettings.append(heading);const method=document.createElement("select");for(const [value,label] of [["video","Tiny Motion (video)"],["external","Kamera / Frigate sensor"]]){const o=document.createElement("option");o.value=value;o.textContent=label;method.append(o)}method.value=this.cfg["motionMethod"+i]||"video";inputs["motionMethod"+i]=method;motionSettings.append(method);const sensor=document.createElement("select");const empty=document.createElement("option");empty.value="";empty.textContent="Vælg bevægelsessensor";sensor.append(empty);for(const id of Object.keys(this._hass.states).filter(x=>x.startsWith("binary_sensor.")).sort()){const o=document.createElement("option");o.value=id;o.textContent=this._hass.states[id].attributes.friendly_name+" ("+id+")";sensor.append(o)}sensor.value=this.cfg["motionSensor"+i]||"";inputs["motionSensor"+i]=sensor;motionSettings.append(sensor);for(const [key,label,def,min,max] of [["motion","Bevægelsesregistrering","no"],["motionSnapshot","Automatisk snapshot","no"],["motionRecord","Automatisk optagelse","no"],["motionSensitivity","Følsomhed",65,1,100],["motionFps","Analyse FPS",2,1,5],["motionPre","Føroptagelse (sek., 0 = fra)",0,0,30],["motionPost","Efteroptagelse (sek.)",20,5,120]]){const l=document.createElement("label");l.textContent=label;const v=document.createElement(min===undefined?"select":"input");if(min===undefined){for(const [value,name] of [["no","Fra"],["yes","Til"]]){const o=document.createElement("option");o.value=value;o.textContent=name;v.append(o)}}else{v.type="number";v.min=min;v.max=max}v.value=this.cfg[key+i]??def;inputs[key+i]=v;l.append(v);motionSettings.append(l)}for(const [key,label] of [["motionZones","Registreringszoner"],["motionExclude","Ekskluderingszoner"]]){const l=document.createElement("label"),v=document.createElement("input");l.textContent=label+" (x,y,bredde,højde i %)";v.value=this.cfg[key+i]||"[]";v.placeholder="[[0,0,50,100]]";inputs[key+i]=v;l.append(v);const edit=document.createElement("button");edit.type="button";edit.textContent="Tegn zoner";edit.onclick=()=>this.editMotionZones(i,v,key==="motionExclude");l.append(edit);motionSettings.append(l)}}const history=document.createElement("button");history.textContent="Bevægelseshistorik";history.onclick=async()=>{try{const items=await this._hass.callWS({type:"tiny_liveboard/motion_history"});const d=document.createElement("dialog");d.className="news-reader";const close=document.createElement("button");close.textContent="Luk";close.onclick=()=>d.close();d.append(close);for(const item of items){const p=document.createElement("p");p.textContent=new Date(item.time*1000).toLocaleString("da-DK")+" · "+item.camera+" · "+item.level.toFixed(1)+"%";d.append(p)}if(!items.length)d.append(document.createTextNode("Ingen registreret bevægelse"));d.addEventListener("close",()=>d.remove(),{once:true});this.shadowRoot.append(d);d.showModal()}catch(e){history.title=e.message}};motionSettings.append(history);e.append(motionSettings);const host=document.createElement("input");host.type="url";host.placeholder="http://go2rtc-host:1984";host.value=this.cfg.go2rtc||"";inputs.go2rtc=host;const hostLabel=document.createElement("label");hostLabel.textContent="Eksisterende go2rtc-server ";hostLabel.append(host);cameraSources.append(hostLabel);const discover=document.createElement("button");discover.textContent="Hent eksisterende streams";const status=document.createElement("span");cameraSources.append(discover,status);const cameraGroups=[0,1].map(i=>details("Kamera "+(i+1)));
+themeControls(themePanel,inputs,this.cfg,themeLibrary);const mediaSettings=document.createElement('fieldset');const legend=document.createElement('legend');legend.textContent='Kameraoptagelse (administrator)';mediaSettings.append(legend);for(const [key,label] of [['capture0','Kamera 1'],['capture1','Kamera 2']]){const l=document.createElement('label'),v=document.createElement('select');l.textContent=label;for(const [value,name] of [['no','Deaktiveret'],['yes','Aktiveret']]){const o=document.createElement('option');o.value=value;o.textContent=name;v.append(o)}v.value=this.cfg[key]||'no';inputs[key]=v;l.append(v);mediaSettings.append(l)}const ml=document.createElement('label'),mv=document.createElement('input');ml.textContent='Maks. optagelse (minutter)';mv.type='number';mv.min=1;mv.max=60;mv.value=this.cfg.captureMinutes||30;inputs.captureMinutes=mv;ml.append(mv);mediaSettings.append(ml);const rl=document.createElement('label'),rv=document.createElement('input');rl.textContent='Automatisk sletning efter dage (0 = aldrig)';rv.type='number';rv.min=0;rv.max=365;rv.value=this.cfg.captureRetention||0;inputs.captureRetention=rv;rl.append(rv);mediaSettings.append(rl);const quotaLabel=document.createElement("label"),quota=document.createElement("input");quotaLabel.textContent="Lagergrænse i GiB (0 = ingen, ældste ulåste filer slettes hver time)";quota.type="number";quota.min=0;quota.max=10000;quota.value=this.cfg.captureQuotaGB||0;inputs.captureQuotaGB=quota;quotaLabel.append(quota);mediaSettings.append(quotaLabel);for(let i=0;i<2;i++){const l=document.createElement("label"),v=document.createElement("input");l.textContent="Kamera "+(i+1)+" – go2rtc RTSP (valgfri, uden loginoplysninger)";v.placeholder="rtsp://go2rtc:8554/stream";v.value=this.cfg["captureRtsp"+i]||"";inputs["captureRtsp"+i]=v;l.append(v);mediaSettings.append(l)}const users=document.createElement("input");users.value=this.cfg.captureUsers||"";users.placeholder="HA bruger-ID, kommasepareret";inputs.captureUsers=users;mediaSettings.append(document.createTextNode("Tillad vægpanelbrugere (bruger-ID)"),users);this._hass.callWS({type:"config/auth/list"}).then(list=>{if(!Array.isArray(list))return;const select=document.createElement("select");select.multiple=true;for(const u of list.filter(u=>u.is_active&&!u.system_generated)){const o=new Option(u.name||u.id,u.id);o.selected=users.value.split(",").map(x=>x.trim()).includes(u.id);select.add(o)}select.onchange=()=>{users.value=Array.from(select.selectedOptions,o=>o.value).join(",");users.dispatchEvent(new Event("change",{bubbles:true}))};users.after(select)}).catch(()=>{});for(const [key,label] of [["captureAllowSnapshot","Tillad snapshot"],["captureAllowRecord","Tillad optagelse"],["captureAllowGallery","Åbn mediegalleri"],["captureAllowPlayback","Afspil og hent medier"],["captureAllowDelete","Slet medier"],["captureAllowLock","Lås og oplås medier"]]){const l=document.createElement("label"),v=document.createElement("select");v.add(new Option("Nej","no"));v.add(new Option("Ja","yes"));v.value=this.cfg[key]||"no";inputs[key]=v;l.append(label,v);mediaSettings.append(l)}e.append(mediaSettings);const motionSettings=document.createElement("fieldset");const mh=document.createElement("legend");mh.textContent="Tiny Motion Engine (global kamerakonfiguration)";motionSettings.append(mh);for(let i=0;i<2;i++){const heading=document.createElement("h4");heading.textContent="Kamera "+(i+1);motionSettings.append(heading);const method=document.createElement("select");for(const [value,label] of [["video","Tiny Motion (video)"],["external","Kamera / Frigate sensor"]]){const o=document.createElement("option");o.value=value;o.textContent=label;method.append(o)}method.value=this.cfg["motionMethod"+i]||"video";inputs["motionMethod"+i]=method;motionSettings.append(method);const sensor=document.createElement("select");const empty=document.createElement("option");empty.value="";empty.textContent="Vælg bevægelsessensor";sensor.append(empty);for(const id of Object.keys(this._hass.states).filter(x=>x.startsWith("binary_sensor.")).sort()){const o=document.createElement("option");o.value=id;o.textContent=this._hass.states[id].attributes.friendly_name+" ("+id+")";sensor.append(o)}sensor.value=this.cfg["motionSensor"+i]||"";inputs["motionSensor"+i]=sensor;motionSettings.append(sensor);for(const [key,label,def,min,max] of [["motion","Bevægelsesregistrering","no"],["motionSnapshot","Automatisk snapshot","no"],["motionRecord","Automatisk optagelse","no"],["motionSensitivity","Følsomhed",65,1,100],["motionFps","Analyse FPS",2,1,5],["motionPre","Føroptagelse (sek., 0 = fra)",0,0,30],["motionPost","Efteroptagelse (sek.)",20,5,120]]){const l=document.createElement("label");l.textContent=label;const v=document.createElement(min===undefined?"select":"input");if(min===undefined){for(const [value,name] of [["no","Fra"],["yes","Til"]]){const o=document.createElement("option");o.value=value;o.textContent=name;v.append(o)}}else{v.type="number";v.min=min;v.max=max}v.value=this.cfg[key+i]??def;inputs[key+i]=v;l.append(v);motionSettings.append(l)}for(const [key,label] of [["motionZones","Registreringszoner"],["motionExclude","Ekskluderingszoner"]]){const l=document.createElement("label"),v=document.createElement("input");l.textContent=label+" (x,y,bredde,højde i %)";v.value=this.cfg[key+i]||"[]";v.placeholder="[[0,0,50,100]]";inputs[key+i]=v;l.append(v);const edit=document.createElement("button");edit.type="button";edit.textContent="Tegn zoner";edit.onclick=()=>this.editMotionZones(i,v,key==="motionExclude");l.append(edit);motionSettings.append(l)}}const history=document.createElement("button");history.textContent="Bevægelseshistorik";history.onclick=async()=>{try{const items=await this._hass.callWS({type:"tiny_liveboard/motion_history"});const d=document.createElement("dialog");d.className="news-reader";const close=document.createElement("button");close.textContent="Luk";close.onclick=()=>d.close();d.append(close);for(const item of items){const p=document.createElement("p");p.textContent=new Date(item.time*1000).toLocaleString("da-DK")+" · "+item.camera+" · "+item.level.toFixed(1)+"%";d.append(p)}if(!items.length)d.append(document.createTextNode("Ingen registreret bevægelse"));d.addEventListener("close",()=>d.remove(),{once:true});this.shadowRoot.append(d);d.showModal()}catch(e){history.title=e.message}};motionSettings.append(history);e.append(motionSettings);const host=document.createElement("input");host.type="url";host.placeholder="http://go2rtc-host:1984";host.value=this.cfg.go2rtc||"";inputs.go2rtc=host;const hostLabel=document.createElement("label");hostLabel.textContent="Eksisterende go2rtc-server ";hostLabel.append(host);cameraSources.append(hostLabel);const discover=document.createElement("button");discover.textContent="Hent eksisterende streams";const status=document.createElement("span");cameraSources.append(discover,status);const cameraGroups=[0,1].map(i=>details("Kamera "+(i+1)));
 cameraSources.append(...cameraGroups);
-const previews=[];e.dispose=()=>previews.forEach(c=>c?.close());for(let i=0;i<2;i++){const label=document.createElement("label"),sel=document.createElement("select");sel.add(new Option("HA-kamera / manuel adresse",""));if(this.cfg["streamName"+i])sel.add(new Option(this.cfg["streamName"+i],this.cfg["streamName"+i]));sel.value=this.cfg["streamName"+i]||"";inputs["streamName"+i]=sel;label.textContent="go2rtc-stream";label.append(sel);const preview=document.createElement("button");preview.textContent="Forhåndsvis";const frame=document.createElement("div");frame.style.cssText="position:relative;width:240px;aspect-ratio:16/9";frame.innerHTML="<video autoplay muted playsinline style=\"width:100%;height:100%;object-fit:contain\"></video><span class=\"camera-status\"></span>";preview.onclick=()=>{previews[i]?.close();if(!sel.value&&!inputs["stream"+i]?.value&&inputs["camera"+i]?.value){previews[i]=this.nativeCamera(frame,inputs["camera"+i].value);previews[i].connect();return}try{previews[i]=new CameraEngine(frame,sel.value?streamURL(host.value,sel.value):inputs["stream"+i]?.value,()=>{frame.style.aspectRatio=String(previews[i].ratio)});previews[i].connect()}catch{status.textContent="Ugyldig adresse"}};cameraGroups[i].append(label,preview,frame)}discover.onclick=async()=>{discover.disabled=true;try{const names=await discoverStreams(host.value);for(let i=0;i<2;i++){const sel=inputs["streamName"+i],old=sel.value;sel.replaceChildren(new Option("HA-kamera / manuel adresse",""));for(const name of names)sel.add(new Option(name,name));if(names.includes(old))sel.value=old}status.textContent=names.length+" streams fundet"}catch(err){status.textContent="Kunne ikke hente streams (netværk, CORS eller TLS)"}finally{discover.disabled=false}};for(const [key,domain] of [["camera0","camera"],["camera1","camera"]]){const label=document.createElement("label");label.textContent="Home Assistant-kamera";const sel=document.createElement("select");sel.add(new Option("Vælg",""));for(const id of Object.keys(this._hass.states).filter(x=>x.startsWith(domain+".")))sel.add(new Option(id,id));const current=this.cfg[key]||"";
+const previews=[];e.dispose=()=>previews.forEach(c=>c?.close());for(let i=0;i<2;i++){const label=document.createElement("label"),sel=document.createElement("select");sel.add(new Option("HA-kamera / manuel adresse",""));if(this.cfg["streamName"+i])sel.add(new Option(this.cfg["streamName"+i],this.cfg["streamName"+i]));sel.value=this.cfg["streamName"+i]||"";inputs["streamName"+i]=sel;label.textContent="go2rtc-stream";label.append(sel);const preview=document.createElement("button");preview.textContent="Forhåndsvis";const frame=document.createElement("div");frame.style.cssText="position:relative;width:min(240px,100%);aspect-ratio:16/9";frame.innerHTML="<video autoplay muted playsinline style=\"width:100%;height:100%;object-fit:contain\"></video><span class=\"camera-status\"></span>";preview.onclick=()=>{previews[i]?.close();if(!sel.value&&!inputs["stream"+i]?.value&&inputs["camera"+i]?.value){previews[i]=this.nativeCamera(frame,inputs["camera"+i].value);previews[i].connect();return}try{previews[i]=new CameraEngine(frame,sel.value?streamURL(host.value,sel.value):inputs["stream"+i]?.value,()=>{frame.style.aspectRatio=String(previews[i].ratio)});previews[i].connect()}catch{status.textContent="Ugyldig adresse"}};cameraGroups[i].append(label,preview,frame)}discover.onclick=async()=>{discover.disabled=true;try{const names=await discoverStreams(host.value);for(let i=0;i<2;i++){const sel=inputs["streamName"+i],old=sel.value;sel.replaceChildren(new Option("HA-kamera / manuel adresse",""));for(const name of names)sel.add(new Option(name,name));if(names.includes(old))sel.value=old}status.textContent=names.length+" streams fundet"}catch(err){status.textContent="Kunne ikke hente streams (netværk, CORS eller TLS)"}finally{discover.disabled=false}};for(const [key,domain] of [["camera0","camera"],["camera1","camera"]]){const label=document.createElement("label");label.textContent="Home Assistant-kamera";const sel=document.createElement("select");sel.add(new Option("Vælg",""));for(const id of Object.keys(this._hass.states).filter(x=>x.startsWith(domain+".")))sel.add(new Option(id,id));const current=this.cfg[key]||"";
 if(current&&!Array.from(sel.options).some(option=>option.value===current))sel.add(new Option(current+" · utilgængelig",current));
 sel.value=current;inputs[key]=sel;label.append(sel);cameraGroups[Number(key.slice(-1))].querySelector("summary").after(label)}for(let i=0;i<2;i++){const label=document.createElement("label"),field=document.createElement("input");label.textContent="Manuel go2rtc WebSocket-adresse";field.type="url";field.placeholder="wss://host/api/ws?src=camera";field.value=this.cfg["stream"+i]||"";inputs["stream"+i]=field;label.append(field);const advanced=details("Avanceret forbindelse");advanced.append(label);cameraGroups[i].append(advanced)}
 cameraGroups[0].open=true;
-for(const [key,title,domain,placeholder] of [
-  ["weather","Dashboardets vejrkilde","weather","Vælg vejrtjeneste"],
-  ["windEntity","Ekstra vindkort fra et kamera","camera","Brug det geografiske vindkort"],
-  ["alertEntity","Ekstra varslingssensor","sensor","Ingen ekstra varslingssensor"],
-  ["pollenEntity","Ekstra pollensensor","sensor","Ingen ekstra pollensensor"]
-]){
-  const picker=entityPicker(this._hass,this.cfg[key]?[this.cfg[key]]:[],()=>{}, {title,domains:[domain],placeholder});
-  inputs[key]=picker;
-  weatherSources.append(picker);
-}
-const weatherThemeLabel=document.createElement("label"), weatherTheme=document.createElement("select");
-weatherThemeLabel.textContent="Vejrtema";
-appendOptions(weatherTheme,[["dynamic","Dynamisk"],["minimal","Enkelt"],["night","Nat"]],this.cfg.weatherTheme||"dynamic");
-inputs.weatherTheme=weatherTheme;
-weatherThemeLabel.append(weatherTheme);
-weatherDisplay.append(weatherThemeLabel);
-for(const [key,name,units] of weatherUnitSettings){
-  const label=document.createElement("label"), select=document.createElement("select");
-  label.textContent=name;
-  appendOptions(select,[["","Brug kildens enhed"],...units.map(unit=>[unit,weatherUnitLabel(unit)])],this.cfg[key]||"");
-  label.append(select);
-  inputs[key]=select;
-  weatherDisplay.append(label);
-}
-const dmiOpt=document.createElement("select");dmiOpt.add(new Option("Fra",""));dmiOpt.add(new Option("Til (MeteoAlarm Danmark)","yes"));dmiOpt.value=this.cfg.dmiFeed||"";inputs.dmiFeed=dmiOpt;const dl=document.createElement("label");dl.textContent="DMI-varsler via MeteoAlarm ";dl.append(dmiOpt);weatherSources.append(dl);const externalWeather=document.createElement("select");
-externalWeather.add(new Option("Fra",""));
-externalWeather.add(new Option("Til · DMI, Open-Meteo og OpenStreetMap","yes"));
-externalWeather.value=this.cfg.externalWeather||"";
-inputs.externalWeather=externalWeather;
-const externalLabel=document.createElement("label");
-externalLabel.textContent="Eksterne vejrdata og kort · deler regional position";
-externalLabel.append(externalWeather);
-weatherSources.append(externalLabel);
-const weatherFullscreenLabel=document.createElement("label");
-const weatherFullscreen=document.createElement("input");
-weatherFullscreen.type="checkbox";
-weatherFullscreenLabel.append(weatherFullscreen,document.createTextNode(" Åbn hovedvejret i fuld skærm ved tryk"));
-inputs.weatherFullscreen={
-  get value(){return weatherFullscreen.checked?"yes":"no"},
-  set value(value){weatherFullscreen.checked=value!=="no"}
-};
-inputs.weatherFullscreen.value=this.cfg.elementSettings?.weather?.fullscreen===undefined?
-  this.cfg.weatherFullscreen:this.cfg.elementSettings.weather.fullscreen?"yes":"no";
-weatherFullscreen.onchange=()=>{
-  if(mainElements.weather)delete mainElements.weather.fullscreen;
-  drawWidgets();
-};
-weatherDisplay.append(weatherFullscreenLabel);
 const input=document.createElement("input");input.value=this.cfg.news||"";input.placeholder="Tekst når der ingen nyheder er";input.setAttribute("aria-label",input.placeholder);newsDisplay.append(input);const customFeeds=document.createElement("textarea");customFeeds.value=this.cfg.customNewsFeeds||"";customFeeds.placeholder="Navn | https://eksempel.dk/rss";customFeeds.rows=4;inputs.customNewsFeeds=customFeeds;const customFeedLabel=document.createElement("label");customFeedLabel.textContent="Egne RSS-, Atom- eller nyhedssider med artikelmetadata (navn | HTTPS-adresse)";customFeedLabel.append(customFeeds);newsSources.append(customFeedLabel);
 const calendarLabel=document.createElement("label");
 calendarLabel.textContent="Home Assistant-kalendere · vælg op til 8";
@@ -991,14 +945,14 @@ scaleLabel.textContent="Tekst og betjening ";
 for(const percent of [90,100,110,120,130,140,150])screenScale.add(new Option(percent+" %",String(percent)));
 screenScale.value=String(this.cfg.screenScale||100);if(!screenScale.value)screenScale.value="100";
 scaleLabel.append(screenScale);settings.append(scaleLabel);inputs.screenScale=screenScale;
-const layout=document.createElement("div");layout.style.cssText="position:relative;aspect-ratio:16/9;max-width:960px;background:#081522;touch-action:none";settings.append(layout);const defaults={c0:{x:1,y:1,w:47,h:48},c1:{x:1,y:51,w:47,h:48},weather:{x:50,y:1,w:49,h:98}};
+const layout=document.createElement("div");layout.style.cssText="position:relative;aspect-ratio:16/9;max-width:960px;background:#081522;touch-action:none";settings.append(layout);const defaults={c0:{x:1,y:1,w:47,h:48},c1:{x:1,y:51,w:47,h:48}};
 const defaultDraft=()=>{
   const stage=this.shadowRoot.querySelector(".stage");
-  return {...defaults,...defaultBoardBoxes(stage.clientWidth,stage.clientHeight,["c0","c1"],true)};
+  return {...defaults,...defaultBoardBoxes(stage.clientWidth,stage.clientHeight,["c0","c1"])};
 };
 let draft=cloneConfig(this.cfg.layout||defaultDraft());
 let mainElements=cloneConfig(this.cfg.elementSettings||{});
-let selection="weather";
+let selection="c0";
 const widgets=cloneConfig(Array.isArray(this.cfg.widgets)?this.cfg.widgets:[]);
 const layerInputs=Object.fromEntries(Object.keys(defaults).map(id=>{
   const visible=document.createElement("input"),layer=document.createElement("input");
@@ -1045,8 +999,7 @@ const historyBar=document.createElement("div");historyBar.className="studio-hist
 historyBar.append(command("↶ Fortryd",()=>restore(undoStack,redoStack)),command("↷ Gentag",()=>restore(redoStack,undoStack)));
 for(const [label,action] of [
   ["Standardlayout",()=>{draft=defaultDraft();custom.checked=false}],
-  ["Vejr til venstre",()=>{draft={weather:{x:1,y:1,w:49,h:98},c0:{x:52,y:1,w:47,h:48},c1:{x:52,y:51,w:47,h:48}};custom.checked=true}],
-  ["Kameraer øverst",()=>{draft={c0:{x:1,y:1,w:48,h:48},c1:{x:51,y:1,w:48,h:48},weather:{x:1,y:51,w:98,h:48}};custom.checked=true}]
+  ["Kameraer side om side",()=>{draft={c0:{x:1,y:1,w:48,h:98},c1:{x:51,y:1,w:48,h:98}};custom.checked=true}]
 ])advancedLayout.append(command(label,()=>{snapshot();action();redraw()}));
 const exportBtn=command("Eksportér layout",()=>{
   const url=URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:"application/json"}));
@@ -1070,6 +1023,7 @@ layerPanel.open=true;layerPanel.append(layerList);
 const widgetPanel=details("Tilføj element");widgetPanel.open=true;
 settings.append(widgetPanel,layerPanel);
 const widgetList=document.createElement("div"),widgetStatus=document.createElement("small");
+const selectedDesign=document.createElement("div"),selectedSchedule=document.createElement("div");
 const widgetLabel=widget=>widget.title||widget.card?.title||widget.card?.name||widgetKinds.find(([kind])=>kind===widget.kind)?.[1]||widget.entity||"HA-element";
 const entries=()=>[
   ...Object.keys(defaults).map(id=>({id,box:draft[id],settings:mainElements[id]||{},name:mainElements[id]?.title||componentNames[id],
@@ -1160,7 +1114,7 @@ const inspector=details("Elementindstillinger");inspector.open=true;inspector.ap
 settings.append(inspector);
 const drawLayerInspector=()=>{
   const active=entries().find(item=>item.id===selection);
-  layerList.replaceChildren();widgetList.replaceChildren();
+  layerList.replaceChildren();widgetList.replaceChildren();selectedDesign.replaceChildren();selectedSchedule.replaceChildren();
   const sorted=ordered();
   for(const item of [...sorted].reverse()){
     const button=command((!item.visible?"◌ ":"")+(item.settings.locked?"🔒 ":"")+item.name,
@@ -1204,7 +1158,6 @@ const drawLayerInspector=()=>{
     snapshot();
     if(active.index===undefined){
       mainElements[active.id]??=item;
-      if(active.id==="weather"&&key==="fullscreen")weatherFullscreen.checked=value;
       if(key==="hidden")layerInputs[active.id].visible.checked=!value;
     }
     item[key]=value;
@@ -1218,7 +1171,7 @@ const drawLayerInspector=()=>{
   widgetList.append(title);
   for(const [key,label,checked] of [
     ["hidden","Skjul element",!active.visible],["locked","Lås placering og størrelse",!!item.locked],
-    ["fullscreen","Tillad fuld skærm",item.fullscreen??(active.id==="weather"?weatherFullscreen.checked:active.index===undefined)],["fade","Kort fade ved visning",!!item.fade]
+    ["fullscreen","Tillad fuld skærm",item.fullscreen??(active.index===undefined)],["fade","Kort fade ved visning",!!item.fade]
   ]){
     const l=document.createElement("label"),input=document.createElement("input");
     input.type="checkbox";input.checked=checked;
@@ -1240,43 +1193,44 @@ const drawLayerInspector=()=>{
     };
     l.append(field);geometry.append(l);
   }
-  widgetList.append(geometry,designEditor(item,change),elementScheduleEditor(item,change,redrawInspector));
+  widgetList.append(geometry);
+  const design=designEditor(item,change),timing=elementScheduleEditor(item,change,redrawInspector);
+  design.open=true;timing.open=true;
+  selectedDesign.append(design);selectedSchedule.append(timing);
   if(active.index===undefined){
     const entity=inputs["camera"+active.id.slice(1)]?.value;
     const duplicate=command("Duplikér som widget",()=>{
-      if(widgets.length>=20)return;
+      if(widgets.length>=21)return;
       snapshot();
       const copy={...cloneConfig(item),...active.box,z:Math.min(29,active.z+1),
         title:(active.name+" (kopi)").slice(0,160)};
-      if(active.id==="weather")Object.assign(copy,{kind:"weather",weatherView:"current",entity:""});
-      else Object.assign(copy,{kind:"lovelace",card:{type:"picture-entity",entity,camera_view:"live"}});
+      Object.assign(copy,{kind:"lovelace",card:{type:"picture-entity",entity,camera_view:"live"}});
       widgets.push(copy);selection="w"+(widgets.length-1);drawWidgets();queuePreview();
     });
-    duplicate.disabled=active.id!=="weather"&&!entity;
+    duplicate.disabled=!entity;
     widgetList.append(duplicate);
     return;
   }
   widgetList.append(command("Duplikér",()=>{
-    if(widgets.length>=20){widgetStatus.textContent="Højst 20 ekstra elementer.";return}
+    if(widgets.length>=21){widgetStatus.textContent="Højst 21 ekstra elementer.";return}
     snapshot();
     const copy=cloneConfig(item);
     copy.title=(active.name+" (kopi)").slice(0,160);copy.x=Math.min(100-copy.w,copy.x+3);copy.y=Math.min(100-copy.h,copy.y+3);
     copy.z=Math.min(29,copy.z+1);
     widgets.push(copy);selection="w"+(widgets.length-1);drawWidgets();queuePreview();
   }),command("Fjern element",()=>{
-    snapshot();widgets.splice(active.index,1);selection="weather";drawWidgets();queuePreview();
+    snapshot();widgets.splice(active.index,1);selection="c0";drawWidgets();queuePreview();
   }));
   const fields=details("Indhold");
   const type=document.createElement("select");type.setAttribute("aria-label","Elementtype");
   appendOptions(type,widgetKinds,item.kind||"state");
   type.onchange=()=>{
     change("kind",type.value);
-    if(type.value==="weather"&&!item.entity?.startsWith("weather."))item.entity="";
     redrawInspector();
   };
   fields.open=true;fields.append(type);
   fields.append(widgetInputs(this._hass,item,change,sources));
-  if(!["weather","lovelace","news","clock","calendar","text","image"].includes(item.kind)){
+  if(!["lovelace","news","clock","calendar","text","image"].includes(item.kind)){
     const input=document.createElement("input");input.placeholder="Ikon, fx mdi:thermometer";input.value=item.icon||"";
     input.onchange=()=>change("icon",/^mdi:[a-z0-9-]+$/.test(input.value)?input.value:"");
     fields.append(input);
@@ -1305,7 +1259,7 @@ kindSearch.type="search";kindSearch.placeholder="Find en elementtype";
 const populateKinds=()=>{
   const previous=addKind.value;
   const groups=[
-    ["Kort",["lovelace","weather","news","calendar"]],
+    ["Kort",["lovelace","news","calendar"]],
     ["Indhold",["clock","text","image"]],
     ["Home Assistant",["state","toggle","button","brightness","temperature","history","gauge"]]
   ];
@@ -1322,7 +1276,7 @@ const populateKinds=()=>{
 kindSearch.oninput=populateKinds;populateKinds();
 const add=(kind,moveDock=false)=>{
   if(!kind)return;
-  if(widgets.length>=20){widgetStatus.textContent="Der kan tilføjes op til 20 elementer.";return}
+  if(widgets.length>=21){widgetStatus.textContent="Der kan tilføjes op til 21 elementer.";return}
   snapshot();
   const index=widgets.length,z=Math.min(29,Math.max(...entries().map(item=>item.z))+1);
   const widget={kind,entity:"",x:5+(index%3)*29,y:5+(Math.floor(index/3)%3)*29,w:27,h:27,z};
@@ -1333,16 +1287,16 @@ const add=(kind,moveDock=false)=>{
   }
   widgets.push(widget);selection="w"+index;drawWidgets();queuePreview();
 };
-widgetPanel.append(kindSearch,addKind,command("Tilføj element",()=>add(addKind.value)),
+widgetPanel.append(kindSearch,addKind,command("Tilføj element",()=>{add(addKind.value);openTab("Elementindstillinger")}),
   command("Flyt den faste nyhedsbjælke til layoutet",()=>{
     if(dockNews.value==="no"){widgetStatus.textContent="Den faste bjælke er allerede flyttet.";return}
-    add("news",true);
+    add("news",true);openTab("Elementindstillinger");
   }),widgetStatus);
 drawWidgets();
 const profiles=cloneConfig(this.cfg.profiles||{});const profileName=document.createElement("input");profileName.placeholder="Profilnavn";const profileSelect=document.createElement("select");const refreshProfiles=()=>{profileSelect.replaceChildren(new Option("Vælg profil",""));for(const name of Object.keys(profiles).sort())profileSelect.add(new Option(name,name))};refreshProfiles();const profileStatus=document.createElement("small");const capture=()=>{const v={elementSettings:cloneConfig(mainElements),widgets:cloneConfig(widgets.filter(widgetConfigured)),news:input.value,sources:sources.filter((_,i)=>checks[i].checked),layout:custom.checked?cloneConfig(draft):null,visibility:Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,v.visible.checked])),layers:Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,Number(v.layer.value)||0]))};for(const k in inputs)v[k]=inputs[k].value;return v};const profileSave=document.createElement("button");profileSave.textContent="Gem profil";profileSave.onclick=()=>{const name=profileName.value.trim();if(!name||name.length>64||["__proto__","constructor","prototype"].includes(name)){profileStatus.textContent="Ugyldigt profilnavn";return}snapshot();Object.defineProperty(profiles,name,{value:capture(),enumerable:true,writable:true,configurable:true});refreshProfiles();profileSelect.value=name;profileStatus.textContent="Profil klar – tryk Gem for permanent lagring"};const profileLoad=document.createElement("button");profileLoad.textContent="Indlæs profil";const applyProfile=(v,record=true)=>{if(!v)return;
 accessInput.value=v.accessUsers||"";screenFormat.value=v.screenFormat==="16:9"?"16:9":"auto";screenScale.value=String(v.screenScale||100);
 if(v.themeLibrary&&Object.getPrototypeOf(v.themeLibrary)===Object.prototype)Object.assign(themeLibrary,v.themeLibrary);
-if(record)snapshot();inputs.weatherFullscreen.value=v.elementSettings?.weather?.fullscreen===undefined?v.weatherFullscreen:v.elementSettings.weather.fullscreen?"yes":"no";for(const [key] of weatherUnitSettings)inputs[key].value=v[key]||"";for(const k in inputs){
+if(record)snapshot();for(const k in inputs){
   const value=v[k]??(k.startsWith("scale")?v[k.toLowerCase()]:undefined);
   if(value==null)continue;
   const el=inputs[k];
@@ -1350,14 +1304,14 @@ if(record)snapshot();inputs.weatherFullscreen.value=v.elementSettings?.weather?.
   el.value=value;
 }for(const option of calendarPicker.options)option.selected=calendarValue.value.split(",").includes(option.value);mainElements=cloneConfig(v.elementSettings||{});dockNews.value=v.dockNews||"yes";dockControl.checked=dockNews.value!=="no";
 widgets.splice(0,widgets.length,...cloneConfig(Array.isArray(v.widgets)?v.widgets:[]));
-input.value=v.news||"";checks.forEach((c,i)=>c.checked=(v.sources||[]).includes(sources[i]));
+input.value=v.news||"";checks.forEach((c,i)=>c.checked=(v.sources??sources.slice(0,4)).includes(sources[i]));
 for(const [id,controls] of Object.entries(layerInputs)){
   controls.visible.checked=v.visibility?.[id]!==false;
   controls.layer.value=v.layers?.[id]??0;
 }
 custom.checked=!!v.layout;draft=cloneConfig(v.layout||defaultDraft());
-if(!entries().some(item=>item.id===selection))selection="weather";
-drawWidgets();profileStatus.textContent="Profil indlæst – tryk Gem for at aktivere"};profileLoad.onclick=()=>applyProfile(profiles[profileSelect.value]);const profileDelete=document.createElement("button");profileDelete.textContent="Slet profil";profileDelete.onclick=()=>{if(profileSelect.value){snapshot();delete profiles[profileSelect.value];refreshProfiles();profileStatus.textContent="Profil fjernet – tryk Gem"}};settings.append(profileName,profileSave,profileSelect,profileLoad,profileDelete,profileStatus);const screenAssignments=document.createElement("textarea");screenAssignments.placeholder='{"kitchen":"Køkken"}';screenAssignments.value=JSON.stringify(this.cfg.screens||{},null,2);const profileAccess=document.createElement("label");
+if(!entries().some(item=>item.id===selection))selection="c0";
+drawWidgets();if(record)profileStatus.textContent="Profil indlæst – tryk Gem for at aktivere"};profileLoad.onclick=()=>{if(profileSelect.value)applyProfile({...this.baseConfig,...profiles[profileSelect.value]})};const profileDelete=document.createElement("button");profileDelete.textContent="Slet profil";profileDelete.onclick=()=>{if(profileSelect.value){snapshot();delete profiles[profileSelect.value];refreshProfiles();profileStatus.textContent="Profil fjernet – tryk Gem"}};settings.append(profileName,profileSave,profileSelect,profileLoad,profileDelete,profileStatus);const screenAssignments=document.createElement("textarea");screenAssignments.placeholder='{"kitchen":"Køkken"}';screenAssignments.value=JSON.stringify(this.cfg.screens||{},null,2);const profileAccess=document.createElement("label");
 profileAccess.textContent="Tilladte HA-bruger-ID’er (kommasepareret, tomt felt giver alle adgang)";
 const accessInput=document.createElement("input");
 accessInput.value=this.cfg.accessUsers||"";
@@ -1365,14 +1319,15 @@ inputs.accessUsers=accessInput;
 profileAccess.append(accessInput);
 e.append(profileAccess);
 const screenLabel=document.createElement("label");screenLabel.textContent="Skærm-ID → profil (URL ?screen=kitchen)";screenLabel.append(screenAssignments);settings.append(screenLabel);const screenEditor=document.createElement("fieldset");screenEditor.innerHTML="<legend>Visuel skærmtilknytning</legend>";const screenRows=document.createElement("div"),newScreen=document.createElement("input"),newProfile=document.createElement("select"),addScreen=document.createElement("button"),screenError=document.createElement("small");newScreen.placeholder="Skærm-ID";addScreen.textContent="Tilføj skærm";addScreen.type="button";screenEditor.append(screenRows,newScreen,newProfile,addScreen,screenError);settings.append(screenEditor);const readScreens=()=>{const value=JSON.parse(screenAssignments.value||"{}");if(!value||typeof value!=="object"||Array.isArray(value))throw Error("Ugyldig skærmoversigt");return value};const paintScreens=()=>{screenRows.replaceChildren();newProfile.replaceChildren(new Option("Standardprofil",""));for(const name of Object.keys(profiles).sort())newProfile.add(new Option(name,name));try{for(const [id,name] of Object.entries(readScreens())){const row=document.createElement("div"),label=document.createElement("span"),remove=document.createElement("button"),link=document.createElement("a");label.textContent=id+" → "+(name||"Standardprofil");link.href=location.origin+"/tiny-liveboard?screen="+encodeURIComponent(id);link.target="_blank";link.rel="noopener";link.textContent="Åbn";remove.type="button";remove.textContent="Fjern";remove.onclick=()=>{const value=readScreens();delete value[id];screenAssignments.value=JSON.stringify(value,null,2);paintScreens()};row.append(label,link,remove);screenRows.append(row)}screenError.textContent=""}catch(e){screenError.textContent=e.message}};addScreen.onclick=()=>{try{const id=newScreen.value.trim();if(!/^[a-zA-Z0-9_-]{1,64}$/.test(id)||["__proto__","constructor","prototype"].includes(id))throw Error("Brug 1–64 bogstaver, tal, bindestreger eller underscore");const value=readScreens();value[id]=newProfile.value;screenAssignments.value=JSON.stringify(value,null,2);newScreen.value="";paintScreens()}catch(e){screenError.textContent=e.message}};screenAssignments.addEventListener("input",paintScreens);
-const monitor=document.createElement("div"),monitorButton=document.createElement("button");monitorButton.textContent="Opdatér skærmstatus";monitorButton.onclick=async()=>{monitorButton.disabled=true;try{const rows=await this._hass.callWS({type:"tiny_liveboard/screen_status"});monitor.replaceChildren();for(const row of rows){const line=document.createElement("p");line.textContent=row.screen+" · "+(row.online?"Online":"Offline")+" · "+(row.profile||row.assigned_profile)+(row.visible===false?" · skjult":"")+(row.age==null?" · aldrig set":" · "+Math.round(row.age)+" sek. siden");monitor.append(line)}if(!rows.length)monitor.textContent="Ingen registrerede skærme"}catch{monitor.textContent="Status utilgængelig"}finally{monitorButton.disabled=false}};settings.append(monitorButton,monitor);monitorButton.click();const schedules=document.createElement("textarea");schedules.value=JSON.stringify(this.cfg.schedules||[],null,2);schedules.placeholder='[{"screen":"kitchen","profile":"Aften","days":[0,1,2,3,4,5,6],"start":"18:00","end":"23:00"}]';const scheduleLabel=document.createElement("label");scheduleLabel.textContent="Profilplan (JSON, 0=søndag, 6=lørdag; første match vinder)";scheduleLabel.append(schedules);settings.append(scheduleLabel);const scheduleEditor=document.createElement("div");settings.append(scheduleEditor);scheduleLabel.hidden=true;const drawSchedules=()=>{scheduleEditor.replaceChildren();let rules;try{rules=JSON.parse(schedules.value);if(!Array.isArray(rules))throw Error()}catch{scheduleEditor.textContent="Ugyldig profilplan";scheduleLabel.hidden=false;return}const write=()=>{schedules.value=JSON.stringify(rules,null,2)};rules.forEach((rule,i)=>{const row=document.createElement("fieldset"),screen=document.createElement("select"),profile=document.createElement("select");let ids=[];try{ids=Object.keys(JSON.parse(screenAssignments.value))}catch{}for(const id of new Set([rule.screen,...ids].filter(Boolean)))screen.add(new Option(id,id));for(const name of new Set([rule.profile,...Object.keys(profiles)].filter(Boolean)))profile.add(new Option(name,name));screen.value=rule.screen;profile.value=rule.profile;screen.onchange=()=>{snapshot();rule.screen=screen.value;write()};profile.onchange=()=>{snapshot();rule.profile=profile.value;write()};row.append(screen,profile);for(const key of ["start","end"]){const field=document.createElement("input");field.type="time";field.value=rule[key];field.onchange=()=>{snapshot();rule[key]=field.value;write()};row.append(field)}["Sø","Ma","Ti","On","To","Fr","Lø"].forEach((name,d)=>{const label=document.createElement("label"),check=document.createElement("input");label.style.display="inline-block";check.type="checkbox";check.checked=rule.days?.includes(d);check.onchange=()=>{snapshot();const days=new Set(rule.days||[]);if(check.checked)days.add(d);else days.delete(d);rule.days=[...days].sort();write()};label.append(check,document.createTextNode(name));row.append(label)});const remove=document.createElement("button");remove.textContent="Fjern tidsplan";remove.onclick=()=>{snapshot();rules.splice(i,1);write();drawSchedules()};row.append(remove);scheduleEditor.append(row)});const add=document.createElement("button");add.textContent="Tilføj tidsplan";add.onclick=()=>{let ids=[];try{ids=Object.keys(JSON.parse(screenAssignments.value))}catch{}const names=Object.keys(profiles);if(!ids.length||!names.length){profileStatus.textContent="Opret først en skærm og en profil";return}if(rules.length>=100)return;snapshot();rules.push({screen:ids[0],profile:names[0],days:[0,1,2,3,4,5,6],start:"18:00",end:"23:00"});write();drawSchedules()};scheduleEditor.append(add)};screenAssignments.addEventListener("change",drawSchedules);schedules.addEventListener("change",drawSchedules);drawSchedules();const kiosk=document.createElement("select");kiosk.add(new Option("Vis værktøjer",""));kiosk.add(new Option("Skjul værktøjer","yes"));kiosk.value=this.cfg.kiosk||"";inputs.kiosk=kiosk;const kl=document.createElement("label");kl.textContent="Kioskvisning ";kl.append(kiosk);settings.append(kl);const dim=document.createElement("input");dim.type="number";dim.min=20;dim.max=100;dim.value=this.cfg.nightBrightness||100;inputs.nightBrightness=dim;const dimLabel=document.createElement("label");dimLabel.textContent="Natlysstyrke 22–07 (%) ";dimLabel.append(dim);settings.append(dimLabel);const backup=document.createElement("fieldset");backup.innerHTML="<legend>Backup og gendannelse</legend>";const exportAll=document.createElement("button");exportAll.textContent="Eksportér konfiguration";exportAll.onclick=()=>{try{const data={format:"tiny-liveboard",version:1,config:{...capture(),themeLibrary,profiles:cloneConfig(profiles),screens:JSON.parse(screenAssignments.value),schedules:JSON.parse(schedules.value)}};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="tiny-liveboard-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch{profileStatus.textContent="Ret ugyldige skærmtildelinger eller tidsplaner før eksport"}};const file=document.createElement("input");file.type="file";file.accept=".json,application/json";const importAll=document.createElement("button");importAll.textContent="Indlæs backup";importAll.onclick=async()=>{try{const selected=file.files[0];if(!selected||selected.size>1048576)throw Error("file");const data=JSON.parse(await selected.text());if(data.format!=="tiny-liveboard"||data.version!==1)throw Error("version");const valid=v=>{if(!v||typeof v!=="object"||Array.isArray(v)||(v.widgets!=null&&(!Array.isArray(v.widgets)||v.widgets.length>20))||(v.sources!=null&&!Array.isArray(v.sources)))return false;const box=(b,min=10)=>b&&["x","y","w","h"].every(k=>Number.isFinite(b[k]))&&b.x>=0&&b.y>=0&&b.w>=min&&b.h>=min&&b.x+b.w<=100.000001&&b.y+b.h<=100.000001;return (!v.layout||Object.keys(defaults).every(id=>box(v.layout[id])))&&(v.widgets||[]).every(w=>box(w,3)&&Number.isInteger(w.z)&&w.z>=0&&w.z<=29&&widgetConfigured(w))&&["auto","16:9"].includes(v.screenFormat??"auto")&&Number(v.screenScale??100)>=90&&Number(v.screenScale??100)<=150&&Object.keys(inputs).every(k=>v[k]==null||["string","number","boolean"].includes(typeof v[k]))};const v=data.config;if(!valid(v)||!v.profiles||typeof v.profiles!=="object"||Array.isArray(v.profiles)||Object.keys(v.profiles).length>100||Object.entries(v.profiles).some(([k,p])=>!k||k.length>64||["__proto__","constructor","prototype"].includes(k)||!valid(p)))throw Error("config");const importedScreens=v.screens??{},importedRules=v.schedules??[];if(!importedScreens||typeof importedScreens!=="object"||Array.isArray(importedScreens)||Object.keys(importedScreens).length>100||Object.entries(importedScreens).some(([id,name])=>! /^[a-zA-Z0-9_-]{1,64}$/.test(id)||typeof name!=="string"||!Object.hasOwn(v.profiles,name))||!Array.isArray(importedRules)||importedRules.length>100||importedRules.some(rule=>!rule||!Object.hasOwn(importedScreens,rule.screen)||!Object.hasOwn(v.profiles,rule.profile)||!Array.isArray(rule.days)||!rule.days.length||rule.days.some(d=>!Number.isInteger(d)||d<0||d>6)||![rule.start,rule.end].every(t=>typeof t==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t))||rule.start===rule.end))throw Error("screens");applyProfile(v);for(const k of Object.keys(profiles))delete profiles[k];for(const [k,p] of Object.entries(v.profiles))Object.defineProperty(profiles,k,{value:p,enumerable:true,writable:true,configurable:true});refreshProfiles();screenAssignments.value=JSON.stringify(importedScreens,null,2);schedules.value=JSON.stringify(importedRules,null,2);drawSchedules();profileStatus.textContent="Backup indlæst – kontrollér entiteter og tryk Gem for at aktivere"}catch{profileStatus.textContent="Backup afvist: ugyldigt format, version eller indhold"}};backup.append(exportAll,file,importAll);
+const monitor=document.createElement("div"),monitorButton=document.createElement("button");monitorButton.textContent="Opdatér skærmstatus";monitorButton.onclick=async()=>{monitorButton.disabled=true;try{const rows=await this._hass.callWS({type:"tiny_liveboard/screen_status"});monitor.replaceChildren();for(const row of rows){const line=document.createElement("p");line.textContent=row.screen+" · "+(row.online?"Online":"Offline")+" · "+(row.profile||row.assigned_profile)+(row.visible===false?" · skjult":"")+(row.age==null?" · aldrig set":" · "+Math.round(row.age)+" sek. siden");monitor.append(line)}if(!rows.length)monitor.textContent="Ingen registrerede skærme"}catch{monitor.textContent="Status utilgængelig"}finally{monitorButton.disabled=false}};settings.append(monitorButton,monitor);monitorButton.click();const schedules=document.createElement("textarea");schedules.value=JSON.stringify(this.cfg.schedules||[],null,2);schedules.placeholder='[{"screen":"kitchen","profile":"Aften","days":[0,1,2,3,4,5,6],"start":"18:00","end":"23:00"}]';const scheduleLabel=document.createElement("label");scheduleLabel.textContent="Profilplan (JSON, 0=søndag, 6=lørdag; første match vinder)";scheduleLabel.append(schedules);settings.append(scheduleLabel);const scheduleEditor=document.createElement("div");settings.append(scheduleEditor);scheduleLabel.hidden=true;const drawSchedules=()=>{scheduleEditor.replaceChildren();let rules;try{rules=JSON.parse(schedules.value);if(!Array.isArray(rules))throw Error()}catch{scheduleEditor.textContent="Ugyldig profilplan";scheduleLabel.hidden=false;return}const write=()=>{schedules.value=JSON.stringify(rules,null,2)};rules.forEach((rule,i)=>{const row=document.createElement("fieldset"),screen=document.createElement("select"),profile=document.createElement("select");let ids=[];try{ids=Object.keys(JSON.parse(screenAssignments.value))}catch{}for(const id of new Set([rule.screen,...ids].filter(Boolean)))screen.add(new Option(id,id));for(const name of new Set([rule.profile,...Object.keys(profiles)].filter(Boolean)))profile.add(new Option(name,name));screen.value=rule.screen;profile.value=rule.profile;screen.onchange=()=>{snapshot();rule.screen=screen.value;write()};profile.onchange=()=>{snapshot();rule.profile=profile.value;write()};row.append(screen,profile);for(const key of ["start","end"]){const field=document.createElement("input");field.type="time";field.value=rule[key];field.onchange=()=>{snapshot();rule[key]=field.value;write()};row.append(field)}["Sø","Ma","Ti","On","To","Fr","Lø"].forEach((name,d)=>{const label=document.createElement("label"),check=document.createElement("input");label.style.display="inline-block";check.type="checkbox";check.checked=rule.days?.includes(d);check.onchange=()=>{snapshot();const days=new Set(rule.days||[]);if(check.checked)days.add(d);else days.delete(d);rule.days=[...days].sort();write()};label.append(check,document.createTextNode(name));row.append(label)});const remove=document.createElement("button");remove.textContent="Fjern tidsplan";remove.onclick=()=>{snapshot();rules.splice(i,1);write();drawSchedules()};row.append(remove);scheduleEditor.append(row)});const add=document.createElement("button");add.textContent="Tilføj tidsplan";add.onclick=()=>{let ids=[];try{ids=Object.keys(JSON.parse(screenAssignments.value))}catch{}const names=Object.keys(profiles);if(!ids.length||!names.length){profileStatus.textContent="Opret først en skærm og en profil";return}if(rules.length>=100)return;snapshot();rules.push({screen:ids[0],profile:names[0],days:[0,1,2,3,4,5,6],start:"18:00",end:"23:00"});write();drawSchedules()};scheduleEditor.append(add)};screenAssignments.addEventListener("change",drawSchedules);schedules.addEventListener("change",drawSchedules);drawSchedules();const kiosk=document.createElement("select");kiosk.add(new Option("Vis værktøjer",""));kiosk.add(new Option("Skjul værktøjer","yes"));kiosk.value=this.cfg.kiosk||"";inputs.kiosk=kiosk;const kl=document.createElement("label");kl.textContent="Kioskvisning ";kl.append(kiosk);settings.append(kl);const dim=document.createElement("input");dim.type="number";dim.min=20;dim.max=100;dim.value=this.cfg.nightBrightness||100;inputs.nightBrightness=dim;const dimLabel=document.createElement("label");dimLabel.textContent="Natlysstyrke 22–07 (%) ";dimLabel.append(dim);settings.append(dimLabel);const backup=document.createElement("fieldset");backup.innerHTML="<legend>Backup og gendannelse</legend>";const exportAll=document.createElement("button");exportAll.textContent="Eksportér konfiguration";exportAll.onclick=()=>{try{const data={format:"tiny-liveboard",version:1,config:{...capture(),themeLibrary,profiles:cloneConfig(profiles),screens:JSON.parse(screenAssignments.value),schedules:JSON.parse(schedules.value)}};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="tiny-liveboard-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch{profileStatus.textContent="Ret ugyldige skærmtildelinger eller tidsplaner før eksport"}};const file=document.createElement("input");file.type="file";file.accept=".json,application/json";const importAll=document.createElement("button");importAll.textContent="Indlæs backup";importAll.onclick=async()=>{try{const selected=file.files[0];if(!selected||selected.size>1048576)throw Error("file");const data=JSON.parse(await selected.text());if(data.format!=="tiny-liveboard"||data.version!==1)throw Error("version");const valid=v=>{if(!v||typeof v!=="object"||Array.isArray(v)||(v.widgets!=null&&(!Array.isArray(v.widgets)||v.widgets.length>21))||(v.sources!=null&&!Array.isArray(v.sources)))return false;const box=(b,min=10)=>b&&["x","y","w","h"].every(k=>Number.isFinite(b[k]))&&b.x>=0&&b.y>=0&&b.w>=min&&b.h>=min&&b.x+b.w<=100.000001&&b.y+b.h<=100.000001;return (!v.layout||Object.keys(defaults).every(id=>box(v.layout[id])))&&(v.widgets||[]).every(w=>box(w,3)&&Number.isInteger(w.z)&&w.z>=0&&w.z<=29&&widgetConfigured(w))&&["auto","16:9"].includes(v.screenFormat??"auto")&&Number(v.screenScale??100)>=90&&Number(v.screenScale??100)<=150&&Object.keys(inputs).every(k=>v[k]==null||["string","number","boolean"].includes(typeof v[k]))};const v=await this._hass.callWS({type:"tiny_liveboard/import_config",config:data.config});if(!valid(v)||!v.profiles||typeof v.profiles!=="object"||Array.isArray(v.profiles)||Object.keys(v.profiles).length>100||Object.entries(v.profiles).some(([k,p])=>!k||k.length>64||["__proto__","constructor","prototype"].includes(k)||!valid(p)))throw Error("config");const importedScreens=v.screens??{},importedRules=v.schedules??[];if(!importedScreens||typeof importedScreens!=="object"||Array.isArray(importedScreens)||Object.keys(importedScreens).length>100||Object.entries(importedScreens).some(([id,name])=>! /^[a-zA-Z0-9_-]{1,64}$/.test(id)||typeof name!=="string"||!Object.hasOwn(v.profiles,name))||!Array.isArray(importedRules)||importedRules.length>100||importedRules.some(rule=>!rule||!Object.hasOwn(importedScreens,rule.screen)||!Object.hasOwn(v.profiles,rule.profile)||!Array.isArray(rule.days)||!rule.days.length||rule.days.some(d=>!Number.isInteger(d)||d<0||d>6)||![rule.start,rule.end].every(t=>typeof t==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t))||rule.start===rule.end))throw Error("screens");applyProfile(v);for(const k of Object.keys(profiles))delete profiles[k];for(const [k,p] of Object.entries(v.profiles))Object.defineProperty(profiles,k,{value:p,enumerable:true,writable:true,configurable:true});refreshProfiles();screenAssignments.value=JSON.stringify(importedScreens,null,2);schedules.value=JSON.stringify(importedRules,null,2);drawSchedules();profileStatus.textContent="Backup indlæst – kontrollér entiteter og tryk Gem for at aktivere"}catch{profileStatus.textContent="Backup afvist: ugyldigt format, version eller indhold"}};backup.append(exportAll,file,importAll);
 const save=document.createElement("button");save.textContent="Gem";save.onclick=async()=>{
 if([...widgetList.querySelectorAll("textarea")].some(t=>!t.reportValidity()))return;
 if(widgets.some(widget=>!widgetConfigured(widget))){
   const message="Vælg entitet eller anvend kortkode for alle tilføjede elementer.";
   widgetStatus.textContent=message;
-  e.querySelector('.studio-nav button')?.click();
-  if(remoteEdit)remoteMessage.textContent=message;
+  selection="w"+widgets.findIndex(widget=>!widgetConfigured(widget));
+  drawWidgets();openTab("Elementindstillinger");
+  profileStatus.textContent=message;
   return;
 }
 if(remoteEdit){
@@ -1384,11 +1339,11 @@ if(remoteEdit){
   return;
 }
 const cfg={...this.cfg,news:input.value,sources:sources.filter((_,i)=>checks[i].checked)};for(const k in inputs)cfg[k]=inputs[k].value;cfg.layout=custom.checked?draft:null;cfg.elementSettings=cloneConfig(mainElements);delete cfg._activeProfile;cfg.profiles=profiles;cfg.themeLibrary=themeLibrary;try{const screens=JSON.parse(screenAssignments.value);if(!screens||typeof screens!=="object"||Array.isArray(screens)||Object.entries(screens).some(([id,name])=>! /^[a-zA-Z0-9_-]{1,64}$/.test(id)||typeof name!=="string"||!Object.hasOwn(profiles,name)))throw Error("screens");cfg.screens=screens;const rules=JSON.parse(schedules.value);if(!Array.isArray(rules)||rules.length>100||rules.some(v=>!v||!Object.hasOwn(screens,v.screen)||!Object.hasOwn(profiles,v.profile)||!Array.isArray(v.days)||!v.days.length||v.days.some(d=>!Number.isInteger(d)||d<0||d>6)||![v.start,v.end].every(t=>typeof t==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t))||v.start===v.end))throw Error("schedule");cfg.schedules=rules}catch{profileStatus.textContent="Ugyldig skærmtildeling eller profilplan";return}cfg.widgets=widgets.filter(widgetConfigured).map(v=>({...v,w:Math.min(v.w,100-v.x),h:Math.min(v.h,100-v.y)}));cfg.visibility=Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,v.visible.checked]));cfg.layers=Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,Number(v.layer.value)||0]));save.disabled=true;try{const latest=await this._hass.callWS({type:"tiny_liveboard/get"});if(JSON.stringify(latest)!==JSON.stringify(this.baseConfig)){profileStatus.textContent="Konfigurationen er ændret på en anden skærm. Luk og genåbn Studio før du gemmer.";save.disabled=false;return}const saved=await this._hass.callWS({type:"tiny_liveboard/save",config:cfg,expected_revision:this.cfg._revision??0});delete cfg._activeProfile;cfg._revision=saved._revision}catch(err){profileStatus.textContent=err?.code==="conflict"?"Konfigurationen er ændret på en anden skærm – eksportér eventuelt dine ændringer før genåbning":"Kunne ikke gemme – dine ændringer er bevaret i Studio";save.disabled=false;return}e.dispose();e.remove();this.applyConfig(this.setBaseConfig(cfg))};e.append(save);const close=document.createElement("button");close.textContent="Luk";close.onclick=()=>{e.dispose();e.remove()};e.append(close);
-const live=document.createElement("tiny-liveboard-board-033");
+const live=document.createElement("tiny-liveboard-board-034");
 live.previewMode=true;
 live.mode="normal";
 live.previewRatios=this.cameras?.map(camera=>camera.ratio);
-live.previewNews=this.newsItems;
+
 live._hass=this._hass;
 live.attachShadow({mode:"open"});
 const testCards=document.createElement("button");
@@ -1403,21 +1358,21 @@ testCards.onclick=()=>{
   const board=live.shadowRoot.querySelector(".board");
   if(board)board.setAttribute("aria-hidden",String(!active));
 };
-layout.before(testCards);
+layout.classList.add("studio-canvas-surface");
 const previewHost=document.createElement("div");
 previewHost.className="studio-preview-window";
 previewHost.append(live);
 live.style.cssText="position:absolute;inset:0 auto auto 0;display:block;transform-origin:top left;pointer-events:none";
 const previewControls=document.createElement("div"), targetLabel=document.createElement("label");
 previewControls.className="studio-preview-controls";
-targetLabel.textContent="Målskærm ";
+targetLabel.setAttribute("aria-label","Målskærm");
 const target=document.createElement("select"), dimensions=document.createElement("output"), updateTargets=document.createElement("button");
-target.add(new Option("Denne skærm",""));
+target.add(new Option("Denne skærm",""));target.setAttribute("aria-label","Målskærm");
 targetLabel.append(target);
-updateTargets.type="button";updateTargets.textContent="Hent skærme";
+updateTargets.type="button";updateTargets.textContent="↻";updateTargets.title="Hent skærme";updateTargets.setAttribute("aria-label","Hent skærme");
 dimensions.setAttribute("aria-live","polite");
 const remoteButton=document.createElement("button"), cancelButton=document.createElement("button");
-remoteButton.type=cancelButton.type="button";remoteButton.textContent="Start live-redigering";cancelButton.textContent="Annullér live";
+remoteButton.type=cancelButton.type="button";remoteButton.textContent="Start live";remoteButton.setAttribute("aria-label","Start live-redigering");cancelButton.textContent="Annullér";cancelButton.setAttribute("aria-label","Annullér live");
 cancelButton.hidden=true;
 const remoteMessage=document.createElement("output");
 remoteMessage.setAttribute("role","status");
@@ -1432,8 +1387,9 @@ primary.type="checkbox";primaryLabel.append(primary,document.createTextNode(" Pr
 const nameSave=document.createElement("button");
 nameSave.type="button";nameSave.textContent="Gem skærmnavn";
 const targetInfo=document.createElement("small");
-naming.hidden=true;naming.append(nameLabel,primaryLabel,nameSave,targetInfo);
-previewControls.append(targetLabel,updateTargets,remoteButton,cancelButton,dimensions,remoteMessage,captionLabel,naming);
+naming.hidden=true;naming.append(nameLabel,primaryLabel,nameSave);
+previewControls.append(targetLabel,updateTargets,remoteButton,cancelButton);
+dimensions.className="studio-preview-dimensions";
 let targets=[],initialTargets=true,previewFrame=0,previewSignature="",sentSignature="",remoteEdit=null,remoteOriginal=null;
 const pickedTarget=()=>targets.find(row=>row.device===target.value);
 const queuePreview=()=>{
@@ -1453,16 +1409,16 @@ const queuePreview=()=>{
       remoteEdit.preview(cfg);
       if(remoteCaption.value!==input.value)remoteCaption.value=input.value;
     }
-    const scale=layout.clientWidth/(live.shadowRoot.querySelector(".stage")?.clientWidth||width);
-
-
-    dimensions.textContent=width+" × "+height+" px · "+Math.round(scale*100)+" % forhåndsvisning";
+    if(!layout.clientWidth)dimensions.textContent=width+" × "+height+" px";
     if(signature===previewSignature){fitLayoutPreview();return}
     previewSignature=signature;
     live.style.width=width+"px";live.style.height=height+"px";
     live.previewTools=cfg.kiosk!=="yes"||!remote?.profile;
     live._hass=this._hass;
-    if(live.cfg)live.applyConfig(cfg);
+    const profile=remote?.profile||this.profileName||"";
+    const profileChanged=live.previewProfile!==profile;
+    live.previewProfile=profile;
+    if(live.cfg){live.applyConfig(cfg);if(profileChanged)void live.updateNews();}
     else {live.cfg=cfg;live.render()}
   });
 };
@@ -1472,13 +1428,14 @@ const fitLayoutPreview=()=>{
   if(!stage?.clientWidth||!layout.clientWidth)return;
   const scale=layout.clientWidth/stage.clientWidth;
   live.style.transform="translate("+(-board.offsetLeft*scale)+"px,"+(-board.offsetTop*scale)+"px) scale("+scale+")";
+  dimensions.textContent=live.clientWidth+" × "+live.clientHeight+" px · "+Math.max(1,Math.round(scale*100))+" %";
 };
 live.afterLayout=(width,height)=>{
   if(!width||!height)return;
   layout.style.aspectRatio=width+" / "+height;
   fitLayoutPreview();
   if(!custom.checked){
-    Object.assign(draft,defaultBoardBoxes(width,height,["c0","c1"],true,Math.round(8*live.layoutScale)));
+    Object.assign(draft,defaultBoardBoxes(width,height,["c0","c1"],Math.round(8*live.layoutScale)));
     redraw();
   }
   redraw();
@@ -1487,6 +1444,7 @@ const updateSelection=()=>{
   const row=pickedTarget(), editing=!!remoteEdit;
   target.disabled=editing;
   updateTargets.disabled=editing;
+  remoteButton.hidden=editing;
   remoteButton.disabled=!row?.online||editing||!this._hass.connection?.subscribeMessage;
   cancelButton.hidden=!editing;
   captionLabel.hidden=!editing;
@@ -1498,17 +1456,11 @@ const updateSelection=()=>{
     targetInfo.textContent=(row.profile||"Standardprofil")+" · "+size.width+" × "+size.height+
       " skærmpixel · DPR "+m.dpr+" · "+m.orientation+" · "+m.version+" · "+m.browser+(m.error?" · "+m.error:"");
   }
-  save.textContent=editing?"Gem på målskærm":"Gem";
+  save.textContent="Gem";
+  save.setAttribute("aria-label",editing?"Gem på målskærm":"Gem");
   if(tabs[0]){
-    for(const tab of tabs)tab.button.hidden=editing&&!tab.live;
-    weatherProvider.hidden=editing;
-    sharedNews.hidden=editing;
-    // Source settings belong to the shared profile. Display units can be saved per screen.
-    for(const key of ["weather","windEntity","alertEntity","pollenEntity","externalWeather","dmiFeed"]){
-      const field=inputs[key];
-      for(const control of field.matches("input,select")?[field]:field.querySelectorAll("input,select")) control.disabled=editing;
-    }
-    if(editing)tabs[0].button.click();
+    for(const tab of tabs){tab.button.hidden=editing&&!tab.live;tab.option.disabled=editing&&!tab.live}
+    if(editing)openTab("Layout");
   }
 };
 target.onchange=()=>{updateSelection();queuePreview()};
@@ -1543,7 +1495,7 @@ nameSave.onclick=async()=>{
 };
 remoteButton.onclick=()=>{
   if(remoteEdit||!pickedTarget()?.online)return;
-  remoteOriginal=editorState();
+  remoteOriginal={...editorState(),cleanSignature};
   remoteMessage.textContent="Forbinder til målskærmen…";
   const device=target.value;
   remoteEdit=new RemoteEdit(this,device,event=>{
@@ -1568,6 +1520,7 @@ remoteButton.onclick=()=>{
       if(remoteOriginal){
         applyProfile(remoteOriginal.config,false);
         draft=remoteOriginal.draft;
+        cleanSignature=remoteOriginal.cleanSignature;
         redraw();
       }
       remoteOriginal=null;
@@ -1584,7 +1537,7 @@ cancelButton.onclick=()=>remoteEdit?.cancel();
 e.refreshPreview=hass=>{if(live.cfg){live._hass=hass;live.refresh()}};
 const previewObserver=new ResizeObserver(queuePreview);
 previewObserver.observe(this);
-previewObserver.observe(e);
+previewObserver.observe(e);previewObserver.observe(layout);
 const dispose=e.dispose;
 e.dispose=()=>{remoteEdit?.cancel();dispose();previewObserver.disconnect();cancelAnimationFrame(previewFrame);previewHost.remove()};
 e.addEventListener("input",queuePreview);
@@ -1604,24 +1557,62 @@ const assignmentSettings=group("Skærmtilknytning",screenEditor,group("Skærmtil
 const scheduleSettings=group("Automatiske profilskift",scheduleEditor,scheduleLabel);
 const cameraMotion=group("Bevægelse og zoner",motionSettings);
 const cameraMedia=group("Optagelse, lager og adgang",mediaSettings);
-const weatherPreferences=group("Visning og måleenheder",weatherDisplay);
-weatherPreferences.open=true;
-const weatherProvider=group("Vejrkilder, kort og varsler",weatherSources);
+const checkNews=document.createElement("button"), newsReport=document.createElement("output");
+checkNews.textContent="Kontrollér gemte nyhedskilder";
+newsReport.setAttribute("role","status");
+checkNews.onclick=async()=>{
+  checkNews.disabled=true;
+  newsReport.textContent="Henter kildestatus…";
+  try{
+    const result=await this._hass.callWS({type:"tiny_liveboard/news",profile:live.newsProfileName()});
+    const status=Object.entries(result.status||{}).map(([name,info])=>{
+      const label=name.replace(/ · [a-f0-9]{10}$/,"");
+      return label+" · "+(info.ok?info.count+" artikler":info.error||"Utilgængelig");
+    });
+    newsReport.textContent=status.join("\n")||"Denne profil har ingen gemte kilder.";
+  }catch{newsReport.textContent="Nyhedsforbindelsen er utilgængelig."}
+  finally{checkNews.disabled=false}
+};
+newsReport.style.cssText="display:block;white-space:pre-line;overflow-wrap:anywhere";
+newsSources.prepend(checkNews,newsReport);
 const sharedNews=group("Nyhedskilder",newsSources);
 sharedNews.open=true;
 const newsStyle=group("Standardbjælkens udseende og hastighed",newsDisplay);
 const help=details("Hjælp til opsætning af en ekstra skærm");const steps=["Opret en almindelig bruger i Home Assistant under Indstillinger → Personer → Brugere. Brug ikke administratorens login på vægpanelet.","Åbn Tiny LiveBoard uden skærmparameter som administrator. Vælg kameraer, layout og tema i Studio.","Under Kameraer → Optagelse, lager og adgang: vælg bruger, aktivér kameraoptagelse for de relevante kameraer, og giv kun de nødvendige tilladelser.","Under Skærme og profiler: skriv et profilnavn, tryk Gem profil, og tildel et unikt skærm-ID i feltet Skærm-ID → profil.","Tryk Gem nederst i Studio. Log ind som den nye bruger på den anden enhed og åbn skærmens adresse.","Aktivér eventuelt kiosk i profilen. Kiosk skjuler LiveBoards værktøjer, ikke nødvendigvis Home Assistants menu. Kontrollér skærmstatus under Diagnostik."];const ol=document.createElement("ol");for(const step of steps){const li=document.createElement("li");li.textContent=step;ol.append(li)}help.append(ol);const screen=document.createElement("input");screen.placeholder="Skærm-ID, fx kitchen";const url=document.createElement("input");url.readOnly=true;const update=()=>{const id=screen.value.trim();url.value=id?location.origin+"/tiny-liveboard?screen="+encodeURIComponent(id):""};screen.oninput=update;const copy=document.createElement("button");copy.type="button";copy.textContent="Kopiér skærmadresse";copy.onclick=async()=>{if(!url.value)return;try{await navigator.clipboard.writeText(url.value);copy.textContent="Kopieret"}catch{url.select();copy.textContent="Markér og kopiér adressen"}};help.append(screen,url,copy);
 
+const sourceSettings=group("Nyheder",sharedNews);
+const calendarSettings=group("Kalender",calendarLabel);
+const cameraSettings=group("Kameraer",cameraSources,cameraMotion,cameraMedia);
 const tabs=[
   {name:"Layout",icon:"view-dashboard-outline",controls:[settings],live:true},
-  {name:"Tema og design",icon:"palette-outline",controls:[themePanel],live:true},
-  {name:"Vejr",icon:"weather-partly-cloudy",controls:[weatherPreferences,weatherProvider,group("Vejrikoner og animation",weatherIcons)],live:true},
-  {name:"Kameraer",icon:"cctv",controls:[cameraSources,cameraMotion,cameraMedia]},
-  {name:"Nyheder",icon:"newspaper",controls:[sharedNews,newsStyle],live:true},
-  {name:"Kalender",icon:"calendar-month-outline",controls:[calendarLabel]},
-  {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[profileSettings,assignmentSettings,scheduleSettings,group("Skærmens drift",kl,dimLabel),group("Backup",backup),help]},
-  {name:"Diagnostik",icon:"information-outline",controls:[monitorButton,monitor]},
+  {name:"Tilføj element",icon:"plus-box-outline",controls:[widgetPanel],live:true},
+  {name:"Lag",icon:"layers-outline",controls:[layerPanel],live:true},
+  {name:"Elementindstillinger",icon:"tune-variant",controls:[inspector],live:true},
+  {name:"Design",icon:"palette-outline",controls:[selectedDesign,group("Dashboardtema",themePanel),newsStyle,captionLabel],live:true},
+  {name:"Tidsstyring",icon:"clock-outline",controls:[selectedSchedule],live:true},
+  {name:"Datakilder",icon:"database-outline",controls:[sourceSettings,calendarSettings,cameraSettings]},
+  {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[group("Registreret skærm",naming),profileSettings,assignmentSettings,scheduleSettings,group("Skærmens drift",kl,dimLabel),group("Backup",backup),help]},
+  {name:"Diagnostik",icon:"information-outline",controls:[targetInfo,monitorButton,monitor]},
 ];
+sourceSettings.open=true;
+const navSelect=document.createElement("select");
+navSelect.className="studio-nav-select";
+navSelect.setAttribute("aria-label","Studio sektion");
+const body=document.createElement("div"),panels=document.createElement("div"),canvas=document.createElement("div");
+body.className="studio-body";panels.className="studio-panel-stack";canvas.className="studio-canvas";
+const openTab=name=>{
+  const selected=tabs.find(entry=>entry.name===name&&!entry.button.hidden);
+  if(!selected)return;
+  for(const entry of tabs){
+    entry.panel.hidden=entry!==selected;
+    entry.button.setAttribute("aria-pressed",String(entry===selected));
+  }
+  navSelect.value=name;
+  body.dataset.layout=String(name==="Layout");
+  body.scrollTop=0;panels.scrollTop=0;
+  queuePreview();
+};
+navSelect.onchange=()=>openTab(navSelect.value);
 paintScreens();
 profileSave.addEventListener("click",()=>{paintScreens();drawSchedules()});
 profileDelete.addEventListener("click",()=>{paintScreens();drawSchedules()});
@@ -1636,22 +1627,41 @@ for(const tab of tabs){
   icon.setAttribute("aria-hidden","true");
   icon.setAttribute("icon","mdi:"+tab.icon);
   tab.button.append(icon,document.createTextNode(" "+tab.name));
-  tab.button.onclick=()=>{
-    for(const entry of tabs){
-      entry.panel.hidden=entry!==tab;
-      entry.button.setAttribute("aria-pressed",String(entry===tab));
-    }
-    e.scrollTop=0;
-  };
+  tab.button.onclick=()=>openTab(tab.name);
+  tab.option=new Option(tab.name,tab.name);
+  navSelect.add(tab.option);
   nav.append(tab.button);
+  panels.append(tab.panel);
 }
 const diagnostics=document.createElement("p"), local=deviceMetrics(this);
 diagnostics.textContent="Frontend "+local.version+" · "+local.browser+" · "+local.viewport.width+" × "+local.viewport.height+" · DPR "+local.dpr+(local.error?" · "+local.error:"");
 tabs.find(tab=>tab.name==="Diagnostik").panel.prepend(diagnostics);
-title.after(nav);e.append(...tabs.map(tab=>tab.panel));const footer=document.createElement("div");footer.className="studio-footer";footer.append(historyBar,editStatus,profileStatus,save,close);layout.prepend(previewHost);e.append(footer);e.insertBefore(previewControls,nav.nextSibling);this.shadowRoot.append(e);tabs[0].button.click();queuePreview();updateTargets.click()}
+const header=document.createElement("header"), heading=document.createElement("div");
+header.className="studio-header";heading.className="studio-heading";
+close.textContent="×";close.title="Luk Studio";close.setAttribute("aria-label","Luk");
+close.className="studio-action-icon";
+heading.append(title,close);
+header.append(heading,nav,navSelect,previewControls);
+const footer=document.createElement("div"),actions=document.createElement("div"),statusRow=document.createElement("div");
+footer.className="studio-footer";actions.className="studio-actions";statusRow.className="studio-status";
+for(const button of historyBar.querySelectorAll("button")){
+  const [glyph,...label]=button.textContent.split(" ");
+  button.textContent=glyph;button.title=label.join(" ");button.setAttribute("aria-label",button.title);button.className="studio-action-icon";
+}
+save.className="studio-save";
+actions.append(historyBar,save);
+statusRow.append(editStatus,profileStatus,remoteMessage);
+footer.append(statusRow,actions);
+layout.prepend(previewHost);
+canvas.append(testCards,dimensions,layout);
+body.append(canvas,panels);
+e.replaceChildren(header,body,footer);
+this.shadowRoot.append(e);
+openTab("Layout");updateTargets.click()
+}
 }
 if(!customElements.get("tiny-liveboard"))customElements.define("tiny-liveboard",TinyLiveboard);
-customElements.define("tiny-liveboard-board-033",class extends TinyLiveboard {});
+customElements.define("tiny-liveboard-board-034",class extends TinyLiveboard {});
 class TinyLiveboardPanel extends HTMLElement {
   connectedCallback(){
     this.style.cssText="display:block;position:relative;width:100%;min-height:0;overflow:hidden";
@@ -1663,7 +1673,7 @@ class TinyLiveboardPanel extends HTMLElement {
       delete this.hass;
     }
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-033");
+      this.board=document.createElement("tiny-liveboard-board-034");
       this.board.panelView=true;
       this.board.style.cssText="display:block;width:100%;height:100%;min-height:0";
       this.append(this.board);
@@ -1673,14 +1683,14 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-customElements.define("tiny-liveboard-panel-033",class extends TinyLiveboardPanel {});
+customElements.define("tiny-liveboard-panel-034",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);
     if(!Number.isFinite(height)||height<240||height>2400)throw new Error("Tiny LiveBoard: height must be 240–2400 px");
     this.config={height,profile:typeof config.profile==="string"?config.profile:""};
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-033");
+      this.board=document.createElement("tiny-liveboard-board-034");
       const card=document.createElement("ha-card");
       card.style.cssText="overflow:hidden;position:relative";
       card.append(this.board);
@@ -1695,4 +1705,4 @@ class TinyLiveboardCard extends HTMLElement {
 }
 if(!customElements.get("tiny-liveboard-card"))customElements.define("tiny-liveboard-card",TinyLiveboardCard);
 window.customCards=window.customCards||[];
-if(!window.customCards.some(c=>c.type==="tiny-liveboard-card"))window.customCards.push({type:"tiny-liveboard-card",name:"Tiny LiveBoard",description:"Camera, weather, news and Home Assistant widgets",preview:false});
+if(!window.customCards.some(c=>c.type==="tiny-liveboard-card"))window.customCards.push({type:"tiny-liveboard-card",name:"Tiny LiveBoard",description:"Cameras, news and Home Assistant cards",preview:false});

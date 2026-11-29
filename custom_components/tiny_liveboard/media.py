@@ -117,6 +117,9 @@ class MediaEngine:
             return override
         lock = self.source_locks.setdefault(entity, asyncio.Lock())
         async with lock:
+            state = self.hass.states.get(entity)
+            if state is None or state.state in ("unknown", "unavailable"):
+                raise MediaError("Home Assistant-kameraet er utilgængeligt.")
             try:
                 return await asyncio.wait_for(async_get_stream_source(self.hass, entity), 12)
             except TimeoutError as err:

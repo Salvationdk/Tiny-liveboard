@@ -2,6 +2,34 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.34 – layout og Lovelace
+
+Udgangspunkt `f2a332c` (0.1.33). Manifest, panel, frontendmoduler og ressource-URL bruger 0.1.34.
+
+| Arbejdspakke | Status og ændringer |
+|---|---|
+| A–B og M | Implementeret og lokalt verificeret. Fjernet egen vejrmotor, varsler, vindkort, WIS2 og MQTT. `migration.py`, `__init__.py` og `remote.py` konverterer base, profiler, eksisterende skærmtilpasninger og ældre backup. Vejrkort med manglende entitet får en vejledning på den eksisterende plads. Fjernelsen ændrer ingen HA-vejrentiteter. |
+| C–D | Implementeret og lokalt verificeret i browser. `frontend/studio.js`, `display.js` og `themes.js` samler kompakt top/bund, sektionsvalg, lærred, synlig gemmestatus og tekniske detaljer i Diagnostik. |
+| E–F | Implementeret. `widgets.js` henter Lovelace-visninger via HA's eksisterende API. Import af ét kort og rendering via en simuleret kortmotor er verificeret i browser. En visning kan kopieres som en kortstak. Originalvisning som iframe afhænger af HA's indlejring. Live-reference til et enkelt kort og bevarelse af et komplet dashboards layout er ikke implementeret. |
+| G og J | Den fælles layoutmotor, lag, design og tidsstyring er bevaret. Testene dækker skærmformat og tidsintervaller over midnat, også under skift til sommertid. Kortimport i browser er kontrolleret på lærredet og i lagoversigten. |
+| H–I | Kilderegression rettet og lokalt verificeret med testfeeds. Direkte Studio fra `44b30ef` hentede ikke profilens standardkilder til forhåndsvisning. Ældre profiler uden `sources` kunne desuden gemmes med et tomt valg efter indlæsning. Fejl vises pr. kilde i Datakilder, og en bjælke kan vise artikler fra de resterende kilder. `news.py` genkender RSS og Atom med HTML-medietype. |
+| K | Eksisterende frame-watchdog, backoff, genstart og protokolfallback er gennemgået og bevaret. `media.py` stopper kald efter streamadresser for manglende eller utilgængelige entiteter. Lokal JavaScript-kameratest bestod. |
+| L–N | Live Remote Studio anvender de eksisterende WebSocket-kommandoer. README og CHANGELOG beskriver den nye struktur og praktisk test. Ingen GitHub Actions eller release. |
+
+### Lokalt verificeret
+
+- `scripts/test-local.py` på Python 3.14.10. 23 Python-tests og 10 subtests, to JavaScript-testsuiter og syntakskontrol af alle frontendmoduler. Migreringstests dækker bl.a. placering, 20 eksisterende widgets, profiler, skærmtilpasninger og gentagen kørsel.
+- Linux Chromium 96.0.4663.0 og 158.0.8127.0 med simulerede HA-svar, kilder og Lovelace-kortmotor. Begge testet ved 360×740, 480×320, 800×340, 768×1024, 1024×768 og 1440×900. Kontrollerede Studio-opstart, tilgængelig bundbjælke, ingen vandret overflow, preview større end 0 %, profilnyheder, import af et Markdown-kort og en visning som kortstak, placering i lagoversigten samt en kildes status ved HTTP 503.
+
+- Home Assistant Core 2026.11.3 på Python 3.14.10. Verificerede opstart, frontendmodulet og migrering af et gemt 0.1.33-layout. To samtidige HA-WebSocket-forbindelser med samme konto verificerede liveflytning, tekstændring, annullering, gemning og genforbindelse. Netværksdetektering var begrænset til loopback i testmiljøet.
+- JSON og YAML, manifestversion og frontendens fil- og cachereferencer er kontrolleret lokalt.
+
+### Praktisk afprøvning
+
+- Fysisk APPC-15DSKP med Android WebView 96, faktisk HA-kortmotor med installerede HACS-kort, længerevarende drift og de valgte livefeeds afventer.
+- `logs-5.txt` og tidligere logs viser RTSPS 404, go2rtc/FFmpeg EOF, manglende kameraentiteter og Tuya-godkendelsesfejl. Kontrollér først kameraet i Home Assistant og genautentificér Tuya ved godkendelsesfejl. Afbryd og genetablér derefter et fungerende kamera på APPC'en og kontrollér frame-status. De tidligere kald til `weather.get_forecasts` fra Tiny LiveBoard er fjernet.
+- Næste fysiske test er opdatering fra 0.1.33, valg af APPC som målskærm, kortimport, liveflytning og gem/genindlæs. Test derefter to samtidige bjælker med forskellige nyhedskilder og en kildefejl.
+
 ## 0.1.33 – sammenhæng i Studio
 
 - Udgangspunkt `44b30ef`. Fanernes indhold tildeles eksplicit. Kalender har sin egen fane, kameraets funktioner er samlet, vejrikoner ligger under Vejr, og backup og profilskift ligger under Skærme og profiler. Gemme- og importstatus vises på tværs af faner.

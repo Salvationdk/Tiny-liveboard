@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.34
+
+- Fjern Tiny LiveBoards egen vejrmotor, eksterne vejrkilder og MQTT-afhængighed. Flyt eksisterende vejrwidgets til native Home Assistant-kort med samme layout, når en vejrentitet er konfigureret.
+- Genopbyg Studio med kompakt navigation, et særskilt lærred, kategoriserede indstillinger og synlig gemmestatus. Bevar den eksisterende Live Remote-protokol.
+- Find Lovelace-kort gennem betjeningspanel og visning. Kopiér enkelte kort eller en samlet kortstak. Vis originalen som webside, når indlejring er mulig.
+- Hent profilens nyheder ved direkte Studio-opstart. Bevar standardkilder ved indlæsning af ældre profiler. Vis kildestatus, og læs RSS og Atom fra servere, der mærker deres feeds som HTML.
+- Afvis manglende og utilgængelige kameraentiteter, før baggrundsopgaver anmoder Home Assistant om en streamadresse.
+
 ## 0.1.33
 
 - Give Studio explicit tabs for cameras, weather, news, calendar and screen profiles. Group related camera controls and move weather icon options alongside weather settings.

@@ -262,8 +262,7 @@ class NewsEngine:
                         break
                 else:
                     raise ValueError("Too many feed redirects")
-            parser = parse_html_source if content_type in ("text/html", "application/xhtml+xml") else parse_feed
-            parsed = await self.hass.async_add_executor_job(parser, bytes(chunks), url)
+            parsed = await self.hass.async_add_executor_job(parse_source, bytes(chunks), url, content_type)
             previous = {item["title"]: item for item in self.items.get(name, [])}
             self.items[name] = [dict(item, source=name.split(" · ")[0] if name.startswith("Egen: ") else name, received=previous.get(item["title"], {}).get("received", time.time())) for item in parsed]
             self.status[name] = {"ok": True, "count": len(parsed), "checked": time.time(), "last_success": time.time()}
@@ -398,6 +397,15 @@ def parse_article_metadata(payload):
             candidates.append((news_text(n["articleBody"]), "json-ld"))
     article, source = max(candidates, key=lambda pair: len(pair[0]))
     return {"title": news_text(title)[:300], "publisher": news_text(publisher)[:100], "body": description, "article": "" if restricted else article, "image": image, "published": published, "explicit_free": explicit_free, "article_source": source if article and not restricted else "summary"}
+
+def parse_source(payload, url, content_type):
+    """Accept RSS and Atom served with a generic HTML content type."""
+    if content_type in ("text/html", "application/xhtml+xml"):
+        header = payload[:1024].removeprefix(b"\xef\xbb\xbf")
+        if not re.match(rb"\s*(?:<\?xml[^>]*>\s*)?<(?:rss|feed|rdf:rdf)(?:[\s>])", header, re.I):
+            return parse_html_source(payload, url)
+    return parse_feed(payload, url)
+
 
 def parse_html_source(payload, base_url):
     """Read published metadata from an article or a structured article listing."""

@@ -65,3 +65,8 @@ def test_failed_source_without_embedded_name():
     engine.items = {"DR": [{"title": "Test", "breaking": True, "published": 1000, "received": 1000}]}
     engine.status = {"DR": {"ok": False}}
     assert not engine.combined(["DR"], 1100)[0]["breaking"]
+
+
+def test_rss_with_html_content_type():
+    data = b'\xef\xbb\xbf<?xml version="1.0"?><rss version="2.0"><channel><item><title>Headline</title><link>https://example.org/a</link></item></channel></rss>'
+    assert news.parse_source(data, "https://example.org", "text/html")[0]["title"] == "Headline"

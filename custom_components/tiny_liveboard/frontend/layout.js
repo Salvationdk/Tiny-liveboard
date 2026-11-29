@@ -1,4 +1,4 @@
-export const componentNames={c0:"Kamera 1",c1:"Kamera 2",weather:"Hovedvejr"};
+export const componentNames={c0:"Kamera 1",c1:"Kamera 2"};
 const weekdays=["Søn","Man","Tir","Ons","Tor","Fre","Lør"];
 const timePattern=/^([01]\d|2[0-3]):[0-5]\d$/;
 const minuteOf=value=>Number(value.slice(0,2))*60+Number(value.slice(3));

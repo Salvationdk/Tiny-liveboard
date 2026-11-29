@@ -21,7 +21,7 @@ from homeassistant.helpers.storage import Store
 
 from .agenda import Agenda
 from .news import SOURCES, NewsEngine, settings
-from .alerts import AlertEngine
+from .migration import migrate_config, migrate_device_patch
 from .media import MediaEngine, MediaError, configured_stream
 from .motion import MotionEngine
 from .remote import RemoteStudio, register_commands
@@ -32,27 +32,6 @@ _LOGGER = logging.getLogger(__name__)
 def validate_layout(config):
     import math
     import re
-
-    if config.get("weatherFullscreen", "yes") not in ("yes", "no"):
-        raise ValueError("Invalid weather fullscreen setting")
-    unit_options = dict((
-        ("weatherTemperatureUnit", ("°C", "°F", "K")),
-        ("weatherWindUnit", ("m/s", "km/h", "mph", "kn")),
-        ("weatherRainUnit", ("mm", "cm", "m", "in")),
-        ("weatherVisibilityUnit", ("m", "km", "mi", "ft")),
-        ("weatherDirectionUnit", ("degrees", "compass")),
-        ("weatherTimeFormat", ("12", "24")),
-        ("weatherPressureUnit", ("hPa", "mbar", "kPa", "Pa", "inHg", "mmHg")),
-    ))
-
-    def validate_units(values, *, nested=False):
-        if not isinstance(values, dict) or (nested and set(values) - unit_options.keys()):
-            raise ValueError("Invalid weather display units")
-        for key, units in unit_options.items():
-            if values.get(key, "") not in ("", *units):
-                raise ValueError(f"Invalid weather display unit for {key}")
-
-    validate_units(config)
 
     def number(v):
         return type(v) in (int,float) and math.isfinite(v)
@@ -108,7 +87,7 @@ def validate_layout(config):
                 raise ValueError("Invalid element design option")
 
     main = config.get("elementSettings", {})
-    if not isinstance(main, dict) or set(main) - {"c0", "c1", "weather"}:
+    if not isinstance(main, dict) or set(main) - {"c0", "c1"}:
         raise ValueError("Invalid main element settings")
     for element in main.values():
         if not isinstance(element, dict):
@@ -123,16 +102,16 @@ def validate_layout(config):
     if type(scale) not in (str, int, float) or not str(scale).replace(".", "", 1).isdigit() or not 90 <= float(scale) <= 150:
         raise ValueError("Invalid screen scale")
     layout=config.get("layout")
-    if layout is not None and (not isinstance(layout,dict) or not all(box(layout.get(k)) for k in ("c0","c1","weather"))):
+    if layout is not None and (not isinstance(layout,dict) or not all(box(layout.get(k)) for k in ("c0","c1"))):
         raise ValueError("Invalid main layout")
     widgets=config.get("widgets",[])
-    if not isinstance(widgets,list) or len(widgets)>20:
+    if not isinstance(widgets,list) or len(widgets)>21:
         raise ValueError("Invalid widget list")
     for widget in widgets:
         if not box(widget, 3) or type(widget.get("z")) is not int or not 0<=widget["z"]<=29:
             raise ValueError("Invalid widget geometry")
         kind=widget.get("kind","state")
-        if kind not in ("state","toggle","button","brightness","temperature","history","gauge","lovelace","weather","news","calendar","clock","text","image"):
+        if kind not in ("state","toggle","button","brightness","temperature","history","gauge","lovelace","news","calendar","clock","text","image"):
             raise ValueError("Unsupported widget type")
         options(widget)
         if kind == "news":
@@ -151,16 +130,7 @@ def validate_layout(config):
         for key in ("text", "imageUrl"):
             if not isinstance(widget.get(key,""),str) or len(widget.get(key,""))>2048:
                 raise ValueError("Invalid widget content")
-        if kind == "weather":
-            validate_units(widget.get("weatherUnits", {}), nested=True)
-            if widget.get("weatherView", "current") not in (
-                "current", "hourly", "daily", "observations", "rain", "wind", "sun", "advice", "alerts", "atmosphere"
-            ):
-                raise ValueError("Invalid weather widget view")
-            entity = widget.get("entity", "")
-            if not isinstance(entity, str) or (entity and not re.fullmatch(r"weather\.[a-z0-9_]+", entity)):
-                raise ValueError("Invalid weather widget entity")
-        elif kind=="lovelace":
+        if kind=="lovelace":
             card=widget.get("card")
             if not isinstance(card,dict) or not isinstance(card.get("type"),str) or not card["type"]:
                 raise ValueError("Invalid Lovelace card")
@@ -271,9 +241,6 @@ def request_config(hass, connection, msg):
     return profile_config(config, name)
 
 
-def warnings_enabled(config):
-    return bool(config.get("dmiFeed") or any(p.get("dmiFeed") for p in config.get("profiles", {}).values() if isinstance(p, dict)))
-
 class PlaybackView(HomeAssistantView):
     """Serve private captures with a scoped, expiring playback grant."""
 
@@ -301,33 +268,25 @@ class PlaybackView(HomeAssistantView):
                                                "Referrer-Policy": "no-referrer"})
 
 
-def migrate_config(config):
-    """Normalize older settings in saved dashboards and imports."""
-    config = dict(config)
-    if "externalRadar" in config:
-        config.setdefault("externalWeather", config.pop("externalRadar"))
-    config.pop("radarEntity", None)
-    for name in ("Board", "Weather", "Temperature", "Ticker", "Reader", "Capture"):
-        canonical = "scale" + name
-        legacy = canonical.lower()
-        if legacy in config:
-            config.setdefault(canonical, config.pop(legacy))
-    if isinstance(config.get("profiles"), dict):
-        config["profiles"] = {name: migrate_config(value) if isinstance(value, dict) else value
-                              for name, value in config["profiles"].items()}
-    return config
-
-
 async def async_setup_entry(hass, entry):
     store = Store(hass, 1, DOMAIN)
     stored = await store.async_load() or {}
-    config = migrate_config({**entry.data, **stored})
-    if stored and migrate_config(stored) != stored:
-        await store.async_save(config)
-    hass.data[DOMAIN] = {"media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "alerts": AlertEngine(hass), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
+    legacy_config = {**entry.data, **stored}
+    if stored.get("_layout_schema") == 2 and "weather" not in stored:
+        # A restart can occur before Home Assistant writes the updated config entry.
+        legacy_config.pop("weather", None)
+    config = migrate_config(legacy_config)
+    config["_layout_schema"] = 2
+    hass.data[DOMAIN] = {"media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
     data = hass.data[DOMAIN]
     data["remote"] = RemoteStudio(hass, lambda: data["config"], profile_config, allowed_profile, validate_layout, data["save_lock"])
-    await data["remote"].load()
+    await data["remote"].load(
+        lambda profile, patch: migrate_device_patch(patch, profile_config(legacy_config, profile))
+    )
+    if config != legacy_config:
+        await store.async_save(config)
+    if "weather" in entry.data:
+        hass.config_entries.async_update_entry(entry, data={key: value for key, value in entry.data.items() if key != "weather"})
     data["playback"] = {}
     try:
         await hass.async_add_executor_job(data["media"].migrate)
@@ -348,7 +307,6 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, news_archive)
         websocket_api.async_register_command(hass, news_article)
         websocket_api.async_register_command(hass, calendar_events)
-        websocket_api.async_register_command(hass, get_dmi)
         websocket_api.async_register_command(hass, screen_heartbeat)
         websocket_api.async_register_command(hass, screen_status)
         register_commands(hass, websocket_api, active_response)
@@ -367,7 +325,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-033", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.33",
+        "name": "tiny-liveboard-panel-034", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.34",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -379,8 +337,6 @@ async def async_setup_entry(hass, entry):
         frontend_url_path="tiny-liveboard-studio", config=panel_config, require_admin=True,
     )
     entry.async_on_unload(async_track_time_interval(hass, data["remote"].expire, timedelta(seconds=5)))
-    if warnings_enabled(config):
-        data["alerts"].wis2.start()
     return True
 
 async def async_unload_entry(hass, entry):
@@ -396,7 +352,6 @@ async def async_unload_entry(hass, entry):
     async with data["save_lock"]:
         await data["motion"].close()
         await data["media"].close()
-        await data["alerts"].wis2.stop()
     data["playback"].clear()
     hass.data.pop(DOMAIN, None)
     return True
@@ -463,6 +418,21 @@ async def parse_card_config(hass, connection, msg):
     connection.send_result(msg["id"], card)
 
 
+@websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/import_config", vol.Required("config"): dict})
+@websocket_api.require_admin
+@active_response
+async def import_config(hass, connection, msg):
+    try:
+        if len(json.dumps(msg["config"], allow_nan=False).encode()) > 512 * 1024:
+            raise ValueError("Backup too large")
+        config = migrate_config(msg["config"])
+        validate_screen_config(config)
+    except (ValueError, TypeError, OverflowError, RecursionError):
+        connection.send_error(msg["id"], "invalid_config", "Ugyldig LiveBoard-backup")
+        return
+    connection.send_result(msg["id"], config)
+
+
 @websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/save", vol.Required("config"): dict, vol.Required("expected_revision"): vol.All(int, vol.Range(min=0))})
 @websocket_api.require_admin
 @active_response
@@ -473,10 +443,10 @@ async def save_config(hass, connection, msg):
         if msg["expected_revision"] != revision:
             connection.send_error(msg["id"], "conflict", "Configuration changed; reopen Studio")
             return
-        config = migrate_config(dict(msg["config"], _revision=revision + 1))
         try:
+            config = migrate_config(dict(msg["config"], _revision=revision + 1, _layout_schema=2))
             validate_screen_config(config)
-        except (ValueError, TypeError, OverflowError) as err:
+        except (ValueError, TypeError, OverflowError, RecursionError) as err:
             connection.send_error(msg["id"], "invalid_config", str(err))
             return
         previous = data["config"]
@@ -489,10 +459,6 @@ async def save_config(hass, connection, msg):
             await data["motion"].configure(config)
         if settings(previous) != settings(config) or previous.get("profiles") != config.get("profiles"):
             data["news"].updated.clear()
-        if warnings_enabled(config):
-            data["alerts"].wis2.start()
-        else:
-            await data["alerts"].wis2.stop()
         connection.send_result(msg["id"], config)
 
 @websocket_api.websocket_command({
@@ -616,18 +582,6 @@ async def get_news(hass, connection, msg):
         selected = {name: SOURCES[name] for name in msg["feeds"]}
     items = await data["news"].get(selected)
     connection.send_result(msg["id"], {"items": items, "status": {name: data["news"].status[name] for name in selected if name in data["news"].status}})
-
-@websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/dmi", vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64))})
-@active_response
-async def get_dmi(hass, connection, msg):
-    data = hass.data[DOMAIN]
-    config = request_config(hass, connection, msg)
-    if config is None:
-        return
-    if not config.get("dmiFeed"):
-        connection.send_result(msg["id"], {"ok": False, "items": []})
-        return
-    connection.send_result(msg["id"], await data["alerts"].get())
 
 @websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/screen_heartbeat",vol.Required("screen"):vol.Match(r"^[a-zA-Z0-9_-]{1,64}$"),vol.Required("profile"):vol.All(str,vol.Length(max=64)),vol.Required("visible"):bool,vol.Required("revision"):vol.All(int,vol.Range(min=0)),
     vol.Optional("viewport"): {vol.Required("width"): vol.All(int, vol.Range(min=1, max=16384)),

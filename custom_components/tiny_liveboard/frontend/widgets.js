@@ -1,22 +1,15 @@
-import {cloneConfig} from "./compat.js?v=0.1.33";
-import {weatherUnitLabel,weatherUnitSettings} from "./weather.js?v=0.1.33";
+import {cloneConfig} from "./compat.js?v=0.1.34";
 
 export const widgetKinds = [
-  ["lovelace", "Lovelace-kort"], ["weather", "Vejrwidget"], ["news","Nyhedsbjælke"],
+  ["lovelace", "Lovelace-kort"], ["news","Nyhedsbjælke"],
   ["clock","Ur"], ["calendar","Kalender"], ["text","Tekst"], ["image","Billede"], ["state", "Sensor eller status"],
   ["toggle", "Tænd / sluk"], ["button", "Trykknap"], ["brightness", "Lysstyrke"],
   ["temperature", "Termostat"], ["history", "Historikgraf"], ["gauge", "Måleinstrument"]
 ];
 
-export const weatherViews = [
-  ["current", "Vejret lige nu"], ["hourly", "Timeprognose"], ["daily", "Døgnprognose"],
-  ["rain", "Nedbør og lyn"], ["wind", "Vind og vindkort"], ["alerts", "Vejrvarsler"],
-  ["sun", "Sol og måne"], ["observations", "DMI-stationsmålinger"], ["atmosphere","Atmosfæriske forhold"], ["advice", "Pollen og hverdagsvejr"]
-];
-
 export function widgetConfigured(widget) {
   if (widget.kind === "lovelace") return !!widget.card?.type;
-  return ["weather","news","clock","calendar","text","image"].includes(widget.kind) || !!widget.entity;
+  return ["news","clock","calendar","text","image"].includes(widget.kind) || !!widget.entity;
 }
 
 export function appendOptions(select, options, value) {
@@ -28,8 +21,7 @@ const widgetDomains = {
   toggle: ["light", "switch", "fan", "input_boolean"],
   button: ["button", "input_button"],
   brightness: ["light"],
-  temperature: ["climate"],
-  weather: ["weather"]
+  temperature: ["climate"]
 };
 
 const registryCache=new WeakMap();
@@ -143,55 +135,74 @@ export function entityPicker(hass, selected, onChange, {
   return label;
 }
 
-function cardChoices(config) {
-  return (config.views || []).flatMap((view, index) => [
-    ...(view.cards || []),
-    ...(view.sections || []).flatMap(section => section.cards || [])
-  ].filter(card => typeof card?.type === "string").map(card => [
-    card, (view.title || "Visning " + (index + 1)) + " · " +
-      (card.title || card.name || card.entity || card.type)
-  ]));
+function cardsInView(view) {
+  return [...(view.cards || []), ...(view.sections || []).flatMap(section => section.cards || [])]
+    .filter(card => typeof card?.type === "string");
 }
 
 function existingCards(hass, onCard) {
   const field = document.createElement("fieldset");
   const dashboard = document.createElement("select");
-  dashboard.setAttribute("aria-label", "Lovelace-dashboard");
-  const path = Object.values(hass.panels || {})
-    .filter(panel => panel.component_name === "lovelace")
-    .map(panel => [panel.url_path, panel.title || panel.url_path]);
-  appendOptions(dashboard, [["", "Standarddashboard"], ...path], "");
-  const load = document.createElement("button");
-  load.textContent = "Hent kort fra dashboard";
+  const views = document.createElement("select");
   const cards = document.createElement("select");
+  dashboard.setAttribute("aria-label", "Lovelace-dashboard");
+  views.setAttribute("aria-label", "Visning i Lovelace");
   cards.setAttribute("aria-label", "Eksisterende Lovelace-kort");
+  const dashboards = Object.values(hass.panels || {})
+    .filter(panel => panel.component_name === "lovelace" && panel.url_path)
+    .map(panel => [panel.url_path, panel.title || panel.url_path]);
+  appendOptions(dashboard, [["", "Standarddashboard"], ...dashboards], "");
+  const load = document.createElement("button");
+  load.textContent = "Hent visninger";
   const use = document.createElement("button");
-  use.textContent = "Brug valgt kort";
+  use.textContent = "Kopiér kort";
+  const useView = document.createElement("button");
+  useView.textContent = "Kopiér visning som kortstak";
+  const reference = document.createElement("button");
+  reference.textContent = "Vis original som webside";
   const status = document.createElement("small");
   status.setAttribute("role", "status");
-  cards.hidden = use.hidden = true;
-  let choices = [];
-  dashboard.onchange = () => { cards.hidden = use.hidden = true; status.textContent = ""; };
+  let loadedViews = [], choices = [], originalUrl = "";
+  const drawView = () => {
+    const view = loadedViews[views.value];
+    choices = view ? cardsInView(view) : [];
+    cards.replaceChildren();
+    appendOptions(cards, choices.map((card, i) => [String(i), card.title || card.name || card.entity || card.type]), "0");
+    views.hidden = !loadedViews.length;
+    cards.hidden = use.hidden = useView.hidden = !choices.length;
+    const base = dashboard.value || "lovelace";
+    const viewPath = view?.path || views.value;
+    originalUrl = view && /^[a-z0-9_-]+$/i.test(base) && /^[a-z0-9_-]+$/i.test(viewPath)
+      ? "/" + base + "/" + viewPath : "";
+    reference.hidden = !originalUrl;
+    status.textContent = view && !choices.length ? "Ingen faste kort i denne visning. Prøv kortets YAML." : "";
+  };
+  dashboard.onchange = () => { loadedViews = []; drawView(); };
+  views.onchange = drawView;
   load.onclick = async () => {
     load.disabled = dashboard.disabled = true;
-    cards.hidden = use.hidden = true;
-    status.textContent = "Henter kort…";
+    loadedViews = [];
+    drawView();
+    status.textContent = "Henter visninger…";
     try {
       const url_path = dashboard.value;
       const config = await hass.callWS({type: "lovelace/config", ...(url_path ? {url_path} : {})});
-      choices = cardChoices(config);
-      cards.replaceChildren();
-      appendOptions(cards, choices.map(([, label], i) => [String(i), label]), "0");
-      cards.hidden = use.hidden = !choices.length;
-      status.textContent = choices.length ? "" : "Ingen faste kort fundet. Automatisk byggede dashboards kan kræve kortets YAML.";
+      loadedViews = Array.isArray(config.views) ? config.views : [];
+      views.replaceChildren();
+      appendOptions(views, loadedViews.map((view, i) => [String(i), view.title || "Visning " + (i + 1)]), "0");
+      drawView();
+      if (!loadedViews.length) status.textContent = "Ingen visninger fundet. Prøv kortets YAML.";
     } catch {
-      status.textContent = "Kunne ikke hente dashboardets kort. Brug kortets YAML i stedet.";
+      status.textContent = "Kunne ikke læse dashboardet. Prøv kortets YAML.";
     } finally {
       load.disabled = dashboard.disabled = false;
     }
   };
-  use.onclick = () => { if (choices[cards.value]) onCard(cloneConfig(choices[cards.value][0])); };
-  field.append(dashboard, load, cards, use, status);
+  use.onclick = () => { if (choices[cards.value]) onCard(cloneConfig(choices[cards.value])); };
+  useView.onclick = () => { if (choices.length) onCard({type: "vertical-stack", cards: cloneConfig(choices)}); };
+  reference.onclick = () => { if (originalUrl) onCard({type: "iframe", url: originalUrl}); };
+  drawView();
+  field.append(dashboard, load, views, cards, use, useView, reference, status);
   return field;
 }
 
@@ -350,33 +361,10 @@ export function widgetInputs(hass, widget, change, sources=[]) {
   } else if(["news","clock","calendar","text","image"].includes(widget.kind)){
     fragment.append(contentInputs(widget,change,sources));
   } else {
-    const weather = widget.kind === "weather";
-    if (weather) {
-      const select = document.createElement("select");
-      select.setAttribute("aria-label", "Vejrvisning");
-      appendOptions(select, weatherViews, widget.weatherView || "current");
-      select.onchange = () => change("weatherView", select.value);
-      fragment.append(select);
-      const units=document.createElement("details"),summary=document.createElement("summary");
-      summary.textContent="Måleenheder for denne widget";
-      units.append(summary);
-      for(const [key,name,options] of weatherUnitSettings){
-        const label=document.createElement("label"),field=document.createElement("select");
-        label.textContent=name;
-        appendOptions(field,[["","Følg dashboardet"],...options.map(value=>[value,weatherUnitLabel(value)])],widget.weatherUnits?.[key]||"");
-        field.onchange=()=>{
-          const update={...widget.weatherUnits};
-          if(field.value)update[key]=field.value;else delete update[key];
-          change("weatherUnits",update);
-        };
-        label.append(field);units.append(label);
-      }
-      fragment.append(units);
-    }
     fragment.append(entityPicker(hass, widget.entity ? [widget.entity] : [],
       ids => change("entity", ids[0] || ""), {
         domains: widgetDomains[widget.kind],
-        placeholder: weather ? "Brug dashboardets vejrkilde" : "Vælg entitet"
+        placeholder: "Vælg entitet"
       }));
   }
   return fragment;

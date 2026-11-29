@@ -13,6 +13,5 @@ class LiveBoardConfigFlow(config_entries.ConfigFlow, domain="tiny_liveboard"):
         schema = vol.Schema({
             vol.Optional("camera0"): selector.EntitySelector(selector.EntitySelectorConfig(domain="camera")),
             vol.Optional("camera1"): selector.EntitySelector(selector.EntitySelectorConfig(domain="camera")),
-            vol.Optional("weather"): selector.EntitySelector(selector.EntitySelectorConfig(domain="weather")),
         })
         return self.async_show_form(step_id="user", data_schema=schema)

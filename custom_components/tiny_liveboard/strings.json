@@ -6,8 +6,7 @@
         "description": "Select existing Home Assistant entities. Additional settings are available in Studio.",
         "data": {
           "camera0": "Camera 1",
-          "camera1": "Camera 2",
-          "weather": "Weather"
+          "camera1": "Camera 2"
         }
       }
     },

@@ -6,8 +6,7 @@
         "description": "Vælg eksisterende Home Assistant-enheder. Øvrige indstillinger findes i Studio.",
         "data": {
           "camera0": "Kamera 1",
-          "camera1": "Kamera 2",
-          "weather": "Vejr"
+          "camera1": "Kamera 2"
         }
       }
     },

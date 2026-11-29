@@ -17,19 +17,16 @@ test("unknown profile returns base",()=>assert.equal(resolveProfile(base,"constr
 test("invalid timezone falls back",()=>assert.equal(scheduledProfile(base,"kitchen",new Date(),"invalid"),"Day"));
 
 
-test("automatic dashboard stacks weather under cameras in portrait",()=>{
- const {c0,c1,weather}=defaultBoardBoxes(390,740,["c0","c1"],true);
- assert.ok(c0.x<c1.x&&c0.y===c1.y);
- assert.ok(weather.y>c0.y+c0.h);
- assert.ok(weather.w>90);
+test("automatic dashboard stacks cameras in portrait",()=>{
+ const {c0,c1}=defaultBoardBoxes(390,740,["c0","c1"]);
+ assert.ok(c1.y>c0.y+c0.h&&c0.x===c1.x);
+ assert.ok(c0.w>90&&c1.w>90);
 });
-test("automatic landscape uses the width available to visible components",()=>{
- const {c1,weather}=defaultBoardBoxes(1024,700,["c1"],true);
- assert.ok(c1.x+c1.w<weather.x);
- assert.ok(c1.h>90&&weather.h>90);
- assert.ok(defaultBoardBoxes(1024,700,["c1"],false).c1.w>95);
+test("automatic landscape uses the width available to visible cameras",()=>{
+ const {c0,c1}=defaultBoardBoxes(1024,700,["c0","c1"]);
+ assert.ok(c0.x+c0.w<c1.x&&c0.y===c1.y);
+ assert.ok(defaultBoardBoxes(1024,700,["c1"]).c1.w>95);
 });
-
 
 test("landscape display scales controls within readable bounds",()=>{
  assert.ok(boardScale(1920,1080)>boardScale(1280,720));

@@ -61,3 +61,54 @@ class ScreenConfigTests(unittest.TestCase):
                 config["widgets"][0][key] = value
                 with self.assertRaises(ValueError):
                     validate(config)
+
+
+def test_weather_migration_preserves_geometry_and_accepts_twenty_existing_widgets():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("migration", source.with_name("migration.py"))
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+
+    left = {"x": 1, "y": 5, "w": 35, "h": 35}
+    right = {"x": 50, "y": 15, "w": 45, "h": 60}
+    legacy = {
+        "weather": "weather.home",
+        "dmiFeed": "yes",
+        "layout": {"c0": left, "c1": left, "weather": right},
+        "layers": {"c0": 5, "weather": 12},
+        "elementSettings": {"weather": {"locked": True, "design": {"backgroundOpacity": 65}}},
+        "widgets": [
+            {"kind": "weather", "weatherView": "hourly", "z": 15, **left},
+            *[{"kind": "text", "z": i, **left} for i in range(19)],
+        ],
+        "profiles": {"Inherited": {"news": "Keep"}, "Own": {"weather": "weather.office"}},
+    }
+    converted = migration.migrate_config(legacy)
+    assert validate(converted) == migration.migrate_config(converted)
+    assert len(converted["widgets"]) == 21
+    assert "weather" not in converted and "dmiFeed" not in converted
+    assert converted["layout"] == {"c0": left, "c1": left}
+    main, hourly, *_ = converted["widgets"]
+    assert all(main[key] == value for key, value in right.items())
+    assert main["locked"] and main["z"] == 12 and main["design"]["backgroundOpacity"] == 65
+    assert hourly["card"]["forecast_type"] == "hourly"
+    assert converted["profiles"]["Inherited"] == {"news": "Keep"}
+    assert converted["profiles"]["Own"]["widgets"][0]["card"]["entity"] == "weather.office"
+
+    patch = {"visibility": {"c0": True, "weather": False}}
+    updated_patch = migration.migrate_device_patch(patch, legacy)
+    assert updated_patch["widgets"][0]["hidden"]
+    assert migration.migrate_device_patch(updated_patch, converted) == updated_patch
+
+
+def test_default_weather_layout_keeps_room_for_camera():
+    import runpy
+
+    migrate = runpy.run_path(str(source.with_name("migration.py")))["migrate_config"]
+    converted = validate(migrate({"weather": "weather.home", "visibility": {"c1": False}}))
+    camera = converted["layout"]["c0"]
+    assert camera["x"] + camera["w"] < converted["widgets"][0]["x"]
+    assert camera["h"] == 98
+    legacy = {"widgets": [{"kind": "weather", "x": 5, "y": 5, "w": 25, "h": 25, "z": 5}]}
+    assert validate(migrate(legacy))["widgets"][0]["card"]["type"] == "markdown"
