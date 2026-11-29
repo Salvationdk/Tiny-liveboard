@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.29
+
+- Added automatic, persistent browser registration with viewport and device diagnostics, naming, online status and a primary display.
+- Added WebSocket-based Live Remote Studio sessions with per-device and per-profile saves, live undo, rollback, throttled updates and conflict handling.
+- Reused the adaptive renderer for the dashboard and Studio preview. Position-only updates retain camera and widget elements.
+- Versioned the HA panel entry module and added visible startup diagnostics for older WebViews.
+
 ## 0.1.28
 
 - Added an administrator-only Studio sidebar entry that starts without camera streams.

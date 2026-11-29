@@ -21,6 +21,7 @@ from .news import NewsEngine, settings
 from .alerts import AlertEngine
 from .media import MediaEngine, MediaError, configured_stream
 from .motion import MotionEngine
+from .remote import RemoteStudio, register_commands
 
 DOMAIN = "tiny_liveboard"
 _LOGGER = logging.getLogger(__name__)
@@ -209,6 +210,8 @@ async def async_setup_entry(hass, entry):
         await store.async_save(config)
     hass.data[DOMAIN] = {"media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "alerts": AlertEngine(hass), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
     data = hass.data[DOMAIN]
+    data["remote"] = RemoteStudio(hass, lambda: data["config"], profile_config, allowed_profile, validate_layout, data["save_lock"])
+    await data["remote"].load()
     data["playback"] = {}
     try:
         await hass.async_add_executor_job(data["media"].migrate)
@@ -231,6 +234,7 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, get_dmi)
         websocket_api.async_register_command(hass, screen_heartbeat)
         websocket_api.async_register_command(hass, screen_status)
+        register_commands(hass, websocket_api, active_response)
         hass.data[DOMAIN + "_registered"] = True
     async def cleanup_media(now):
         if data.get("closing"):
@@ -246,7 +250,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel", "module_url": "/tiny_liveboard/display.js?v=0.1.28",
+        "name": "tiny-liveboard-panel-029", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.29",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -257,6 +261,7 @@ async def async_setup_entry(hass, entry):
         hass, "custom", sidebar_title="Tiny LiveBoard Studio", sidebar_icon="mdi:pencil-ruler",
         frontend_url_path="tiny-liveboard-studio", config=panel_config, require_admin=True,
     )
+    entry.async_on_unload(async_track_time_interval(hass, data["remote"].expire, timedelta(seconds=5)))
     if warnings_enabled(config):
         data["alerts"].wis2.start()
     return True
@@ -264,6 +269,7 @@ async def async_setup_entry(hass, entry):
 async def async_unload_entry(hass, entry):
     data = hass.data[DOMAIN]
     data["closing"] = True
+    data["remote"].close()
     frontend.async_remove_panel(hass, "tiny-liveboard-studio")
     frontend.async_remove_panel(hass, "tiny-liveboard")
     pending = [task for task in data.get("requests", ()) if not task.done()]
@@ -320,6 +326,7 @@ async def save_config(hass, connection, msg):
         previous = data["config"]
         await data["store"].async_save(config)
         data["config"] = config
+        data["remote"].expire()
         data["playback"].clear()
         if any(previous.get(key) != config.get(key) for key in previous.keys() | config.keys()
                if key.startswith(("motion", "camera", "captureRtsp"))):

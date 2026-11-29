@@ -1,0 +1,350 @@
+"""Persistent screen registry and transient, connection-owned Studio sessions."""
+import asyncio
+from dataclasses import dataclass, field
+import json
+import secrets
+import time
+
+from homeassistant.core import callback
+from homeassistant.helpers.storage import Store
+import voluptuous as vol
+
+DOMAIN = "tiny_liveboard"
+DEVICE = vol.Match(r"^[0-9a-f]{32}\Z")
+PROFILE = vol.All(str, vol.Length(max=64))
+DIMENSION = vol.All(int, vol.Range(min=1, max=16384))
+SIZE = {vol.Required("width"): DIMENSION, vol.Required("height"): DIMENSION}
+METRICS = {
+    vol.Required("viewport"): SIZE,
+    vol.Required("screen"): SIZE,
+    vol.Required("available"): SIZE,
+    vol.Optional("resolution"): SIZE,
+    vol.Required("dpr"): vol.All(vol.Coerce(float), vol.Range(min=.1, max=20)),
+    vol.Required("orientation"): vol.In(("landscape", "portrait")),
+    vol.Required("browser"): vol.All(str, vol.Length(max=180)),
+    vol.Required("version"): vol.All(str, vol.Length(max=20)),
+    vol.Optional("error", default=""): vol.All(str, vol.Length(max=100)),
+}
+VISUAL_KEYS = frozenset("""
+    layout widgets visibility layers screenFormat screenScale news newsColor breakingColor
+    newsSpeed boardTheme themebg themesurface themetext themeaccent themeRadius themeGlass
+    themeBlur themeFont themeWeight themeBackground themeDay themeNight themeDayStart
+    themeNightStart scaleBoard scaleWeather scaleTemperature scaleTicker scaleReader
+    scaleCapture weatherTheme weatherIcons weatherAnimation weatherIconSize
+    weatherForecastIconSize weatherAnimationSpeed weatherSpeedFactor
+""".split())
+
+LEASE = 20
+MIN_UPDATE = .09
+
+
+class RemoteError(Exception):
+    """A fixed-length user-facing error without config data."""
+
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+def visual_settings(config):
+    return {key: value for key, value in config.items() if key in VISUAL_KEYS}
+
+
+@dataclass
+class Watcher:
+    connection: object
+    message_id: int
+    profile: str
+    seen: float = field(default_factory=time.monotonic)
+
+
+@dataclass
+class Edit:
+    token: str
+    connection: object
+    message_id: int
+    profile: str
+    revision: int
+    device_revision: int
+    deadline: float = field(default_factory=lambda: time.monotonic() + LEASE)
+    updated: float = 0
+    live: dict | None = None
+
+
+class RemoteStudio:
+    def __init__(self, hass, config, profile_config, allowed_profile, validate_layout, config_lock):
+        self.store = Store(hass, 1, DOMAIN + ".devices", private=True, atomic_writes=True)
+        self.config = config
+        self.profile_config = profile_config
+        self.allowed_profile = allowed_profile
+        self.validate_layout = validate_layout
+        self.devices = {}
+        self.primary = ""
+        self.watchers = {}
+        self.edits = {}
+        self.lock = asyncio.Lock()
+        self.config_lock = config_lock
+
+    async def load(self):
+        stored = await self.store.async_load() or {}
+        self.devices = stored.get("devices", {})
+        self.primary = stored.get("primary", "")
+
+    def storage(self):
+        return {"devices": self.devices, "primary": self.primary}
+
+    def check_owner(self, device, user):
+        record = self.devices.get(device)
+        if record and record["owner"] != user.id:
+            raise RemoteError("unauthorized", "Denne skærm er registreret til en anden HA-bruger.")
+        return record
+
+    def register(self, device, user, metrics, profile):
+        record = self.check_owner(device, user)
+        if not self.allowed_profile(self.config(), user, profile):
+            raise RemoteError("unauthorized", "Skærmprofilen er ikke tilladt.")
+        if record is None:
+            if len(self.devices) >= 128:
+                raise RemoteError("limit", "Der kan registreres højst 128 skærme.")
+            record = self.devices[device] = {"owner": user.id, "name": "", "revision": 0, "saved": {}}
+        if record.get("metrics") != metrics or record.get("profile") != profile:
+            record.update(metrics=metrics, profile=profile)
+            self.store.async_delay_save(self.storage, 2)
+        return record
+
+    def snapshot(self, device, profile):
+        saved = self.devices[device]["saved"].get(profile, {})
+        edit = self.edits.get(device)
+        live = edit.live if edit and edit.profile == profile else None
+        return {"saved": saved, "live": live, "profile": profile}
+
+    def publish(self, device):
+        watch = self.watchers.get(device)
+        if watch and self.allowed_profile(self.config(), watch.connection.user, watch.profile):
+            watch.connection.send_event(watch.message_id, self.snapshot(device, watch.profile))
+        elif watch:
+            watch.connection.send_event(watch.message_id, {"saved": {}, "live": None, "profile": watch.profile})
+
+    def watch(self, connection, msg):
+        device, profile = msg["device"], msg["profile"]
+        self.register(device, connection.user, msg["metrics"], profile)
+        previous = self.watchers.get(device)
+        if previous:
+            self.end(device, "Forbindelsen til målskærmen blev erstattet.")
+            previous.connection.send_event(previous.message_id, {"saved": {}, "live": None, "superseded": True})
+        watch = self.watchers[device] = Watcher(connection, msg["id"], profile)
+
+        def unsubscribe():
+            if self.watchers.get(device) is watch:
+                del self.watchers[device]
+                self.end(device, "Forbindelsen til målskærmen blev afbrudt.")
+
+        connection.subscriptions[msg["id"]] = unsubscribe
+        connection.send_result(msg["id"])
+        self.publish(device)
+
+    def measure(self, connection, msg):
+        device, profile = msg["device"], msg["profile"]
+        watch = self.watchers.get(device)
+        if not watch or watch.connection is not connection:
+            raise RemoteError("offline", "Skærmforbindelsen skal genetableres.")
+        previous = self.devices[device]["metrics"]["viewport"]
+        record = self.register(device, connection.user, msg["metrics"], profile)
+        watch.seen = time.monotonic()
+        if watch.profile != profile:
+            watch.profile = profile
+            self.end(device, "Målskærmen skiftede profil.")
+            self.publish(device)
+        elif previous != record["metrics"]["viewport"]:
+            edit = self.edits.get(device)
+            if edit:
+                edit.connection.send_event(edit.message_id, {
+                    "type": "target", "viewport": record["metrics"]["viewport"],
+                })
+
+    def list_devices(self):
+        return [{
+            "device": device, "name": record["name"], "profile": record.get("profile", ""),
+            "online": device in self.watchers, "primary": device == self.primary,
+            "metrics": record.get("metrics", {}),
+        } for device, record in self.devices.items()]
+
+    async def name_device(self, device, name, primary):
+        async with self.lock:
+            if device not in self.devices:
+                raise RemoteError("not_found", "Skærmen er ikke registreret.")
+            previous_name, previous_primary = self.devices[device]["name"], self.primary
+            self.devices[device]["name"] = name.strip()
+            if primary:
+                self.primary = device
+            elif self.primary == device:
+                self.primary = ""
+            try:
+                await self.store.async_save(self.storage())
+            except Exception:
+                self.devices[device]["name"], self.primary = previous_name, previous_primary
+                raise
+
+    def begin(self, connection, msg):
+        device = msg["device"]
+        watch = self.watchers.get(device)
+        if not watch or not self.allowed_profile(self.config(), watch.connection.user, watch.profile):
+            raise RemoteError("offline", "Målskærmen er offline eller uden adgang til profilen.")
+        if device in self.edits:
+            raise RemoteError("busy", "Målskærmen redigeres allerede.")
+        record = self.devices[device]
+        config = self.config()
+        edit = self.edits[device] = Edit(
+            secrets.token_hex(16), connection, msg["id"], watch.profile,
+            config.get("_revision", 0), record["revision"],
+        )
+
+        def unsubscribe():
+            if self.edits.get(device) is edit:
+                self.end(device, notify=False)
+
+        connection.subscriptions[msg["id"]] = unsubscribe
+        current = self.profile_config(config, watch.profile)
+        visual = {**visual_settings(current), **record["saved"].get(watch.profile, {})}
+        connection.send_result(msg["id"])
+        connection.send_event(msg["id"], {
+            "type": "begin", "token": edit.token, "profile": watch.profile,
+            "viewport": record["metrics"]["viewport"], "layout": visual, "keys": sorted(VISUAL_KEYS),
+            "kiosk": current.get("kiosk"), "camera0": current.get("camera0"), "camera1": current.get("camera1"),
+        })
+
+    def get_edit(self, connection, msg):
+        device = msg["device"]
+        edit = self.edits.get(device)
+        if not edit or edit.connection is not connection or edit.token != msg["token"]:
+            raise RemoteError("session_closed", "Live-sessionen er afsluttet.")
+        if edit.deadline <= time.monotonic():
+            self.end(device, "Live-sessionen udløb.")
+            raise RemoteError("session_closed", "Live-sessionen udløb.")
+        if (edit.revision != self.config().get("_revision", 0)
+                or edit.device_revision != self.devices[device]["revision"]):
+            self.end(device, "Konfigurationen er ændret. Åbn en ny live-session.")
+            raise RemoteError("conflict", "Konfigurationen er ændret. Åbn en ny live-session.")
+        edit.deadline = time.monotonic() + LEASE
+        return edit
+
+    def clean_patch(self, value):
+        if set(value) - VISUAL_KEYS:
+            raise RemoteError("invalid_layout", "Liveændringen indeholder en ukendt indstilling.")
+        try:
+            if len(json.dumps(value, allow_nan=False).encode()) > 96 * 1024:
+                raise ValueError
+            self.validate_layout(value)
+            for key, item in value.items():
+                if key not in {"layout", "widgets", "visibility", "layers"} and (
+                    type(item) not in (str, int, float) or len(str(item)) > 2048
+                ):
+                    raise ValueError
+        except (TypeError, ValueError, OverflowError, RecursionError) as err:
+            raise RemoteError("invalid_layout", "Layoutet indeholder ugyldige værdier.") from err
+        return value
+
+    def update(self, connection, msg):
+        edit = self.get_edit(connection, msg)
+        if "layout" not in msg:
+            return
+        now = time.monotonic()
+        if now - edit.updated < MIN_UPDATE:
+            return
+        edit.live = self.clean_patch(msg["layout"])
+        edit.updated = now
+        self.publish(msg["device"])
+
+    async def save(self, connection, msg):
+        async with self.config_lock, self.lock:
+            edit = self.get_edit(connection, msg)
+            device = msg["device"]
+            record = self.devices[device]
+            saved = {**record["saved"], edit.profile: self.clean_patch(msg["layout"])}
+            updated = {**record, "saved": saved, "revision": record["revision"] + 1}
+            staged = {**self.devices, device: updated}
+            if sum(len(json.dumps(row["saved"]).encode()) for row in staged.values()) > 8 * 1024 * 1024:
+                raise RemoteError("limit", "Lagerpladsen til skærmlayout er fyldt.")
+            await self.store.async_save({"devices": staged, "primary": self.primary})
+            record.update(saved=saved, revision=updated["revision"])
+            if self.edits.get(device) is edit:
+                self.end(device, "Layout gemt.", kind="saved")
+            else:
+                self.publish(device)
+
+    def end(self, device, message="", *, notify=True, kind="closed"):
+        edit = self.edits.pop(device, None)
+        if not edit:
+            return
+        self.publish(device)
+        if notify:
+            edit.connection.send_event(edit.message_id, {"type": kind, "message": message})
+
+    @callback
+    def expire(self, now=None):
+        clock = time.monotonic()
+        for device, watch in list(self.watchers.items()):
+            if clock - watch.seen > 50:
+                watch.connection.subscriptions.pop(watch.message_id, None)
+                del self.watchers[device]
+                watch.connection.send_event(watch.message_id, {"reload": True})
+                self.end(device, "Målskærmen svarer ikke.")
+        for device, edit in list(self.edits.items()):
+            if (edit.deadline <= clock
+                    or edit.revision != self.config().get("_revision", 0)):
+                self.end(device, "Live-sessionen er udløbet eller konfigurationen blev ændret.")
+
+    def close(self):
+        for device in list(self.edits):
+            self.end(device, "Tiny LiveBoard genindlæses.")
+        for watch in self.watchers.values():
+            watch.connection.subscriptions.pop(watch.message_id, None)
+            watch.connection.send_event(watch.message_id, {"saved": {}, "live": None, "reload": True})
+        self.watchers.clear()
+
+
+def register_commands(hass, websocket_api, active_response):
+    """Attach the existing Home Assistant WebSocket auth and task lifecycle."""
+    key = {vol.Required("device"): DEVICE}
+    wall = {**key, vol.Required("metrics"): METRICS, vol.Required("profile"): PROFILE}
+    session = {**key, vol.Required("token"): DEVICE}
+    specs = (
+        ("client_watch", wall, False, True, lambda r, c, m: r.watch(c, m)),
+        ("client_measure", wall, False, False, lambda r, c, m: r.measure(c, m)),
+        ("client_list", {}, True, False, lambda r, *_: r.list_devices()),
+        ("client_name", {**key, vol.Required("name"): vol.All(str, vol.Length(max=64)),
+                         vol.Required("primary"): bool},
+         True, False, lambda r, c, m: r.name_device(m["device"], m["name"], m["primary"])),
+        ("remote_begin", key, True, True, lambda r, c, m: r.begin(c, m)),
+        ("remote_update", {**session, vol.Optional("layout"): dict},
+         True, False, lambda r, c, m: r.update(c, m)),
+        ("remote_save", {**session, vol.Required("layout"): dict}, True, False, lambda r, c, m: r.save(c, m)),
+        ("remote_cancel", session, True, False, _cancel),
+    )
+    for name, schema, admin, subscription, operation in specs:
+        def make_handler(operation, subscription):
+            async def command(hass, connection, msg):
+                remote = hass.data[DOMAIN]["remote"]
+                try:
+                    result = operation(remote, connection, msg)
+                    if asyncio.iscoroutine(result):
+                        result = await result
+                except RemoteError as err:
+                    connection.send_error(msg["id"], err.code, str(err))
+                    return
+                if not subscription:
+                    connection.send_result(msg["id"], result)
+            return command
+
+        handler = active_response(make_handler(operation, subscription))
+        if admin:
+            handler = websocket_api.require_admin(handler)
+        handler = websocket_api.websocket_command({
+            vol.Required("type"): DOMAIN + "/" + name, **schema,
+        })(handler)
+        websocket_api.async_register_command(hass, handler)
+
+
+def _cancel(remote, connection, msg):
+    remote.get_edit(connection, msg)
+    remote.end(msg["device"], "Ændringer annulleret.")

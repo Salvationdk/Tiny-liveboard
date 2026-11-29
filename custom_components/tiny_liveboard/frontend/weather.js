@@ -1,4 +1,4 @@
-import {timeoutSignal} from "./compat.js?v=0.1.28";
+import {timeoutSignal} from "./compat.js?v=0.1.29";
 export const weatherCatalog=["sunny","clear-night","partlycloudy","partlycloudy-night","cloudy","rainy","pouring","snowy","snowy-rainy","lightning","lightning-rainy","fog","windy","windy-variant","hail","exceptional","drizzle","showers","showers-night","freezing-rain","heavy-snow","snow-showers","snow-showers-night","sleet","mist","haze","smoke","dust","sandstorm","storm","hurricane","tornado","frost","ice","heat","cold","sunrise","sunset","moon-new","moon-waxing","moon-quarter","moon-full","moon-waning","humidity","uv","pollen","pressure","visibility","flood","warning"];
 function catalogArt(condition,night){
  const svg=baseWeatherArt("unknown");svg.replaceChildren();

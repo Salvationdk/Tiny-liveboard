@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.28`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.29`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -23,11 +23,20 @@ profile: Køkken
 
 Højde angives i pixels fra 240 til 2400. `profile` er valgfri. Brug én aktiv visning af samme kamera pr. skærm, når videoforbruget skal holdes nede.
 
+## Live Remote Studio
+
+1. Åbn **Tiny LiveBoard** på APPC'en. Standardadressen registrerer automatisk browseren, også uden et skærm-ID i URL'en.
+2. Åbn **Tiny LiveBoard Studio** på telefonen som administrator. Vælg APPC'en under **Målskærm**. Enhederne har hvert sit ID, selv med samme HA-login. Første gang kan du genkende APPC'en på målene og gemme navnet samt markere den som **Primær skærm**.
+3. Tryk **Start live-redigering**. Studio henter målskærmens aktive profil og eventuelle tidligere gemte tilpasninger. Træk, størrelse, eksisterende widgets, tema og den manuelle nyhedstekst virker live på målskærmen. Den manuelle tekst vises i nyhedsbjælken, når feeds ikke viser overskrifter.
+4. Tryk **Gem på målskærm** for at gemme layoutet for den aktuelle profil på den valgte enhed. **Fortryd** sender det foregående layout tilbage til skærmen. **Annullér live** genskaber det gemte layout. Hvis en af forbindelserne brydes, genskabes det gemte layout og en ny live-session kan startes efter genforbindelse.
+
+Skærm-ID og sidste mål bevares efter genstart. Browserdata skal bevares, og den samme HA-adresse skal bruges på målskærmen for at genkende dens browser-ID. Studio viser viewporten i CSS-pixel, enhedens rapporterede skærmmål, DPR, orientering og frontendversion. Skærmpixel beregnes ud fra browserens skærmmål og DPR. Hvis to faner i samme browser åbner et dashboard, repræsenterer den sidst åbnede visning den browser.
+
 ## Studio og skærmprofiler
 
 APPC-15DSKP med Android 9 og WebView 96 er det primære kompatibilitetsmål. Under **Studio → Layout** fylder **Tilpas automatisk** skærmen i stående og liggende format. **16:9** kan vælges til en bestemt skærmprofil. **Tekst og betjening** kan sættes til 90–150 %. Eksisterende brugerdefinerede placeringer beholder deres relative koordinater. Nyhedsbjælken får en separat linje til overskrifter på smalle skærme.
 
-Studio måler det tilgængelige visningsområde i browseren i CSS-pixel. En registreret skærm rapporterer også sine mål til Home Assistant. Hvis du redigerer fra telefon eller computer, kan du vælge skærm-ID'et (fx `appc`) under **Forhåndsvis på**. Åbn den registrerede skærms adresse på APPC'en, så Studio kan hente målene. Forhåndsvisningen beregnes i skærmens egne mål og vises skaleret ned, hvis editoren er smallere. Vælg en skærmprofil særskilt, hvis du vil redigere dens indhold. Tekst og betjening skaleres automatisk efter visningsområdet, og profilens procent finjusterer den automatiske skalering.
+Studio måler det tilgængelige visningsområde i browseren i CSS-pixel. En skærm rapporterer sine mål til Home Assistant. Vælg den under **Målskærm** for at se en forhåndsvisning i dens mål. Studio skalerer hele forhåndsvisningen ned, hvis editoren er smallere. Live-redigering indlæser den valgte skærms aktuelle layout. Tekst og betjening skaleres automatisk efter visningsområdet, og profilens procent finjusterer den automatiske skalering.
 
 Som administrator kan du åbne **Tiny LiveBoard Studio** direkte fra Home Assistants sidebjælke eller via `/tiny-liveboard-studio`. Studio åbner uden at starte dashboardets videostreams. Den tidligere adresse `/tiny-liveboard?studio=1` virker også. På standardpanelet vises Studio-knappen også, når kiosk er slået til.
 
