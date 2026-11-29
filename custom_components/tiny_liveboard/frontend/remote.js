@@ -1,5 +1,7 @@
+import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.35";
+
 // Only JSON messages cross the Home Assistant WebSocket.
-export const frontendVersion = "0.1.34";
+export const frontendVersion = "0.1.35";
 
 function deviceId() {
   const key = "tiny-liveboard-device";
@@ -48,6 +50,7 @@ export class DisplayConnection {
     this.generation = 0;
     this.saved = {};
     this.changed = () => {
+      debugEvent("dashboard", "remote_connection", "disconnected");
       this.detach();
       this.onLayout(this.saved);
     };
@@ -74,19 +77,23 @@ export class DisplayConnection {
         const stop = await this.connection.subscribeMessage(event => {
           if (generation !== this.generation) return;
           if (event.reload || event.superseded) {
+            debugEvent("dashboard", "remote_subscription", event.superseded ? "superseded" : "reload");
             this.superseded = !!event.superseded;
             this.changed();
             return;
           }
           if (event.profile !== (this.board.activeProfile || "")) return;
           this.saved = event.saved;
-          this.onLayout({...event.saved, ...event.live});
+          const applied = this.onLayout({...event.saved, ...event.live});
+          if (event.live) debugEvent("dashboard", "remote_preview", applied ? "applied" : "unchanged");
+          else if (applied) debugEvent("dashboard", "remote_layout", "applied");
         }, command("client_watch", payload), {resubscribe: false});
         if (generation !== this.generation) {
           void unsubscribe(stop);
           return;
         }
         this.stop = stop;
+        debugEvent("dashboard", "remote_subscription", "confirmed");
       } else {
         await this.board._hass.callWS(command("client_measure", payload));
       }
@@ -98,6 +105,7 @@ export class DisplayConnection {
       if (generation === this.generation) {
         this.changed();
         this.error = error?.code || "connection_error";
+        debugEvent("dashboard", "remote_subscription", errorKind(error));
       }
     } finally {
       this.pending = false;
@@ -126,7 +134,10 @@ export class RemoteEdit {
     this.device = device;
     this.onEvent = onEvent;
     this.connection = board._hass.connection;
-    this.lost = () => this.finish({type: "closed", message: "Forbindelsen blev afbrudt. Start en ny live-session."});
+    this.lost = () => {
+      debugEvent("studio", "remote_connection", "disconnected");
+      this.finish({type: "closed", message: "Forbindelsen blev afbrudt. Start en ny live-session."});
+    };
     this.connection.addEventListener("disconnected", this.lost);
   }
 
@@ -135,6 +146,7 @@ export class RemoteEdit {
       const stop = await this.connection.subscribeMessage(event => {
         if (this.closed) return;
         if (event.type === "begin") {
+          debugEvent("studio", "remote_session", "started");
           this.token = event.token;
           this.keys = new Set(event.keys);
           this.keepalive = setInterval(() => this.send("remote_update").catch(this.lost), 5000);
@@ -148,6 +160,7 @@ export class RemoteEdit {
       if (this.closed) void unsubscribe(stop);
       else this.stop = stop;
     } catch (error) {
+      debugEvent("studio", "remote_session", errorKind(error));
       this.finish({type: "closed", message: error?.message || "Live-sessionen kunne ikke startes."});
     }
   }
@@ -175,7 +188,9 @@ export class RemoteEdit {
     this.sending = true;
     try {
       await this.send("remote_update", values);
+      debugEvent("studio", "remote_preview", "server_ack");
     } catch (error) {
+      debugEvent("studio", "remote_preview", errorKind(error));
       if (error?.code === "invalid_layout") this.onEvent({type: "invalid", message: error.message});
       else this.lost();
     } finally {
@@ -191,6 +206,10 @@ export class RemoteEdit {
     this.saving = true;
     try {
       await this.send("remote_save", values);
+      debugEvent("studio", "remote_save", "confirmed");
+    } catch (error) {
+      debugEvent("studio", "remote_save", errorKind(error));
+      throw error;
     } finally {
       this.saving = false;
     }
@@ -198,7 +217,9 @@ export class RemoteEdit {
 
   cancel() {
     if (this.token && !this.closed) {
-      void this.send("remote_cancel").catch(() => {});
+      void this.send("remote_cancel")
+        .then(() => debugEvent("studio", "remote_cancel", "confirmed"))
+        .catch(error => debugEvent("studio", "remote_cancel", errorKind(error)));
     }
     this.finish({type: "closed", message: "Ændringer annulleret."});
   }

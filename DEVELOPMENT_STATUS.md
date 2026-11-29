@@ -2,6 +2,14 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.35 – lokal testlog
+
+Udgangspunkt `3df2e3d` (0.1.34). `frontend/diagnostics.js` gemmer op til 180 hændelser i den aktive browserfane. Dashboard og Studio registrerer konkrete resultater. Telefon og målskærm eksporterer hver sin log. Gemning til Home Assistant er uændret.
+
+- Lokalt bestået på Python 3.14.10. 23 Python-tests og 10 deltests, tre JavaScript-testsuiter og syntakskontrol.
+- Linux Chromium 96 med simuleret Home Assistant. Afprøvet Studio med frivillig aktivering, målskærm via `?debug=1`, en simuleret liveændring anvendt på skærmen, nyheder med artikel og HTTP 404, utilgængeligt kamera, kortindlæsning, visning, eksport, udeladelse af følsomme testdata, stop og rydning.
+- Afventer en testlog fra fysisk APPC og telefon. Ved videofejl kan den suppleres med Home Assistants log omkring det registrerede tidspunkt.
+
 ## 0.1.34 – layout og Lovelace
 
 Udgangspunkt `f2a332c` (0.1.33). Manifest, panel, frontendmoduler og ressource-URL bruger 0.1.34.

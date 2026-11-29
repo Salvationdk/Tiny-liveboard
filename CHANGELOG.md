@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.35
+
+- Tilføj en frivillig testlog i Studio og på målskærmen. Log indlæsning, Lovelace, nyheder, kalender, kameraer, medier og Live Remote Studio.
+- Skeln mellem serverens kvittering og et layout anvendt på målskærmen, og mellem bekræftede videoframes og reservebilleder. Tilføj eksport og kopiérbar tekst uden adresser, tokens eller brugerindhold.
+
 ## 0.1.34
 
 - Fjern Tiny LiveBoards egen vejrmotor, eksterne vejrkilder og MQTT-afhængighed. Flyt eksisterende vejrwidgets til native Home Assistant-kort med samme layout, når en vejrentitet er konfigureret.

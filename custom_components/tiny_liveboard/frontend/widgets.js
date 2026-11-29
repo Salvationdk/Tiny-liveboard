@@ -1,4 +1,5 @@
-import {cloneConfig} from "./compat.js?v=0.1.34";
+import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.35";
+import {cloneConfig} from "./compat.js?v=0.1.35";
 
 export const widgetKinds = [
   ["lovelace", "Lovelace-kort"], ["news","Nyhedsbjælke"],
@@ -188,11 +189,13 @@ function existingCards(hass, onCard) {
       const url_path = dashboard.value;
       const config = await hass.callWS({type: "lovelace/config", ...(url_path ? {url_path} : {})});
       loadedViews = Array.isArray(config.views) ? config.views : [];
+      debugEvent("studio", "lovelace_views", loadedViews.length ? "loaded" : "empty", {views: loadedViews.length});
       views.replaceChildren();
       appendOptions(views, loadedViews.map((view, i) => [String(i), view.title || "Visning " + (i + 1)]), "0");
       drawView();
       if (!loadedViews.length) status.textContent = "Ingen visninger fundet. Prøv kortets YAML.";
-    } catch {
+    } catch (error) {
+      debugEvent("studio", "lovelace_views", errorKind(error));
       status.textContent = "Kunne ikke læse dashboardet. Prøv kortets YAML.";
     } finally {
       load.disabled = dashboard.disabled = false;
@@ -221,7 +224,10 @@ function cardEditor(hass, widget, change) {
   method.setAttribute("aria-label", "Sådan indsættes Lovelace-kortet");
   appendOptions(method, [["existing", "Fra mit HA-dashboard"], ["template", "Enkel kortskabelon"], ["code", "Indsæt kortets YAML eller JSON"]], widget.card ? "code" : "existing");
   const body = document.createElement("div");
-  const setCard = card => change("card", card);
+  const setCard = card => {
+    change("card", card);
+    debugEvent("studio", "lovelace_config", "applied");
+  };
   const draw = () => {
     body.replaceChildren();
     if (method.value === "existing") {
@@ -285,11 +291,13 @@ function cardEditor(hass, widget, change) {
       apply.disabled = code.disabled = true;
       try {
         const card = await hass.callWS({type: "tiny_liveboard/parse_card", source: code.value});
+        debugEvent("studio", "lovelace_parse", "accepted");
         if (!editor.isConnected) return;
         setCard(card);
         code.setCustomValidity("");
         status.textContent = "Kortet er klar.";
-      } catch {
+      } catch (error) {
+        debugEvent("studio", "lovelace_parse", errorKind(error));
         code.setCustomValidity("Kunne ikke læse kortet. Angiv ét kort med type i YAML eller JSON.");
       } finally {
         apply.disabled = code.disabled = false;

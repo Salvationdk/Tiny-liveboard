@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.34`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.35`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -106,6 +106,16 @@ Fra 0.1.34 migreres gemte vejrwidgets med en HA-vejrentitet til Home Assistants 
 - **Kamera ikke fundet eller Tuya kræver godkendelse.** Genautentificér Tuya under **Indstillinger → Enheder og tjenester**. Kontrollér, at kameraentiteten findes og kan afspilles i et almindeligt HA-kort, før den vælges i Studio. [Tuya i Home Assistant](https://www.home-assistant.io/integrations/tuya/)
 - **RTSPS 404, EOF eller ingen videopakker.** Kontrollér den oprindelige kilde i Home Assistant eller go2rtc. Tiny LiveBoard opretter en ny afspilning efter forbindelsesfejl og viser den seneste bekræftede videoframe under **Signal**. Åbn kameraet i fokus og brug **Genstart kamera** til at prøve manuelt. MJPEG og stillbilleder er markeret særskilt, fordi en billedvisning alene ikke bekræfter, at frames fortsat kommer frem.
 - **Manglende vejrentitet.** Vælg en tilgængelig `weather.*` i Lovelace-kortets opsætning. Prognosetyper og målinger afhænger af vejrtjenesten. [Vejr i Home Assistant](https://www.home-assistant.io/integrations/weather/)
+
+### Testlog fra telefon og vægskærm
+
+1. På telefonen åbner du **Studio → Diagnostik → Testlog** og trykker **Start logning**.
+2. På APPC'en åbner du Tiny LiveBoard med `/tiny-liveboard?debug=1`. Hvis adressen allerede har parametre, tilføjer du `&debug=1` og genindlæser siden. **Testlog** vises øverst til venstre.
+3. Genskab fejlen. Tryk **Hent testlog** på hver enhed, der indgår i testen. Hvis browseren ikke henter filen, brug **Vis log til kopiering**.
+
+Loggen bliver i browserfanen, rummer op til 180 hændelser og kan stoppes og ryddes. Rapporten indeholder frontendversion, browserens hovedversion, viewport, tidsstempler og tekniske resultater. Den udelader adresser, tokens, enheds- og entitetsnavne samt kort-, kalender- og artikelindhold.
+
+Ved live-redigering viser `server_ack` på telefonen, at Home Assistant har svaret. `applied` under `remote_preview` på APPC'en viser, at dashboardet har anvendt ændringen. `native_attached` eller `custom_attached` betyder, at kortet blev sat ind på layoutet. Kortets egne betjeningsfunktioner afprøves ved at bruge dem. Kun `frames_ha`, `frames_webrtc` og `frames_mse` bekræfter videoframes.
 
 ## Lokal kontrol
 
