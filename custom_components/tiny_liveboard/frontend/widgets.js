@@ -1,5 +1,5 @@
-import {cloneConfig} from "./compat.js?v=0.1.32";
-import {weatherUnitLabel,weatherUnitSettings} from "./weather.js?v=0.1.32";
+import {cloneConfig} from "./compat.js?v=0.1.33";
+import {weatherUnitLabel,weatherUnitSettings} from "./weather.js?v=0.1.33";
 
 export const widgetKinds = [
   ["lovelace", "Lovelace-kort"], ["weather", "Vejrwidget"], ["news","Nyhedsbjælke"],

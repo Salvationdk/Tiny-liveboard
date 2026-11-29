@@ -2,6 +2,12 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.33 – sammenhæng i Studio
+
+- Udgangspunkt `44b30ef`. Fanernes indhold tildeles eksplicit. Kalender har sin egen fane, kameraets funktioner er samlet, vejrikoner ligger under Vejr, og backup og profilskift ligger under Skærme og profiler. Gemme- og importstatus vises på tværs af faner.
+- Backupindlæsning accepterer bjælkens højde og lag fra 0.1.32. Skalafeltets navne følger Live Remote Studio, mens ældre gemte skalaer migreres. Valg af animationshastighed opdaterer også det aktive hastighedsfelt.
+- Lokal runner bestod med 38 Python-tests, 10 Python-subtests og tre JavaScript-suiter. En browserfixture i Linux Chromium 96 dækkede fanerne, vejrikonforhåndsvisning, animationshastighed, tidligere kamera- og skalaindstillinger, indlæsning af en kompakt nyhedsbjælke i højere lag samt skalafeltet i en simuleret Live Remote-session. Fysisk afprøvning på APPC afventer.
+
 ## 0.1.32 – Studio, nyhedsdesign og stabilitet
 
 Udgangspunkt `c7706d0` (0.1.31). Frontend-, panel- og integrationsversion er opdateret samlet.

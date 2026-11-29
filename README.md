@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.32`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.33`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -54,6 +54,14 @@ Som administrator kan du åbne **Tiny LiveBoard Studio** direkte fra Home Assist
 - Angiv de tilladte Home Assistant-bruger-ID’er på hver profil, som skal have begrænset adgang. Et tomt felt tillader alle aktive HA-brugere. Sidebjælkens standardkonfiguration kan tildeles på samme måde. Brug en almindelig Home Assistant-bruger på vægskærmen.
 - **Kiosk** skjuler LiveBoards værktøjslinje på skærmen. Fuldskærm styres af browseren og kræver normalt et tryk. Home Assistant-menuen og enhedens strømstyring håndteres via klienten eller operativsystemet.
 - **Diagnostik** viser skærmenes seneste livstegn. En skærm markeres offline efter 90 sekunder. Studio kan eksportere og importere konfigurationsbackup. Backup fra en administrator kan indeholde private adresser og legitimationsoplysninger og skal opbevares privat.
+
+### Find indstillingerne i Studio
+
+- **Layout** samler placering, lag og indstillinger for det valgte element.
+- **Kameraer** samler kameraentitet, stream og forhåndsvisning pr. kamera. Bevægelseszoner, optagelse, lager og adgang er under hver sin foldbare sektion i samme fane.
+- **Vejr** samler datakilder, måleenheder, vejrikoner og animation. Under **Tema og design** findes dashboardets tema og temabibliotek.
+- **Nyheder** indeholder fælles kilder og standardbjælkens udseende. En flytbar bjælkes egne valg ligger under dens elementindstillinger i **Layout**.
+- **Kalender** indeholder valget af Home Assistant-kalendere. **Skærme og profiler** indeholder profiler, skærmtilknytning, profilskift, kiosk og backup.
 
 ### Placering, lag og tidsstyring
 

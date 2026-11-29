@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.33
+
+- Give Studio explicit tabs for cameras, weather, news, calendar and screen profiles. Group related camera controls and move weather icon options alongside weather settings.
+- Keep save and import messages visible across tabs. Accept full-width compact news widgets and higher layers when importing a backup.
+- Match theme scaling settings to Live Remote Studio and preserve old profiles. Make animation speed presets update the active speed.
+
 ## 0.1.32
 
 - Show rendered cards on Studio’s editable canvas with shared layering, selection, positioning, design and visibility controls.

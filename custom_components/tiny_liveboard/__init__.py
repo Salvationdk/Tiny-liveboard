@@ -302,11 +302,16 @@ class PlaybackView(HomeAssistantView):
 
 
 def migrate_config(config):
-    """Remove retired weather settings from saved dashboards and imports."""
+    """Normalize older settings in saved dashboards and imports."""
     config = dict(config)
     if "externalRadar" in config:
         config.setdefault("externalWeather", config.pop("externalRadar"))
     config.pop("radarEntity", None)
+    for name in ("Board", "Weather", "Temperature", "Ticker", "Reader", "Capture"):
+        canonical = "scale" + name
+        legacy = canonical.lower()
+        if legacy in config:
+            config.setdefault(canonical, config.pop(legacy))
     if isinstance(config.get("profiles"), dict):
         config["profiles"] = {name: migrate_config(value) if isinstance(value, dict) else value
                               for name, value in config["profiles"].items()}
@@ -362,7 +367,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-032", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.32",
+        "name": "tiny-liveboard-panel-033", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.33",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
