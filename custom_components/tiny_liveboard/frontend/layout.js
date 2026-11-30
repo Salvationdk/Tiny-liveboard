@@ -89,7 +89,8 @@ export function designEditor(widget,onChange){
     onChange("design",design);
   };
   const fields=widget.kind==="news"?[
-    ...designFields,
+    ...designFields.filter(([key])=>key!=="radius"),
+    ["clockBackground","Ur og dato · baggrund","color"],
     ...[["headline","Overskrift"],["description","Beskrivelse"],["source","Kilde"],["timestamp","Tidspunkt"]]
       .flatMap(([key,label])=>[[key+"Color",label+" · farve","color"],[key+"Size",label+" · størrelse (px)",10,120]])
   ]:designFields;

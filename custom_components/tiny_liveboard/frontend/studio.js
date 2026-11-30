@@ -37,6 +37,15 @@ export const studioCSS = `
 .studio-layer-row{margin:3px 0}
 .studio-layer-row button{margin:0;overflow-wrap:anywhere}
 .studio-layer-drag{min-width:36px;min-height:40px}
+.studio-card-picker{min-width:0;border:0;margin:0;padding:4px}
+.studio-card-controls,.studio-card-actions{display:flex;flex-wrap:wrap;gap:4px}
+.studio-card-controls>*{min-width:0;max-width:100%;flex:1 1 115px}
+.studio-card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:5px;max-height:175px;overflow:auto;margin-block:4px}
+.studio-card-option{border:1px solid #ffffff38;min-width:0;padding:4px 6px;overflow-wrap:anywhere}
+.studio-card-grip{display:grid;min-height:48px;align-content:start}
+.studio-card-grip[draggable=true]{cursor:grab;touch-action:none}
+.studio-card-grip ha-icon{color:var(--tl-accent)}
+.studio-canvas-surface[data-card-drop=true]{outline:2px dashed var(--tl-accent)}
 .studio-canvas-surface{width:100%;margin:5px 0;overflow:hidden;outline:2px solid var(--tl-accent);outline-offset:0}
 .studio-canvas-surface::after{position:absolute;inset:0;border:1px dashed #fff9;z-index:35;content:"";pointer-events:none}
 .studio-preview-dimensions{display:block;font-size:12px;min-height:16px;overflow-wrap:anywhere}
@@ -53,6 +62,7 @@ export const studioCSS = `
   .studio-nav-select{display:block;width:100%;margin-top:3px}
 }
 @media(max-width:660px){
+  .studio-card-grid{max-height:125px}
   .studio-body{display:block;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
   .studio-panel-stack,.studio-canvas{overflow:visible}
   .studio-canvas{border:0}

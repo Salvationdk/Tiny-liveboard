@@ -25,7 +25,7 @@ from .news import SOURCES, NewsEngine, settings
 from .migration import migrate_config, migrate_device_patch
 from .media import MediaEngine, MediaError, configured_stream
 from .motion import MotionEngine
-from .remote import RemoteStudio, register_commands
+from .remote import RemoteStudio, register_commands, without_layout
 
 DOMAIN = "tiny_liveboard"
 _LOGGER = logging.getLogger(__name__)
@@ -61,7 +61,7 @@ def validate_layout(config):
         if not isinstance(design, dict) or len(design) > 30:
             raise ValueError("Invalid element design")
         colors = {"background", "gradient", "textColor", "iconColor", "borderColor",
-                  "headlineColor", "descriptionColor", "sourceColor", "timestampColor"}
+                  "headlineColor", "descriptionColor", "sourceColor", "timestampColor", "clockBackground"}
         ranges = {
             "backgroundOpacity": (0, 100), "contentOpacity": (0, 100),
             "fontSize": (10, 120), "fontWeight": (100, 900), "iconSize": (10, 120),
@@ -315,6 +315,7 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, drive_status)
         websocket_api.async_register_command(hass, motion_history)
         websocket_api.async_register_command(hass, save_config)
+        websocket_api.async_register_command(hass, reset_layouts)
         websocket_api.async_register_command(hass, parse_card_config)
         websocket_api.async_register_command(hass, get_news)
         websocket_api.async_register_command(hass, news_archive)
@@ -338,7 +339,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-037", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.37",
+        "name": "tiny-liveboard-panel-038", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.38",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -447,6 +448,31 @@ async def import_config(hass, connection, msg):
     connection.send_result(msg["id"], config)
 
 
+@websocket_api.websocket_command({
+    vol.Required("type"): "tiny_liveboard/reset_layouts",
+    vol.Required("expected_revision"): vol.All(int, vol.Range(min=0)),
+})
+@websocket_api.require_admin
+@active_response
+async def reset_layouts(hass, connection, msg):
+    data = hass.data[DOMAIN]
+    async with data["save_lock"]:
+        previous = data["config"]
+        revision = previous.get("_revision", 0)
+        if revision != msg["expected_revision"]:
+            connection.send_error(msg["id"], "conflict", "Konfigurationen er ændret. Genåbn Studio.")
+            return
+        config = without_layout(previous)
+        config["profiles"] = {name: without_layout(profile)
+                              for name, profile in previous.get("profiles", {}).items()}
+        config["_revision"] = revision + 1
+        config["_layout_generation"] = previous.get("_layout_generation", 0) + 1
+        await data["store"].async_save(config)
+        data["config"] = config
+        data["remote"].reset_layout_sessions()
+        connection.send_result(msg["id"], config)
+
+
 @websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/save", vol.Required("config"): dict, vol.Required("expected_revision"): vol.All(int, vol.Range(min=0))})
 @websocket_api.require_admin
 @active_response
@@ -459,6 +485,7 @@ async def save_config(hass, connection, msg):
             return
         try:
             config = migrate_config(dict(msg["config"], _revision=revision + 1, _layout_schema=2))
+            config["_layout_generation"] = data["config"].get("_layout_generation", 0)
             validate_screen_config(config)
         except (ValueError, TypeError, OverflowError, RecursionError) as err:
             connection.send_error(msg["id"], "invalid_config", str(err))

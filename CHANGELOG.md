@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.38
+
+- Fjern pauseikonet i nyhedsbjælken og vis ur og dato i et separat venstrefelt med egen baggrund. Brug skarpe hjørner.
+- Tilføj en bekræftet nulstilling af layouts for alle skærme og profiler. Bevar øvrig opsætning og filer.
+- Tilføj en søgbar kortoversigt over Home Assistant-betjeningspaneler og deres visninger med drag and drop og en tilføjelsesknap.
+
 ## 0.1.37
 
 - Læg to låste kameraer og en låst nyhedsbjælke ind i standardlayoutet, og saml det valgte elements indstillinger på layoutfanen.

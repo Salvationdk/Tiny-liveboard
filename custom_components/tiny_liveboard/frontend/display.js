@@ -1,12 +1,12 @@
-import {shareDialog} from "./share.js?v=0.1.37";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.37";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.37";
-import {cloneConfig} from "./compat.js?v=0.1.37";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.37";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.37";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.37";
-import {studioCSS} from "./studio.js?v=0.1.37";
-import {appendOptions,buildCard,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.37";
+import {shareDialog} from "./share.js?v=0.1.38";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.38";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.38";
+import {cloneConfig} from "./compat.js?v=0.1.38";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.38";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.38";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.38";
+import {studioCSS} from "./studio.js?v=0.1.38";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.38";
 const EMPTY_NEWS=[];
 export function resolveProfile(base,name){const profile=name&&Object.hasOwn(base.profiles||{},name)?base.profiles[name]:null;return profile&&typeof profile==="object"&&!Array.isArray(profile)?{...base,...profile,profiles:base.profiles,_revision:base._revision}:base}
 export function scheduledProfile(base,screen,now=new Date(),zone="UTC"){
@@ -37,7 +37,7 @@ export function withLayoutDefaults(config){
   const speed=Math.max(5,Math.min(300,Number(config.newsSpeed)||60));
   const ticker={kind:"news",title:"Nyhedsbjælke",x:0,y:92,w:100,h:8,z:24,
     locked:true,newsClock:true,newsCalendar:true,newsIcon:true,newsName:false,
-    newsSpeed:speed,design:{background:color}};
+    newsSpeed:speed,design:{background:color,clockBackground:"#102c47",radius:0}};
   return {...config,elementSettings,dockNews:"no",widgets:[...(config.widgets||[]),ticker]};
 }
 export function boardScale(width,height,requested=100){
@@ -219,7 +219,13 @@ render(){this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.o
 .widget-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .news-widget{position:relative;overflow:hidden;display:flex;align-items:center;gap:6px}
 .widget-news-header{z-index:1;display:flex;flex:none;align-items:center;gap:4px}
-.widget-news-pause{min-height:44px;min-width:44px}
+.ha-widget[data-kind="news"]{border-radius:0!important}
+.widget-news-header{align-self:stretch}
+.widget-news-clock{min-width:max-content;display:grid;align-content:center;justify-items:start;gap:1px;padding:3px 10px;background:#102c47;color:#fff;line-height:1.15}
+.widget-news-clock strong{font-size:1.1em;font-variant-numeric:tabular-nums}
+.widget-news-clock small{font-size:.74em;white-space:nowrap}
+.widget-news-calendar{min-height:40px;min-width:40px}
+@media (hover:hover){.widget-news-track:hover{animation-play-state:paused}}
 .widget-news-track{display:flex;width:max-content;min-width:max-content;gap:var(--element-gap,12px);animation-timing-function:linear;animation-iteration-count:infinite}
 .widget-news-track.news-static{width:auto;min-width:0;overflow:auto}
 .widget-news-item{display:inline-flex;align-items:center;flex:none;font:inherit;color:inherit;background:none;border:0;min-height:44px;gap:var(--element-gap,8px)}
@@ -340,6 +346,15 @@ refreshWidgetClock(body,widget){
   if(body.textContent!==text)body.textContent=text;
 }
 
+refreshNewsClock(box,widget){
+  const now=new Date(),timeZone=this._hass.config?.time_zone||"UTC";
+  const key=[Math.floor(now.getTime()/60000),timeZone,widget.clockFormat].join("/");
+  if(box.clockKey===key)return;
+  box.clockKey=key;
+  box.firstElementChild.textContent=now.toLocaleTimeString("da-DK",{timeZone,hour:"2-digit",minute:"2-digit",hour12:widget.clockFormat==="12"});
+  box.lastElementChild.textContent=now.toLocaleDateString("da-DK",{timeZone,day:"numeric",month:"short",year:"numeric"});
+}
+
 renderNewsWidget(el,widget,items=widget.newsFeeds?.length?EMPTY_NEWS:this.newsItems||EMPTY_NEWS,status=widget.newsFeeds?.length?"":this.newsMessage){
   const {x,y,w,h,z,...options}=widget;
   const signature=JSON.stringify([options,this.cfg.news,status]);
@@ -355,16 +370,6 @@ renderNewsWidget(el,widget,items=widget.newsFeeds?.length?EMPTY_NEWS:this.newsIt
     track.style.animationDirection=widget.newsDirection==="right"?"reverse":"normal";
     track.style.animationDuration=Math.max(Number(widget.newsSpeed)||60,items.length*4)+"s";
   }
-  const pause=document.createElement("button");
-  pause.className="widget-news-pause";pause.textContent="Ⅱ";pause.setAttribute("aria-label","Sæt nyheder på pause");
-  pause.hidden=widget.newsDirection==="none";
-  pause.onclick=()=>{
-    const paused=track.style.animationPlayState!=="paused";
-    track.style.animationPlayState=paused?"paused":"running";
-    pause.textContent=paused?"▶":"Ⅱ";
-    pause.setAttribute("aria-label",paused?"Fortsæt nyheder":"Sæt nyheder på pause");
-  };
-  track.onpointerdown=()=>{track.style.animationPlayState="paused";pause.textContent="▶";pause.setAttribute("aria-label","Fortsæt nyheder")};
   const zone=this._hass.config?.time_zone||"UTC";
   const date=new Intl.DateTimeFormat("da-DK",{timeZone:zone,dateStyle:"short",timeStyle:"short"});
   const line=(key,value)=>{
@@ -394,19 +399,26 @@ renderNewsWidget(el,widget,items=widget.newsFeeds?.length?EMPTY_NEWS:this.newsIt
   });
   if(!items.length)track.textContent=status||this.cfg.news||"Ingen nyheder tilgængelige";
   if(status)body.title=status;else body.removeAttribute("title");
-  const header=document.createElement("div");header.className="widget-news-header";header.append(pause);
+  const header=document.createElement("div");header.className="widget-news-header";
+  if(widget.newsClock!==false){
+    const box=document.createElement("div"),clock=document.createElement("strong"),day=document.createElement("small");
+    box.className="widget-news-clock";box.append(clock,day);
+    const color=widget.design?.clockBackground;
+    if(color&&CSS.supports("color",color))box.style.backgroundColor=color;
+    this.refreshNewsClock(box,widget);
+    header.append(box);
+  }
   if(widget.newsCalendar){
     if(items.some(item=>item.breaking)){
       const breaking=document.createElement("strong");breaking.textContent="Breaking";
       breaking.style.color=this.cfg.breakingColor||"#ffda19";header.append(breaking);
     }
     const calendar=document.createElement("button");
-    calendar.className="widget-news-pause";calendar.textContent="▦";
+    calendar.className="widget-news-calendar";calendar.textContent="▦";
     calendar.setAttribute("aria-label","Tiny Calendar");calendar.title="Tiny Calendar";
     calendar.onclick=()=>this.newsArchive();
     header.append(calendar);
   }
-  if(widget.newsClock){const clock=document.createElement("span");clock.className="widget-news-clock";this.refreshWidgetClock(clock,{clockDate:false,clockFormat:widget.clockFormat});header.append(clock)}
   body.replaceChildren(header,track);
   this.debug("news_widget_render",items.length?"rendered":"empty",{articles:Math.min(items.length,30)});
 }
@@ -418,7 +430,7 @@ async refreshNewsWidgets(){
   for(const el of this.shadowRoot.querySelectorAll('.ha-widget[data-kind="news"]')){
     if(el.hidden)continue;
     const widget=this.cfg.widgets[Number(el.dataset.widgetIndex)];
-    const clock=el.querySelector(".widget-news-clock");if(clock)this.refreshWidgetClock(clock,{clockDate:false,clockFormat:widget.clockFormat});
+    const clock=el.querySelector(".widget-news-clock");if(clock)this.refreshNewsClock(clock,widget);
     if(!widget.newsFeeds?.length){this.renderNewsWidget(el,widget);continue}
     const key=JSON.stringify([profile,[...widget.newsFeeds].sort()]);
     active.add(key);
@@ -1406,13 +1418,40 @@ const populateKinds=()=>{
   if([...addKind.options].some(option=>option.value===previous))addKind.value=previous;
 };
 kindSearch.oninput=populateKinds;populateKinds();
-const add=kind=>{
+const add=(kind,card,point)=>{
   if(!kind)return;
   if(widgets.length>=22){widgetStatus.textContent="Der kan tilføjes op til 22 elementer.";return}
   snapshot();
   const index=widgets.length,z=Math.min(29,Math.max(...entries().map(item=>item.z))+1);
   const widget={kind,entity:"",x:5+(index%3)*29,y:5+(Math.floor(index/3)%3)*29,w:27,h:27,z};
+  if(card)widget.card=card;
+  if(point){
+    widget.x=Math.max(0,Math.min(100-widget.w,point.x));
+    widget.y=Math.max(0,Math.min(100-widget.h,point.y));
+  }
   widgets.push(widget);selection="w"+index;drawWidgets();queuePreview();
+};
+const cardLibrary=details("Vælg og træk Home Assistant-kort");
+const cardPoint=(x,y)=>{
+  const bounds=layout.getBoundingClientRect();
+  if(!bounds.width||!bounds.height||x<bounds.left||x>bounds.right||y<bounds.top||y>bounds.bottom)return null;
+  return {x:(x-bounds.left)*100/bounds.width,y:(y-bounds.top)*100/bounds.height};
+};
+let draggedCard;
+const fromLibrary=existingCards(this._hass,(card,point)=>add("lovelace",card,point),{
+  begin:card=>{draggedCard=card;layout.dataset.cardDrop="true"},
+  clear:()=>{draggedCard=null;delete layout.dataset.cardDrop},
+  point:cardPoint
+});
+cardLibrary.append(fromLibrary);
+cardLibrary.ontoggle=()=>{if(cardLibrary.open)fromLibrary.loadInitial()};
+layout.ondragover=event=>{if(draggedCard){event.preventDefault();event.dataTransfer.dropEffect="copy"}};
+layout.ondrop=event=>{
+  if(!draggedCard)return;
+  event.preventDefault();
+  const point=cardPoint(event.clientX,event.clientY);
+  if(point)add("lovelace",cloneConfig(draggedCard),point);
+  draggedCard=null;delete layout.dataset.cardDrop;
 };
 widgetPanel.append(kindSearch,addKind,command("Tilføj element",()=>{
   add(addKind.value);inspector.scrollIntoView({block:"nearest"});
@@ -1489,7 +1528,7 @@ const cfg={...this.cfg,news:input.value,sources:sources.filter((_,i)=>checks[i].
 save.onclick=()=>saveLayout();
 const saveShared=command("Gem som fælles standard",()=>saveLayout(true));
 e.append(save);const close=document.createElement("button");close.textContent="Luk";close.onclick=()=>{e.dispose();e.remove()};e.append(close);
-const live=document.createElement("tiny-liveboard-board-037");
+const live=document.createElement("tiny-liveboard-board-038");
 live.previewMode=true;
 live.mode="normal";
 live.previewRatios=this.cameras?.map(camera=>camera.ratio);
@@ -1776,10 +1815,35 @@ const checkDrive=command("Vis status for Google Drev",async()=>{
 });
 const targetDiagnostics=group("Målskærmens testlog",targetLogHelp,openTargetLog,targetLogStatus);
 targetDiagnostics.open=true;
+const resetGroup=details("Nulstil layout på alle skærme");
+const resetExplanation=document.createElement("p");
+resetExplanation.textContent="Genskaber standardlayoutet i alle profiler og på alle skærme. Placeringer og tilføjede widgets fjernes. Kameraopsætning, temaer, nyhedskilder, navne og optagelser bevares.";
+const resetConfirm=document.createElement("input"), resetLabel=document.createElement("label");
+resetConfirm.type="checkbox";resetLabel.append(resetConfirm,document.createTextNode(" Jeg vil nulstille alle gemte layouts"));
+const resetResult=document.createElement("output");
+resetResult.setAttribute("role","status");
+const resetButton=command("Nulstil alle layouts",async()=>{
+  if(!resetConfirm.checked)return;
+  resetButton.disabled=true;
+  try{
+    const config=await this._hass.callWS({type:"tiny_liveboard/reset_layouts",expected_revision:this.baseConfig?._revision||0});
+    this.debug("layout_reset","confirmed");
+    e.dispose();e.remove();
+    this.applyConfig(this.setBaseConfig(config));
+    this.layoutResetMessage="Alle skærmes layouts er nulstillet.";
+    this.openStudio();
+  }catch(error){
+    resetResult.textContent=error?.message||"Layoutet kunne ikke nulstilles.";
+    resetButton.disabled=false;
+  }
+});
+resetConfirm.onchange=()=>{resetButton.disabled=!resetConfirm.checked};
+resetButton.disabled=true;
+resetGroup.append(resetExplanation,resetLabel,resetButton,resetResult);
 const tabs=[
   {name:"Layout",icon:"view-dashboard-outline",controls:[inspector,widgetPanel,layerPanel,group("Tema og layoutindstillinger",themePanel,newsStyle,captionLabel,settings)],live:true},
   {name:"Datakilder",icon:"database-outline",controls:[sourceSettings,calendarSettings,cameraSettings,command("Gem fælles datakilder",()=>saveLayout(true))]},
-  {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[group("Registreret skærm",naming),profileSettings,assignmentSettings,scheduleSettings,group("Skærmens drift",kl,dimLabel),group("Backup",backup),saveShared,help]},
+  {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[group("Registreret skærm",naming),profileSettings,assignmentSettings,scheduleSettings,group("Skærmens drift",kl,dimLabel),group("Backup",backup),resetGroup,saveShared,help]},
   {name:"Diagnostik",icon:"information-outline",controls:[targetDiagnostics,diagnosticsPanel(frontendVersion,()=>this.watchCameraDiagnostics()),targetInfo,monitorButton,monitor,checkDrive,driveReport],live:true},
 ];
 sourceSettings.open=true;
@@ -1841,7 +1905,7 @@ actions.append(historyBar,save);
 statusRow.append(editStatus,profileStatus,remoteMessage);
 footer.append(statusRow,actions);
 layout.prepend(previewHost);
-canvas.append(testCards,dimensions,layout);
+canvas.append(testCards,dimensions,cardLibrary,layout);
 body.append(canvas,panels);
 e.replaceChildren(header,body,footer);
 this.shadowRoot.append(e);
@@ -1850,11 +1914,15 @@ if(local){
   target.replaceChildren(new Option((local.name||"Denne skærm")+" (her)",local.device));
   target.value=local.device;
 }
+if(this.layoutResetMessage){
+  profileStatus.textContent=this.layoutResetMessage;
+  this.layoutResetMessage="";
+}
 openTab("Layout");updateTargets.click()
 }
 }
 if(!customElements.get("tiny-liveboard"))customElements.define("tiny-liveboard",TinyLiveboard);
-customElements.define("tiny-liveboard-board-037",class extends TinyLiveboard {});
+customElements.define("tiny-liveboard-board-038",class extends TinyLiveboard {});
 class TinyLiveboardPanel extends HTMLElement {
   connectedCallback(){
     this.style.cssText="display:block;position:relative;width:100%;min-height:0;overflow:hidden";
@@ -1866,7 +1934,7 @@ class TinyLiveboardPanel extends HTMLElement {
       delete this.hass;
     }
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-037");
+      this.board=document.createElement("tiny-liveboard-board-038");
       this.board.panelView=true;
       this.board.style.cssText="display:block;width:100%;height:100%;min-height:0";
       this.append(this.board);
@@ -1876,14 +1944,14 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-customElements.define("tiny-liveboard-panel-037",class extends TinyLiveboardPanel {});
+customElements.define("tiny-liveboard-panel-038",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);
     if(!Number.isFinite(height)||height<240||height>2400)throw new Error("Tiny LiveBoard: height must be 240–2400 px");
     this.config={height,profile:typeof config.profile==="string"?config.profile:""};
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-037");
+      this.board=document.createElement("tiny-liveboard-board-038");
       const card=document.createElement("ha-card");
       card.style.cssText="overflow:hidden;position:relative";
       card.append(this.board);

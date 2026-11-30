@@ -48,11 +48,14 @@ def test_local_save_updates_own_device_profile_and_rejects_stale_revision():
     source = ast.parse((component / "remote.py").read_text())
     remote = next(part for part in source.body if getattr(part, "name", None) == "RemoteStudio")
     remote.body = [item for item in remote.body if getattr(item, "name", None) in {
-        "local_layout", "save_local", "store_layout", "check_owner",
+        "local_layout", "save_local", "store_layout", "check_owner", "effective_saved",
     }]
     error = next(part for part in source.body if getattr(part, "name", None) == "RemoteError")
     import json
-    namespace = {"VISUAL_KEYS": {"widgets"}, "visual_settings": lambda cfg: cfg, "json": json}
+    namespace = load_part("remote.py", {"without_layout"}, {
+        "VISUAL_KEYS": {"widgets"}, "visual_settings": lambda cfg: cfg, "json": json,
+        "LAYOUT_FIELDS": {"layout", "widgets", "visibility", "layers", "dockNews"},
+    })
     exec(compile(ast.Module(body=[error, remote], type_ignores=[]), "remote.py", "exec"), namespace)
 
     async def exercise():
@@ -60,7 +63,8 @@ def test_local_save_updates_own_device_profile_and_rejects_stale_revision():
         async def save(data):
             writes.append(data)
         wall = namespace["RemoteStudio"]()
-        wall.config = lambda: {"_revision": 3}
+        base = {"_revision": 3}
+        wall.config = lambda: base
         wall.profile_config = lambda cfg, name: {"widgets": ["old"]}
         wall.allowed_profile = lambda *_: True
         wall.clean_patch = lambda value: value
@@ -81,6 +85,9 @@ def test_local_save_updates_own_device_profile_and_rejects_stale_revision():
         assert writes[0]["devices"]["appc"]["saved"]["other"]["widgets"] == ["untouched"]
         with pytest.raises(namespace["RemoteError"], match="ændret"):
             await wall.save_local(SimpleNamespace(id="owner"), msg)
+        base["_layout_generation"] = 1
+        assert wall.local_layout(SimpleNamespace(id="owner"), "appc")["layout"]["widgets"] == ["old"]
+        assert "widgets" not in wall.effective_saved(wall.devices["appc"])["other"]
     asyncio.run(exercise())
 
 
@@ -155,3 +162,14 @@ def test_drive_queues_only_when_enabled_and_saves_before_start(tmp_path):
     drive.entry.options["drive_account"] = "configured"
     assert asyncio.run(drive.enqueue(path)) == "queued"
     assert writes == [[{"account": "configured", "kind": "snapshots", "file": "camera_a.jpg"}]]
+
+
+def test_reset_layout_keeps_camera_display_names_and_unrelated_configuration():
+    reset = load_part("remote.py", {"without_layout"}, {
+        "LAYOUT_FIELDS": {"layout", "widgets", "visibility", "layers", "dockNews"},
+    })["without_layout"]
+    before = {"camera0": "camera.front", "boardTheme": "midnight", "sources": ["DR"], "widgets": [{"title": "Custom"}],
+              "elementSettings": {"c0": {"title": "Indkørsel", "locked": False, "removed": True}}}
+    assert reset(before) == {"camera0": "camera.front", "boardTheme": "midnight", "sources": ["DR"],
+                             "elementSettings": {"c0": {"title": "Indkørsel"}}}
+    assert before["elementSettings"]["c0"]["removed"]

@@ -48,6 +48,21 @@ def visual_settings(config):
     return {key: value for key, value in config.items() if key in VISUAL_KEYS}
 
 
+LAYOUT_FIELDS = {"layout", "widgets", "visibility", "layers", "dockNews"}
+
+
+def without_layout(config):
+    """Restore standard geometry/widgets while retaining independent settings."""
+    clean = {key: value for key, value in config.items() if key not in LAYOUT_FIELDS}
+    if isinstance(clean.get("elementSettings"), dict):
+        clean["elementSettings"] = {
+            slot: {key: value for key, value in options.items()
+                   if key not in {"removed", "hidden", "locked"}}
+            for slot, options in clean["elementSettings"].items()
+        }
+    return clean
+
+
 @dataclass
 class Watcher:
     connection: object
@@ -122,16 +137,31 @@ class RemoteStudio:
             self.store.async_delay_save(self.storage, 2)
         return record
 
+    def effective_saved(self, record):
+        saved = record["saved"]
+        if record.get("layout_generation", 0) == self.config().get("_layout_generation", 0):
+            return saved
+        return {name: without_layout(patch) for name, patch in saved.items()}
+
+    def reset_layout_sessions(self):
+        for device in list(self.edits):
+            self.end(device, "Layoutet er nulstillet.")
+        for device in self.watchers:
+            self.publish(device, layouts_reset=True)
+
     def snapshot(self, device, profile):
-        saved = self.devices[device]["saved"].get(profile, {})
+        saved = self.effective_saved(self.devices[device]).get(profile, {})
         edit = self.edits.get(device)
         live = edit.live if edit and edit.profile == profile else None
         return {"saved": saved, "live": live, "profile": profile}
 
-    def publish(self, device):
+    def publish(self, device, layouts_reset=False):
         watch = self.watchers.get(device)
         if watch and self.allowed_profile(self.config(), watch.connection.user, watch.profile):
-            watch.connection.send_event(watch.message_id, self.snapshot(device, watch.profile))
+            state = self.snapshot(device, watch.profile)
+            if layouts_reset:
+                state["layouts_reset"] = True
+            watch.connection.send_event(watch.message_id, state)
         elif watch:
             watch.connection.send_event(watch.message_id, {"saved": {}, "live": None, "profile": watch.profile})
 
@@ -241,7 +271,7 @@ class RemoteStudio:
 
         connection.subscriptions[msg["id"]] = unsubscribe
         current = self.profile_config(config, watch.profile)
-        visual = {**visual_settings(current), **record["saved"].get(watch.profile, {})}
+        visual = {**visual_settings(current), **self.effective_saved(record).get(watch.profile, {})}
         connection.send_result(msg["id"])
         connection.send_event(msg["id"], {
             "type": "begin", "token": edit.token, "profile": watch.profile,
@@ -303,7 +333,7 @@ class RemoteStudio:
         return {
             "name": record["name"], "profile": profile, "revision": record["revision"],
             "base_revision": config.get("_revision", 0), "keys": sorted(VISUAL_KEYS),
-            "layout": {**visual_settings(current), **record["saved"].get(profile, {})},
+            "layout": {**visual_settings(current), **self.effective_saved(record).get(profile, {})},
             "camera0": current.get("camera0"), "camera1": current.get("camera1"),
         }
 
@@ -321,13 +351,18 @@ class RemoteStudio:
 
     async def store_layout(self, device, profile, value):
         record = self.devices[device]
-        saved = {**record["saved"], profile: self.clean_patch(value)}
-        updated = {**record, "saved": saved, "revision": record["revision"] + 1}
-        staged = {**self.devices, device: updated}
+        generation = self.config().get("_layout_generation", 0)
+        saved = {**self.effective_saved(record), profile: self.clean_patch(value)}
+        updated = {**record, "saved": saved, "revision": record["revision"] + 1,
+                   "layout_generation": generation}
+        staged = {key: {**item, "saved": self.effective_saved(item), "layout_generation": generation}
+                  for key, item in self.devices.items()}
+        staged[device] = updated
         if sum(len(json.dumps(row["saved"]).encode()) for row in staged.values()) > 8 * 1024 * 1024:
             raise RemoteError("limit", "Lagerpladsen til skærmlayout er fyldt.")
         await self.store.async_save({"devices": staged, "primary": self.primary})
-        record.update(saved=saved, revision=updated["revision"])
+        for key, item in staged.items():
+            self.devices[key].update(item)
 
     async def save(self, connection, msg):
         async with self.config_lock, self.lock:

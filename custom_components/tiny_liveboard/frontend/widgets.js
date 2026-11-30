@@ -1,5 +1,5 @@
-import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.37";
-import {cloneConfig} from "./compat.js?v=0.1.37";
+import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.38";
+import {cloneConfig} from "./compat.js?v=0.1.38";
 
 export const widgetKinds = [
   ["lovelace", "Lovelace-kort"], ["news","Nyhedsbjælke"],
@@ -141,50 +141,103 @@ function cardsInView(view) {
     .filter(card => typeof card?.type === "string");
 }
 
-function existingCards(hass, onCard) {
+export function existingCards(hass, onCard, placement) {
   const field = document.createElement("fieldset");
+  field.className = "studio-card-picker";
   const dashboard = document.createElement("select");
   const views = document.createElement("select");
-  const cards = document.createElement("select");
-  dashboard.setAttribute("aria-label", "Lovelace-dashboard");
-  views.setAttribute("aria-label", "Visning i Lovelace");
-  cards.setAttribute("aria-label", "Eksisterende Lovelace-kort");
-  const dashboards = Object.values(hass.panels || {})
-    .filter(panel => panel.component_name === "lovelace" && panel.url_path)
-    .map(panel => [panel.url_path, panel.title || panel.url_path]);
+  dashboard.setAttribute("aria-label", "Home Assistant-betjeningspanel");
+  views.setAttribute("aria-label", "Visning i betjeningspanelet");
+  const dashboards = new Map(Object.values(hass.panels || {})
+    .filter(panel => panel.component_name === "lovelace" && panel.url_path && panel.url_path !== "lovelace")
+    .map(panel => [panel.url_path, panel.title || panel.url_path]));
   appendOptions(dashboard, [["", "Standarddashboard"], ...dashboards], "");
+  const search = document.createElement("input");
+  search.type = "search";
+  search.placeholder = "Søg efter kort, entitet eller type";
+  search.setAttribute("aria-label", search.placeholder);
+  const grid = document.createElement("div");
+  grid.className = "studio-card-grid";
   const load = document.createElement("button");
-  load.textContent = "Hent visninger";
-  const use = document.createElement("button");
-  use.textContent = "Kopiér kort";
+  load.textContent = "Genindlæs kort";
   const useView = document.createElement("button");
-  useView.textContent = "Kopiér visning som kortstak";
+  useView.textContent = "Tilføj visning som kortstak";
   const reference = document.createElement("button");
   reference.textContent = "Vis original som webside";
-  const status = document.createElement("small");
+  const status = document.createElement("output");
   status.setAttribute("role", "status");
-  let loadedViews = [], choices = [], originalUrl = "";
+  let loadedViews = [], choices = [], originalUrl = "", started = false;
+  const drawCards = () => {
+    const query = search.value.trim().toLocaleLowerCase("da-DK");
+    grid.replaceChildren();
+    const shown = choices.filter(card => [card.title, card.name, card.entity, card.type]
+      .some(value => String(value||"").toLocaleLowerCase("da-DK").includes(query)));
+    for (const card of shown.slice(0, 100)) {
+      const name = card.title || card.name || card.entity || card.type;
+      const tile = document.createElement("div");
+      tile.className = "studio-card-option";
+      const grip = document.createElement("div");
+      grip.className = "studio-card-grip";
+      const glyph = document.createElement("ha-icon");
+      const icon = {entities:"format-list-bulleted",tile:"view-grid-outline",camera:"cctv",
+        "picture-entity":"image-outline","weather-forecast":"weather-partly-cloudy",calendar:"calendar-outline",
+        markdown:"text-box-outline","history-graph":"chart-line"};
+      glyph.setAttribute("icon","mdi:"+(icon[card.type]||"card-outline"));
+      glyph.setAttribute("aria-hidden","true");
+      const title = document.createElement("strong"), type = document.createElement("small");
+      title.textContent = name; type.textContent = card.type;
+      grip.append(glyph,title,type);
+      if(placement){
+        grip.draggable = true;
+        grip.title = "Træk kortet ind på layoutet";
+        grip.ondragstart = event => {
+          placement.begin(card);
+          event.dataTransfer.effectAllowed = "copy";
+          event.dataTransfer.setData("text/plain","Tiny LiveBoard-kort");
+        };
+        grip.ondragend = placement.clear;
+        grip.onpointerdown = event => {
+          if(event.pointerType!=="touch"&&event.pointerType!=="pen")return;
+          grip.setPointerCapture(event.pointerId);
+          placement.begin(card);
+        };
+        grip.onpointerup = event => {
+          if(event.pointerType!=="touch"&&event.pointerType!=="pen")return;
+          placement.clear();
+          const point = placement.point(event.clientX,event.clientY);
+          if(point)onCard(cloneConfig(card),point);
+        };
+        grip.onpointercancel = placement.clear;
+      }
+      const add = document.createElement("button");
+      add.type = "button";
+      add.textContent = "Tilføj";
+      add.setAttribute("aria-label","Tilføj "+name);
+      add.onclick = ()=>onCard(cloneConfig(card));
+      tile.append(grip,add);grid.append(tile);
+    }
+    status.textContent = choices.length
+      ? (shown.length ? shown.length+" kort"+(shown.length>100?" · afgræns med søgning":"") : "Ingen kort matcher søgningen.")
+      : loadedViews.length ? "Denne visning har ingen faste kort." : "";
+  };
   const drawView = () => {
     const view = loadedViews[views.value];
     choices = view ? cardsInView(view) : [];
-    cards.replaceChildren();
-    appendOptions(cards, choices.map((card, i) => [String(i), card.title || card.name || card.entity || card.type]), "0");
     views.hidden = !loadedViews.length;
-    cards.hidden = use.hidden = useView.hidden = !choices.length;
+    search.hidden = useView.hidden = !choices.length;
     const base = dashboard.value || "lovelace";
     const viewPath = view?.path || views.value;
     originalUrl = view && /^[a-z0-9_-]+$/i.test(base) && /^[a-z0-9_-]+$/i.test(viewPath)
       ? "/" + base + "/" + viewPath : "";
     reference.hidden = !originalUrl;
-    status.textContent = view && !choices.length ? "Ingen faste kort i denne visning. Prøv kortets YAML." : "";
+    drawCards();
   };
-  dashboard.onchange = () => { loadedViews = []; drawView(); };
-  views.onchange = drawView;
-  load.onclick = async () => {
+  const loadCards = async () => {
+    started = true;
     load.disabled = dashboard.disabled = true;
     loadedViews = [];
     drawView();
-    status.textContent = "Henter visninger…";
+    status.textContent = "Henter betjeningspanelet…";
     try {
       const url_path = dashboard.value;
       const config = await hass.callWS({type: "lovelace/config", ...(url_path ? {url_path} : {})});
@@ -193,19 +246,40 @@ function existingCards(hass, onCard) {
       views.replaceChildren();
       appendOptions(views, loadedViews.map((view, i) => [String(i), view.title || "Visning " + (i + 1)]), "0");
       drawView();
-      if (!loadedViews.length) status.textContent = "Ingen visninger fundet. Prøv kortets YAML.";
+      if (!loadedViews.length) status.textContent = "Ingen gemte visninger fundet. Vælg et andet panel eller indsæt kortets YAML.";
     } catch (error) {
       debugEvent("studio", "lovelace_views", errorKind(error));
-      status.textContent = "Kunne ikke læse dashboardet. Prøv kortets YAML.";
+      status.textContent = "Panelet kunne ikke hentes. Automatisk genererede paneler kan kræve et gemt layout.";
     } finally {
       load.disabled = dashboard.disabled = false;
     }
   };
-  use.onclick = () => { if (choices[cards.value]) onCard(cloneConfig(choices[cards.value])); };
+  dashboard.onchange = load.onclick = loadCards;
+  views.onchange = drawView;
+  search.oninput = drawCards;
+  field.loadInitial = () => {
+    if(started)return;
+    void loadCards();
+    void hass.callWS({type:"lovelace/dashboards/list"}).then(rows=>{
+      if(!field.isConnected||!Array.isArray(rows))return;
+      const selected=dashboard.value;
+      for(const row of rows){
+        if(typeof row.url_path==="string"&&row.url_path&&row.url_path!=="lovelace")
+          dashboards.set(row.url_path,row.title||row.url_path);
+      }
+      dashboard.replaceChildren();
+      appendOptions(dashboard,[["","Standarddashboard"],...dashboards],selected);
+    }).catch(()=>{});
+  };
   useView.onclick = () => { if (choices.length) onCard({type: "vertical-stack", cards: cloneConfig(choices)}); };
   reference.onclick = () => { if (originalUrl) onCard({type: "iframe", url: originalUrl}); };
   drawView();
-  field.append(dashboard, load, views, cards, use, useView, reference, status);
+  const controls = document.createElement("div"), actions = document.createElement("div");
+  controls.className = "studio-card-controls";
+  actions.className = "studio-card-actions";
+  controls.append(dashboard,views,search);
+  actions.append(load,useView,reference);
+  field.append(controls,grid,status,actions);
   return field;
 }
 
@@ -231,11 +305,13 @@ function cardEditor(hass, widget, change) {
   const draw = () => {
     body.replaceChildren();
     if (method.value === "existing") {
-      body.append(existingCards(hass, card => {
+      const picker=existingCards(hass, card => {
         setCard(card);
         method.value = "code";
         draw();
-      }));
+      });
+      body.append(picker);
+      picker.loadInitial();
       return;
     }
     if (method.value === "template") {
@@ -337,7 +413,7 @@ function contentInputs(widget,change,sources){
     field("newsDirection","Rulleretning",[["left","Mod venstre"],["right","Mod højre"],["none","Stille"]],"left");
     for(const [key,label,fallback] of [["newsHeadline","Overskrift",true],["newsDescription","Beskrivelse",false],
       ["newsDate","Dato og tidspunkt",false],["newsIcon","Kildeikon",true],["newsName","Kildenavn",false],
-      ["newsClock","Ur i bjælken",false],["newsCalendar","Kalender og gemte nyheder",false]])field(key,label,"checkbox",fallback);
+      ["newsClock","Ur og dato i bjælken",true],["newsCalendar","Kalender og gemte nyheder",false]])field(key,label,"checkbox",fallback);
     const label=document.createElement("label"),search=document.createElement("input"),select=document.createElement("select");
     label.textContent="Vælg egne kilder · tomt valg følger profilen";
     search.type="search";search.placeholder="Søg i nyhedskilder";

@@ -2,6 +2,14 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.38 – nyhedsbjælke, layoutnulstilling og kortvælger
+
+- Nyhedsbjælken er firkantet med ur og dato i et venstre felt. Feltet har sin egen baggrundsfarve, og pauseikonet er fjernet. Standardkameraer og standardbjælken er låst.
+- Layoutnulstilling er administratorbeskyttet og kræver eksplicit bekræftelse i Studio. Den fjerner gemte elementer, synlighed og geometri på tværs af fælleslayout, profiler og individuelle skærme. Skærmspecifikke layoutoverstyringer fra før reset ignoreres også efter genstart. Temaer, kameranavne og andre indstillinger bevares.
+- Kortvælgeren viser betjeningspaneler, visninger og kort med søgning. Kort kan trækkes ind i lærredet eller tilføjes med en knap.
+- 30 Python-tests, 10 deltests og JavaScript-tests samt syntakskontrol bestod. Linux Chromium 96 ved 390×750 og 1366×768 verificerede ur, dato, låste standardelementer, kortsøgning, tilføjelse, et simuleret korttræk til en målt position og resetbekræftelse. Fysisk APPC afventer.
+- Home Assistant Core 2026.11.3 på Python 3.14.10 verificerede den native dashboardliste, nulstilling af to gemte skærmlayouts og vedvarende lagring af nulstillingen. Kameranavn, skærmprofil, tema og nyhedskilder blev bevaret. Testnetværket var begrænset til loopback.
+
 ## 0.1.37 – layout, medier og integrationsindstillinger
 
 - `display.js` og `studio.js` samler elementredigering, tilføjelse, lag og layoutgrænser. Standardlayout har Forhave og Baghave i venstre kolonne og låst nyhedsbjælke nederst. Det gemte layout bevares.

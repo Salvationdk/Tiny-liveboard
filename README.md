@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.37`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.38`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -25,9 +25,11 @@ Højde angives i pixels fra 240 til 2400. `profile` er valgfri. Brug én aktiv v
 
 ### Indsæt et Lovelace-kort i Tiny LiveBoard
 
-1. Åbn **Studio → Layout → Tilføj element**, vælg **Lovelace-kort** og tryk **Tilføj element**.
-2. Vælg **Fra mit HA-dashboard**, vælg betjeningspanel og visning og tryk **Kopiér kort**. Du kan også vælge en enkel skabelon eller indsætte kortets YAML eller JSON fra Home Assistants kodeeditor. Tryk **Anvend kortkode** efter en ændring af koden.
-3. Placér kortet i layoutet. Markér **Vis knap til fuld skærm**, hvis du vil kunne udvide kortet. Tryk **Gem** eller **Gem på målskærm**.
+1. Åbn **Studio → Layout → Vælg og træk Home Assistant-kort** over layoutfladen.
+2. Vælg et betjeningspanel og en visning. Du kan bladre i kortene eller søge efter kortets navn, type eller entitet.
+3. Træk kortet til den ønskede plads på layoutet. På touch kan du også trykke **Tilføj** og flytte kortet på layoutfladen bagefter. Tryk **Gem** eller **Gem på målskærm**, når du er færdig.
+
+Du kan stadig bygge et kort fra en skabelon eller indsætte YAML eller JSON under **Layout → Tilføj element → Lovelace-kort**.
 
 Kortet gemmes som en kopi. **Kopiér visning som kortstak** medtager visningens faste kort. Dashboardets originale layout, navigation, adgangsregler for visninger og automatisk byggede kort følger ikke med. Kopiér kun kort til profiler, hvor den gengivne konfiguration må være synlig. **Vis original som webside** giver en valgfri iframe til en eksisterende visning. Det kræver, at Home Assistant og visningen tillader indlejring. Individuelle kort har ingen vedvarende reference til deres original. HA's kortmotor står for rendering og betjening. Tiny LiveBoard kan vises som kort på andre dashboards. At indlejre det i sig selv giver en fejlbesked. Kort fra et automatisk opbygget dashboard kan kræve YAML fra kodeeditoren. Understøttelse af tredjepartskort afhænger af deres registrerede Lovelace-ressourcer og målskærmens browser. Kort, der kræver en bestemt Lovelace-visning eller funktioner, som WebView 96 mangler, kan have begrænset funktionalitet. For andre HA-elementer vælger du først typen, f.eks. **Tænd / sluk**, og søger på venligt navn eller entitets-ID.
 
@@ -73,9 +75,13 @@ Under **Studio → Layout** vises dashboardets faktiske indhold på layoutfladen
 
 Et element uden tidsintervaller er synligt hele døgnet, når det er aktiveret. Vælg ugedage og et eller flere intervaller i **Tidsstyring**. Ved et interval fra 22.00 til 04.00 hører tiden efter midnat til den valgte startdag. Klokkeslættene følger Home Assistants lokale tidszone. Brug **Vis planlagte i 15 min.** på dashboardet for midlertidigt at vise ellers skjulte planlagte elementer. Faste hovedkameraer frigiver visningsforbindelsen, mens deres tidsstyring skjuler dem. Hovedkameraer kan skjules og låses. Duplikerede hovedkameraer oprettes som et Lovelace-kamerakort og bruger Home Assistants kortfunktioner.
 
+### Nulstil kun layout
+
+Åbn **Studio → Skærme og profiler → Nulstil layout på alle skærme**. Bekræft i afkrydsningsfeltet, og tryk **Nulstil alle layouts**. Det genskaber standardplaceringer, synlighed og widgets for fælleslayoutet, profiler og individuelle skærme. Dine eksisterende Home Assistant-kort og betjeningspaneler, kameraopsætningen, visningsnavne, temaer, optagelser, nyhedskilder og skærmregistreringer bevares.
+
 ## Nyheder og Tiny Calendar
 
-Standardlayoutet viser to låste kameraer til venstre og en låst nyhedsbjælke nederst. Højre side er ledig til dine kort. Ældre faste nyhedsbjælker vises automatisk som et element i layoutet. Profiler med fravalgt fast bjælke og egne widgets bevares. Vælg bjælken på lærredet, og lås den op for at flytte den. Brug **Layout → Tilføj element → Nyhedsbjælke** til ekstra bjælker.
+Standardlayoutet viser to låste kameraer til venstre og en låst, firkantet nyhedsbjælke nederst. Ur og dato vises i venstre side med en separat baggrundsfarve, som kan ændres under bjælkens **Design**. Højre side er ledig til dine kort. Ældre faste nyhedsbjælker vises automatisk som et element i layoutet. Profiler med fravalgt fast bjælke og egne widgets bevares. Vælg bjælken på lærredet, og lås den op for at flytte den. Brug **Layout → Tilføj element → Nyhedsbjælke** til ekstra bjælker.
 
 Hver bjælke har egne indstillinger for hastighed, retning, ur, overskrift, beskrivelse, tidspunkt, kildeikon og kildenavn. Ikon og kildenavn styres hver for sig. Tryk på pause eller på en overskrift for at klikke sig videre til nyheden.
 
@@ -97,7 +103,7 @@ Galleriet kontrollerer profilens tilladelser og HA-kameraadgang. Afspilningslink
 
 ## Vejrkort fra Home Assistant
 
-Tilføj et native vejrkort eller et installeret HACS-kort via **Studio → Tilføj element → Lovelace-kort**. Kortet følger Home Assistants og kortets egne enhedsindstillinger.
+Tilføj et native vejrkort eller et installeret HACS-kort via **Studio → Layout → Vælg og træk Home Assistant-kort**. Kortet følger Home Assistants og kortets egne enhedsindstillinger.
 
 Fra 0.1.34 migreres gemte vejrwidgets med en HA-vejrentitet til Home Assistants vejrkort. Placering, lag, synlighed, lås, design og tidsstyring følger med. Hvis en widget mangler en entitet, får dens plads et kort med en vejledning. Egen vejrberegning, varsler og vindkort er fjernet. Home Assistants integrationer og entiteter beholdes.
 
