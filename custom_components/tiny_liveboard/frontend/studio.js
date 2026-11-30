@@ -33,10 +33,12 @@ export const studioCSS = `
 .studio-section button{margin:3px 3px 3px 0}
 .editor details>summary{min-height:36px;padding:6px 2px;box-sizing:border-box;overflow-wrap:anywhere}
 .studio-layer-list{max-height:none}
+.studio-selected-name{display:block;margin:3px 0;color:var(--tl-accent)}
 .studio-layer-row{margin:3px 0}
 .studio-layer-row button{margin:0;overflow-wrap:anywhere}
 .studio-layer-drag{min-width:36px;min-height:40px}
-.studio-canvas-surface{width:100%;margin:5px 0;overflow:hidden}
+.studio-canvas-surface{width:100%;margin:5px 0;overflow:hidden;outline:2px solid var(--tl-accent);outline-offset:0}
+.studio-canvas-surface::after{position:absolute;inset:0;border:1px dashed #fff9;z-index:35;content:"";pointer-events:none}
 .studio-preview-dimensions{display:block;font-size:12px;min-height:16px;overflow-wrap:anywhere}
 .studio-footer{position:static;padding:4px 8px;border-top:1px solid #ffffff24;display:grid;gap:2px}
 .studio-actions,.studio-history{display:flex;align-items:center;gap:4px;flex-wrap:nowrap}

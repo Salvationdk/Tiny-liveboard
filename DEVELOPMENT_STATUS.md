@@ -2,6 +2,16 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.37 – layout, medier og integrationsindstillinger
+
+- `display.js` og `studio.js` samler elementredigering, tilføjelse, lag og layoutgrænser. Standardlayout har Forhave og Baghave i venstre kolonne og låst nyhedsbjælke nederst. Det gemte layout bevares.
+- `remote.py` gemmer direkte redigering i samme skærm-/profiloverstyring som fjerngemning. Begge bruger samme validering og revisionskontrol. Telefonloggen fra 0.1.36 viste både en almindelig gemmekvittering og en fjerngemmekvittering. Den vedhæftede JSON er fra Android 15/Chromium 157. Den dokumenterer ikke direkte gemning på APPC'ens Android 9.
+- `media.py` gemmer redigerbare medienavne separat fra filidentiteten. `share.js` åbner browserens delingsmenu eller mailkladde. `config_flow.py` placerer modtagere og Google Drev-konto under integrationens Konfigurer.
+- `drive.py` uploader nye, færdige optagelser fra en begrænset, vedvarende kø. Udfald må ikke blokere optagelsen. Test af en virkelig Google-konto, fremtidige kalenderaftaler og fysiske APPC-enheder afventer.
+- `logs-6.txt` viser bl.a. kamerarelaterede 404-, EOF- og timeout-fejl. Lokal redigering og gemning er rettet særskilt fra afbrudte kameraforbindelser. Loguddragene alene fastslår ikke årsagen til Wi-Fi-udfaldene.
+
+- Lokal kontrol på Python 3.14.10 omfatter Python- og JavaScript-tests, syntaks og manifest. Linux Chromium 96 verificerede standardlayout, lokal gemning over genindlæsning, skærmvalg, øverste nyhedsikoner, tekststørrelse og forudfyldt mailkladde. Home Assistant Core 2026.11.3 verificerede opstart, placerede modtagere i den rigtige indstillingsdialog og gemte en registreret skærms layout via WebSocket. Netværksdetektering i testinstallationen var begrænset til loopback. Google-upload blev afprøvet med simulerede API-svar.
+
 ## 0.1.36 – åbn testlog på målskærmen
 
 - Studio-administratorer kan åbne testloggen på den valgte online skærm via dens eksisterende abonnement. Kun den valgte skærms aktuelle forbindelse kan kvittere for åbningen. Loggen bliver i målskærmens fane.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.37
+
+- Læg to låste kameraer og en låst nyhedsbjælke ind i standardlayoutet, og saml det valgte elements indstillinger på layoutfanen.
+- Gem lokalt redigerede layouts på den registrerede skærm og profil med konfliktkontrol. Vis en tydelig skærmramme og fjern dobbeltvalget for den aktuelle skærm.
+- Omdøb medier og kameraernes visningsnavne. Flyt nyhedshandlinger til toppen, tilføj tekststørrelse, og del links eller mediefiler.
+- Flyt modtagerlisten og automatisk Google Drev-upload til integrationsindstillingerne. Nye færdige mediefiler uploades fra en lokal kø.
+- Vis kommende aftaler via HA-kalenderentiteter, herunder Google Kalender.
+
 ## 0.1.36
 
 - Åbn testloggen på den valgte skærm fra Studio. Skærmen bekræfter selv åbningen og starter logning uden genindlæsning.

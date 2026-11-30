@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.36`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.37`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -25,7 +25,7 @@ Højde angives i pixels fra 240 til 2400. `profile` er valgfri. Brug én aktiv v
 
 ### Indsæt et Lovelace-kort i Tiny LiveBoard
 
-1. Åbn **Studio → Tilføj element**, vælg **Lovelace-kort** og tryk **Tilføj element**.
+1. Åbn **Studio → Layout → Tilføj element**, vælg **Lovelace-kort** og tryk **Tilføj element**.
 2. Vælg **Fra mit HA-dashboard**, vælg betjeningspanel og visning og tryk **Kopiér kort**. Du kan også vælge en enkel skabelon eller indsætte kortets YAML eller JSON fra Home Assistants kodeeditor. Tryk **Anvend kortkode** efter en ændring af koden.
 3. Placér kortet i layoutet. Markér **Vis knap til fuld skærm**, hvis du vil kunne udvide kortet. Tryk **Gem** eller **Gem på målskærm**.
 
@@ -67,7 +67,7 @@ Som administrator kan du åbne **Tiny LiveBoard Studio** direkte fra Home Assist
 
 ### Placering, lag og tidsstyring
 
-Under **Studio → Layout** vises dashboardets faktiske indhold på layoutfladen. Vælg et element på fladen eller i **Lagoversigt**. Træk i elementet eller dets nederste højre håndtag, eller indtast procentmål under **Position og størrelse**. Træk rækkefølgen i lagoversigten, eller brug knapperne til at flytte forrest, bagest, ét lag frem eller ét lag tilbage. Elementer kan ligge oven på hinanden. Vælg **Afprøv kort** for at betjene de indsatte Lovelace-kort i forhåndsvisningen og **Redigér placering** for at genoptage layoutredigering.
+Under **Studio → Layout** vises dashboardets faktiske indhold på layoutfladen. Vælg et element på fladen eller i **Lagoversigt**. Navn, lås, position, lag, duplikering, fjernelse, design og tidsstyring findes ved det valgte element. Rammen viser målets layoutgrænse, og målene står over lærredet. Træk i elementet eller dets nederste højre håndtag, eller indtast procentmål under **Position og størrelse**. Træk rækkefølgen i lagoversigten, eller brug knapperne til at flytte forrest, bagest, ét lag frem eller ét lag tilbage. Elementer kan ligge oven på hinanden. Vælg **Afprøv kort** for at betjene de indsatte Lovelace-kort i forhåndsvisningen og **Redigér placering** for at genoptage layoutredigering.
 
 **Elementindstillinger** viser navn, synlighed, lås og fuldskærm for det valgte element. **Design** og **Tidsstyring** følger det samme valgte element. Under **Tilføj element** kan du søge i korttyper. Ved valg af Home Assistant-entitet kan du søge eller filtrere efter entitetstype, område, enhed og integration, når oplysningerne findes i HA-registret. Den centrale temafarve gælder som udgangspunkt. Hvor elementet understøtter det, kan du sætte blandt andet baggrund, gradient, indholdets gennemsigtighed, ramme og typografi. Indlejrede Lovelace-kort styrer fortsat deres eget indre design.
 
@@ -75,7 +75,7 @@ Et element uden tidsintervaller er synligt hele døgnet, når det er aktiveret. 
 
 ## Nyheder og Tiny Calendar
 
-Brug **Studio → Tilføj element → Flyt den faste nyhedsbjælke til layoutet** for at flytte den eksisterende bjælke. Det slår den faste bjælke fra og opretter ét flytbart element med profilens kilder, hastighed og farve. Ældre profiler bevarer den faste bjælke, indtil du flytter den. Brug **Tilføj element → Nyhedsbjælke** til flere samtidige bjælker. Egne kilder pr. bjælke vælges fra kataloget. Et tomt kildevalg følger profilens kilder, herunder de brugerdefinerede feeds.
+Standardlayoutet viser to låste kameraer til venstre og en låst nyhedsbjælke nederst. Højre side er ledig til dine kort. Ældre faste nyhedsbjælker vises automatisk som et element i layoutet. Profiler med fravalgt fast bjælke og egne widgets bevares. Vælg bjælken på lærredet, og lås den op for at flytte den. Brug **Layout → Tilføj element → Nyhedsbjælke** til ekstra bjælker.
 
 Hver bjælke har egne indstillinger for hastighed, retning, ur, overskrift, beskrivelse, tidspunkt, kildeikon og kildenavn. Ikon og kildenavn styres hver for sig. Tryk på pause eller på en overskrift for at klikke sig videre til nyheden.
 
@@ -83,7 +83,7 @@ Under **Studio → Datakilder → Nyheder** kan du vælge danske kilder og tilf�
 
 Gem en artikel i læseren og åbn kalenderikonet i tickeren. Arkivet er personligt. Det bruger udgivelsesdatoen eller en markeret gemmedato. Arkivet har højst 500 gemte artikler pr. bruger og et fælles lagringsbudget på ca. 32 MiB. Ved overskridelse fjernes de ældste gemninger først. Du kan også fjerne artikler manuelt.
 
-Vælg op til otte HA-kalenderentiteter i Studio. Tiny Calendar viser en måned ad gangen i Home Assistants tidszone. Vælg en dag eller blad mellem måneder. Heldagsaftaler vises på alle de dage, aftalen dækker, og slutter ved den eksklusive slutdato. De valgte kalendere kræver HA-læseadgang. En kalenderfejl vises særskilt fra en tom kalender.
+Tilføj [Google Kalender i Home Assistant](https://www.home-assistant.io/integrations/google/) for at bruge en Google-konto. Vælg op til otte kalenderentiteter under **Studio → Datakilder → Kalender** og tryk **Gem fælles datakilder**. Tilføj **Kalender** under Layout for at vise de næste syv dages aktuelle og kommende aftaler. Tiny Calendar viser en måned ad gangen i Home Assistants tidszone. Vælg en dag eller blad mellem måneder. Heldagsaftaler vises på alle de dage, aftalen dækker, og slutter ved den eksklusive slutdato. De valgte kalendere kræver HA-læseadgang. En kalenderfejl vises særskilt fra en tom kalender.
 
 ## Kameraer, bevægelse og medier
 
@@ -100,6 +100,14 @@ Galleriet kontrollerer profilens tilladelser og HA-kameraadgang. Afspilningslink
 Tilføj et native vejrkort eller et installeret HACS-kort via **Studio → Tilføj element → Lovelace-kort**. Kortet følger Home Assistants og kortets egne enhedsindstillinger.
 
 Fra 0.1.34 migreres gemte vejrwidgets med en HA-vejrentitet til Home Assistants vejrkort. Placering, lag, synlighed, lås, design og tidsstyring følger med. Hvis en widget mangler en entitet, får dens plads et kort med en vejledning. Egen vejrberegning, varsler og vindkort er fjernet. Home Assistants integrationer og entiteter beholdes.
+
+### Modtagere, deling og Google Drev
+
+Åbn **Indstillinger → Enheder og tjenester → Tiny LiveBoard → Konfigurer**. Skriv én modtager pr. linje som `Navn | mail@eksempel.dk`. De vises som valg i deling fra nyhedslæseren og mediegalleriet for administratorer. Nyhedslæserens øverste linje har ikoner til at gemme, dele, åbne originalen og ændre tekststørrelsen. Omdøb billeder og optagelser i galleriet. Visningsnavnet ændrer ikke den interne filnøgle eller kameratilladelserne.
+
+**Del med en app** bruger enhedens delingsmenu, når den understøttes. Modtagere behøver ingen adgang til Home Assistant. Nyheder deles som offentlige links. Kameraoptagelser deles som filer eller hentes til manuel vedhæftning. En mailkladde indsætter modtageren, men vedhæfter ikke mediet automatisk.
+
+Tilføj [Google Drev i Home Assistant](https://www.home-assistant.io/integrations/google_drive/) og vælg kontoen i Tiny LiveBoards integrationsindstillinger. Nye snapshots og færdige videoer kopieres automatisk til mappen **Tiny LiveBoard** i kontoens Mit drev. Optagelsen gemmes først lokalt. Køen bevares ved genstart og forsøger igen ved forbindelsesfejl. Indstillingen gælder nye optagelser, og lokale oprydningsregler gælder fortsat. Se kø og status i **Studio → Diagnostik → Vis status for Google Drev**.
 
 ### Fejlsøg kamera og vejr
 

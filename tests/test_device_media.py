@@ -1,0 +1,157 @@
+import ast
+import asyncio
+import importlib.util
+from pathlib import Path
+import re
+from types import SimpleNamespace
+
+import pytest
+
+component = Path(__file__).resolve().parents[1] / "custom_components/tiny_liveboard"
+
+
+def load_part(filename, names, namespace):
+    path = component / filename
+    source = ast.parse(path.read_text(encoding="utf-8"))
+    nodes = [part for part in source.body if getattr(part, "name", None) in names]
+    exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), "exec"), namespace)
+    return namespace
+
+
+def test_contacts_validate_external_email_recipients():
+    parse = load_part("config_flow.py", {"parse_contacts"}, {"re": re})["parse_contacts"]
+    assert parse(" Nicolaj | person+test@example.org\n") == [{"name": "Nicolaj", "email": "person+test@example.org"}]
+    for invalid in ["missing", "Person | https://example.org", "Person | one@example.org,two@example.org"]:
+        with pytest.raises(ValueError):
+            parse(invalid)
+
+
+def test_recording_label_survives_reopening_and_keeps_media_identity(tmp_path):
+    spec = importlib.util.spec_from_file_location("tiny_liveboard_media", component / "media.py")
+    media = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(media)
+    hass = SimpleNamespace(config=SimpleNamespace(path=lambda suffix: tmp_path / suffix))
+    engine = media.MediaEngine(hass)
+    path = engine.root / "recordings" / "camera_a_20261130_013000_b5be378c.mp4"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"fixture")
+    assert engine.rename_label("recordings", path.name, "Forhave – besøg") == {"label": "Forhave – besøg"}
+    reopened = media.MediaEngine(hass)
+    row = reopened.list_files()["items"][0]
+    assert row["file"] == path.name and row["label"] == "Forhave – besøg"
+    assert reopened.file("recordings", path.name).read_bytes() == b"fixture"
+    reopened.delete_file("recordings", path.name)
+    assert list(path.parent.iterdir()) == []
+
+
+def test_local_save_updates_own_device_profile_and_rejects_stale_revision():
+    source = ast.parse((component / "remote.py").read_text())
+    remote = next(part for part in source.body if getattr(part, "name", None) == "RemoteStudio")
+    remote.body = [item for item in remote.body if getattr(item, "name", None) in {
+        "local_layout", "save_local", "store_layout", "check_owner",
+    }]
+    error = next(part for part in source.body if getattr(part, "name", None) == "RemoteError")
+    import json
+    namespace = {"VISUAL_KEYS": {"widgets"}, "visual_settings": lambda cfg: cfg, "json": json}
+    exec(compile(ast.Module(body=[error, remote], type_ignores=[]), "remote.py", "exec"), namespace)
+
+    async def exercise():
+        writes = []
+        async def save(data):
+            writes.append(data)
+        wall = namespace["RemoteStudio"]()
+        wall.config = lambda: {"_revision": 3}
+        wall.profile_config = lambda cfg, name: {"widgets": ["old"]}
+        wall.allowed_profile = lambda *_: True
+        wall.clean_patch = lambda value: value
+        wall.publish = lambda _: None
+        wall.config_lock = asyncio.Lock()
+        wall.lock = asyncio.Lock()
+        wall.edits = {}
+        wall.devices = {"appc": {"owner": "owner", "name": "APPC", "profile": "night",
+                                 "revision": 2, "saved": {"other": {"widgets": ["untouched"]}}}}
+        wall.primary = "appc"
+        wall.store = SimpleNamespace(async_save=save)
+        msg = {"device": "appc", "profile": "night", "revision": 2, "base_revision": 3,
+               "layout": {"widgets": ["saved for APPC"]}}
+        with pytest.raises(namespace["RemoteError"], match="anden"):
+            await wall.save_local(SimpleNamespace(id="other"), msg)
+        current = await wall.save_local(SimpleNamespace(id="owner"), msg)
+        assert current["revision"] == 3 and current["layout"]["widgets"] == ["saved for APPC"]
+        assert writes[0]["devices"]["appc"]["saved"]["other"]["widgets"] == ["untouched"]
+        with pytest.raises(namespace["RemoteError"], match="ændret"):
+            await wall.save_local(SimpleNamespace(id="owner"), msg)
+    asyncio.run(exercise())
+
+
+def test_drive_upload_avoids_repeat_and_uses_resumable_file_stream(tmp_path):
+    import hashlib
+    from urllib.parse import urlsplit
+
+    calls = []
+    class Response:
+        def __init__(self, status=200, json=None, headers=None):
+            self.status = status
+            self.value = json
+            self.headers = headers or {}
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *_):
+            return False
+        async def json(self):
+            return self.value
+        def raise_for_status(self):
+            assert self.status < 400
+
+    class Auth:
+        files = []
+        async def async_request(self, method, url, **kwargs):
+            calls.append((method, url))
+            if method == "GET":
+                return Response(json={"files": self.files})
+            if method == "POST":
+                assert kwargs["params"]["uploadType"] == "resumable"
+                return Response(headers={"Location": "https://www.googleapis.com/upload/drive/v3/files?upload_id=fixture"})
+            assert kwargs["data"].read() == b"image"
+            assert kwargs["headers"]["Content-Type"] == "image/jpeg"
+            return Response(status=201)
+
+    async def executor(function, *args):
+        return function(*args)
+    drive_class = load_part("drive.py", {"DriveUploads"}, {
+        "hashlib": hashlib, "urlsplit": urlsplit, "API": "https://www.googleapis.com/drive/v3/files",
+        "UPLOAD": "https://www.googleapis.com/upload/drive/v3/files",
+    })["DriveUploads"]
+    drive = object.__new__(drive_class)
+    drive.hass = SimpleNamespace(async_add_executor_job=executor)
+    path = tmp_path / "camera_snapshot.jpg"
+    path.write_bytes(b"image")
+    auth = Auth()
+    asyncio.run(drive.upload(auth, "folder_123", path))
+    auth.files = [{"id": "already-uploaded"}]
+    asyncio.run(drive.upload(auth, "folder_123", path))
+    assert [method for method, _ in calls] == ["GET", "POST", "PUT", "GET"]
+
+
+def test_drive_queues_only_when_enabled_and_saves_before_start(tmp_path):
+    loaded = load_part("drive.py", {"DriveUploads"}, {"LIMIT": 256})
+    drive = object.__new__(loaded["DriveUploads"])
+    drive.entry = SimpleNamespace(options={})
+    drive.lock = asyncio.Lock()
+    drive.pending = []
+    writes = []
+
+    async def persist(rows):
+        writes.append(rows)
+
+    def start():
+        assert drive.pending == writes[-1]
+
+    drive.store = SimpleNamespace(async_save=persist)
+    drive.start = start
+    path = tmp_path / "snapshots" / "camera_a.jpg"
+    assert asyncio.run(drive.enqueue(path)) == ""
+    assert not writes
+    drive.entry.options["drive_account"] = "configured"
+    assert asyncio.run(drive.enqueue(path)) == "queued"
+    assert writes == [[{"account": "configured", "kind": "snapshots", "file": "camera_a.jpg"}]]

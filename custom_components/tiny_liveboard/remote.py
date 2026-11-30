@@ -291,18 +291,49 @@ class RemoteStudio:
         edit.updated = now
         self.publish(msg["device"])
 
+    def local_layout(self, user, device):
+        record = self.check_owner(device, user)
+        if not record:
+            return None
+        profile = record.get("profile", "")
+        config = self.config()
+        if not self.allowed_profile(config, user, profile):
+            raise RemoteError("unauthorized", "Skærmprofilen er ikke tilladt.")
+        current = self.profile_config(config, profile)
+        return {
+            "name": record["name"], "profile": profile, "revision": record["revision"],
+            "base_revision": config.get("_revision", 0), "keys": sorted(VISUAL_KEYS),
+            "layout": {**visual_settings(current), **record["saved"].get(profile, {})},
+            "camera0": current.get("camera0"), "camera1": current.get("camera1"),
+        }
+
+    async def save_local(self, user, msg):
+        async with self.config_lock, self.lock:
+            device = msg["device"]
+            state = self.local_layout(user, device)
+            if not state or any(state[key] != msg[key] for key in ("profile", "revision", "base_revision")):
+                raise RemoteError("conflict", "Skærmens layout eller profil blev ændret. Genåbn Studio før gemning.")
+            if device in self.edits:
+                raise RemoteError("busy", "Skærmen fjernredigeres allerede.")
+            await self.store_layout(device, state["profile"], msg["layout"])
+            self.publish(device)
+            return self.local_layout(user, device)
+
+    async def store_layout(self, device, profile, value):
+        record = self.devices[device]
+        saved = {**record["saved"], profile: self.clean_patch(value)}
+        updated = {**record, "saved": saved, "revision": record["revision"] + 1}
+        staged = {**self.devices, device: updated}
+        if sum(len(json.dumps(row["saved"]).encode()) for row in staged.values()) > 8 * 1024 * 1024:
+            raise RemoteError("limit", "Lagerpladsen til skærmlayout er fyldt.")
+        await self.store.async_save({"devices": staged, "primary": self.primary})
+        record.update(saved=saved, revision=updated["revision"])
+
     async def save(self, connection, msg):
         async with self.config_lock, self.lock:
             edit = self.get_edit(connection, msg)
             device = msg["device"]
-            record = self.devices[device]
-            saved = {**record["saved"], edit.profile: self.clean_patch(msg["layout"])}
-            updated = {**record, "saved": saved, "revision": record["revision"] + 1}
-            staged = {**self.devices, device: updated}
-            if sum(len(json.dumps(row["saved"]).encode()) for row in staged.values()) > 8 * 1024 * 1024:
-                raise RemoteError("limit", "Lagerpladsen til skærmlayout er fyldt.")
-            await self.store.async_save({"devices": staged, "primary": self.primary})
-            record.update(saved=saved, revision=updated["revision"])
+            await self.store_layout(device, edit.profile, msg["layout"])
             if self.edits.get(device) is edit:
                 self.end(device, "Layout gemt.", kind="saved")
             else:
@@ -346,7 +377,13 @@ def register_commands(hass, websocket_api, active_response):
     key = {vol.Required("device"): DEVICE}
     wall = {**key, vol.Required("metrics"): METRICS, vol.Required("profile"): PROFILE}
     session = {**key, vol.Required("token"): DEVICE}
+    local_save = {**key, vol.Required("profile"): PROFILE,
+                  vol.Required("revision"): vol.All(int, vol.Range(min=0)),
+                  vol.Required("base_revision"): vol.All(int, vol.Range(min=0)),
+                  vol.Required("layout"): dict}
     specs = (
+        ("local_layout", key, True, False, lambda r, c, m: r.local_layout(c.user, m["device"])),
+        ("local_save", local_save, True, False, lambda r, c, m: r.save_local(c.user, m)),
         ("client_watch", wall, False, True, lambda r, c, m: r.watch(c, m)),
         ("client_measure", wall, False, False, lambda r, c, m: r.measure(c, m)),
         ("client_list", {}, True, False, lambda r, *_: r.list_devices()),

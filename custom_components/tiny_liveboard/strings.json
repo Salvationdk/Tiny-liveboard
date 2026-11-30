@@ -13,5 +13,20 @@
     "abort": {
       "single_instance_allowed": "Already configured"
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tiny LiveBoard settings",
+        "description": "Choose a Google Drive account for new camera media. Add Google Drive in Home Assistant if your account is missing. Enter recipients as Name | email@example.com, one per line.",
+        "data": {
+          "drive_account": "Automatic upload to Google Drive",
+          "contacts": "Recipient names and emails"
+        }
+      }
+    },
+    "error": {
+      "invalid_contacts": "Enter up to 20 recipients with a name and a valid email."
+    }
   }
 }

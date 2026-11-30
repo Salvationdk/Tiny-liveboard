@@ -13,5 +13,20 @@
     "abort": {
       "single_instance_allowed": "Allerede konfigureret"
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tiny LiveBoard · indstillinger",
+        "description": "Vælg en Google Drev-konto til nye billeder og optagelser. Tilføj Google Drev i Home Assistant, hvis kontoen mangler. Modtagere skrives én pr. linje som Navn | mail@eksempel.dk.",
+        "data": {
+          "drive_account": "Automatisk upload til Google Drev",
+          "contacts": "Navn og e-mail på modtagere"
+        }
+      }
+    },
+    "error": {
+      "invalid_contacts": "Skriv højst 20 modtagere med navn og gyldig e-mail."
+    }
   }
 }

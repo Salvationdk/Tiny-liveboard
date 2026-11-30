@@ -1,5 +1,5 @@
-import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.36";
-import {cloneConfig} from "./compat.js?v=0.1.36";
+import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.37";
+import {cloneConfig} from "./compat.js?v=0.1.37";
 
 export const widgetKinds = [
   ["lovelace", "Lovelace-kort"], ["news","Nyhedsbjælke"],
@@ -337,7 +337,7 @@ function contentInputs(widget,change,sources){
     field("newsDirection","Rulleretning",[["left","Mod venstre"],["right","Mod højre"],["none","Stille"]],"left");
     for(const [key,label,fallback] of [["newsHeadline","Overskrift",true],["newsDescription","Beskrivelse",false],
       ["newsDate","Dato og tidspunkt",false],["newsIcon","Kildeikon",true],["newsName","Kildenavn",false],
-      ["newsClock","Ur i bjælken",false]])field(key,label,"checkbox",fallback);
+      ["newsClock","Ur i bjælken",false],["newsCalendar","Kalender og gemte nyheder",false]])field(key,label,"checkbox",fallback);
     const label=document.createElement("label"),search=document.createElement("input"),select=document.createElement("select");
     label.textContent="Vælg egne kilder · tomt valg følger profilen";
     search.type="search";search.placeholder="Søg i nyhedskilder";

@@ -48,6 +48,7 @@ class MediaEngine:
     def __init__(self, hass):
         self.hass = hass
         self.root = Path(hass.config.path(".tiny_liveboard_media"))
+        self.upload = None
         self.jobs = {}
         self.buffers = {}
         self.started = {}
@@ -146,6 +147,15 @@ class MediaEngine:
         finally:
             self.captures.discard(entity)
 
+    async def queue_upload(self, path):
+        if self.upload is not None:
+            try:
+                return await self.upload(path)
+            except Exception as error:
+                _LOGGER.debug("Could not queue Drive upload (%s)", type(error).__name__)
+                return "queue_unavailable"
+        return ""
+
     async def _snapshot(self, entity, override):
         source = await self.resolve_source(entity, override)
         if not source:
@@ -161,7 +171,7 @@ class MediaEngine:
             suffix = ".png" if image.content_type == "image/png" else ".jpg"
             path = await self.hass.async_add_executor_job(self.destination, entity, "snapshots", suffix)
             await self.hass.async_add_executor_job(path.write_bytes, content)
-            return {"file": path.name}
+            return {"file": path.name, "drive": await self.queue_upload(path)}
 
         ffmpeg = await self.ffmpeg()
         path = await self.hass.async_add_executor_job(self.destination, entity, "snapshots", ".jpg")
@@ -182,7 +192,7 @@ class MediaEngine:
                     lambda: path.is_file() and path.stat().st_size > 0
                 ):
                     saved = True
-                    return {"file": path.name}
+                    return {"file": path.name, "drive": await self.queue_upload(path)}
             except TimeoutError:
                 pass
             finally:
@@ -296,7 +306,7 @@ class MediaEngine:
         try:
             await self.merge_preroll(path)
             if await self.has_video(path):
-                return {"recording": False, "file": path.name}
+                return {"recording": False, "file": path.name, "drive": await self.queue_upload(path)}
             await self.remove_file(path)
             error = "Optagelsen indeholdt ingen afspillelige videobilleder."
         except Exception:
@@ -362,7 +372,17 @@ class MediaEngine:
                 if path.is_symlink() or not path.is_file() or not MEDIA_FILENAME.fullmatch(path.name) or path.name in active:
                     continue
                 stat = path.stat()
-                result.append({"kind": kind, "file": path.name, "size": stat.st_size, "modified": stat.st_mtime, "locked": path.with_suffix(path.suffix + ".lock").is_file()})
+                label_path = path.with_suffix(path.suffix + ".label")
+                label = ""
+                if not label_path.is_symlink() and label_path.is_file():
+                    try:
+                        with label_path.open("rb") as handle:
+                            label = handle.read(640).decode("utf-8")
+                    except (OSError, UnicodeDecodeError):
+                        pass
+                result.append({"kind": kind, "file": path.name, "label": label,
+                               "size": stat.st_size, "modified": stat.st_mtime,
+                               "locked": path.with_suffix(path.suffix + ".lock").is_file()})
         return {"items": sorted(result, key=lambda x: x["modified"], reverse=True)[:limit], "bytes": sum(x["size"] for x in result)}
 
     def delete_file(self, kind, name):
@@ -378,6 +398,7 @@ class MediaEngine:
         if path.with_suffix(path.suffix + ".lock").exists():
             raise ValueError("Media is locked")
         path.unlink()
+        path.with_suffix(path.suffix + ".label").unlink(missing_ok=True)
 
     def cleanup(self, days):
         cutoff = time.time() - days * 86400
@@ -407,6 +428,28 @@ class MediaEngine:
             except (ValueError, OSError):
                 continue
         return {"bytes": total, "removed": removed, "over_limit": total > max_bytes}
+
+    def rename_label(self, kind, name, label):
+        label = label.strip()
+        if len(label) > 120 or any(ord(char) < 32 or ord(char) == 127 for char in label):
+            raise ValueError("Invalid media label")
+        with self.file_lock:
+            if name in self.active_files():
+                raise ValueError("Recording active")
+            path = self.file(kind, name)
+            marker = path.with_suffix(path.suffix + ".label")
+            if not label:
+                marker.unlink(missing_ok=True)
+                return {"label": ""}
+            with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".label-", delete=False) as handle:
+                pending = Path(handle.name)
+                try:
+                    handle.write(label.encode("utf-8"))
+                    handle.close()
+                    pending.replace(marker)
+                finally:
+                    pending.unlink(missing_ok=True)
+            return {"label": label}
 
     def set_locked(self, kind, name, locked):
         with self.file_lock:

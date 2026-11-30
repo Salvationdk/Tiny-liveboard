@@ -20,6 +20,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
 from .agenda import Agenda
+from .drive import DriveUploads
 from .news import SOURCES, NewsEngine, settings
 from .migration import migrate_config, migrate_device_patch
 from .media import MediaEngine, MediaError, configured_stream
@@ -38,7 +39,7 @@ def validate_layout(config):
     def box(v, minimum=10):
         return isinstance(v,dict) and all(number(v.get(k)) for k in ("x","y","w","h")) and v["x"]>=0 and v["y"]>=0 and v["w"]>=minimum and v["h"]>=minimum and v["x"]+v["w"]<=100.000001 and v["y"]+v["h"]<=100.000001
     def options(element):
-        for key in ("hidden", "locked", "fullscreen", "fade"):
+        for key in ("hidden", "locked", "fullscreen", "fade", "removed"):
             if type(element.get(key, False)) is not bool:
                 raise ValueError("Invalid element option")
         if not isinstance(element.get("title", ""), str) or len(element.get("title", "")) > 160:
@@ -105,7 +106,7 @@ def validate_layout(config):
     if layout is not None and (not isinstance(layout,dict) or not all(box(layout.get(k)) for k in ("c0","c1"))):
         raise ValueError("Invalid main layout")
     widgets=config.get("widgets",[])
-    if not isinstance(widgets,list) or len(widgets)>21:
+    if not isinstance(widgets,list) or len(widgets)>22:
         raise ValueError("Invalid widget list")
     for widget in widgets:
         if not box(widget, 3) or type(widget.get("z")) is not int or not 0<=widget["z"]<=29:
@@ -121,7 +122,7 @@ def validate_layout(config):
                     or widget.get("newsDirection","left") not in ("left","right","none")
                     or not number(widget.get("newsSpeed",60)) or not 5<=widget.get("newsSpeed",60)<=300
                     or any(type(widget.get(key,False)) is not bool for key in
-                           ("newsHeadline","newsDescription","newsDate","newsIcon","newsName","newsClock"))):
+                           ("newsHeadline","newsDescription","newsDate","newsIcon","newsName","newsClock","newsCalendar"))):
                 raise ValueError("Invalid news widget")
         if kind in ("clock","news") and widget.get("clockFormat","24") not in ("12","24"):
             raise ValueError("Invalid clock format")
@@ -279,6 +280,16 @@ async def async_setup_entry(hass, entry):
     config["_layout_schema"] = 2
     hass.data[DOMAIN] = {"media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
     data = hass.data[DOMAIN]
+    drive = data["drive"] = DriveUploads(hass, entry, data["media"])
+    data["media"].upload = drive.enqueue
+    await drive.load()
+    entry.async_on_unload(entry.add_update_listener(drive.update_options))
+
+    async def retry_drive(_now):
+        drive.start()
+
+    entry.async_on_unload(async_track_time_interval(hass, retry_drive, timedelta(minutes=2)))
+    drive.start()
     data["remote"] = RemoteStudio(hass, lambda: data["config"], profile_config, allowed_profile, validate_layout, data["save_lock"])
     await data["remote"].load(
         lambda profile, patch: migrate_device_patch(patch, profile_config(legacy_config, profile))
@@ -300,6 +311,8 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, get_config)
         websocket_api.async_register_command(hass, camera_media)
         websocket_api.async_register_command(hass, media_gallery)
+        websocket_api.async_register_command(hass, share_contacts)
+        websocket_api.async_register_command(hass, drive_status)
         websocket_api.async_register_command(hass, motion_history)
         websocket_api.async_register_command(hass, save_config)
         websocket_api.async_register_command(hass, parse_card_config)
@@ -325,7 +338,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-036", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.36",
+        "name": "tiny-liveboard-panel-037", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.37",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -352,6 +365,7 @@ async def async_unload_entry(hass, entry):
     async with data["save_lock"]:
         await data["motion"].close()
         await data["media"].close()
+        await data["drive"].close()
     data["playback"].clear()
     hass.data.pop(DOMAIN, None)
     return True
@@ -661,11 +675,33 @@ async def camera_media(hass, connection, msg):
     except Exception:
         connection.send_error(msg["id"], "media_failed", "Kamerahandlingen mislykkedes. Kontrollér FFmpeg og medielageret.")
 
-@websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/media_gallery", vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)), vol.Required("action"): vol.In(("list","delete","resolve","lock","unlock","thumbnail")), vol.Optional("kind"): vol.In(("snapshots","recordings")), vol.Optional("file"): vol.Match(r"^[a-zA-Z0-9_]+\.(jpg|png|mp4)$")})
+@websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/share_contacts"})
+@websocket_api.require_admin
+@active_response
+async def share_contacts(hass, connection, msg):
+    entry = hass.data[DOMAIN]["drive"].entry
+    connection.send_result(msg["id"], entry.options.get("share_contacts", []))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/drive_status"})
+@websocket_api.require_admin
+@active_response
+async def drive_status(hass, connection, msg):
+    drive = hass.data[DOMAIN]["drive"]
+    connection.send_result(msg["id"], {
+        "enabled": bool(drive.enabled_account), "status": drive.state,
+        "pending": sum(row.get("account") == drive.enabled_account for row in drive.pending),
+    })
+
+
+@websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/media_gallery", vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)), vol.Required("action"): vol.In(("list","delete","resolve","lock","unlock","thumbnail","rename")), vol.Optional("kind"): vol.In(("snapshots","recordings")), vol.Optional("file"): vol.Match(r"^[a-zA-Z0-9_]+\.(jpg|png|mp4)$"), vol.Optional("label"): vol.All(str, vol.Length(max=120))})
 @active_response
 async def media_gallery(hass, connection, msg):
     cfg = request_config(hass, connection, msg)
     if cfg is None:
+        return
+    if msg["action"] == "rename" and not connection.user.is_admin:
+        connection.send_error(msg["id"], "unauthorized", "Kun administratorer kan omdøbe optagelser.")
         return
     if not connection.user.is_admin:
         allowed = [x.strip() for x in str(cfg.get("captureUsers","")).split(",")]
@@ -693,6 +729,8 @@ async def media_gallery(hass, connection, msg):
             result = await engine.thumbnail(msg["file"])
         elif msg["action"] in ("lock", "unlock"):
             result = await hass.async_add_executor_job(engine.set_locked, msg["kind"], msg["file"], msg["action"] == "lock")
+        elif msg["action"] == "rename":
+            result = await hass.async_add_executor_job(engine.rename_label, msg["kind"], msg["file"], msg["label"])
         elif msg["action"] == "delete":
             await hass.async_add_executor_job(engine.delete_file, msg["kind"], msg["file"])
             result = {}
