@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.40
+
+- Fordel højden mellem de stablede kameraer oven over den synlige nyhedsbjælke. Bjælkens højde kan justeres med bundkanten fast, og kameraerne bevarer billedformatet.
+- Skalér en widgets ramme og indhold med samme faktor. Brug funktionen, når elementets form og indhold er på plads, også når almindelig flytning og størrelsesændring er låst.
+
 ## 0.1.39
 
 - Fjern den reserverede topplads på lærredet, så forhåndsvisning og placeringsrammer starter ved skærmens øverste kant. Dashboardets værktøjer ligger oven på visningen.

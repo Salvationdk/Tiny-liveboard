@@ -64,7 +64,7 @@ def validate_layout(config):
                   "headlineColor", "descriptionColor", "sourceColor", "timestampColor", "clockBackground"}
         ranges = {
             "backgroundOpacity": (0, 100), "contentOpacity": (0, 100),
-            "fontSize": (10, 120), "fontWeight": (100, 900), "iconSize": (10, 120),
+            "contentScale": (25, 300), "fontSize": (10, 120), "fontWeight": (100, 900), "iconSize": (10, 120),
             "borderWidth": (0, 20), "radius": (0, 100), "padding": (0, 60),
             "margin": (0, 60), "gap": (0, 60),
             "headlineSize": (10, 120), "descriptionSize": (10, 120),
@@ -339,7 +339,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-039", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.39",
+        "name": "tiny-liveboard-panel-040", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.40",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(

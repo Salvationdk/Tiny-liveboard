@@ -2,6 +2,12 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.40 – kamerahøjde og proportional skalering
+
+- Dashboard og Studio anvender samme beregning af fri plads over nyhedsbjælken. Tidligere gemte, stablede kameraplaceringer tilpasses ved visning. Individuelt placerede kameraer ved siden af hinanden beholder geometrien.
+- Widgets kan skaleres ensartet med indholdet fra 25 til 300 procent, begrænset af layoutets kanter og minimumsstørrelsen. Skaleringen gemmes sammen med widgetdesignet, og låste widgets kan skaleres fra Studio.
+- Linux Chromium 96 med simuleret INFOTAVLE (1920 × 1080) verificerede en eksisterende overlappende kameraplacering, ændring af nyhedsbjælkens højde fra 8 til 18 procent samt ens skalering af en låst tekstramme og dens indhold til 150 procent. Testen kontrollerede videoens contain-stil. Fysiske streams og APPC afventer.
+
 ## 0.1.39 – plads over layoutet
 
 - Skærm og lærred bruger samme øvre kant. Dashboardværktøjerne ligger oven på dashboardet, og Studio viser forhåndsvisningen direkte fra det aktive udkast. Nyhedsbjælkens navn vises i editoren, så det ikke optager højden på bjælken.

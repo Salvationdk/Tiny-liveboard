@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const source=readFileSync(new URL("../custom_components/tiny_liveboard/frontend/display.js",import.meta.url),"utf8");
 const helpers=source.slice(source.indexOf("export function resolveProfile"),source.indexOf("class TinyLiveboard extends"));
-const {scheduledProfile,resolveProfile,defaultBoardBoxes,boardScale,withLayoutDefaults}=await import("data:text/javascript;base64,"+Buffer.from(helpers).toString("base64"));
+const {scheduledProfile,resolveProfile,defaultBoardBoxes,boardScale,withLayoutDefaults,fitCameraStack,scaleWidget}=await import("data:text/javascript;base64,"+Buffer.from(helpers).toString("base64"));
 const base={screens:{kitchen:"Day"},profiles:{Day:{news:"day"},Night:{news:"night"}},schedules:[{screen:"kitchen",profile:"Night",days:[1],start:"22:00",end:"07:00"}],_revision:4};
 const pick=t=>scheduledProfile(base,"kitchen",new Date(t),"Europe/Copenhagen");
 test("overnight schedule uses previous weekday after midnight",()=>{
@@ -51,3 +51,27 @@ assert.equal(elementVisible(overnight,localSlot(zone,new Date("2026-03-28T23:45:
 assert.equal(elementVisible(overnight,localSlot(zone,new Date("2026-03-29T01:45:00Z"))),true);
 assert.equal(elementVisible(overnight,localSlot(zone,new Date("2026-03-29T02:00:00Z"))),false);
 assert.equal(elementVisible({...overnight,hidden:true},{day:6,minute:1350}),false);
+
+
+test("stacked saved camera boxes share the space above a resized ticker",()=>{
+ const boxes={c0:{x:.5,y:1,w:45.5,h:48.4},c1:{x:.5,y:50.5,w:45.5,h:48.4}};
+ const fit=(top,visible=["c0","c1"])=>fitCameraStack(boxes,visible,[{x:0,y:top,w:100,h:100-top}]);
+ for(const top of [93,84,71]){
+  const {c0,c1}=fit(top);
+  assert.equal(c0.h,c1.h);
+  assert.ok(c0.y+c0.h<=c1.y&&c1.y+c1.h<top);
+  assert.equal(c0.w,boxes.c0.w);
+ }
+ assert.ok(fit(93).c0.h>fit(84).c0.h);
+ assert.equal(fit(84,["c1"]).c1.y,1);
+ const sideBySide={...boxes,c1:{x:52,y:1,w:45.5,h:48.4}};
+ assert.equal(fitCameraStack(sideBySide,["c0","c1"],[{x:0,y:90,w:100,h:10}]),sideBySide);
+});
+
+
+test("proportional scale resizes frame and content by the same bounded factor",()=>{
+ const box={x:55,y:20,w:30,h:20};
+ assert.deepEqual(scaleWidget(box,50),{w:15,h:10,y:20,scale:50});
+ assert.deepEqual(scaleWidget(box,300),{w:45,h:30,y:20,scale:150});
+ assert.deepEqual(scaleWidget({x:0,y:92,w:100,h:8},50,true),{w:50,h:4,y:96,scale:50});
+});

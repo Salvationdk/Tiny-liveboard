@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.39`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.40`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -27,7 +27,7 @@ Højde angives i pixels fra 240 til 2400. `profile` er valgfri. Brug én aktiv v
 
 1. Åbn **Studio → Layout → Vælg og træk Home Assistant-kort** over layoutfladen.
 2. Vælg et betjeningspanel og en visning. Du kan bladre i kortene eller søge efter kortets navn, type eller entitet.
-3. Træk kortet til den ønskede plads på layoutet. På touch kan du også trykke **Tilføj** og flytte kortet på layoutfladen bagefter. Tryk **Gem** eller **Gem på målskærm**, når du er færdig.
+3. Træk kortet til den ønskede plads på layoutet. På touch kan du også trykke **Tilføj** og flytte kortet på layoutfladen bagefter. Tryk **Gem** eller **Gem på målskærm**, når du er færdig. Når et element har det ønskede udseende, kan **Position og størrelse → Skalér ramme og indhold (%)** ændre hele elementets størrelse med én faktor, også når placeringen er låst.
 
 Du kan stadig bygge et kort fra en skabelon eller indsætte YAML eller JSON under **Layout → Tilføj element → Lovelace-kort**.
 
@@ -74,6 +74,8 @@ Under **Studio → Layout** vises dashboardets faktiske indhold på layoutfladen
 **Elementindstillinger** viser navn, synlighed, lås og fuldskærm for det valgte element. **Design** og **Tidsstyring** følger det samme valgte element. Under **Tilføj element** kan du søge i korttyper. Ved valg af Home Assistant-entitet kan du søge eller filtrere efter entitetstype, område, enhed og integration, når oplysningerne findes i HA-registret. Den centrale temafarve gælder som udgangspunkt. Hvor elementet understøtter det, kan du sætte blandt andet baggrund, gradient, indholdets gennemsigtighed, ramme og typografi. Indlejrede Lovelace-kort styrer fortsat deres eget indre design.
 
 Et element uden tidsintervaller er synligt hele døgnet, når det er aktiveret. Vælg ugedage og et eller flere intervaller i **Tidsstyring**. Ved et interval fra 22.00 til 04.00 hører tiden efter midnat til den valgte startdag. Klokkeslættene følger Home Assistants lokale tidszone. Brug **Vis planlagte i 15 min.** på dashboardet for midlertidigt at vise ellers skjulte planlagte elementer. Faste hovedkameraer frigiver visningsforbindelsen, mens deres tidsstyring skjuler dem. Hovedkameraer kan skjules og låses. Duplikerede hovedkameraer oprettes som et Lovelace-kamerakort og bruger Home Assistants kortfunktioner.
+
+De to hovedkameraer deler automatisk den ledige højde, når de er stablet over en synlig nyhedsbjælke. Kameraerne bevarer videobilledets format. Ved en bjælke langs bunden kan du ændre **Højde (%)**, også når placeringen er låst.
 
 ### Nulstil kun layout
 

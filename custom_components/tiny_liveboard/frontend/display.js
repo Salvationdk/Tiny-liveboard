@@ -1,12 +1,12 @@
-import {shareDialog} from "./share.js?v=0.1.39";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.39";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.39";
-import {cloneConfig} from "./compat.js?v=0.1.39";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.39";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.39";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.39";
-import {studioCSS} from "./studio.js?v=0.1.39";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.39";
+import {shareDialog} from "./share.js?v=0.1.40";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.40";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.40";
+import {cloneConfig} from "./compat.js?v=0.1.40";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.40";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.40";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.40";
+import {studioCSS} from "./studio.js?v=0.1.40";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.40";
 const EMPTY_NEWS=[];
 export function resolveProfile(base,name){const profile=name&&Object.hasOwn(base.profiles||{},name)?base.profiles[name]:null;return profile&&typeof profile==="object"&&!Array.isArray(profile)?{...base,...profile,profiles:base.profiles,_revision:base._revision}:base}
 export function scheduledProfile(base,screen,now=new Date(),zone="UTC"){
@@ -25,6 +25,31 @@ export function defaultBoardBoxes(width,height,cameras){
   if(width<=0||height<=0)return {};
   const boxes={c0:{x:1,y:1,w:47,h:44},c1:{x:1,y:46,w:47,h:44}};
   return Object.fromEntries(cameras.map(id=>[id,boxes[id]]));
+}
+
+export function fitCameraStack(boxes, visible, tickers){
+  const first=boxes.c0,second=boxes.c1;
+  if(!first||!second||Math.abs(first.x-second.x)>2||Math.abs(first.w-second.w)>2||
+    first.y>=second.y||first.y+first.h*.5>=second.y)return boxes;
+  if(!visible.length)return boxes;
+  const bottom=Math.min(100,...tickers.filter(bar=>(bar.y>=50||bar.y+bar.h>=98)&&
+    visible.some(id=>bar.x<boxes[id].x+boxes[id].w&&bar.x+bar.w>boxes[id].x)).map(bar=>bar.y));
+  const top=first.y,gap=Math.max(0,Math.min(1,second.y-first.y-first.h));
+  const available=Math.max(0,bottom-top-gap);
+  const height=Math.max(0,(available-gap*(visible.length-1))/visible.length);
+  return {...boxes,...Object.fromEntries(visible.map((id,index)=>[id,{
+    ...boxes[id],y:top+index*(height+gap),h:height
+  }]))};
+}
+
+export function scaleWidget(box,requested,bottomAnchored=false){
+  const before=box.design?.contentScale??100;
+  const maxHeight=bottomAnchored?100:100-box.y;
+  const minFactor=Math.max(3/box.w,3/box.h);
+  const maxFactor=Math.min((100-box.x)/box.w,maxHeight/box.h);
+  const factor=Math.max(minFactor,Math.min(maxFactor,requested/before));
+  const h=box.h*factor;
+  return {w:box.w*factor,h,y:bottomAnchored?100-h:box.y,scale:Math.max(25,Math.min(300,before*factor))};
 }
 
 export function withLayoutDefaults(config){
@@ -154,6 +179,7 @@ render(){this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.o
 .calendar-dots{display:flex;justify-content:center;gap:4px}.calendar-dots i{width:6px;height:6px;border-radius:50%;background:#3b82f6}.calendar-dots i[data-type="agenda"]{background:#c084fc}.calendar-dots i[data-type="snapshots"]{background:#22c55e}.calendar-dots i[data-type="recordings"]{background:#ef4444}.calendar-dots i[data-type="motion"]{background:#eab308}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}.calendar-grid button{min-height:42px}.calendar-grid button[aria-pressed="true"]{background:var(--tl-accent);color:var(--tl-bg)}.calendar-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}.news-calendar input{width:100%;box-sizing:border-box;margin:12px 0}.news-calendar section{display:flex;gap:8px;margin:6px 0}.news-calendar section button:first-child{flex:1;text-align:left}#news-calendar{background:transparent;color:inherit;border:0;font-size:1.2em;cursor:pointer} .media-grid.media-timeline{display:flex;flex-direction:column;gap:12px;border-left:2px solid var(--tl-accent);padding-left:14px}.media-timeline h3{margin:12px 0 0;color:var(--tl-text)}.media-timeline section{position:relative}.media-timeline section:before{content:"";position:absolute;left:-20px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--tl-accent)}.media-gallery input,.media-gallery select{max-width:100%;padding:8px;border-radius:8px;background:var(--tl-surface);color:var(--tl-text)} .studio-nav{position:sticky;top:0;z-index:4;display:flex;gap:8px;overflow-x:auto;background:var(--tl-surface);padding:10px 0;scrollbar-width:thin}.studio-nav button{flex:none;padding:10px 16px;border:1px solid var(--tl-accent);border-radius:10px}.studio-nav button[aria-pressed="true"]{background:var(--tl-accent);color:#101820;font-weight:700}.studio-section[hidden]{display:none!important}.studio-section{padding:12px 0;min-height:35vh}.studio-section fieldset{background:var(--tl-bg)}.studio-section label{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.studio-section input:not([type=checkbox]),.studio-section select,.studio-section textarea{padding:8px;border-radius:8px;max-width:100%;box-sizing:border-box}.studio-footer{position:sticky;bottom:0;z-index:4;background:var(--tl-surface);display:flex;gap:10px;padding:12px 0}.studio-footer button{padding:12px 24px;border-radius:10px}.studio-footer button:first-child{background:var(--tl-accent);color:#101820;font-weight:700}.editor h2{margin:0 0 8px}.news-reader p{font-size:inherit;line-height:1.55}.news-reader{width:min(1100px,92vw)!important;font-size:calc(clamp(18px,2.8vh,30px) * var(--tl-scale-reader,1))!important}.capture-tools button{min-width:44px;min-height:44px} .stage .camera .camera-status,.stage .camera .camera-diag,.stage .camera .camera-metrics{display:none!important} .motion-bounds{position:absolute;box-sizing:border-box;border:2px solid #00ffba;z-index:9;pointer-events:none}.motion-bounds[hidden]{display:none} .motion-indicator{position:absolute;top:8px;left:8px;z-index:10;background:#b51e30;color:white;border-radius:5px;padding:5px 9px;font-size:12px;font-weight:bold;pointer-events:none}.motion-indicator[hidden]{display:none} .media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.media-grid section{min-width:0;background:var(--tl-bg);padding:8px;border-radius:8px}.media-grid img,.media-grid video{width:100%;max-height:180px;object-fit:contain}.media-grid small{display:block;overflow-wrap:anywhere;margin:6px 0}.media-grid button{margin:3px}.media-gallery input,.media-gallery select{max-width:100%;margin:5px;padding:8px} .capture-tools{position:absolute;bottom:8px;right:8px;z-index:12;display:flex;align-items:center;gap:6px;background:#0009;border-radius:9px;padding:5px;color:white}.capture-tools[hidden]{display:none!important}.capture-tools button{display:grid;place-items:center;background:#ffffff16;border:1px solid #ffffff30;border-radius:50%;color:white;padding:6px;cursor:pointer;transition:background .18s,transform .18s}.capture-tools button:hover,.capture-tools button:focus-visible{background:#ffffff40;outline:2px solid var(--tl-accent)}.capture-tools button:active{transform:scale(.92)}.capture-tools button[data-recording="true"]{background:#b91c1c;border-color:#ff8888}.capture-tools{backdrop-filter:blur(12px);border:1px solid #ffffff25;border-radius:28px!important;padding:6px!important}.capture-tools span{padding:0 5px;font-variant-numeric:tabular-nums}@media(prefers-reduced-motion:reduce){.capture-tools button{transition:none}}.capture-tools span{font-size:11px;max-width:130px;overflow-wrap:anywhere}.capture-tools .rec-stop{display:none}.capture-tools [data-recording="true"] .rec-stop{display:block}.capture-tools [data-recording="true"] .rec-dot{display:none} .news-item{display:inline-flex;align-items:center;gap:10px;margin-right:36px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}.news-badge{display:inline-flex;align-items:center;background:#fff;color:#172636;font-weight:800;border-radius:4px;padding:3px 7px;font-size:.8em}.news-badge[data-source="DR"]{background:#000;color:white}.news-badge[data-source="TV 2"]{background:#d71920;color:white}.news-reader{box-sizing:border-box;width:min(760px,94vw);max-height:88vh;overflow:auto;background:var(--tl-surface,#15273b);color:var(--tl-text,#fff);border:1px solid var(--tl-accent,#64aaff);border-radius:var(--tl-radius,12px);padding:clamp(16px,4vw,36px)}.news-reader::backdrop{background:#000a}.news-reader header,.news-reader footer{display:flex;justify-content:space-between;gap:12px}.news-reader article{white-space:pre-wrap;line-height:1.65;margin:24px 0}.news-reader button{background:var(--tl-bg,#07111e);color:inherit;border:1px solid var(--tl-accent,#64aaff);border-radius:8px;padding:10px;cursor:pointer}.news-reader button:disabled{opacity:.4}
 .board{box-sizing:border-box;grid-template-rows:minmax(0,1fr) minmax(44px,auto);text-size-adjust:100%;-webkit-text-size-adjust:100%}
 
+.camera[data-auto-stack="true"]{transition-property:opacity}
 .camera[hidden],.tools[hidden],.camera-diag[hidden]{display:none!important}
 .preview-board{pointer-events:none}
 .studio-preview-controls{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
@@ -193,6 +219,7 @@ render(){this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.o
 .layout-element[data-inactive="true"]{border-style:dotted;opacity:.6}
 .layout-element-name{display:inline-block;background:#081522dc;color:#eef6ff;font-size:12px;padding:3px 6px;pointer-events:none}
 .layout-element-handle{display:none;position:absolute;right:0;bottom:0;width:44px;height:44px;text-align:right;padding:3px;color:#d4edff;background:#153756b8;cursor:nwse-resize}
+.layout-element-handle.layout-handle-top{top:0;bottom:auto}
 .layout-element[data-selected="true"][data-locked="false"] .layout-element-handle{display:block}
 .editor [data-interactive="true"] .layout-element{display:none}
 .editor [data-interactive="true"] .studio-preview-window{pointer-events:auto!important}
@@ -217,6 +244,9 @@ render(){this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.o
 .widget-image{display:block;width:100%;height:100%}
 .widget-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .ha-widget[data-kind="news"]{gap:0!important}
+.ha-widget>.widget-content,.ha-widget>.widget-title,.ha-widget:not(.widget-card)>:not(.widget-fullscreen){
+  zoom:var(--element-content-scale,1)
+}
 .news-widget{position:relative;overflow:hidden;display:flex;align-items:center;gap:6px}
 .widget-news-header{z-index:1;display:flex;flex:none;align-items:center;gap:4px}
 .ha-widget[data-kind="news"]{border-radius:0!important}
@@ -918,16 +948,20 @@ layout(){
   const scheduled=Object.values(this.cfg.elementSettings||{}).some(item=>item.schedule?.length)||(this.cfg.widgets||[]).some(item=>item.schedule?.length);
   override.hidden=!scheduled;
   override.textContent=this.scheduleOverride>Date.now()?"Gendan tidsstyring":"Vis planlagte i 15 min.";
-  const width=stage.clientWidth,height=stage.clientHeight,gap=Math.round(8*this.layoutScale);
+  const width=stage.clientWidth,height=stage.clientHeight;
   const visible=["c0","c1"].filter(id=>this.mainVisible(id));
-  const automatic=defaultBoardBoxes(width,height,visible,gap);
+  const nominal=defaultBoardBoxes(width,height,["c0","c1"]);
+  const boxes={...nominal,...this.cfg.layout};
+  const tickers=(this.cfg.widgets||[]).filter(widget=>widget.kind==="news"&&this.scheduledVisible(widget));
+  const fitted=fitCameraStack(boxes,visible,tickers);
   for(const id of ["c0","c1"]){
     const el=q("#"+id);
     const hidden=!this.mainVisible(id)||(this.mode!=="normal"&&this.mode!==id);
     const focused=this.mode===id;
-    const box=focused?{x:0,y:0,w:100,h:100}:this.cfg.layout?.[id]||automatic[id];
+    const box=focused?{x:0,y:0,w:100,h:100}:fitted[id];
+    el.dataset.autoStack=String(!focused&&fitted!==boxes);
     if(box) Object.assign(el.style,{left:box.x+"%",top:box.y+"%",width:box.w+"%",height:box.h+"%"});
-    el.hidden=hidden;
+    el.hidden=hidden||!box?.h;
     el.style.zIndex=String(Math.max(0,Math.min(29,Number(this.cfg.layers?.[id])||0)));
     const settings=this.cfg.elementSettings?.[id]||{};
     if(el.appliedDesign!==settings.design){
@@ -962,7 +996,7 @@ layout(){
     }
     if(widget.kind==="news")el.style.setProperty("--widget-news-travel",el.clientWidth+"px");
   }
-  this.afterLayout?.(width,height);
+  this.afterLayout?.(width,height,fitted);
 }
 
 async mountLovelace(el,config){
@@ -1174,11 +1208,12 @@ const entries=()=>[
   ...widgets.map((widget,index)=>({id:"w"+index,box:widget,settings:widget,name:widgetLabel(widget),z:widget.z,visible:!widget.hidden,index}))
 ];
 const ordered=()=>entries().sort((a,b)=>a.z-b.z);
+let displayedCameraBoxes;
 const redraw=()=>{
   for(const item of entries()){
     const el=layout.querySelector('[data-element="'+item.id+'"]');
     if(!el)continue;
-    const b=item.box;
+    const b=item.index===undefined?displayedCameraBoxes?.[item.id]||item.box:item.box;
     Object.assign(el.style,{left:b.x+"%",top:b.y+"%",width:b.w+"%",height:b.h+"%",zIndex:String(item.z+1)});
     el.dataset.selected=String(selection===item.id);
     el.dataset.inactive=String(!item.visible);
@@ -1201,6 +1236,9 @@ const canvasItem=item=>{
   el.className="layout-element";el.dataset.element=item.id;
   name.textContent=item.name;name.className="layout-element-name";
   handle.className="layout-element-handle";handle.textContent="◢";handle.title="Tilpas størrelse";
+  if(item.settings.kind==="news"&&item.box.y+item.box.h>=99.9){
+    handle.classList.add("layout-handle-top");handle.textContent="◥";
+  }
   el.append(name,handle);layout.append(el);
   el.onpointerdown=event=>{
     if(event.button!==0)return;
@@ -1225,7 +1263,10 @@ const canvasItem=item=>{
       const snap=value=>Math.round(value/step)*step;
       if(resize){
         item.box.w=Math.max(min,Math.min(100-b.x,snap(b.w+dx)));
-        item.box.h=Math.max(min,Math.min(100-b.y,snap(b.h+dy)));
+        if(item.settings.kind==="news"&&b.y+b.h>=99.9){
+          item.box.h=Math.max(min,Math.min(100,snap(b.h-dy)));
+          item.box.y=100-item.box.h;
+        }else item.box.h=Math.max(min,Math.min(100-b.y,snap(b.h+dy)));
       }else{
         let left=snap(b.x+dx),top=snap(b.y+dy);
         // Nearby edges make adjacent elements easy to align. Alt switches to grid only.
@@ -1245,7 +1286,7 @@ const canvasItem=item=>{
         item.box.x=Math.max(0,Math.min(100-b.w,left));
         item.box.y=Math.max(0,Math.min(100-b.h,top));
       }
-      redraw();queuePreview();
+      displayedCameraBoxes=null;redraw();queuePreview();
     };
     const finish=()=>{el.onpointermove=null;drawLayerInspector();queuePreview()};
     el.onpointerup=finish;
@@ -1322,19 +1363,39 @@ const drawLayerInspector=()=>{
     l.append(input,document.createTextNode(" "+label));widgetList.append(l);
   }
   const geometry=details("Position og størrelse");geometry.open=true;
+  const bottomTicker=item.kind==="news"&&item.y+item.h>=99.9;
+  if(active.index===undefined){
+    const help=document.createElement("small");
+    help.textContent="Stablede kameraer deler pladsen over nyhedsbjælken automatisk.";
+    geometry.append(help);
+  }
   for(const [key,label,min] of [["x","X",0],["y","Y",0],["w","Bredde",active.index===undefined?10:3],["h","Højde",active.index===undefined?10:3]]){
     const l=document.createElement("label"),field=document.createElement("input");
     l.textContent=label+" (%)";field.type="number";field.min=min;field.max=100;field.step="0.1";
-    field.value=String(Math.round(active.box[key]*10)/10);field.disabled=!!item.locked;
+    field.value=String(Math.round(active.box[key]*10)/10);field.disabled=!!item.locked&&!(bottomTicker&&key==="h");
     field.onchange=()=>{
       snapshot();
       active.box[key]=Math.max(min,Math.min(100,Number(field.value)||0));
       active.box.x=Math.min(active.box.x,100-active.box.w);
-      active.box.y=Math.min(active.box.y,100-active.box.h);
+      active.box.y=bottomTicker&&key==="h"?100-active.box.h:Math.min(active.box.y,100-active.box.h);
       if(active.index===undefined)custom.checked=true;
       field.value=active.box[key];redraw();queuePreview();
     };
     l.append(field);geometry.append(l);
+  }
+  if(active.index!==undefined){
+    const label=document.createElement("label"),scale=document.createElement("input"),note=document.createElement("small");
+    label.textContent="Skalér ramme og indhold (%)";
+    scale.type="number";scale.min="25";scale.max="300";scale.step="any";scale.value=item.design?.contentScale??100;
+    note.textContent="Bredde, højde og indhold skaleres med samme faktor. Skaleringen stopper ved layoutets kant.";
+    scale.onchange=()=>{
+      if(scale.value===""||!scale.reportValidity()){scale.value=item.design?.contentScale??100;return}
+      const {scale:applied,...size}=scaleWidget(active.box,Number(scale.value),bottomTicker);
+      change("design",{...item.design,contentScale:applied});
+      Object.assign(active.box,size);
+      redrawInspector();
+    };
+    label.append(scale);geometry.append(label,note);
   }
   widgetList.append(geometry);
   const design=designEditor(item,change),timing=elementScheduleEditor(item,change,redrawInspector);
@@ -1528,7 +1589,7 @@ const cfg={...this.cfg,news:input.value,sources:sources.filter((_,i)=>checks[i].
 save.onclick=()=>saveLayout();
 const saveShared=command("Gem som fælles standard",()=>saveLayout(true));
 e.append(save);const close=document.createElement("button");close.textContent="Luk";close.onclick=()=>{e.dispose();e.remove()};e.append(close);
-const live=document.createElement("tiny-liveboard-board-039");
+const live=document.createElement("tiny-liveboard-board-040");
 live.previewMode=true;
 live.mode="normal";
 live.previewRatios=this.cameras?.map(camera=>camera.ratio);
@@ -1644,14 +1705,11 @@ const fitLayoutPreview=()=>{
     (sameSize?"":" · layout "+stage.clientWidth+" × "+stage.clientHeight+" px")+
     " · "+Math.max(1,Math.round(scale*100))+" %";
 };
-live.afterLayout=(width,height)=>{
+live.afterLayout=(width,height,boxes)=>{
   if(!width||!height)return;
   layout.style.aspectRatio=width+" / "+height;
   fitLayoutPreview();
-  if(!custom.checked){
-    Object.assign(draft,defaultBoardBoxes(width,height,["c0","c1"],Math.round(8*live.layoutScale)));
-    redraw();
-  }
+  displayedCameraBoxes=boxes;
   redraw();
 };
 const updateSelection=()=>{
@@ -1927,7 +1985,7 @@ openTab("Layout");updateTargets.click()
 }
 }
 if(!customElements.get("tiny-liveboard"))customElements.define("tiny-liveboard",TinyLiveboard);
-customElements.define("tiny-liveboard-board-039",class extends TinyLiveboard {});
+customElements.define("tiny-liveboard-board-040",class extends TinyLiveboard {});
 class TinyLiveboardPanel extends HTMLElement {
   connectedCallback(){
     this.style.cssText="display:block;position:relative;width:100%;min-height:0;overflow:hidden";
@@ -1939,7 +1997,7 @@ class TinyLiveboardPanel extends HTMLElement {
       delete this.hass;
     }
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-039");
+      this.board=document.createElement("tiny-liveboard-board-040");
       this.board.panelView=true;
       this.board.style.cssText="display:block;width:100%;height:100%;min-height:0";
       this.append(this.board);
@@ -1949,14 +2007,14 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-customElements.define("tiny-liveboard-panel-039",class extends TinyLiveboardPanel {});
+customElements.define("tiny-liveboard-panel-040",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);
     if(!Number.isFinite(height)||height<240||height>2400)throw new Error("Tiny LiveBoard: height must be 240–2400 px");
     this.config={height,profile:typeof config.profile==="string"?config.profile:""};
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-039");
+      this.board=document.createElement("tiny-liveboard-board-040");
       const card=document.createElement("ha-card");
       card.style.cssText="overflow:hidden;position:relative";
       card.append(this.board);

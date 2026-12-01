@@ -45,6 +45,7 @@ export function applyElementDesign(el,settings={},content=null){
   el.style.setProperty("--element-content-padding",pixels(d.padding));
   el.style.fontFamily=fonts[d.font]||"";
   el.style.fontSize=pixels(d.fontSize);
+  el.style.setProperty("--element-content-scale",Number.isFinite(d.contentScale)?String(d.contentScale/100):"");
   el.style.fontWeight=d.fontWeight?String(d.fontWeight):"";
   el.style.borderColor=validColor(d.borderColor)?d.borderColor:"";
   el.style.borderWidth=pixels(d.borderWidth);
