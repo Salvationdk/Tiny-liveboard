@@ -16,7 +16,10 @@ export const studioCSS = `
 .studio-nav button{border-color:#ffffff36}
 .studio-nav-select{display:none}
 .studio-preview-controls{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px;align-items:center}
-.studio-preview-controls label{margin:0}
+.studio-navigation-row{display:flex;align-items:center;gap:8px;min-width:0}
+.studio-navigation-row>.studio-preview-controls{flex:1;min-width:0}
+.studio-navigation-row>.studio-nav-select{min-width:0}
+.studio-preview-controls label{margin:0;min-width:0}
 .studio-preview-controls select{width:100%}
 .studio-body{display:grid;grid-template-columns:minmax(0,3fr) minmax(240px,2fr);overflow:hidden}
 .studio-panel-stack,.studio-canvas{overflow:auto;overscroll-behavior:contain;overflow-x:hidden;padding:8px}
@@ -57,9 +60,17 @@ export const studioCSS = `
 .studio-action-icon{min-width:42px;font-size:19px!important}
 .studio-status{font-size:12px;display:flex;flex-wrap:wrap;gap:2px 8px;max-height:44px;overflow:auto;overflow-wrap:anywhere}
 .studio-status :empty{display:none}
+@media(min-width:1050px) and (min-height:491px){
+  .studio-header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+  .studio-heading{display:contents}
+  .studio-heading h2{grid-column:1;grid-row:1}
+  .studio-navigation-row{grid-column:2;grid-row:1}
+  .studio-heading .studio-action-icon{grid-column:3;grid-row:1}
+}
 @media(max-width:720px),(max-height:490px){
   .studio-nav{display:none}
   .studio-nav-select{display:block;width:100%;margin-top:3px}
+  .studio-navigation-row{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
 }
 @media(max-width:660px){
   .studio-card-grid{max-height:125px}
@@ -72,8 +83,7 @@ export const studioCSS = `
   .studio-heading h2{font-size:12px}
   .studio-header{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2fr);gap:3px 8px}
   .studio-heading{grid-column:1;grid-row:1}
-  .studio-nav-select{grid-column:1;grid-row:2}
-  .studio-preview-controls{grid-column:2;grid-row:1/3}
+  .studio-navigation-row{grid-column:2;grid-row:1;grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
 }
 @media(pointer:coarse){
   .editor button,.studio-layer-drag{min-height:44px}

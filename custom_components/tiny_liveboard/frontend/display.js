@@ -1,12 +1,12 @@
-import {shareDialog} from "./share.js?v=0.1.38";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.38";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.38";
-import {cloneConfig} from "./compat.js?v=0.1.38";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.38";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.38";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.38";
-import {studioCSS} from "./studio.js?v=0.1.38";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.38";
+import {shareDialog} from "./share.js?v=0.1.39";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.39";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.39";
+import {cloneConfig} from "./compat.js?v=0.1.39";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.39";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.39";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.39";
+import {studioCSS} from "./studio.js?v=0.1.39";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.39";
 const EMPTY_NEWS=[];
 export function resolveProfile(base,name){const profile=name&&Object.hasOwn(base.profiles||{},name)?base.profiles[name]:null;return profile&&typeof profile==="object"&&!Array.isArray(profile)?{...base,...profile,profiles:base.profiles,_revision:base._revision}:base}
 export function scheduledProfile(base,screen,now=new Date(),zone="UTC"){
@@ -127,7 +127,6 @@ updateToolbar(){
   const kiosk=this.cfg.kiosk==="yes"&&(!admin||!!this.profileName);
   tools.querySelector("#edit").hidden=!admin;
   tools.hidden=!!this.previewMode||kiosk;
-  this.shadowRoot.querySelector(".board").dataset.tools=String(this.previewMode?this.previewTools:!tools.hidden);
 }
 openRequestedStudio(){
   if(this.studioRequested&&!this.studioOpened){
@@ -135,7 +134,7 @@ openRequestedStudio(){
     this.openStudio();
   }
 }
-connectedCallback(){if(this._hass&&!this.ready)this.start()}
+connectedCallback(){if(!this.previewMode&&this._hass&&!this.ready)this.start()}
 async start(){if(this.starting||this.startRetry)return;this.starting=true;this.debug("dashboard_start","started");const generation=this.generation??0;if(!this.shadowRoot)this.attachShadow({mode:"open"});try{this.cfg=this.setBaseConfig(await this._hass.callWS({type:"tiny_liveboard/get"}))}catch(error){this.debug("config_load",errorKind(error));this.starting=false;this.ready=false;this.shadowRoot.textContent="LiveBoard "+frontendVersion+" afventer forbindelse til Home Assistant";
 installDebugPanel(this.shadowRoot,frontendVersion);
 if(this.isConnected)this.startRetry=setTimeout(()=>{this.startRetry=0;this.start()},5000);
@@ -154,7 +153,7 @@ render(){this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.o
 .news-article-image{display:block;max-width:100%;max-height:38vh;object-fit:contain;margin:12px auto;border-radius:var(--tl-radius)}.news-article-image[hidden]{display:none}
 .calendar-dots{display:flex;justify-content:center;gap:4px}.calendar-dots i{width:6px;height:6px;border-radius:50%;background:#3b82f6}.calendar-dots i[data-type="agenda"]{background:#c084fc}.calendar-dots i[data-type="snapshots"]{background:#22c55e}.calendar-dots i[data-type="recordings"]{background:#ef4444}.calendar-dots i[data-type="motion"]{background:#eab308}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}.calendar-grid button{min-height:42px}.calendar-grid button[aria-pressed="true"]{background:var(--tl-accent);color:var(--tl-bg)}.calendar-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}.news-calendar input{width:100%;box-sizing:border-box;margin:12px 0}.news-calendar section{display:flex;gap:8px;margin:6px 0}.news-calendar section button:first-child{flex:1;text-align:left}#news-calendar{background:transparent;color:inherit;border:0;font-size:1.2em;cursor:pointer} .media-grid.media-timeline{display:flex;flex-direction:column;gap:12px;border-left:2px solid var(--tl-accent);padding-left:14px}.media-timeline h3{margin:12px 0 0;color:var(--tl-text)}.media-timeline section{position:relative}.media-timeline section:before{content:"";position:absolute;left:-20px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--tl-accent)}.media-gallery input,.media-gallery select{max-width:100%;padding:8px;border-radius:8px;background:var(--tl-surface);color:var(--tl-text)} .studio-nav{position:sticky;top:0;z-index:4;display:flex;gap:8px;overflow-x:auto;background:var(--tl-surface);padding:10px 0;scrollbar-width:thin}.studio-nav button{flex:none;padding:10px 16px;border:1px solid var(--tl-accent);border-radius:10px}.studio-nav button[aria-pressed="true"]{background:var(--tl-accent);color:#101820;font-weight:700}.studio-section[hidden]{display:none!important}.studio-section{padding:12px 0;min-height:35vh}.studio-section fieldset{background:var(--tl-bg)}.studio-section label{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.studio-section input:not([type=checkbox]),.studio-section select,.studio-section textarea{padding:8px;border-radius:8px;max-width:100%;box-sizing:border-box}.studio-footer{position:sticky;bottom:0;z-index:4;background:var(--tl-surface);display:flex;gap:10px;padding:12px 0}.studio-footer button{padding:12px 24px;border-radius:10px}.studio-footer button:first-child{background:var(--tl-accent);color:#101820;font-weight:700}.editor h2{margin:0 0 8px}.news-reader p{font-size:inherit;line-height:1.55}.news-reader{width:min(1100px,92vw)!important;font-size:calc(clamp(18px,2.8vh,30px) * var(--tl-scale-reader,1))!important}.capture-tools button{min-width:44px;min-height:44px} .stage .camera .camera-status,.stage .camera .camera-diag,.stage .camera .camera-metrics{display:none!important} .motion-bounds{position:absolute;box-sizing:border-box;border:2px solid #00ffba;z-index:9;pointer-events:none}.motion-bounds[hidden]{display:none} .motion-indicator{position:absolute;top:8px;left:8px;z-index:10;background:#b51e30;color:white;border-radius:5px;padding:5px 9px;font-size:12px;font-weight:bold;pointer-events:none}.motion-indicator[hidden]{display:none} .media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.media-grid section{min-width:0;background:var(--tl-bg);padding:8px;border-radius:8px}.media-grid img,.media-grid video{width:100%;max-height:180px;object-fit:contain}.media-grid small{display:block;overflow-wrap:anywhere;margin:6px 0}.media-grid button{margin:3px}.media-gallery input,.media-gallery select{max-width:100%;margin:5px;padding:8px} .capture-tools{position:absolute;bottom:8px;right:8px;z-index:12;display:flex;align-items:center;gap:6px;background:#0009;border-radius:9px;padding:5px;color:white}.capture-tools[hidden]{display:none!important}.capture-tools button{display:grid;place-items:center;background:#ffffff16;border:1px solid #ffffff30;border-radius:50%;color:white;padding:6px;cursor:pointer;transition:background .18s,transform .18s}.capture-tools button:hover,.capture-tools button:focus-visible{background:#ffffff40;outline:2px solid var(--tl-accent)}.capture-tools button:active{transform:scale(.92)}.capture-tools button[data-recording="true"]{background:#b91c1c;border-color:#ff8888}.capture-tools{backdrop-filter:blur(12px);border:1px solid #ffffff25;border-radius:28px!important;padding:6px!important}.capture-tools span{padding:0 5px;font-variant-numeric:tabular-nums}@media(prefers-reduced-motion:reduce){.capture-tools button{transition:none}}.capture-tools span{font-size:11px;max-width:130px;overflow-wrap:anywhere}.capture-tools .rec-stop{display:none}.capture-tools [data-recording="true"] .rec-stop{display:block}.capture-tools [data-recording="true"] .rec-dot{display:none} .news-item{display:inline-flex;align-items:center;gap:10px;margin-right:36px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}.news-badge{display:inline-flex;align-items:center;background:#fff;color:#172636;font-weight:800;border-radius:4px;padding:3px 7px;font-size:.8em}.news-badge[data-source="DR"]{background:#000;color:white}.news-badge[data-source="TV 2"]{background:#d71920;color:white}.news-reader{box-sizing:border-box;width:min(760px,94vw);max-height:88vh;overflow:auto;background:var(--tl-surface,#15273b);color:var(--tl-text,#fff);border:1px solid var(--tl-accent,#64aaff);border-radius:var(--tl-radius,12px);padding:clamp(16px,4vw,36px)}.news-reader::backdrop{background:#000a}.news-reader header,.news-reader footer{display:flex;justify-content:space-between;gap:12px}.news-reader article{white-space:pre-wrap;line-height:1.65;margin:24px 0}.news-reader button{background:var(--tl-bg,#07111e);color:inherit;border:1px solid var(--tl-accent,#64aaff);border-radius:8px;padding:10px;cursor:pointer}.news-reader button:disabled{opacity:.4}
 .board{box-sizing:border-box;grid-template-rows:minmax(0,1fr) minmax(44px,auto);text-size-adjust:100%;-webkit-text-size-adjust:100%}
-.board[data-tools="true"]{padding-top:calc(8px + 44px * max(1,var(--tl-text-scale,1)))}
+
 .camera[hidden],.tools[hidden],.camera-diag[hidden]{display:none!important}
 .preview-board{pointer-events:none}
 .studio-preview-controls{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
@@ -217,6 +216,7 @@ render(){this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.o
 .ha-widget:not(.widget-card){padding:var(--element-content-padding,12px)!important;gap:var(--element-gap,6px)!important}
 .widget-image{display:block;width:100%;height:100%}
 .widget-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.ha-widget[data-kind="news"]{gap:0!important}
 .news-widget{position:relative;overflow:hidden;display:flex;align-items:center;gap:6px}
 .widget-news-header{z-index:1;display:flex;flex:none;align-items:center;gap:4px}
 .ha-widget[data-kind="news"]{border-radius:0!important}
@@ -295,7 +295,7 @@ updateWidgets(oldWidgets,widgets){
 renderWidgets(){const stage=this.shadowRoot.querySelector(".stage");for(const [index,v] of (Array.isArray(this.cfg.widgets)?this.cfg.widgets:[]).slice(0,22).entries()){if(!v||!widgetConfigured(v)||!["x","y","w","h","z"].every(k=>Number.isFinite(v[k])))continue;const el=document.createElement("div");el.className="ha-widget";el.dataset.widgetIndex=String(index);el.dataset.entity=v.entity||"";el.dataset.title=v.title||"";el.dataset.kind=["state","toggle","button","brightness","temperature","history","gauge","lovelace","news","clock","calendar","text","image"].includes(v.kind)?v.kind:"state";el.style.cssText="position:absolute;overflow:hidden;box-sizing:border-box;border-radius:12px;background:var(--tl-surface);padding:12px;display:flex;flex-direction:column;justify-content:center;gap:6px";this.positionWidget(el,v);if(/^#[0-9a-f]{6}$/i.test(v.color||""))el.style.background=v.color;if(["lovelace","news","clock","calendar","text","image"].includes(el.dataset.kind)){
   el.classList.add("widget-card");
   el.style.padding="0";
-  if(v.title){
+  if(v.title&&v.kind!=="news"){
     const heading=document.createElement("small");
     heading.className="widget-title";
     heading.textContent=v.title;
@@ -1528,7 +1528,7 @@ const cfg={...this.cfg,news:input.value,sources:sources.filter((_,i)=>checks[i].
 save.onclick=()=>saveLayout();
 const saveShared=command("Gem som fælles standard",()=>saveLayout(true));
 e.append(save);const close=document.createElement("button");close.textContent="Luk";close.onclick=()=>{e.dispose();e.remove()};e.append(close);
-const live=document.createElement("tiny-liveboard-board-038");
+const live=document.createElement("tiny-liveboard-board-039");
 live.previewMode=true;
 live.mode="normal";
 live.previewRatios=this.cameras?.map(camera=>camera.ratio);
@@ -1625,7 +1625,6 @@ const queuePreview=()=>{
     if(signature===previewSignature){fitLayoutPreview();return}
     previewSignature=signature;
     live.style.width=width+"px";live.style.height=height+"px";
-    live.previewTools=cfg.kiosk!=="yes"||!remote?.profile;
     live._hass=this._hass;
     const profile=remote?.profile||this.profileName||"";
     const profileChanged=live.previewProfile!==profile;
@@ -1640,7 +1639,10 @@ const fitLayoutPreview=()=>{
   if(!stage?.clientWidth||!layout.clientWidth)return;
   const scale=layout.clientWidth/stage.clientWidth;
   live.style.transform="translate("+(-board.offsetLeft*scale)+"px,"+(-board.offsetTop*scale)+"px) scale("+scale+")";
-  dimensions.textContent="Skærm "+live.clientWidth+" × "+live.clientHeight+" px · layout "+stage.clientWidth+" × "+stage.clientHeight+" px · "+Math.max(1,Math.round(scale*100))+" %";
+  const sameSize=stage.clientWidth===live.clientWidth&&stage.clientHeight===live.clientHeight;
+  dimensions.textContent="Skærm "+live.clientWidth+" × "+live.clientHeight+" px"+
+    (sameSize?"":" · layout "+stage.clientWidth+" × "+stage.clientHeight+" px")+
+    " · "+Math.max(1,Math.round(scale*100))+" %";
 };
 live.afterLayout=(width,height)=>{
   if(!width||!height)return;
@@ -1893,7 +1895,10 @@ header.className="studio-header";heading.className="studio-heading";
 close.textContent="×";close.title="Luk Studio";close.setAttribute("aria-label","Luk");
 close.className="studio-action-icon";
 heading.append(title,close);
-header.append(heading,nav,navSelect,previewControls);
+const navigationRow=document.createElement("div");
+navigationRow.className="studio-navigation-row";
+navigationRow.append(nav,navSelect,previewControls);
+header.append(heading,navigationRow);
 const footer=document.createElement("div"),actions=document.createElement("div"),statusRow=document.createElement("div");
 footer.className="studio-footer";actions.className="studio-actions";statusRow.className="studio-status";
 for(const button of historyBar.querySelectorAll("button")){
@@ -1922,7 +1927,7 @@ openTab("Layout");updateTargets.click()
 }
 }
 if(!customElements.get("tiny-liveboard"))customElements.define("tiny-liveboard",TinyLiveboard);
-customElements.define("tiny-liveboard-board-038",class extends TinyLiveboard {});
+customElements.define("tiny-liveboard-board-039",class extends TinyLiveboard {});
 class TinyLiveboardPanel extends HTMLElement {
   connectedCallback(){
     this.style.cssText="display:block;position:relative;width:100%;min-height:0;overflow:hidden";
@@ -1934,7 +1939,7 @@ class TinyLiveboardPanel extends HTMLElement {
       delete this.hass;
     }
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-038");
+      this.board=document.createElement("tiny-liveboard-board-039");
       this.board.panelView=true;
       this.board.style.cssText="display:block;width:100%;height:100%;min-height:0";
       this.append(this.board);
@@ -1944,14 +1949,14 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-customElements.define("tiny-liveboard-panel-038",class extends TinyLiveboardPanel {});
+customElements.define("tiny-liveboard-panel-039",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);
     if(!Number.isFinite(height)||height<240||height>2400)throw new Error("Tiny LiveBoard: height must be 240–2400 px");
     this.config={height,profile:typeof config.profile==="string"?config.profile:""};
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-038");
+      this.board=document.createElement("tiny-liveboard-board-039");
       const card=document.createElement("ha-card");
       card.style.cssText="overflow:hidden;position:relative";
       card.append(this.board);

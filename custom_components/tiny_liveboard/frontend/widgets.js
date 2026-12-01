@@ -1,5 +1,5 @@
-import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.38";
-import {cloneConfig} from "./compat.js?v=0.1.38";
+import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.39";
+import {cloneConfig} from "./compat.js?v=0.1.39";
 
 export const widgetKinds = [
   ["lovelace", "Lovelace-kort"], ["news","Nyhedsbjælke"],

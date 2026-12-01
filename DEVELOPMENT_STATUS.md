@@ -2,6 +2,11 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.39 – plads over layoutet
+
+- Skærm og lærred bruger samme øvre kant. Dashboardværktøjerne ligger oven på dashboardet, og Studio viser forhåndsvisningen direkte fra det aktive udkast. Nyhedsbjælkens navn vises i editoren, så det ikke optager højden på bjælken.
+- Linux Chromium 96 med simuleret 1920 × 1080-mål viste 1080 px layout mod 1015 px på brugerens skærmbillede. Studio-headeren målte 55 px ved 1657 × 895. Placering og vandret overflow blev kontrolleret ved tre vinduesstørrelser. Fysisk APPC afventer.
+
 ## 0.1.38 – nyhedsbjælke, layoutnulstilling og kortvælger
 
 - Nyhedsbjælken er firkantet med ur og dato i et venstre felt. Feltet har sin egen baggrundsfarve, og pauseikonet er fjernet. Standardkameraer og standardbjælken er låst.

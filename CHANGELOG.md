@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.39
+
+- Fjern den reserverede topplads på lærredet, så forhåndsvisning og placeringsrammer starter ved skærmens øverste kant. Dashboardets værktøjer ligger oven på visningen.
+- Saml Studio-navigation og målskærm på brede skærme. Hold forhåndsvisningen i editorens udkast, og brug hele nyhedsbjælkens højde til ur, dato og nyheder.
+
 ## 0.1.38
 
 - Fjern pauseikonet i nyhedsbjælken og vis ur og dato i et separat venstrefelt med egen baggrund. Brug skarpe hjørner.
