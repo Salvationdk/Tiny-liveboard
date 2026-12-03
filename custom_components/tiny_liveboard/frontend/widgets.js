@@ -1,8 +1,10 @@
-import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.40";
-import {cloneConfig} from "./compat.js?v=0.1.40";
+import {STORES, WALL_KINDS} from "./wall.js?v=0.1.41";
+import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.41";
+import {cloneConfig} from "./compat.js?v=0.1.41";
 
 export const widgetKinds = [
   ["lovelace", "Lovelace-kort"], ["news","Nyhedsbjælke"],
+  ["wall-status","Vægpanel · dato og ur"],["wall-weather","Vejrudsigt"],["wall-prices","El- og benzinpriser"],["wall-offers","Ugens tilbud"],
   ["clock","Ur"], ["calendar","Kalender"], ["text","Tekst"], ["image","Billede"], ["state", "Sensor eller status"],
   ["toggle", "Tænd / sluk"], ["button", "Trykknap"], ["brightness", "Lysstyrke"],
   ["temperature", "Termostat"], ["history", "Historikgraf"], ["gauge", "Måleinstrument"]
@@ -10,7 +12,7 @@ export const widgetKinds = [
 
 export function widgetConfigured(widget) {
   if (widget.kind === "lovelace") return !!widget.card?.type;
-  return ["news","clock","calendar","text","image"].includes(widget.kind) || !!widget.entity;
+  return ["news","clock","calendar","text","image",...WALL_KINDS].includes(widget.kind) || !!widget.entity;
 }
 
 export function appendOptions(select, options, value) {
@@ -440,6 +442,32 @@ function contentInputs(widget,change,sources){
 
 export function widgetInputs(hass, widget, change, sources=[]) {
   const fragment = document.createDocumentFragment();
+  if(["wall-status","wall-weather"].includes(widget.kind)){
+    fragment.append(entityPicker(hass,widget.entity?[widget.entity]:[],ids=>change("entity",ids[0]||""),
+      {domains:["weather"],title:"Vejr fra Home Assistant",placeholder:"Automatisk valg af vejrentitet"}));
+    return fragment;
+  }
+  if(widget.kind==="wall-prices"){
+    const label=document.createElement("label"),region=document.createElement("select");
+    label.textContent="Elprisområde";
+    appendOptions(region,[["auto","Automatisk efter HA-placering"],["DK1","DK1 · Vestdanmark"],["DK2","DK2 · Østdanmark"]],widget.priceRegion||"auto");
+    region.onchange=()=>change("priceRegion",region.value);label.append(region);fragment.append(label);
+    for(const [key,title] of [["entity","Egen elprissensor (valgfri)"],["fuelEntity","Egen benzinprissensor (valgfri)"]])
+      fragment.append(entityPicker(hass,widget[key]?[widget[key]]:[],ids=>change(key,ids[0]||""),{domains:["sensor"],title}));
+    return fragment;
+  }
+  if(widget.kind==="wall-offers"){
+    const hint=document.createElement("p");
+    hint.textContent="REMA 1000 og Netto bruger butikkernes offentlige sider. Tilføj om ønsket en tilgængelig sensor med strukturerede tilbud for en kæde.";
+    fragment.append(hint);
+    for(const [key,[name]] of Object.entries(STORES))
+      fragment.append(entityPicker(hass,widget.offerSources?.[key]?[widget.offerSources[key]]:[],ids=>{
+        const sources={...widget.offerSources};
+        if(ids.length)sources[key]=ids[0];else delete sources[key];
+        change("offerSources",sources);
+      },{domains:["sensor"],title:name}));
+    return fragment;
+  }
   if (widget.kind === "lovelace") {
     fragment.append(cardEditor(hass, widget, change));
   } else if(["news","clock","calendar","text","image"].includes(widget.kind)){

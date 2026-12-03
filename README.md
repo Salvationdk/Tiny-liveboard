@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.40`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.41`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -32,6 +32,17 @@ Højde angives i pixels fra 240 til 2400. `profile` er valgfri. Brug én aktiv v
 Du kan stadig bygge et kort fra en skabelon eller indsætte YAML eller JSON under **Layout → Tilføj element → Lovelace-kort**.
 
 Kortet gemmes som en kopi. **Kopiér visning som kortstak** medtager visningens faste kort. Dashboardets originale layout, navigation, adgangsregler for visninger og automatisk byggede kort følger ikke med. Kopiér kun kort til profiler, hvor den gengivne konfiguration må være synlig. **Vis original som webside** giver en valgfri iframe til en eksisterende visning. Det kræver, at Home Assistant og visningen tillader indlejring. Individuelle kort har ingen vedvarende reference til deres original. HA's kortmotor står for rendering og betjening. Tiny LiveBoard kan vises som kort på andre dashboards. At indlejre det i sig selv giver en fejlbesked. Kort fra et automatisk opbygget dashboard kan kræve YAML fra kodeeditoren. Understøttelse af tredjepartskort afhænger af deres registrerede Lovelace-ressourcer og målskærmens browser. Kort, der kræver en bestemt Lovelace-visning eller funktioner, som WebView 96 mangler, kan have begrænset funktionalitet. For andre HA-elementer vælger du først typen, f.eks. **Tænd / sluk**, og søger på venligt navn eller entitets-ID.
+
+## Vægpanel til APPC og andre landskabsskærme
+
+Åbn **Studio → Layout → Vægpanel fra dine billeder**, anvend vægpanellayoutet og gem på den valgte skærm. Start med dine eksisterende kameraer og nyhedskilder. Layoutet har dato og ur i toppen, to kameraer side om side, fire informationskort og nyheder nederst. Tryk på et kamera eller kort for at åbne detaljevisningen. Top- og nyhedsbjælken bliver synlige.
+
+| Kort | Datakilde og opsætning |
+|---|---|
+| Vejrudsigt | Vælger en tilgængelig `weather.*`-entitet i Home Assistant. Tilføj **Meteorologisk institutt (Met.no)** under integrationer, hvis du mangler en. Den kræver ingen lokal sensor. Time- og døgnprognoser vises, når den valgte integration leverer dem. |
+| Kalender | Viser begivenheder fra de valgte Home Assistant-kalendere, herunder Google Calendar, hvis den er tilsluttet. |
+| El- og benzinpriser | Henter dansk spotpris fra Energinet og prisen på Blyfri 95 fra nærmeste OK-station med en offentlig pris. Standardvalget bruger Home Assistants placering. Spotprisen er ekskl. tariffer og afgifter. Benzinhistorik opbygges af de observationer, integrationen selv henter. |
+| Ugens tilbud | Henter offentligt viste varer fra REMA 1000 og Netto. Netto viser Netto+-priser, hvor det fremgår. Kvickly, 365discount, Lidl og føtex åbner kædens tilbudsavis. En valgfri Home Assistant-entitet kan levere produktlinjer for hver kæde via attributten `offers` med `name`, `price` og eventuelt `category` og `url`. |
 
 ## Live Remote Studio
 

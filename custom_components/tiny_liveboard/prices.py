@@ -1,0 +1,151 @@
+"""Public Danish spot and OK fuel prices for the wall display."""
+
+import asyncio
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+import json
+import math
+import time
+from zoneinfo import ZoneInfo
+
+import aiohttp
+
+from homeassistant.helpers.storage import Store
+from .news import PublicResolver
+
+ENERGY = "https://api.energidataservice.dk/dataset/DayAheadPrices"
+FUEL = "https://mobility-prices.ok.dk/api/v1/fuel-prices"
+DENMARK = ZoneInfo("Europe/Copenhagen")
+
+
+def finite(value):
+    return type(value) in (float, int) and math.isfinite(value)
+
+
+def longitude_zone(longitude):
+    # The Great Belt separates the two Danish price areas. Studio also allows
+    # an explicit DK1/DK2 choice for locations close to the boundary.
+    return "DK2" if longitude >= 10.95 else "DK1"
+
+
+def aggregate_spot(rows, now, zone):
+    hours, days, quarters = defaultdict(list), defaultdict(list), {}
+    for row in rows:
+        try:
+            if row["PriceArea"] != zone or not finite(row["DayAheadPriceDKK"]):
+                continue
+            stamp = datetime.fromisoformat(row["TimeUTC"])
+            stamp = stamp.replace(tzinfo=timezone.utc) if stamp.tzinfo is None else stamp.astimezone(timezone.utc)
+            amount = row["DayAheadPriceDKK"] / 1000
+        except (KeyError, ValueError, TypeError):
+            continue
+        day = stamp.astimezone(DENMARK).date().isoformat()
+        quarters[stamp] = amount
+        hours[stamp.replace(minute=0, second=0, microsecond=0)].append(amount)
+        days[day].append(amount)
+    current = now.replace(minute=now.minute // 15 * 15, second=0, microsecond=0)
+    today = now.astimezone(DENMARK).date().isoformat()
+    def avg(values):
+        return sum(values) / len(values) if values else None
+    return {
+        "value": quarters.get(current),
+        "average": avg(days.get(today)),
+        "today": [{"date": date.isoformat(), "value": avg(values)} for date, values in sorted(hours.items())
+                  if date.astimezone(DENMARK).date().isoformat() == today],
+        "history": [{"date": day, "value": avg(values)} for day, values in sorted(days.items()) if day < today][-30:],
+        "zone": zone,
+    }
+
+
+def closest_station(rows, latitude, longitude):
+    candidates = []
+    for row in rows:
+        coordinates = row.get("coordinates") or {}
+        lat, lon = coordinates.get("latitude"), coordinates.get("longitude")
+        if not (finite(lat) and finite(lon)):
+            continue
+        for price in row.get("prices") or []:
+            if "95" not in str(price.get("product_name", "")) or not finite(price.get("price")) or price["price"] <= 0:
+                continue
+            p1, p2 = math.radians(latitude), math.radians(lat)
+            dx = math.radians(lon-longitude)
+            chord = math.sin((p2-p1)/2)**2 + math.cos(p1)*math.cos(p2)*math.sin(dx/2)**2
+            distance = 12742 * math.asin(math.sqrt(min(1, max(0, chord))))
+            if distance <= 100:
+                candidates.append({"id":str(row.get("facility_number","")), "value":price["price"],
+                                   "name":", ".join(part for part in (
+                                       " ".join(str(row.get(field,"")).strip() for field in ("street","house_number")).strip(),
+                                       str(row.get("city","")).strip()) if part),
+                                   "distance":round(distance, 1), "updated":row.get("last_updated_time")})
+            break
+    return min(candidates, key=lambda row: row["distance"], default=None)
+
+
+class WallPrices:
+    def __init__(self, hass):
+        self.hass = hass
+        self.cache = {}
+        self.lock = asyncio.Lock()
+        self.store = Store(hass, 1, "tiny_liveboard.fuel_history", private=True, atomic_writes=True)
+
+    async def fetch(self, url, params=None):
+        data = bytearray()
+        try:
+            conn = aiohttp.TCPConnector(resolver=PublicResolver(), use_dns_cache=False)
+            async with aiohttp.ClientSession(connector=conn, trust_env=False) as session, asyncio.timeout(12):
+                async with session.get(url, params=params, allow_redirects=False) as response:
+                    if response.status != 200:
+                        return {}
+                    async for part in response.content.iter_chunked(32768):
+                        data.extend(part)
+                        if len(data)>3*1024*1024:
+                            return {}
+            result = json.loads(data)
+            return result if isinstance(result, dict) else {}
+        except (aiohttp.ClientError, TimeoutError, ValueError):
+            return {}
+
+    async def cached(self, key, ttl, url, params=None):
+        async with self.lock:
+            now = time.monotonic()
+            value = self.cache.get(key)
+            if value and now-value[0] < (ttl if value[1] else 120):
+                return value[1]
+            result = await self.fetch(url, params)
+            self.cache[key] = (now,result)
+            return result
+
+    async def get(self, region):
+        now=datetime.now(timezone.utc)
+        today=now.astimezone(DENMARK).date()
+        lat, lon=self.hass.config.latitude, self.hass.config.longitude
+        if region=="auto":
+            region=longitude_zone(lon) if finite(lon) and 7.5 <= lon <= 16 and finite(lat) and 54.4 <= lat <= 58 else ""
+        tasks=[self.cached("ok",300,FUEL)]
+        if region:
+            tasks.append(self.cached(region,1800,ENERGY,{
+                "start":(today-timedelta(days=30)).isoformat(), "end":(today+timedelta(days=1)).isoformat(),
+                "filter":json.dumps({"PriceArea":[region]}), "columns":"TimeUTC,PriceArea,DayAheadPriceDKK",
+                "sort":"TimeUTC asc", "limit":"4000",
+            }))
+        result=await asyncio.gather(*tasks)
+        station=closest_station(result[0].get("items",[]),lat,lon) if finite(lat) and finite(lon) else None
+        if station:
+            async with self.lock:
+                try:
+                    stored=await self.store.async_load() or {}
+                    day=today.isoformat()
+                    history=stored.get(station["id"],{})
+                    if history.get(day)!=station["value"]:
+                        history={**history,day:station["value"]}
+                        stored[station["id"]]=dict(sorted(history.items())[-180:])
+                        await self.store.async_save(dict(list(stored.items())[-8:]))
+                    station["history"]=[{"date":date,"value":price} for date,price in sorted(history.items())[-30:]]
+                    months=defaultdict(list)
+                    for date,price in history.items():
+                        months[date[:7]].append(price)
+                    station["months"]=[{"date":month,"value":sum(values)/len(values)} for month,values in sorted(months.items())[-6:]]
+                except (OSError,ValueError,TypeError):
+                    pass
+        spot=aggregate_spot(result[1].get("records",[]),now,region) if len(result)>1 else None
+        return {"electricity":spot,"fuel":station}

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.41
+
+- Vægpanellayout med to kameraer, statusbjælke, nyheder og kort til vejr, kalender, priser og tilbud. Fokusvisning og galleri bruger samme visuelle ramme.
+- Vejrkortet viser Home Assistants prognoser. Elspotpriser og OK-benzinpriser hentes direkte fra de offentlige kilder uden krav om lokale sensorer.
+- Automatiske tilbud fra REMA 1000 og Netto samt officielle tilbudsaviser og valgfri produktdata for Kvickly, 365discount, Lidl og føtex.
+- Nyhedsoversigten viser kategorier, hvis feedet leverer dem, billeder fra nyhedskilden og genvej til gemte artikler.
+
 ## 0.1.40
 
 - Fordel højden mellem de stablede kameraer oven over den synlige nyhedsbjælke. Bjælkens højde kan justeres med bundkanten fast, og kameraerne bevarer billedformatet.

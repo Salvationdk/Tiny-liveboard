@@ -1,12 +1,13 @@
-import {shareDialog} from "./share.js?v=0.1.40";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.40";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.40";
-import {cloneConfig} from "./compat.js?v=0.1.40";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.40";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.40";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.40";
-import {studioCSS} from "./studio.js?v=0.1.40";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.40";
+import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.41";
+import {shareDialog} from "./share.js?v=0.1.41";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.41";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.41";
+import {cloneConfig} from "./compat.js?v=0.1.41";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.41";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.41";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.41";
+import {studioCSS} from "./studio.js?v=0.1.41";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.41";
 const EMPTY_NEWS=[];
 export function resolveProfile(base,name){const profile=name&&Object.hasOwn(base.profiles||{},name)?base.profiles[name]:null;return profile&&typeof profile==="object"&&!Array.isArray(profile)?{...base,...profile,profiles:base.profiles,_revision:base._revision}:base}
 export function scheduledProfile(base,screen,now=new Date(),zone="UTC"){
@@ -269,6 +270,7 @@ render(){this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.o
 .ha-widget>.widget-fullscreen{position:absolute;top:0;left:0;z-index:4;min-width:44px;min-height:42px;border:1px solid #a3c6e177;border-radius:8px;color:var(--tl-text);background:#081522e8;font-size:18px;cursor:pointer}
 @media(pointer:coarse){.news-calendar button{min-height:44px}}
 ${studioCSS}
+${wallCSS}
 </style><div class="board"><div class="stage"><div class="camera" id="c0"><video autoplay muted playsinline></video><div class="camera-status"></div><span class="camera-display-name"></span><div class="camera-metrics" hidden></div></div><div class="camera" id="c1"><video autoplay muted playsinline></video><div class="camera-status"></div><span class="camera-display-name"></span><div class="camera-metrics" hidden></div></div></div><div class="ticker"><b>NYHEDER</b><button id="news-calendar" title="Tiny Calendar" aria-label="Tiny Calendar">▦</button><div class="track"><div class="news"></div></div><div class="date"></div></div></div><div class="tools"><button id="full" aria-label="Fuldskærm">⛶</button><button id="schedule-override" type="button" hidden></button><button id="edit" type="button">⚙ Studio</button></div><output class="studio-opening" role="status"></output>`;const q=s=>this.shadowRoot.querySelector(s);q("#news-calendar").onclick=()=>this.newsArchive();[0,1].forEach(i=>q("#c"+i).onclick=()=>{if(this.cfg.elementSettings?.["c"+i]?.fullscreen!==false)this.focus("c"+i)});q(".ticker b").onclick=()=>this.showNews(this.newsItems||[]);this.updateToolbar();q("#edit").onclick=()=>this.openStudio();q("#schedule-override").onclick=()=>{
   this.scheduleOverride=this.scheduleOverride>Date.now()?0:Date.now()+900000;
   this.syncSchedules();this.layout();
@@ -322,7 +324,7 @@ updateWidgets(oldWidgets,widgets){
     this.renderWidgets();
   }
 }
-renderWidgets(){const stage=this.shadowRoot.querySelector(".stage");for(const [index,v] of (Array.isArray(this.cfg.widgets)?this.cfg.widgets:[]).slice(0,22).entries()){if(!v||!widgetConfigured(v)||!["x","y","w","h","z"].every(k=>Number.isFinite(v[k])))continue;const el=document.createElement("div");el.className="ha-widget";el.dataset.widgetIndex=String(index);el.dataset.entity=v.entity||"";el.dataset.title=v.title||"";el.dataset.kind=["state","toggle","button","brightness","temperature","history","gauge","lovelace","news","clock","calendar","text","image"].includes(v.kind)?v.kind:"state";el.style.cssText="position:absolute;overflow:hidden;box-sizing:border-box;border-radius:12px;background:var(--tl-surface);padding:12px;display:flex;flex-direction:column;justify-content:center;gap:6px";this.positionWidget(el,v);if(/^#[0-9a-f]{6}$/i.test(v.color||""))el.style.background=v.color;if(["lovelace","news","clock","calendar","text","image"].includes(el.dataset.kind)){
+renderWidgets(){const stage=this.shadowRoot.querySelector(".stage");for(const [index,v] of (Array.isArray(this.cfg.widgets)?this.cfg.widgets:[]).slice(0,22).entries()){if(!v||!widgetConfigured(v)||!["x","y","w","h","z"].every(k=>Number.isFinite(v[k])))continue;const el=document.createElement("div");el.className="ha-widget";el.dataset.widgetIndex=String(index);el.dataset.entity=v.entity||"";el.dataset.title=v.title||"";el.dataset.kind=["state","toggle","button","brightness","temperature","history","gauge","lovelace","news","clock","calendar","text","image",...WALL_KINDS].includes(v.kind)?v.kind:"state";el.style.cssText="position:absolute;overflow:hidden;box-sizing:border-box;border-radius:12px;background:var(--tl-surface);padding:12px;display:flex;flex-direction:column;justify-content:center;gap:6px";this.positionWidget(el,v);if(/^#[0-9a-f]{6}$/i.test(v.color||""))el.style.background=v.color;if(["lovelace","news","clock","calendar","text","image",...WALL_KINDS].includes(el.dataset.kind)){
   el.classList.add("widget-card");
   el.style.padding="0";
   if(v.title&&v.kind!=="news"){
@@ -345,12 +347,19 @@ renderWidgets(){const stage=this.shadowRoot.querySelector(".stage");for(const [i
 
 renderContentWidget(el,widget){
   const body=el.querySelector(".widget-content");
+  if(WALL_KINDS.includes(widget.kind)){
+    if(widget.kind==="wall-status")body.classList.add("wall-status-content");
+    const configured=this.wallWidget(widget);
+    body.wallData=this.wallTileKey(configured);
+    paintWallTile(body,this,configured);return;
+  }
   if(widget.kind==="news"){this.renderNewsWidget(el,widget);return}
   if(widget.kind==="clock"){this.refreshWidgetClock(body,widget);return}
   if(widget.kind==="text"){body.classList.add("widget-text");body.textContent=widget.text||"";return}
   if(widget.kind==="calendar"){
     const button=document.createElement("button");button.textContent="Åbn kalender";
-    button.onclick=()=>this.newsArchive();
+    button.onclick=()=>this.wallLayout?openWallView(this,"calendar",widget):this.newsArchive();
+    button.className="wall-agenda-open";
     const list=document.createElement("div");list.className="widget-agenda";
     body.append(button,list);return;
   }
@@ -387,7 +396,7 @@ refreshNewsClock(box,widget){
 
 renderNewsWidget(el,widget,items=widget.newsFeeds?.length?EMPTY_NEWS:this.newsItems||EMPTY_NEWS,status=widget.newsFeeds?.length?"":this.newsMessage){
   const {x,y,w,h,z,...options}=widget;
-  const signature=JSON.stringify([options,this.cfg.news,status]);
+  const signature=JSON.stringify([options,this.cfg.news,status,this.cfg.widgets?.some(item=>item.kind==="wall-status")]);
   if(el.newsRendered===signature&&el.newsRenderedItems===items)return;
   el.newsRendered=signature;el.newsRenderedItems=items;
   const body=el.querySelector(".widget-content");
@@ -430,6 +439,12 @@ renderNewsWidget(el,widget,items=widget.newsFeeds?.length?EMPTY_NEWS:this.newsIt
   if(!items.length)track.textContent=status||this.cfg.news||"Ingen nyheder tilgængelige";
   if(status)body.title=status;else body.removeAttribute("title");
   const header=document.createElement("div");header.className="widget-news-header";
+  if(this.cfg.widgets?.some(item=>item.kind==="wall-status")){
+    const open=document.createElement("button");
+    open.type="button";open.className="wall-news-open";open.textContent="NYHEDER";
+    open.onclick=()=>openWallView(this,"news",{},items);
+    header.append(open);
+  }
   if(widget.newsClock!==false){
     const box=document.createElement("div"),clock=document.createElement("strong"),day=document.createElement("small");
     box.className="widget-news-clock";box.append(clock,day);
@@ -556,7 +571,11 @@ addWidgetFullscreen(el,widget,index){
   button.className="widget-fullscreen";
   button.textContent="⛶";
   button.setAttribute("aria-label","Udvid widget til fuld skærm");
-  button.onclick=()=>this.focus("widget:"+index);
+  button.onclick=()=>{
+    if(this.wallLayout&&["calendar","wall-weather","wall-prices","wall-offers"].includes(widget.kind))
+      openWallView(this,widget.kind,this.wallWidget(widget));
+    else this.focus("widget:"+index);
+  };
   el.classList.add("widget-expandable");
   el.append(button);
 }
@@ -577,7 +596,32 @@ if(domain){
 }
 if(fallbackName)badge.append(fallback);
 return badge}
-showNews(items,index=0){if(!items.length)return;this.shadowRoot.querySelector(".news-reader")?.remove();const dialog=document.createElement("dialog");dialog.className="news-reader news-article-reader";
+wallWidget(widget){
+  if(!["wall-status","wall-weather"].includes(widget.kind)||widget.entity)return widget;
+  const entity=Object.keys(this._hass.states).find(id=>id.startsWith("weather.")&&!["unknown","unavailable"].includes(this._hass.states[id].state));
+  return {...widget,entity:entity||""};
+}
+wallTileKey(widget){
+  const minute=Math.floor(Date.now()/300000);
+  return [minute,this.newsProfileName(),this._hass.states[widget.entity]?.last_updated,
+    this._hass.states[widget.fuelEntity]?.last_updated].join("/");
+}
+showDashboardDialog(dialog){
+  const stage=this.shadowRoot.querySelector(".stage");
+  if(this.wallLayout&&stage){
+    stage.querySelectorAll(".wall-detail").forEach(open=>{open.close();open.remove()});
+    dialog.classList.add("wall-detail");
+    stage.append(dialog);
+    dialog.addEventListener("keydown",event=>{if(event.key==="Escape"){event.stopPropagation();dialog.close()}});
+    dialog.show();
+  }else{
+    this.shadowRoot.append(dialog);
+    dialog.showModal();
+  }
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+}
+
+showNews(items,index=0){if(!items.length)return;this.shadowRoot.querySelector(".news-article-reader")?.close();const dialog=document.createElement("dialog");dialog.className="news-reader news-article-reader";
 let readingSize=18;
 try{readingSize=Math.max(14,Math.min(36,Number(localStorage.getItem("tiny-liveboard-article-size"))||18))}catch{}
 const setReadingSize=size=>{readingSize=size;dialog.style.setProperty("--tl-article-text",size+"px")};
@@ -693,7 +737,35 @@ async updateNews(){
   }
 }
 editMotionZones(i,input,exclude){const d=document.createElement("dialog");d.className="news-reader";const stage=document.createElement("div");stage.style.cssText="position:relative;aspect-ratio:16/9;background:#111;touch-action:none;overflow:hidden";const entity=this.cfg["camera"+i];const image=document.createElement("img");image.style.cssText="width:100%;height:100%;object-fit:fill;pointer-events:none";const state=this._hass.states[entity];if(state?.attributes.entity_picture)image.src=state.attributes.entity_picture;stage.append(image);let zones=[];try{zones=JSON.parse(input.value);if(!Array.isArray(zones))zones=[]}catch{}const paint=()=>{stage.querySelectorAll(".zone-box").forEach(e=>e.remove());for(const z of zones){const b=document.createElement("div");b.className="zone-box";b.style.cssText="position:absolute;pointer-events:none;border:2px solid "+(exclude?"#ff4444":"#00ffba")+";background:"+(exclude?"#ff444433":"#00ffba33")+";left:"+z[0]+"%;top:"+z[1]+"%;width:"+z[2]+"%;height:"+z[3]+"%;box-sizing:border-box";stage.append(b)}};let start=null;const point=e=>{const r=stage.getBoundingClientRect();return [Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))]};stage.onpointerdown=e=>{start=point(e);stage.setPointerCapture(e.pointerId)};stage.onpointerup=e=>{if(!start)return;const end=point(e),z=[Math.min(start[0],end[0]),Math.min(start[1],end[1]),Math.abs(end[0]-start[0]),Math.abs(end[1]-start[1])];start=null;if(z[2]>1&&z[3]>1&&zones.length<20){zones.push(z.map(n=>Math.round(n*100)/100));paint()}};const undo=document.createElement("button"),clear=document.createElement("button"),save=document.createElement("button"),cancel=document.createElement("button");undo.textContent="Fortryd zone";undo.onclick=()=>{zones.pop();paint()};clear.textContent="Ryd";clear.onclick=()=>{zones=[];paint()};save.textContent="Gem zoner";save.onclick=()=>{input.value=JSON.stringify(zones);input.dispatchEvent(new Event("change",{bubbles:true}));d.close()};cancel.textContent="Annuller";cancel.onclick=()=>d.close();d.append(stage,undo,clear,save,cancel);d.addEventListener("close",()=>d.remove(),{once:true});this.shadowRoot.append(d);d.showModal();paint()}
-async mediaGallery(){const permit=k=>this._hass.user?.is_admin||(String(this.cfg.captureUsers||"").split(",").map(x=>x.trim()).includes(this._hass.user?.id)&&this.cfg[k]==="yes");if(!permit("captureAllowGallery"))return;const dialog=document.createElement("dialog");dialog.className="news-reader media-gallery";const header=document.createElement("header"),title=document.createElement("h2"),close=document.createElement("button");title.textContent="Tiny LiveBoard Media";close.textContent="Luk ✕";close.onclick=()=>dialog.close();header.append(title,close);const filter=document.createElement("select");for(const [v,t] of [["","Alle medier"],["snapshots","Snapshots"],["recordings","Videoer"],["locked","Låste filer"]]){const o=document.createElement("option");o.value=v;o.textContent=t;filter.append(o)}const search=document.createElement("input");search.placeholder="Kamera eller dato";const info=document.createElement("p"),grid=document.createElement("div");grid.className="media-grid";const date=document.createElement("input");date.type="date";date.setAttribute("aria-label","Optagelsesdato");const view=document.createElement("select");view.add(new Option("Galleri","grid"));view.add(new Option("Tidslinje","timeline"));const clear=document.createElement("button");clear.textContent="Alle datoer";clear.onclick=()=>{date.value="";paint()};dialog.append(header,filter,search,date,clear,view,info,grid);dialog.addEventListener("close",()=>dialog.remove(),{once:true});this.shadowRoot.append(dialog);dialog.showModal();const ws=(action,item={})=>this._hass.callWS({type:"tiny_liveboard/media_gallery",profile:this.activeProfile||"",action,...item});const resolve=async item=>{const r=await ws("resolve",{kind:item.kind,file:item.file});return this._hass.hassUrl?this._hass.hassUrl(r.url):r.url};let items=[];
+async mediaGallery(){const permit=k=>this._hass.user?.is_admin||(String(this.cfg.captureUsers||"").split(",").map(x=>x.trim()).includes(this._hass.user?.id)&&this.cfg[k]==="yes");if(!permit("captureAllowGallery"))return;const dialog=document.createElement("dialog");dialog.className="news-reader media-gallery";const header=document.createElement("header"),title=document.createElement("h2"),close=document.createElement("button");title.textContent="Kameraoptagelser · galleri";close.textContent="× Luk";close.onclick=()=>dialog.close();header.append(title,close);const filter=document.createElement("select");for(const [v,t] of [["","Alle medier"],["snapshots","Snapshots"],["recordings","Videoer"],["locked","Låste filer"]]){const o=document.createElement("option");o.value=v;o.textContent=t;filter.append(o)}const search=document.createElement("input");search.placeholder="Kamera eller dato";const info=document.createElement("p"),grid=document.createElement("div");grid.className="media-grid";const date=document.createElement("input");date.type="date";date.setAttribute("aria-label","Optagelsesdato");const view=document.createElement("select");view.add(new Option("Galleri","grid"));view.add(new Option("Tidslinje","timeline"));const clear=document.createElement("button");clear.textContent="Alle datoer";clear.onclick=()=>{date.value="";paint()};const galleryControls=document.createElement("div");galleryControls.className="wall-gallery-controls";
+const cameraFilter=document.createElement("select"),recent=document.createElement("button");
+cameraFilter.setAttribute("aria-label","Filtrér efter kamera");
+cameraFilter.add(new Option("Alle kameraer",""));
+for(const id of ["c0","c1"]){
+  const name=this.cfg.elementSettings?.[id]?.title||componentNames[id];
+  cameraFilter.add(new Option(name,name));
+}
+recent.type="button";recent.textContent="I dag og i går";recent.setAttribute("aria-pressed","false");
+recent.onclick=()=>{recent.setAttribute("aria-pressed",String(recent.getAttribute("aria-pressed")!=="true"));date.value="";paint()};
+clear.onclick=()=>{date.value="";recent.setAttribute("aria-pressed","false");paint()};
+cameraFilter.onchange=()=>paint();
+if(this.wallLayout){
+  const mediaTypes=document.createElement("div");mediaTypes.className="wall-tabs";
+  filter.setAttribute("aria-label","Medietype");
+  filter.hidden=true;
+  for(const [key,label] of [["","Alle"],["recordings","Video"],["snapshots","Stillbilleder"],["locked","Låste"]]){
+    const choice=document.createElement("button");choice.type="button";choice.textContent=label;
+    choice.setAttribute("aria-pressed",String(!key));choice.onclick=()=>{
+      filter.value=key;
+      for(const entry of mediaTypes.children)entry.setAttribute("aria-pressed",String(entry===choice));
+      paint();
+    };
+    mediaTypes.append(choice);
+  }
+  galleryControls.append(mediaTypes);
+}
+galleryControls.append(filter,cameraFilter,recent,date,clear,view,search);
+dialog.append(header,galleryControls,info,grid);this.showDashboardDialog(dialog);const ws=(action,item={})=>this._hass.callWS({type:"tiny_liveboard/media_gallery",profile:this.activeProfile||"",action,...item});const resolve=async item=>{const r=await ws("resolve",{kind:item.kind,file:item.file});return this._hass.hassUrl?this._hass.hassUrl(r.url):r.url};let items=[];
 const cameraLabel=item=>{
   for(const slot of [0,1]){
     const entity=this.cfg["camera"+slot]||"camera.tiny_liveboard_direct_"+slot;
@@ -702,7 +774,23 @@ const cameraLabel=item=>{
   }
   return "";
 };
-const localDate=x=>{const m=x.file.match(/_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})_/);const d=m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6])):new Date(x.modified*1000);return d};const day=x=>{const d=localDate(x);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};const paint=()=>{grid.replaceChildren();grid.classList.toggle("media-timeline",view.value==="timeline");let previous="";for(const item of [...items].sort((a,b)=>localDate(b)-localDate(a)).filter(x=>(!date.value||day(x)===date.value)&&(!filter.value||x.kind===filter.value||filter.value==="locked"&&x.locked)&&[x.file,x.label,cameraLabel(x)].some(value=>value?.toLowerCase().includes(search.value.toLowerCase())))){if(view.value==="timeline"&&previous!==day(item)){const h=document.createElement("h3");h.textContent=localDate(item).toLocaleDateString("da-DK",{dateStyle:"full"});grid.append(h);previous=day(item)}const tile=document.createElement("section"),label=document.createElement("small");label.textContent=localDate(item).toLocaleTimeString("da-DK")+" · "+(item.label||cameraLabel(item)||item.file)+(item.label&&cameraLabel(item)?" · "+cameraLabel(item):"")+" · "+(item.size/1048576).toFixed(1)+" MB";const preview=document.createElement(item.kind==="snapshots"?"img":"video");if(item.kind==="recordings"){preview.controls=true;preview.preload="none"}else preview.loading="lazy";const load=document.createElement("button");load.textContent=item.kind==="snapshots"?"Vis billede":"Afspil";load.onclick=async()=>{try{preview.src=await resolve(item);if(preview.tagName==="VIDEO")await preview.play()}catch(e){info.textContent=e.message}};const download=document.createElement("button");download.textContent="Hent";download.onclick=async()=>{try{const a=document.createElement("a");a.href=await resolve(item);a.download=item.file;a.click()}catch(e){info.textContent=e.message}};const del=document.createElement("button");del.textContent="Slet";del.disabled=!!item.locked;del.title=item.locked?"Lås filen op før sletning":"Slet permanent";del.onclick=async()=>{if(!confirm("Slet "+item.file+" permanent?"))return;try{await ws("delete",{kind:item.kind,file:item.file});await refresh()}catch(e){info.textContent=e.message}};const lock=document.createElement("button");lock.textContent=item.locked?"🔒 Lås op":"🔓 Lås";lock.setAttribute("aria-pressed",String(!!item.locked));lock.onclick=async()=>{lock.disabled=true;try{await ws(item.locked?"unlock":"lock",{kind:item.kind,file:item.file});await refresh()}catch(e){info.textContent=e.message;lock.disabled=false}};if(item.locked)label.textContent="🔒 "+label.textContent;tile.append(preview,label);
+const localDate=x=>{const m=x.file.match(/_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})_/);const d=m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6])):new Date(x.modified*1000);return d};const zone=this._hass.config?.time_zone;
+let dayFormatter;
+try{dayFormatter=new Intl.DateTimeFormat("sv-SE",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"})}
+catch{dayFormatter=new Intl.DateTimeFormat("sv-SE",{year:"numeric",month:"2-digit",day:"2-digit"})}
+const day=x=>dayFormatter.format(localDate(x));
+const recentDay=item=>{
+  const today=dayFormatter.format(new Date());
+  const yesterday=new Date(today+"T12:00:00Z");
+  yesterday.setUTCDate(yesterday.getUTCDate()-1);
+  return [today,yesterday.toISOString().slice(0,10)].includes(day(item));
+};
+const paint=()=>{grid.replaceChildren();grid.classList.toggle("media-timeline",view.value==="timeline");let previous="";for(const item of [...items].sort((a,b)=>localDate(b)-localDate(a)).filter(x=>(!date.value||day(x)===date.value)&&(!cameraFilter.value||cameraLabel(x)===cameraFilter.value)&&(recent.getAttribute("aria-pressed")!=="true"||recentDay(x))&&(!filter.value||x.kind===filter.value||filter.value==="locked"&&x.locked)&&[x.file,x.label,cameraLabel(x)].some(value=>value?.toLowerCase().includes(search.value.toLowerCase())))){if(view.value==="timeline"&&previous!==day(item)){const h=document.createElement("h3");h.textContent=localDate(item).toLocaleDateString("da-DK",{dateStyle:"full"});grid.append(h);previous=day(item)}const tile=document.createElement("section"),label=document.createElement("small");label.textContent=localDate(item).toLocaleTimeString("da-DK")+" · "+(item.label||cameraLabel(item)||item.file)+(item.label&&cameraLabel(item)?" · "+cameraLabel(item):"")+" · "+(item.size/1048576).toFixed(1)+" MB";if(this.wallLayout){
+  const type=document.createElement("span");type.className="wall-media-type";
+  type.textContent=(item.kind==="snapshots"?"Foto":"Video")+(cameraLabel(item)?" · "+cameraLabel(item):"");
+  tile.append(type);
+}
+const preview=document.createElement(item.kind==="snapshots"?"img":"video");if(item.kind==="recordings"){preview.controls=true;preview.preload="none"}else preview.loading="lazy";const load=document.createElement("button");load.textContent=item.kind==="snapshots"?"Vis billede":"Afspil";load.onclick=async()=>{try{preview.src=await resolve(item);if(preview.tagName==="VIDEO")await preview.play()}catch(e){info.textContent=e.message}};const download=document.createElement("button");download.textContent="Hent";download.onclick=async()=>{try{const a=document.createElement("a");a.href=await resolve(item);a.download=item.file;a.click()}catch(e){info.textContent=e.message}};const del=document.createElement("button");del.textContent="Slet";del.disabled=!!item.locked;del.title=item.locked?"Lås filen op før sletning":"Slet permanent";del.onclick=async()=>{if(!confirm("Slet "+item.file+" permanent?"))return;try{await ws("delete",{kind:item.kind,file:item.file});await refresh()}catch(e){info.textContent=e.message}};const lock=document.createElement("button");lock.textContent=item.locked?"🔒 Lås op":"🔓 Lås";lock.setAttribute("aria-pressed",String(!!item.locked));lock.onclick=async()=>{lock.disabled=true;try{await ws(item.locked?"unlock":"lock",{kind:item.kind,file:item.file});await refresh()}catch(e){info.textContent=e.message;lock.disabled=false}};if(item.locked)label.textContent="🔒 "+label.textContent;tile.append(preview,label);
 if(this._hass.user?.is_admin){
   const rename=document.createElement("button");
   rename.textContent="Omdøb";
@@ -727,7 +815,7 @@ if(permit("captureAllowPlayback")){
   });
   tile.append(share);
 }
-if(permit("captureAllowLock"))tile.append(lock);if(permit("captureAllowDelete"))tile.append(del);grid.append(tile);if(permit("captureAllowPlayback")&&item.kind==="snapshots")resolve(item).then(url=>{if(preview.isConnected)preview.src=url}).catch(()=>{});else if(permit("captureAllowPlayback")&&item.kind==="recordings"){const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();ws("thumbnail",{kind:item.kind,file:item.file}).then(r=>{if(preview.isConnected)preview.poster=r.image}).catch(()=>{})}});observer.observe(preview);dialog.addEventListener("close",()=>observer.disconnect(),{once:true})}}};const refresh=async()=>{try{const r=await ws("list");items=r.items;info.textContent=items.length+" filer · "+(r.bytes/1048576).toFixed(1)+" MB";paint()}catch(e){info.textContent=e.message}};filter.onchange=date.onchange=view.onchange=paint;search.oninput=paint;await refresh()}
+if(permit("captureAllowLock"))tile.append(lock);if(permit("captureAllowDelete"))tile.append(del);grid.append(tile);if(permit("captureAllowPlayback")&&item.kind==="snapshots")resolve(item).then(url=>{if(preview.isConnected)preview.src=url}).catch(()=>{});else if(permit("captureAllowPlayback")&&item.kind==="recordings"){const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();ws("thumbnail",{kind:item.kind,file:item.file}).then(r=>{if(preview.isConnected)preview.poster=r.image}).catch(()=>{})}});observer.observe(preview);dialog.addEventListener("close",()=>observer.disconnect(),{once:true})}}};const refresh=async()=>{try{const r=await ws("list");items=r.items;info.textContent=items.length+" filer · "+(r.bytes/1048576).toFixed(1)+" MB";paint()}catch(e){info.textContent=e.message}};date.onchange=()=>{recent.setAttribute("aria-pressed","false");paint()};filter.onchange=view.onchange=paint;search.oninput=paint;await refresh()}
 cameraMediaControls(i){const frame=this.shadowRoot.querySelector("#c"+i);
 frame.querySelector(".camera-restart")?.remove();frame.querySelector(".capture-tools")?.remove();const direct=this.cfg["captureRtsp"+i],entity=this.cfg["camera"+i]||"camera.tiny_liveboard_direct_"+i;if((!this._hass.user?.is_admin&&!String(this.cfg.captureUsers||"").split(",").map(x=>x.trim()).includes(this._hass.user?.id))||(!direct&&!this.cfg["camera"+i])||this.cfg["capture"+i]!=="yes")return;const bar=document.createElement("div");bar.className="capture-tools";bar.hidden=this.mode!=="c"+i;bar.onclick=e=>e.stopPropagation();const status=document.createElement("span");status.setAttribute("role","status");let recording=false,actionBusy=false;const make=(label,svg,action)=>{const b=document.createElement("button");b.title=label;b.setAttribute("aria-label",label);b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">'+svg+'</svg>';b.onclick=async e=>{e.stopPropagation();if(actionBusy)return;actionBusy=true;b.disabled=true;const operation=typeof action==="function"?action():action;try{const result=await this._hass.callWS({type:"tiny_liveboard/camera_media",entity,slot:i,profile:this.activeProfile||"",action:operation,minutes:Math.max(1,Math.min(60,Math.round(Number(this.cfg.captureMinutes)||30)))});this.debug("media_"+operation,result.error?"failed":result.file?"file_saved":result.recording?"recording":"confirmed",{slot:i+1});if(result.recording!==undefined)recording=result.recording;status.textContent=result.error|| (result.file?"Gemt: "+result.file:recording?"REC":"");if(result.drive==="queued")status.textContent+=" · I kø til Google Drev";
 if(result.drive?.startsWith("queue_")&&result.drive!=="queued")status.textContent+=" · Kun gemt lokalt";
@@ -949,17 +1037,26 @@ layout(){
   override.hidden=!scheduled;
   override.textContent=this.scheduleOverride>Date.now()?"Gendan tidsstyring":"Vis planlagte i 15 min.";
   const width=stage.clientWidth,height=stage.clientHeight;
+  const area=this.wallLayout=wallArea(this.cfg.widgets||[],widget=>this.scheduledVisible(widget));
+  q(".board").classList.toggle("wall-dashboard",!!area);
+  if(area){
+    stage.style.setProperty("--wall-detail-top",area.top+"%");
+    stage.style.setProperty("--wall-detail-height",area.bottom-area.top+"%");
+  }else stage.querySelector(".wall-detail")?.close();
+  const focusBox=area?{x:0,y:area.top,w:100,h:area.bottom-area.top}:{x:0,y:0,w:100,h:100};
   const visible=["c0","c1"].filter(id=>this.mainVisible(id));
   const nominal=defaultBoardBoxes(width,height,["c0","c1"]);
   const boxes={...nominal,...this.cfg.layout};
   const tickers=(this.cfg.widgets||[]).filter(widget=>widget.kind==="news"&&this.scheduledVisible(widget));
-  const fitted=fitCameraStack(boxes,visible,tickers);
+  const fitted=area?Object.fromEntries(Object.entries(boxes).map(([id,box])=>[
+    id,{...box,h:Math.max(0,Math.min(box.h,area.bottom-box.y))}
+  ])):fitCameraStack(boxes,visible,tickers);
   for(const id of ["c0","c1"]){
     const el=q("#"+id);
     const hidden=!this.mainVisible(id)||(this.mode!=="normal"&&this.mode!==id);
     const focused=this.mode===id;
-    const box=focused?{x:0,y:0,w:100,h:100}:fitted[id];
-    el.dataset.autoStack=String(!focused&&fitted!==boxes);
+    const box=focused?focusBox:fitted[id];
+    el.dataset.autoStack=String(!focused&&!area&&fitted!==boxes);
     if(box) Object.assign(el.style,{left:box.x+"%",top:box.y+"%",width:box.w+"%",height:box.h+"%"});
     el.hidden=hidden||!box?.h;
     el.style.zIndex=String(Math.max(0,Math.min(29,Number(this.cfg.layers?.[id])||0)));
@@ -972,6 +1069,33 @@ layout(){
     const name=el.querySelector(".camera-display-name");
     name.textContent=settings.title||componentNames[id];
     el.setAttribute("aria-label",name.textContent);
+    let toolbar=el.querySelector(".wall-camera-toolbar");
+    if(area&&!toolbar){
+      toolbar=document.createElement("div");toolbar.className="wall-camera-toolbar";
+      const addControl=(label,action)=>{
+        const button=document.createElement("button");button.type="button";button.className="wall-button";
+        button.textContent=label;button.onclick=event=>{event.stopPropagation();action(button)};
+        toolbar.append(button);return button;
+      };
+      addControl("Optagelser",()=>this.mediaGallery()).dataset.action="gallery";
+      addControl("Lyd",button=>{
+        const video=activeVideo(el);
+        if(!video)return;
+        video.muted=!video.muted;
+        button.setAttribute("aria-pressed",String(!video.muted));
+      }).dataset.action="audio";
+      addControl("× Luk",()=>this.focus(id));
+      el.append(toolbar);
+    }
+    if(toolbar){
+      toolbar.hidden=!area||!focused;
+      toolbar.querySelector('[data-action="gallery"]').hidden=!this._hass.user?.is_admin&&
+        !(this.cfg.captureAllowGallery==="yes"&&this.cfg.captureUsers===this._hass.user?.id);
+      const video=focused&&activeVideo(el);
+      const audio=toolbar.querySelector('[data-action="audio"]');
+      audio.disabled=!video;
+      audio.setAttribute("aria-pressed",String(!!video&&!video.muted));
+    }
     const capture=el.querySelector(".capture-tools");
     if(capture){capture.hidden=!focused;capture.syncStatus?.()}
     const diagnostics=el.querySelector(".camera-diag"),metrics=el.querySelector(".camera-metrics");
@@ -984,8 +1108,9 @@ layout(){
     const index=Number(el.dataset.widgetIndex), widget=this.cfg.widgets[index];
     const focused=this.mode==="widget:"+index;
     el.classList.toggle("element-fade",!!widget.fade);
-    el.hidden=!this.scheduledVisible(widget)||this.mode!=="normal"&&!focused;
-    if(focused)Object.assign(el.style,{left:"0",top:"0",width:"100%",height:"100%"});
+    const fixed=area&&(widget.kind==="wall-status"||widget===area.footer);
+    el.hidden=!this.scheduledVisible(widget)||this.mode!=="normal"&&!focused&&!fixed;
+    if(focused)this.positionWidget(el,{...focusBox,z:widget.z});
     else this.positionWidget(el,widget);
     const button=el.querySelector(".widget-fullscreen");
     if(button){
@@ -1015,11 +1140,23 @@ async mountLovelace(el,config){
   }
 }
 async widgetHistory(el){if(this.previewMode||el.dataset.loading||Date.now()-Number(el.dataset.checked||0)<300000)return;el.dataset.loading="1";el.dataset.checked=String(Date.now());const chart=el.querySelector(".widget-history"),hours=Number(el.dataset.hours),end=new Date(),start=new Date(end.getTime()-hours*3600000);try{const result=await this._hass.callWS({type:"history/history_during_period",start_time:start.toISOString(),end_time:end.toISOString(),entity_ids:[el.dataset.entity],minimal_response:true,no_attributes:true});if(!el.isConnected)return;const rows=Array.isArray(result[el.dataset.entity])?result[el.dataset.entity]:[],points=rows.map(r=>({x:typeof r.lu==="number"?r.lu*1000:Date.parse(r.last_updated||r.last_changed),y:Number(r.s??r.state),raw:r.s??r.state})).filter(p=>p.raw!=null&&String(p.raw).trim()&&Number.isFinite(p.x)&&Number.isFinite(p.y)).sort((a,b)=>a.x-b.x);if(points.length<2){chart.textContent="Utilstrækkelig historik";return}const sample=points.filter((_,i)=>i%Math.max(1,Math.ceil(points.length/240))===0||i===points.length-1),lo=sample.reduce((a,p)=>Math.min(a,p.y),Infinity),hi=sample.reduce((a,p)=>Math.max(a,p.y),-Infinity),ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),line=document.createElementNS(ns,"polyline");svg.setAttribute("viewBox","0 0 240 64");svg.style.width="100%";line.setAttribute("points",sample.map(p=>Math.max(0,Math.min(240,(p.x-start.getTime())/(hours*3600000)*240))+","+(60-(hi===lo?28:(p.y-lo)/(hi-lo)*56))).join(" "));line.setAttribute("fill","none");line.setAttribute("stroke","#9cd5ff");line.setAttribute("stroke-width","2");svg.append(line);const caption=document.createElement("small");caption.textContent=hours+" t · "+lo.toFixed(1)+" – "+hi.toFixed(1);chart.replaceChildren(svg,caption)}catch{chart.textContent="Historik utilgængelig"}finally{delete el.dataset.loading}}
-refresh(){this.syncSchedules();this.cameras?.forEach(c=>c.refresh?.());if(this.mode==="c0"||this.mode==="c1")this.shadowRoot.querySelector("#"+this.mode+" .capture-tools")?.syncStatus?.();if(!this.shadowRoot?.querySelector(".date"))return;this.refreshNewsWidgets();this.refreshAgendaWidgets();const q=s=>this.shadowRoot.querySelector(s),d=new Date(),zone=this._hass.config?.time_zone||"UTC",hour=Number(d.toLocaleTimeString("en-GB",{hour:"2-digit",hourCycle:"h23",timeZone:zone}));q(".board").style.filter=(hour>=22||hour<7)?"brightness("+Math.max(20,Math.min(100,Number(this.cfg.nightBrightness)||100))+"%)":"";const compact=this.clientWidth<600;q(".date").textContent=d.toLocaleDateString("da-DK",compact?{day:"numeric",month:"short",timeZone:zone}:{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:zone})+"  "+d.toLocaleTimeString("da-DK",{hour:"2-digit",minute:"2-digit",timeZone:zone});for(const el of this.shadowRoot.querySelectorAll(".ha-widget")){const st=this._hass.states[el.dataset.entity];if(el.dataset.kind==="lovelace"){
+refresh(){this.syncSchedules();this.cameras?.forEach(c=>c.refresh?.());if(this.wallLayout)for(const id of ["c0","c1"]){
+  const camera=this.shadowRoot.querySelector("#"+id);
+  camera.dataset.live=String(camera.querySelector(".camera-status").textContent.startsWith("LIVE"));
+}if(this.mode==="c0"||this.mode==="c1")this.shadowRoot.querySelector("#"+this.mode+" .capture-tools")?.syncStatus?.();if(!this.shadowRoot?.querySelector(".date"))return;this.refreshNewsWidgets();this.refreshAgendaWidgets();const q=s=>this.shadowRoot.querySelector(s),d=new Date(),zone=this._hass.config?.time_zone||"UTC",hour=Number(d.toLocaleTimeString("en-GB",{hour:"2-digit",hourCycle:"h23",timeZone:zone}));q(".board").style.filter=(hour>=22||hour<7)?"brightness("+Math.max(20,Math.min(100,Number(this.cfg.nightBrightness)||100))+"%)":"";const compact=this.clientWidth<600;q(".date").textContent=d.toLocaleDateString("da-DK",compact?{day:"numeric",month:"short",timeZone:zone}:{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:zone})+"  "+d.toLocaleTimeString("da-DK",{hour:"2-digit",minute:"2-digit",timeZone:zone});for(const el of this.shadowRoot.querySelectorAll(".ha-widget")){const st=this._hass.states[el.dataset.entity];if(el.dataset.kind==="lovelace"){
   const content=el.querySelector(".widget-content"),card=content.lovelaceCard;
   if(card)try{card.hass=this._hass}catch{
     this.debug("lovelace_update","failed");
     content.lovelaceCard=null;content.textContent="Lovelace-kortet kunne ikke opdateres på denne browser.";
+  }
+  continue;
+}if(WALL_KINDS.includes(el.dataset.kind)){
+  if(el.hidden)continue;
+  const widget=this.wallWidget(this.cfg.widgets[Number(el.dataset.widgetIndex)]);
+  const body=el.querySelector(".widget-content");
+  if(widget.kind==="wall-status")paintWallStatus(body,this,widget);
+  else if(body.wallData!==this.wallTileKey(widget)){
+    body.wallData=this.wallTileKey(widget);body.replaceChildren();paintWallTile(body,this,widget);
   }
   continue;
 }if(["news","calendar","text","image","clock"].includes(el.dataset.kind)){
@@ -1435,7 +1572,7 @@ const drawLayerInspector=()=>{
   };
   fields.open=true;fields.append(type);
   fields.append(widgetInputs(this._hass,item,change,sources));
-  if(!["lovelace","news","clock","calendar","text","image"].includes(item.kind)){
+  if(!["lovelace","news","clock","calendar","text","image",...WALL_KINDS].includes(item.kind)){
     const input=document.createElement("input");input.placeholder="Ikon, fx mdi:thermometer";input.value=item.icon||"";
     input.onchange=()=>change("icon",/^mdi:[a-z0-9-]+$/.test(input.value)?input.value:"");
     fields.append(input);
@@ -1464,7 +1601,7 @@ kindSearch.type="search";kindSearch.placeholder="Find en elementtype";
 const populateKinds=()=>{
   const previous=addKind.value;
   const groups=[
-    ["Kort",["lovelace","news","calendar"]],
+    ["Kort",["lovelace","news","calendar",...WALL_KINDS]],
     ["Indhold",["clock","text","image"]],
     ["Home Assistant",["state","toggle","button","brightness","temperature","history","gauge"]]
   ];
@@ -1589,7 +1726,7 @@ const cfg={...this.cfg,news:input.value,sources:sources.filter((_,i)=>checks[i].
 save.onclick=()=>saveLayout();
 const saveShared=command("Gem som fælles standard",()=>saveLayout(true));
 e.append(save);const close=document.createElement("button");close.textContent="Luk";close.onclick=()=>{e.dispose();e.remove()};e.append(close);
-const live=document.createElement("tiny-liveboard-board-040");
+const live=document.createElement("tiny-liveboard-board-041");
 live.previewMode=true;
 live.mode="normal";
 live.previewRatios=this.cameras?.map(camera=>camera.ratio);
@@ -1900,8 +2037,17 @@ const resetButton=command("Nulstil alle layouts",async()=>{
 resetConfirm.onchange=()=>{resetButton.disabled=!resetConfirm.checked};
 resetButton.disabled=true;
 resetGroup.append(resetExplanation,resetLabel,resetButton,resetResult);
+const wallDesign=details("Vægpanel fra dine billeder");
+const wallHelp=document.createElement("p");
+wallHelp.textContent="To kameraer side om side, fire informationskort, dato og ur øverst og nyheder nederst. Valget ændrer Studio-udkastet og kan fortrydes.";
+wallDesign.append(wallHelp,command("Anvend vægpanellayout",()=>{
+  const existing=Object.keys(this._hass.states).find(id=>id.startsWith("weather.")&&!["unknown","unavailable"].includes(this._hass.states[id].state));
+  const config=capture();
+  applyProfile({...config,...wallPreset(config,existing)});
+  selection="c0";drawWidgets();queuePreview();
+}));
 const tabs=[
-  {name:"Layout",icon:"view-dashboard-outline",controls:[inspector,widgetPanel,layerPanel,group("Tema og layoutindstillinger",themePanel,newsStyle,captionLabel,settings)],live:true},
+  {name:"Layout",icon:"view-dashboard-outline",controls:[wallDesign,inspector,widgetPanel,layerPanel,group("Tema og layoutindstillinger",themePanel,newsStyle,captionLabel,settings)],live:true},
   {name:"Datakilder",icon:"database-outline",controls:[sourceSettings,calendarSettings,cameraSettings,command("Gem fælles datakilder",()=>saveLayout(true))]},
   {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[group("Registreret skærm",naming),profileSettings,assignmentSettings,scheduleSettings,group("Skærmens drift",kl,dimLabel),group("Backup",backup),resetGroup,saveShared,help]},
   {name:"Diagnostik",icon:"information-outline",controls:[targetDiagnostics,diagnosticsPanel(frontendVersion,()=>this.watchCameraDiagnostics()),targetInfo,monitorButton,monitor,checkDrive,driveReport],live:true},
@@ -1985,7 +2131,7 @@ openTab("Layout");updateTargets.click()
 }
 }
 if(!customElements.get("tiny-liveboard"))customElements.define("tiny-liveboard",TinyLiveboard);
-customElements.define("tiny-liveboard-board-040",class extends TinyLiveboard {});
+customElements.define("tiny-liveboard-board-041",class extends TinyLiveboard {});
 class TinyLiveboardPanel extends HTMLElement {
   connectedCallback(){
     this.style.cssText="display:block;position:relative;width:100%;min-height:0;overflow:hidden";
@@ -1997,7 +2143,7 @@ class TinyLiveboardPanel extends HTMLElement {
       delete this.hass;
     }
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-040");
+      this.board=document.createElement("tiny-liveboard-board-041");
       this.board.panelView=true;
       this.board.style.cssText="display:block;width:100%;height:100%;min-height:0";
       this.append(this.board);
@@ -2007,14 +2153,14 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-customElements.define("tiny-liveboard-panel-040",class extends TinyLiveboardPanel {});
+customElements.define("tiny-liveboard-panel-041",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);
     if(!Number.isFinite(height)||height<240||height>2400)throw new Error("Tiny LiveBoard: height must be 240–2400 px");
     this.config={height,profile:typeof config.profile==="string"?config.profile:""};
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-040");
+      this.board=document.createElement("tiny-liveboard-board-041");
       const card=document.createElement("ha-card");
       card.style.cssText="overflow:hidden;position:relative";
       card.append(this.board);

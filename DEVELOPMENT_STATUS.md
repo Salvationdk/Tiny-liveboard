@@ -2,6 +2,14 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.41 – vægpanel med vejr, priser og tilbud
+
+- Implementeret i `frontend/wall.js`, `display.js`, `widgets.js` og integrationskoden. Vægpanellayoutet anvendes fra Studio på den valgte skærm. Det bruger de eksisterende kameraer, nyheder, kalender og gemmevej.
+- `prices.py` bruger Energinets DK1/DK2-spotpriser og OKs offentlige stationspriser for Blyfri 95. Benzinhistorik starter ved første observation. Vejrvisningen bruger Home Assistants eksisterende prognosestrømme.
+- Automatisk produkthentning er afprøvet mod offentlige tilbudssider fra REMA 1000 og Netto. Kvickly, 365discount, Lidl og føtex har officielle tilbudsavislinks og valgfri struktureret kilde. Automatisk produkthentning fra de fire kæder afventer en anvendelig datakilde.
+- Lokalt verificeret med Python- og JavaScript-kontroller samt Linux Chromium 96 med simuleret Home Assistant. Kontrollerne dækkede layout, fokusvisning, galleri, vejrprognoser, tilbudsvalg, priser, nyheder og kalender. Energinets og OKs dataformater blev også kontrolleret mod offentlige svar.
+- Afventer praktisk afprøvning på APPC med Android WebView 96 og en rigtig Home Assistant-installation, herunder rigtige kamera- og kalenderdata, indlæsning på målskærmen og genstart.
+
 ## 0.1.40 – kamerahøjde og proportional skalering
 
 - Dashboard og Studio anvender samme beregning af fri plads over nyhedsbjælken. Tidligere gemte, stablede kameraplaceringer tilpasses ved visning. Individuelt placerede kameraer ved siden af hinanden beholder geometrien.

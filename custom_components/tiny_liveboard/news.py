@@ -114,7 +114,7 @@ def parse_feed(payload, base_url=""):
             link = ""
         image = next((n.get("url", "") for n in item.iter() if n.tag in ("thumbnail", "enclosure", "content") and (n.tag == "thumbnail" or (n.get("type") or "").startswith("image/") or n.get("medium") == "image")), "")
         image = public_url(urljoin(base_url, image)) if image else ""
-        items.append({"image": image, "url": link, "publisher": publisher[:100], "body": body, "title": title[:300], "breaking": bool(set(categories) & {"breaking news", "breaking"}), "published": published})
+        items.append({"image": image, "url": link, "publisher": publisher[:100], "body": body, "title": title[:300], "breaking": bool(set(categories) & {"breaking news", "breaking"}), "published": published, "categories": [c[:80] for c in categories[:12]]})
     return items[:50]
 
 def public_url(value):

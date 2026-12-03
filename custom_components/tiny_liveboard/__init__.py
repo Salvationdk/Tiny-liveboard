@@ -20,6 +20,8 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
 from .agenda import Agenda
+from .offers import Offers, URLS as OFFER_URLS
+from .prices import WallPrices
 from .drive import DriveUploads
 from .news import SOURCES, NewsEngine, settings
 from .migration import migrate_config, migrate_device_patch
@@ -112,7 +114,7 @@ def validate_layout(config):
         if not box(widget, 3) or type(widget.get("z")) is not int or not 0<=widget["z"]<=29:
             raise ValueError("Invalid widget geometry")
         kind=widget.get("kind","state")
-        if kind not in ("state","toggle","button","brightness","temperature","history","gauge","lovelace","news","calendar","clock","text","image"):
+        if kind not in ("state","toggle","button","brightness","temperature","history","gauge","lovelace","news","calendar","clock","text","image","wall-status","wall-weather","wall-prices","wall-offers"):
             raise ValueError("Unsupported widget type")
         options(widget)
         if kind == "news":
@@ -131,11 +133,24 @@ def validate_layout(config):
         for key in ("text", "imageUrl"):
             if not isinstance(widget.get(key,""),str) or len(widget.get(key,""))>2048:
                 raise ValueError("Invalid widget content")
+        entity_pattern = r"sensor\.[a-z0-9_]{1,120}"
+        if kind == "wall-offers":
+            sources = widget.get("offerSources", {})
+            if (not isinstance(sources, dict) or set(sources) - {"rema", "netto", "kvickly", "discount365", "lidl", "foetex"}
+                    or any(not isinstance(value, str) or not re.fullmatch(entity_pattern, value) for value in sources.values())):
+                raise ValueError("Invalid offers sensor")
+        if kind == "wall-prices" and widget.get("priceRegion", "auto") not in ("auto", "DK1", "DK2"):
+            raise ValueError("Invalid spot price region")
+        if kind in ("wall-status", "wall-weather", "wall-prices"):
+            allowed = entity_pattern if kind == "wall-prices" else r"weather\.[a-z0-9_]{1,120}"
+            for value in (widget.get("entity", ""), widget.get("fuelEntity", "")):
+                if not isinstance(value, str) or (value and not re.fullmatch(allowed, value)):
+                    raise ValueError("Invalid wall entity")
         if kind=="lovelace":
             card=widget.get("card")
             if not isinstance(card,dict) or not isinstance(card.get("type"),str) or not card["type"]:
                 raise ValueError("Invalid Lovelace card")
-        elif kind not in ("news","calendar","clock","image","text") and not isinstance(widget.get("entity"),str):
+        elif kind not in ("news","calendar","clock","image","text","wall-status","wall-weather","wall-prices","wall-offers") and not isinstance(widget.get("entity"),str):
             raise ValueError("Invalid widget entity")
     for key in ("visibility","layers"):
         values=config.get(key,{})
@@ -278,7 +293,7 @@ async def async_setup_entry(hass, entry):
         legacy_config.pop("weather", None)
     config = migrate_config(legacy_config)
     config["_layout_schema"] = 2
-    hass.data[DOMAIN] = {"media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
+    hass.data[DOMAIN] = {"media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "offers": Offers(hass), "prices": WallPrices(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
     data = hass.data[DOMAIN]
     drive = data["drive"] = DriveUploads(hass, entry, data["media"])
     data["media"].upload = drive.enqueue
@@ -318,6 +333,8 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, reset_layouts)
         websocket_api.async_register_command(hass, parse_card_config)
         websocket_api.async_register_command(hass, get_news)
+        websocket_api.async_register_command(hass, grocery_offers)
+        websocket_api.async_register_command(hass, wall_prices)
         websocket_api.async_register_command(hass, news_archive)
         websocket_api.async_register_command(hass, news_article)
         websocket_api.async_register_command(hass, calendar_events)
@@ -339,7 +356,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-040", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.40",
+        "name": "tiny-liveboard-panel-041", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.41",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -523,6 +540,31 @@ async def calendar_events(hass, connection, msg):
         connection.send_error(msg["id"], "invalid_range", "Invalid calendar range")
         return
     connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "tiny_liveboard/wall_prices",
+    vol.Optional("region", default="auto"): vol.In(("auto", "DK1", "DK2")),
+    vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)),
+})
+@active_response
+async def wall_prices(hass, connection, msg):
+    if request_config(hass, connection, msg) is None:
+        return
+    connection.send_result(msg["id"], await hass.data[DOMAIN]["prices"].get(msg["region"]))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "tiny_liveboard/offers",
+    vol.Required("retailer"): vol.In(tuple(OFFER_URLS)),
+    vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)),
+})
+@active_response
+async def grocery_offers(hass, connection, msg):
+    if request_config(hass, connection, msg) is None:
+        return
+    rows = await hass.data[DOMAIN]["offers"].get(msg["retailer"])
+    connection.send_result(msg["id"], {"items": rows})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/news_article", vol.Required("url"): str, vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64))})

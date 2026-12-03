@@ -1,0 +1,554 @@
+export const STORES = {
+  rema: ["REMA 1000", "https://shop.rema1000.dk/avisvarer"],
+  netto: ["Netto", "https://netto.dk/netto-avisen/"],
+  kvickly: ["Kvickly", "https://kvickly.coop.dk/avis/"],
+  discount365: ["365discount", "https://365discount.coop.dk/365avis/"],
+  lidl: ["Lidl", "https://www.lidl.dk/c/tilbudsavis/s10013730"],
+  foetex: ["føtex", "https://www.foetex.dk/foetex-avis/"]
+};
+export const WALL_KINDS = ["wall-status", "wall-weather", "wall-prices", "wall-offers"];
+const WEATHER = {
+  sunny: ["☀", "Sol"], clear: ["☀", "Klart"], "clear-night": ["☾", "Klart"],
+  partlycloudy: ["🌤", "Delvist skyet"], cloudy: ["☁", "Overskyet"],
+  rainy: ["🌧", "Regn"], pouring: ["🌧", "Kraftig regn"], snowy: ["❄", "Sne"],
+  "snowy-rainy": ["❄", "Slud"], fog: ["≋", "Tåge"], lightning: ["⚡", "Torden"],
+  "lightning-rainy": ["⚡", "Torden og regn"], hail: ["❄", "Hagl"],
+  windy: ["≋", "Blæst"], "windy-variant": ["≋", "Blæst"]
+};
+const n = value => value !== null && value !== "" && Number.isFinite(Number(value)) ? Number(value) : null;
+const number = (value, fraction = 1) => n(value) === null ? "—" : new Intl.NumberFormat("da-DK", {maximumFractionDigits:fraction}).format(value);
+const money = value => n(value) === null ? "—" : new Intl.NumberFormat("da-DK",{minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
+const weather = key => WEATHER[key] || ["", key === "exceptional" ? "Usædvanligt vejr" : "Vejr ikke tilgængeligt"];
+const validState = (hass,id) => {
+  const state=hass.states[id];
+  return state && !["unknown","unavailable"].includes(state.state) ? state : null;
+};
+function el(tag, value = "", className) {
+  const node=document.createElement(tag);
+  node.textContent=value;
+  if(className)node.className=className;
+  return node;
+}
+function button(label, action) {
+  const node=el("button",label,"wall-button");
+  node.type="button";node.onclick=action;
+  return node;
+}
+function dayKey(date, zone) { return date.toLocaleDateString("sv-SE",{timeZone:zone}); }
+function offsetDay(day, offset) {
+  const value=new Date(day+"T12:00:00Z");
+  value.setUTCDate(value.getUTCDate()+offset);
+  return value.toISOString().slice(0,10);
+}
+function weekNumber(day) {
+  const date=new Date(day+"T00:00:00Z");
+  date.setUTCDate(date.getUTCDate()+4-(date.getUTCDay()||7));
+  return Math.ceil(((date-Date.UTC(date.getUTCFullYear(),0,1))/86400000+1)/7);
+}
+const timeText=(value,zone)=>new Date(value).toLocaleTimeString("da-DK",{timeZone:zone,hour:"2-digit",minute:"2-digit"});
+const dateText=(value,zone,options)=>new Date(value).toLocaleDateString("da-DK",{timeZone:zone,...options});
+const dataRows = (state, keys) => keys.map(key=>state?.attributes?.[key]).find(Array.isArray)||[];
+
+export function wallPreset(config, weatherEntity) {
+  const news=(config.widgets||[]).find(widget=>widget.kind==="news")||{};
+  const box=(kind,title,x,y,w,h,extra={})=>({kind,title,x,y,w,h,z:2,locked:true,...extra});
+  return {
+    layout:{c0:{x:1.75,y:12.7,w:47.4,h:44.6},c1:{x:50.85,y:12.7,w:47.4,h:44.6}},
+    widgets:[
+      box("wall-status","",0,0,100,10,{entity:weatherEntity||"",z:20}),
+      box("wall-weather","Vejrudsigt",1.75,60.3,22.9,31,{entity:weatherEntity||"",fullscreen:true}),
+      box("calendar","Kalender",26.3,60.3,22.9,31,{fullscreen:true}),
+      box("wall-prices","El- & benzinpriser",50.85,60.3,22.9,31,{fullscreen:true}),
+      box("wall-offers","REMA 1000 · Tilbud",75.4,60.3,22.85,31,{fullscreen:true}),
+      {...news,...box("news","Nyheder",0,94,100,6,{z:24,newsClock:false,newsCalendar:false}),
+        design:{...(news.design||{}),background:"#1a293a",radius:0}}
+    ],
+    elementSettings:Object.fromEntries(["c0","c1"].map(id=>[id,{...config.elementSettings?.[id],
+      locked:true,hidden:false,removed:false,fullscreen:true}])),
+    visibility:{c0:true,c1:true},layers:{c0:0,c1:0},boardTheme:"midnight",dockNews:"no"
+  };
+}
+
+export function wallArea(widgets,visible=()=>true) {
+  const header=widgets.find(widget=>widget.kind==="wall-status"&&visible(widget));
+  if(!header)return null;
+  const footer=widgets.find(widget=>widget.kind==="news"&&widget.y>=75&&widget.y+widget.h>=99.9&&
+    widget.w>=95&&visible(widget));
+  const top=header.y+header.h, bottom=Math.max(top,footer?.y??100);
+  return {top,bottom,footer};
+}
+
+function chart(items,format,kind="bar") {
+  const valid=items.filter(item=>n(item.value)!==null);
+  if(!valid.length)return el("p","Ingen data fra kilden","wall-muted");
+  const min=Math.min(...valid.map(i=>n(i.value))), max=Math.max(...valid.map(i=>n(i.value)));
+  const list=el("div","","wall-chart wall-chart-"+kind);
+  for(const [index,item] of items.entries()){
+    const column=el("div","","wall-chart-column");
+    const amount=n(item.value);
+    const height=amount===null?0:12+80*(amount-min)/(max-min||1);
+    const columnBar=el("div","","wall-plot");
+    const marker=el("i");marker.style.setProperty("--point",height+"%");
+    if(amount===null)marker.hidden=true;
+    if(amount!==null&&max>min&&(amount-min)/(max-min)>.72)marker.classList.add("peak");
+    columnBar.append(marker);
+    column.title=item.label+" · "+format(amount);
+    column.append(el("small",item.icon||""),el("b",kind==="weather"?format(amount):""),columnBar);
+    if(item.detail)column.append(el("small",item.detail));
+    column.append(el("small",items.length>14&&index%4!==0?"":item.label));
+    list.append(column);
+  }
+  if(kind==="weather"||kind==="history"){
+    const ns="http://www.w3.org/2000/svg";
+    const line=document.createElementNS(ns,"svg");
+    line.setAttribute("viewBox","0 0 1000 100");line.setAttribute("preserveAspectRatio","none");
+    line.setAttribute("aria-hidden","true");line.classList.add("wall-chart-line");
+    let run=[];
+    const append=()=>{
+      if(run.length<2){run=[];return}
+      const path=document.createElementNS(ns,"polyline");
+      path.setAttribute("points",run.join(" "));path.setAttribute("vector-effect","non-scaling-stroke");line.append(path);run=[];
+    };
+    items.forEach((item,index)=>{
+      const amount=n(item.value);
+      if(amount===null){append();return}
+      run.push(((index+.5)*1000/items.length)+","+(88-80*(amount-min)/(max-min||1)));
+    });
+    append();
+    list.append(line);
+  }
+  return list;
+}
+
+function requestForecast(board, entity, type) {
+  if(!/^weather\.[a-z0-9_]+$/.test(entity||"")||!validState(board._hass,entity))return Promise.resolve([]);
+  board.wallForecasts??=new Map();
+  const key=entity+"/"+type;
+  const cached=board.wallForecasts.get(key);
+  if(cached&&Date.now()-cached.time<300000)return cached.request;
+  if(board.wallForecasts.size>=12)board.wallForecasts.delete(board.wallForecasts.keys().next().value);
+  const request=new Promise(resolve=>{
+    let unsubscribe, finished=false;
+    const complete=rows=>{
+      if(finished)return;
+      finished=true;clearTimeout(timer);resolve(Array.isArray(rows)?rows:[]);
+      if(unsubscribe)void Promise.resolve(unsubscribe()).catch(()=>{});
+    };
+    const timer=setTimeout(()=>complete([]),6500);
+    const conn=board._hass.connection;
+    if(!conn?.subscribeMessage){complete([]);return}
+    conn.subscribeMessage(event=>complete(event.forecast),{type:"weather/subscribe_forecast",entity_id:entity,forecast_type:type},
+      {resubscribe:false}).then(stop=>{unsubscribe=stop;if(finished)void Promise.resolve(stop()).catch(()=>{});},()=>complete([]));
+  });
+  board.wallForecasts.set(key,{time:Date.now(),request});
+  return request;
+}
+
+function weatherContent(root,board,widget,expanded) {
+  const state=validState(board._hass,widget.entity);
+  const attrs=state?.attributes||{}, zone=board._hass.config?.time_zone||"UTC";
+  const unit=attrs.temperature_unit||"";
+  const [icon,condition]=weather(state?.state);
+  const temp=value=>n(value)===null?"—":number(value)+unit;
+  const summary=el("div","","wall-weather-summary");
+  const current=el("div","","wall-current");
+  const iconNode=el("span",icon,"wall-weather-icon");iconNode.setAttribute("aria-hidden","true");
+  const value=el("div");value.append(el("strong",temp(attrs.temperature)),el("span",condition));
+  if(n(attrs.apparent_temperature)!==null)value.append(el("small","Føles som "+temp(attrs.apparent_temperature)));
+  current.append(iconNode,value);summary.append(current);
+  if(expanded){
+    const conditions=el("ul","","wall-conditions");
+    const nextSun=board._hass.states["sun.sun"]?.attributes||{};
+    for(const [label,value] of [
+      ["Vind",n(attrs.wind_speed)===null?"":number(attrs.wind_speed)+" "+(attrs.wind_speed_unit||"")+
+        (typeof attrs.wind_bearing==="string"?" "+attrs.wind_bearing:"")],
+      ["Luftfugtighed",n(attrs.humidity)===null?"":number(attrs.humidity)+" %"],
+      ["Lufttryk",n(attrs.pressure)===null?"":number(attrs.pressure)+" "+(attrs.pressure_unit||"")],
+      ["Solopgang",nextSun.next_rising?timeText(nextSun.next_rising,zone):""],
+      ["Solnedgang",nextSun.next_setting?timeText(nextSun.next_setting,zone):""],
+      ["UV-indeks",n(attrs.uv_index)===null?"":number(attrs.uv_index)]
+    ])if(value)conditions.append(el("li",label+" · "+value));
+    summary.append(conditions);
+  }
+  root.append(summary);
+  if(!state){
+    root.append(el("p","Tilføj Met.no i Home Assistant, eller vælg en vejrentitet i Studio.","wall-muted"));
+    if(expanded&&board._hass.user?.is_admin){
+      const setup=el("a","Åbn integrationer ↗");setup.href="/config/integrations";setup.target="_blank";setup.rel="noopener noreferrer";root.append(setup);
+    }
+    return;
+  }
+  const hourly=el("div"),daily=el("div");
+  if(expanded)root.append(el("h3","Time for time"),hourly,el("h3","7-dages prognose"));
+  root.append(daily);
+  requestForecast(board,widget.entity,"daily").then(rows=>{
+    if(!daily.isConnected)return;
+    const days=el("div","","wall-days");
+    for(const row of rows.slice(0,expanded?7:5)){
+      if(!Number.isFinite(Date.parse(row.datetime)))continue;
+      const [glyph,label]=weather(row.condition);
+      const li=el("div","","wall-day");
+      li.append(el("b",dateText(row.datetime,zone,{weekday:expanded?"long":"short"})),
+        el("span",glyph,"wall-day-icon"),el("strong",temp(row.temperature)+(expanded&&n(row.templow)!==null?" / "+temp(row.templow):"")));
+      li.title=label;
+      if(n(row.precipitation_probability)!==null)li.append(el("small",number(row.precipitation_probability,0)+" % regn"));
+      days.append(li);
+    }
+    daily.replaceChildren(days.childElementCount?days:el("p","Kilden leverer ingen døgnprognose.","wall-muted"));
+  });
+  if(expanded)requestForecast(board,widget.entity,"hourly").then(rows=>{
+    if(!hourly.isConnected)return;
+    hourly.replaceChildren(chart(rows.slice(0,12).map(row=>({
+      value:row.temperature,label:timeText(row.datetime,zone),icon:weather(row.condition)[0],
+      detail:n(row.precipitation_probability)===null?"":number(row.precipitation_probability,0)+" %"
+    })),temp,"weather"));
+  });
+}
+
+function priceContent(root,board,widget,detail) {
+  const region=widget.priceRegion||"auto",profile=board.newsProfileName();
+  const zone=board._hass.config?.time_zone||"UTC";
+  const key=profile+"/"+region;
+  board.publicPrices??=new Map();
+  const cached=board.publicPrices.get(key);
+  const request=cached&&Date.now()-cached.time<300000?cached.request:
+    board._hass.callWS({type:"tiny_liveboard/wall_prices",region,profile}).catch(()=>({}));
+  if(!cached||request!==cached.request)board.publicPrices.set(key,{time:Date.now(),request});
+  root.append(el("p","Henter priser…","wall-muted"));
+  request.then(({electricity,fuel})=>{
+    if(!root.isConnected)return;
+    const grid=el("div","","wall-price-grid");
+    const energy=el("section","","wall-panel"),tank=el("section","","wall-panel");
+    const powerState=validState(board._hass,widget.entity),fuelState=validState(board._hass,widget.fuelEntity);
+    const powerUnit=powerState?.attributes?.unit_of_measurement||"kr./kWh";
+    const fuelUnit=fuelState?.attributes?.unit_of_measurement||"kr./l";
+    const price=(name,value,unit)=>el("strong",name+" · "+money(value)+(n(value)===null?"":" "+unit),"wall-price-value");
+    const powerRows=powerState?dataRows(powerState,["raw_today","today","prices"]).map(entry=>({
+      value:entry?.value??entry?.price??entry,date:entry?.start??entry?.datetime??entry?.time
+    })):electricity?.today||[];
+    energy.append(price("El",powerState?.state??electricity?.value,powerUnit));
+    if(detail&&electricity?.average!=null&&!powerState)energy.append(el("p","Dagens gennemsnit · "+money(electricity.average)+" kr./kWh","wall-muted"));
+    if(detail)energy.append(el("h3","Time for time i dag"));
+    if(powerRows.length||detail)energy.append(chart(powerRows.slice(0,100).map(row=>({
+      value:row.value,label:row.date?timeText(row.date,zone):""
+    })),money));
+    tank.append(price("Blyfri 95",fuelState?.state??fuel?.value,fuelUnit));
+    if(fuelState)tank.append(el("small",fuelState.attributes?.friendly_name||widget.fuelEntity,"wall-muted"));
+    else if(fuel)tank.append(el("small","OK · "+fuel.name+" · "+number(fuel.distance)+" km","wall-muted"));
+    if(!powerState)energy.append(el("small","Energinet"+(electricity?.zone?" · "+electricity.zone:"")+" · Spotpris uden afgifter og tariffer","wall-muted"));
+    if(detail){
+      if(!powerState&&electricity?.history?.length)energy.append(el("h3","Seneste 30 dage"),chart(electricity.history.map(row=>({value:row.value,label:row.date.slice(5)})),money,"history"));
+      if(!fuelState&&fuel?.history?.length){
+        tank.append(el("h3","Seneste 30 dage"),chart(fuel.history.map(row=>({value:row.value,label:row.date.slice(5)})),money,"history"));
+        tank.append(el("h3","Månedligt gennemsnit"),chart(fuel.months.map(row=>({value:row.value,label:row.date})),money));
+      }
+      if(!fuelState)tank.append(el("small",fuel?"Kilde: OK · Historik opsamles fra første visning.":"Ingen pris fundet for en OK-station i nærheden.","wall-muted"));
+    }
+    grid.append(energy,tank);
+    root.replaceChildren(grid);
+  });
+}
+
+function shopContent(root,board,widget,expanded) {
+  let retailer="rema", query="", sequence=0;
+  const tabs=el("div","","wall-tabs"),cards=el("div","","wall-offer-grid"),message=el("p","","wall-muted");
+  const source=el("a");source.target="_blank";source.rel="noopener noreferrer";
+  const search=el("input");search.type="search";search.placeholder="Søg i tilbud";search.setAttribute("aria-label","Søg i tilbud");
+  const paint=items=>{
+    const filtered=items.filter(item=>item&&typeof item.name==="string"&&n(item.price)!==null&&item.name.toLocaleLowerCase("da-DK").includes(query));
+    cards.replaceChildren();
+    for(const entry of filtered.slice(0,expanded?48:4)){
+      const row=el("div","","wall-offer-row"),product=el("span",entry.name);
+      if(entry.note)product.append(el("small",entry.note,"wall-muted"));
+      row.append(product,el("b",money(entry.price)+" kr."));
+      cards.append(row);
+    }
+    message.textContent=filtered.length?"":items.length?"Ingen tilbud matcher søgningen.":"Ingen produktpriser tilgængelige. Se butikkens egen tilbudsavis.";
+  };
+  let current=[];
+  const load=async key=>{
+    retailer=key;
+    const generation=++sequence, [name,url]=STORES[key];
+    source.href=url;source.textContent="Åbn "+name+"s tilbudsavis ↗";
+    for(const b of tabs.children)b.setAttribute("aria-pressed",String(b.dataset.shop===key));
+    const sensor=validState(board._hass,widget.offerSources?.[key]);
+    current=dataRows(sensor,["offers","items"]);
+    paint(current);
+    if(current.length||!["rema","netto"].includes(key))return;
+    board.wallOffers??=new Map();
+    const profile=board.newsProfileName();
+    const cacheKey=profile+"/"+key;
+    const previous=board.wallOffers.get(cacheKey);
+    const request=previous&&Date.now()-previous.time<300000?previous.request:
+      board._hass.callWS({type:"tiny_liveboard/offers",retailer:key,profile}).then(result=>result.items||[],()=>[]);
+    if(!previous||request!==previous.request)board.wallOffers.set(cacheKey,{time:Date.now(),request});
+    message.textContent="Henter tilbud…";
+    const rows=await request;
+    if(generation!==sequence||!root.isConnected)return;
+    current=rows;paint(current);
+  };
+  if(expanded){
+    for(const [key,[name]] of Object.entries(STORES)){
+      const choose=button(name,()=>load(key));choose.dataset.shop=key;tabs.append(choose);
+    }
+    search.oninput=()=>{query=search.value.trim().toLocaleLowerCase("da-DK");paint(current)};
+    root.append(tabs,search);
+  }
+  root.append(cards,message);
+  if(expanded)root.append(source);
+  void load(retailer);
+}
+
+function newsContent(root, board, items) {
+  const tabs=el("div","","wall-tabs"), list=el("div","","wall-headlines");
+  root.append(tabs,list);
+  const api=(action,url="")=>board._hass.callWS({type:"tiny_liveboard/news_archive",profile:board.newsProfileName(),action,url});
+  let saved=[],filter="";
+  const filters=[["","Alle"],["Indland","Indland"],["Udland","Udland"],["Trafik","Vejr & trafik"],["Teknologi","Teknologi"],["*","Gemte"]];
+  const paint=()=>{
+    tabs.replaceChildren();
+    for(const [key,label] of filters){
+      const choice=button(label+(key==="*"&&saved.length?" ("+saved.length+")":""),()=>{filter=key;paint()});
+      choice.setAttribute("aria-pressed",String(filter===key));tabs.append(choice);
+    }
+    const matches=filter==="*"?saved:items.filter(item=>!filter||
+      (filter==="Trafik"?/trafik|vejr/i:new RegExp(filter,"i")).test([item.source,item.publisher,...(item.categories||[])].join(" ")));
+    list.replaceChildren();
+    for(const [index,item] of matches.slice(0,40).entries()){
+      const article=el("article","","wall-panel");
+      article.append(el("small",[item.publisher||item.source,
+        item.published?dateText(item.published*1000,board._hass.config?.time_zone||"UTC",{day:"numeric",month:"short"})+" "+timeText(item.published*1000,board._hass.config?.time_zone||"UTC"):""].filter(Boolean).join(" · "),"wall-muted"));
+      if(index===0&&item.image){
+        try {
+          const imageURL=new URL(item.image);
+          if(imageURL.protocol==="https:"&&!imageURL.username&&!imageURL.password){
+            const image=el("img");image.src=imageURL.href;image.alt="";image.referrerPolicy="no-referrer";
+            image.onerror=()=>image.remove();article.append(image);
+          }
+        } catch {}
+      }
+      article.append(el("h3",item.title));
+      if(item.body)article.append(el("p",item.body.slice(0,index===0?300:135)));
+      article.append(button("Læs artiklen",()=>board.showNews(matches,index)));
+      if(item.url&&filter!=="*"){
+        const flag=button(saved.some(row=>row.url===item.url)?"Gemt":"Gem artikel",async()=>{
+          flag.disabled=true;
+          try {await api("save",item.url);saved=(await api("list")).items||[];paint();}
+          catch {flag.textContent="Kunne ikke gemmes";flag.disabled=false;}
+        });
+        article.append(flag);
+      }
+      list.append(article);
+    }
+    if(!list.childElementCount)list.append(el("p","Ingen artikler i denne visning.","wall-muted"));
+  };
+  paint();
+  void api("list").then(result=>{if(root.isConnected){saved=result.items||[];paint()}},()=>{});
+}
+
+function agendaContent(root,board) {
+  const zone=board._hass.config?.time_zone||"UTC";
+  const today=dayKey(new Date(),zone);
+  let start=today,month=today.slice(0,7),generation=0;
+  const grid=el("div","","wall-agenda-days"),side=el("aside","","wall-agenda-sidebar"),layout=el("div","","wall-agenda");
+  layout.append(grid,side);root.append(layout);
+  function paint() {
+    const current=++generation, end=offsetDay(start,4);
+    grid.replaceChildren();
+    const columns=Array.from({length:4},(_,index)=>{
+      const key=offsetDay(start,index), date=new Date(key+"T12:00:00Z");
+      const col=el("section","","wall-panel");
+      col.append(el("h3",dateText(date,zone,{weekday:"long",day:"numeric",month:"short"})));
+      if(key===today)col.classList.add("today");
+      const list=el("div");col.append(list);grid.append(col);return [key,list];
+    });
+    const first=new Date(month+"-01T12:00:00Z"),next=new Date(first);
+    next.setUTCMonth(next.getUTCMonth()+1);
+    const goMonth=delta=>{const target=new Date(first);target.setUTCMonth(target.getUTCMonth()+delta);month=target.toISOString().slice(0,7);paint()};
+    const navigation=el("div","","wall-month-nav");
+    navigation.append(button("‹",()=>goMonth(-1)),el("strong",dateText(first,zone,{month:"long",year:"numeric"})),button("›",()=>goMonth(1)));
+    const dates=el("div","","wall-month");
+    for(const label of ["M","T","O","T","F","L","S"])dates.append(el("small",label));
+    for(let i=0;i<(first.getUTCDay()+6)%7;i++)dates.append(el("span"));
+    for(let d=first;d<next;d=new Date(d.getTime()+86400000)){
+      const key=d.toISOString().slice(0,10);
+      const select=button(String(d.getUTCDate()),()=>{start=key;paint()});
+      select.setAttribute("aria-label",dateText(d,zone,{dateStyle:"full"}));
+      select.setAttribute("aria-pressed",String(key===start));dates.append(select);
+    }
+    const upcoming=el("div","","wall-upcoming");
+    side.replaceChildren(navigation,dates,button("I dag",()=>{start=today;month=today.slice(0,7);paint()}),
+      el("h3","Næste begivenheder"),upcoming);
+    board._hass.callWS({type:"tiny_liveboard/calendar",profile:board.newsProfileName(),start,end}).then(result=>{
+      if(current!==generation||!root.isConnected)return;
+      const events=result.items||[];
+      for(const [day,list] of columns){
+        const relevant=events.filter(event=>event.startDay<=day&&(event.endDay||event.startDay)>=day);
+        relevant.forEach((event,index)=>{
+          const item=el("div","","wall-event");item.dataset.tint=String(index%4);
+          item.append(el("strong",event.allDay?"Hele dagen":timeText(event.when*1000,zone)),el("span",event.title));
+          list.append(item);
+        });
+        if(!relevant.length)list.append(el("p",result.unavailable?"Kalender utilgængelig":"Ingen aftaler","wall-muted"));
+      }
+      for(const event of events.filter(event=>event.until*1000>Date.now()).slice(0,6))
+        upcoming.append(el("p",(event.allDay?"Hele dagen":timeText(event.when*1000,zone))+" · "+event.title));
+    },()=>{
+      if(current===generation&&root.isConnected)upcoming.textContent="Kalenderen kunne ikke hentes.";
+    });
+  }
+  paint();
+}
+
+export function paintWallStatus(root, board, widget, force=false) {
+  const zone=board._hass.config?.time_zone||"UTC", state=validState(board._hass,widget.entity);
+  const date=new Date(),day=dayKey(date,zone);
+  const marker=[Math.floor(date.getTime()/60000),zone,state?.state,state?.attributes?.temperature,navigator.onLine].join("/");
+  if(!force&&root.wallMarker===marker)return;
+  root.wallMarker=marker;
+  const label=el("span",(dateText(date,zone,{weekday:"long",day:"numeric",month:"short",year:"numeric"})+" · Uge "+weekNumber(day)).toUpperCase(),"wall-date");
+  const clock=el("strong",timeText(date,zone),"wall-clock");
+  const value=state?.attributes?.temperature;
+  const [icon,condition]=weather(state?.state);
+  const right=el("div","","wall-status-right");
+  if(state)right.append(el("span",[icon,n(value)===null?"":number(value)+(state.attributes.temperature_unit||""),condition].filter(Boolean).join(" ")));
+  if(!navigator.onLine)right.append(el("small","Offline"));
+  root.replaceChildren(label,clock,right);
+}
+
+export function openWallView(board, kind, widget={}, items=[]) {
+  const titles={calendar:"Kalender","wall-weather":"Vejrudsigt","wall-prices":"Priser & statistik · el & benzin",
+    "wall-offers":"Ugens tilbud",news:"Nyheder · seneste overskrifter"};
+  const dialog=el("dialog","","news-reader wall-detail");
+  const header=el("header");
+  const heading=el("h2",titles[kind]);heading.id="wall-detail-title";
+  header.append(heading,button("× Luk",()=>dialog.close()));
+  dialog.setAttribute("aria-labelledby",heading.id);
+  const root=el("div","","wall-view-body");dialog.append(header,root);
+  board.showDashboardDialog(dialog);
+  if(kind==="calendar")agendaContent(root,board);
+  if(kind==="wall-weather")weatherContent(root,board,widget,true);
+  if(kind==="wall-prices")priceContent(root,board,widget,true);
+  if(kind==="wall-offers")shopContent(root,board,widget,true);
+  if(kind==="news")newsContent(root,board,items);
+}
+
+export function paintWallTile(root,board,widget) {
+  if(widget.kind==="wall-status"){paintWallStatus(root,board,widget,true);return}
+  root.classList.add("wall-tile-body");
+  if(widget.kind==="wall-weather")weatherContent(root,board,widget,false);
+  if(widget.kind==="wall-prices")priceContent(root,board,widget,false);
+  if(widget.kind==="wall-offers")shopContent(root,board,widget,false);
+}
+
+export const wallCSS = `
+.board.wall-dashboard{
+  --wall-bg:#101827;--wall-surface:#1a293a;--wall-border:#35495b;--wall-text:#f2f6fa;--wall-muted:#a8b8c8;
+  color:var(--wall-text);background:var(--wall-bg);
+  font-family:system-ui,sans-serif;
+}
+.board.wall-dashboard .camera,.board.wall-dashboard .ha-widget:not([data-kind="news"]):not([data-kind="wall-status"]){
+  background:var(--wall-surface);border:1px solid var(--wall-border);border-radius:14px;
+}
+.board.wall-dashboard .camera{background:#0b1521}
+.board.wall-dashboard .camera-display-name{bottom:8px;left:8px;border-radius:20px;padding:7px 12px}
+.board.wall-dashboard .camera[data-live="true"] .camera-display-name::after{content:"  ·  LIVE ●";color:#ff6961;font-weight:700}
+.board.wall-dashboard .camera[hidden],.board.wall-dashboard .ha-widget[hidden]{display:none!important}
+.board.wall-dashboard .ha-widget[data-kind="wall-status"]{border-radius:0;background:var(--wall-surface);border-bottom:1px solid var(--wall-border)}
+.wall-status-content{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:0 1.75vw!important;overflow:hidden}
+.wall-date{font-size:clamp(10px,1.3vw,21px);font-weight:650;color:var(--wall-muted)}
+.wall-clock{font-size:clamp(20px,3.1vw,56px);font-variant-numeric:tabular-nums;line-height:1}
+.wall-status-right{justify-self:end;text-align:right;font-size:clamp(10px,1.2vw,20px)}
+.board.wall-dashboard .widget-title{text-transform:uppercase;font-weight:680;flex:none;font-size:clamp(11px,1.3vw,24px);padding:10px 12px}
+.board.wall-dashboard .widget-expandable.widget-titled>.widget-title{padding-inline:12px 48px;min-height:0}
+.board.wall-dashboard .widget-fullscreen{left:auto;right:4px;top:3px;min-width:36px;min-height:34px;background:#23374c;border:1px solid var(--wall-border)}
+.board.wall-dashboard .camera .capture-tools{top:12px;bottom:auto;right:auto;left:12px;border-radius:24px!important}
+.wall-camera-toolbar{position:absolute;top:12px;right:12px;z-index:16;display:flex;gap:6px}
+.wall-camera-toolbar[hidden],.wall-camera-toolbar button[hidden]{display:none}
+.wall-button{color:inherit;background:#24374a;border:1px solid var(--wall-border,#35495b);border-radius:8px;min-height:36px;padding:4px 12px}
+.wall-button[aria-pressed=true]{background:#365571}
+.wall-button:focus-visible,.wall-detail a:focus-visible{outline:2px solid #8cc9ff}
+.board.wall-dashboard .ha-widget[data-kind="news"]{border-top:1px solid var(--wall-border);font-size:clamp(12px,1.35vw,22px)}
+.wall-news-open{color:inherit;font-weight:700;background:var(--wall-surface);border:0;min-height:36px;padding:0 12px;align-self:stretch}
+.wall-tile-body{padding:0 12px 10px!important;font-size:clamp(10px,1vw,18px)}
+.board.wall-dashboard .widget-agenda{padding:0 12px;font-size:clamp(10px,1vw,18px)}
+.board.wall-dashboard .widget-agenda div{border-top:1px solid var(--wall-border);padding:6px 0}
+.wall-muted,.wall-panel small{color:var(--wall-muted,#a8b8c8);font-size:.84em}
+.wall-detail[open]{position:absolute;z-index:32;inset:auto;top:var(--wall-detail-top);left:0;width:100%!important;
+ height:var(--wall-detail-height);max-width:none;max-height:none;box-sizing:border-box;margin:0;
+ color:var(--wall-text);background:var(--wall-bg);border:0;border-radius:0;padding:0 1.75%;overflow:auto;
+ font-size:clamp(13px,1.2vw,22px)!important;
+}
+.wall-detail>header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;justify-content:space-between;
+ background:var(--wall-bg);border-bottom:1px solid var(--wall-border);padding:9px 0}
+.wall-detail h2,.wall-detail h3,.wall-panel h3{margin:0;text-transform:uppercase}
+.wall-detail h2{font-size:1.28em}
+.wall-detail h3{font-size:1em}
+.wall-view-body{display:grid;gap:12px;padding:12px 0}
+.wall-panel,.wall-weather-summary,.wall-day{background:var(--wall-surface);border:1px solid var(--wall-border);border-radius:12px;padding:12px;min-width:0}
+.wall-weather-summary,.wall-price-grid,.wall-headlines,.wall-agenda{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.wall-current{display:flex;align-items:center;gap:10px}
+.wall-current div{display:grid;gap:2px}
+.wall-current strong{font-size:2.55em;line-height:1.08;letter-spacing:-.03em}
+.wall-weather-icon{font-size:2.4em}
+.wall-conditions{columns:2;list-style:none;padding:0;margin:0}
+.wall-conditions li{padding:6px 0;break-inside:avoid}
+.wall-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:5px;margin-top:8px}
+.wall-day{display:grid;align-content:start;text-align:center;gap:3px;padding:5px}
+.wall-day-icon{font-size:1.35em}
+.wall-tile-body .wall-weather-summary,.wall-tile-body .wall-price-grid{grid-template-columns:1fr;gap:4px}
+.wall-tile-body .wall-panel,.wall-tile-body .wall-weather-summary,.wall-tile-body .wall-day{border:0;padding:0;background:transparent}
+.wall-tile-body .wall-days{grid-template-columns:repeat(5,minmax(0,1fr))}
+.wall-price-value{display:block;font-size:1.12em;margin-bottom:4px}
+.wall-chart{position:relative;display:flex;gap:3px;padding:6px 0;overflow:hidden}
+.wall-chart-column{flex:1;min-width:0;text-align:center;display:flex;flex-direction:column;justify-content:end}
+.wall-chart-column small{font-size:.65em;white-space:nowrap;overflow:hidden}
+.wall-plot{height:clamp(35px,8vh,100px);position:relative;background:repeating-linear-gradient(0deg,#72869a22 0 1px,transparent 1px 25%)}
+.wall-plot i{position:absolute;left:10%;width:80%;bottom:0;height:var(--point);background:#55ae7d;border-radius:3px 3px 0 0}
+.wall-plot i.peak{background:#ecab4b}
+.wall-chart-weather .wall-plot i{background:#507a9e55}
+.wall-chart-history .wall-plot i{background:#507a9e25}
+.wall-chart-line{position:absolute;inset:auto 0 19px;width:100%;height:clamp(35px,8vh,100px);pointer-events:none}
+.wall-chart-weather .wall-chart-line{bottom:32px}
+.wall-chart-line polyline{fill:none;stroke:#9ebbd6;stroke-width:2}
+
+.wall-tile-body .wall-plot{height:clamp(24px,4.7vh,65px)}
+.wall-tabs{display:flex;flex-wrap:wrap;gap:5px}
+.wall-offer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:8px}
+.wall-offer-row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--wall-border)}
+.wall-offer-row b{white-space:nowrap}
+.wall-offer-row small{display:block}
+.wall-tile-body .wall-offer-grid{grid-template-columns:1fr;gap:0}
+.wall-tile-body .wall-offer-row{padding:5px 0}
+.wall-headlines{align-items:start}
+.wall-headlines article:first-child{grid-row:span 4}
+.wall-headlines article img{display:block;max-height:28vh;width:100%;object-fit:cover;margin:8px 0;border-radius:8px}
+.wall-headlines article p{margin:5px 0;color:var(--wall-muted)}
+.wall-headlines .wall-button{margin:5px 5px 0 0}
+.wall-agenda{grid-template-columns:minmax(0,4fr) minmax(175px,1fr)}
+.wall-agenda-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.wall-agenda-days .wall-panel{min-height:31vh}
+.wall-agenda-days .today{border-color:#5b8db9}
+.wall-agenda-sidebar{padding:0 8px;background:var(--wall-surface)}
+.wall-month-nav{display:flex;align-items:center;justify-content:space-between}
+.wall-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;margin:8px 0}
+.wall-month button{min-height:26px;padding:1px;font-size:.8em}
+.wall-event{background:#254763;border-left:3px solid #78bdf5;border-radius:5px;margin-top:9px;padding:7px;display:grid;gap:2px;overflow-wrap:anywhere}
+.wall-event[data-tint="1"]{background:#493f68;border-color:#ab95ec}
+.wall-event[data-tint="2"]{background:#65522f;border-color:#f0bb58}
+.wall-event[data-tint="3"]{background:#6e493b;border-color:#ec967a}
+.wall-detail.media-gallery .media-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.wall-gallery-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 0}
+.wall-gallery-controls .wall-tabs{margin-right:auto}
+.wall-gallery-controls select[hidden]{display:none}
+.wall-gallery-controls button[aria-pressed=true]{background:#365571}
+.wall-detail.media-gallery .media-grid section{position:relative;background:var(--wall-surface);border:1px solid var(--wall-border);border-radius:10px;overflow:hidden}
+.wall-media-type{position:absolute;z-index:1;top:6px;left:6px;background:#102033e8;padding:4px 7px;border-radius:4px;font-size:.73em;pointer-events:none}
+.wall-detail.media-gallery .media-grid img,.wall-detail.media-gallery .media-grid video{aspect-ratio:16/9;object-fit:contain}
+@media(max-width:700px){
+  .wall-detail .wall-weather-summary,.wall-detail .wall-price-grid,.wall-detail .wall-headlines,.wall-agenda{grid-template-columns:1fr}
+  .wall-headlines article:first-child{grid-row:auto}
+  .wall-agenda-days,.wall-detail.media-gallery .media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wall-agenda-days .wall-panel{min-height:0}
+}
+`;
