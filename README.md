@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.41`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.42`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -102,7 +102,15 @@ Under **Studio → Datakilder → Nyheder** kan du vælge danske kilder og tilf�
 
 Gem en artikel i læseren og åbn kalenderikonet i tickeren. Arkivet er personligt. Det bruger udgivelsesdatoen eller en markeret gemmedato. Arkivet har højst 500 gemte artikler pr. bruger og et fælles lagringsbudget på ca. 32 MiB. Ved overskridelse fjernes de ældste gemninger først. Du kan også fjerne artikler manuelt.
 
-Tilføj [Google Kalender i Home Assistant](https://www.home-assistant.io/integrations/google/) for at bruge en Google-konto. Vælg op til otte kalenderentiteter under **Studio → Datakilder → Kalender** og tryk **Gem fælles datakilder**. Tilføj **Kalender** under Layout for at vise de næste syv dages aktuelle og kommende aftaler. Tiny Calendar viser en måned ad gangen i Home Assistants tidszone. Vælg en dag eller blad mellem måneder. Heldagsaftaler vises på alle de dage, aftalen dækker, og slutter ved den eksklusive slutdato. De valgte kalendere kræver HA-læseadgang. En kalenderfejl vises særskilt fra en tom kalender.
+### Helligdage og aftaler
+
+Danske helligdage vises automatisk, også uden en tilknyttet kalender. Bevægelige helligdage følger påsken. Store bededag vises i historikken til og med 2023. Helligdagene vises i Tiny LiveBoard og oprettes ikke som aftaler i Google Kalender.
+
+1. Tilføj [Google Kalender](https://www.home-assistant.io/integrations/google/) eller [Lokal kalender](https://www.home-assistant.io/integrations/local_calendar/) i Home Assistant. For Google skal integrationen have læse- og skriveadgang, hvis du vil oprette aftaler på skærmen.
+2. Vælg op til otte kalendere under **Studio → Datakilder → Kalender**, og tryk **Gem fælles datakilder**.
+3. Åbn kalenderkortet. Vælg en dato, tryk **+ Ny aftale**, og vælg en kalender og en type. Du kan vælge klokkeslæt, heldagsbegivenhed eller en fødselsdag, der gentages årligt. Fødselsdage den 29. februar vises den sidste dag i februar i år uden skuddag.
+
+Aftaler gemmes direkte i den valgte kalender. Når du vælger Google, vises ændringer fra Google på skærmen, efter at Home Assistant har synkroniseret. LiveBoard genhenter den åbne kalender med få minutters mellemrum. Datoer og tider følger Home Assistants tidszone. Kun valgte kalendere med de nødvendige tilladelser kan vises eller ændres.
 
 ## Kameraer, bevægelse og medier
 

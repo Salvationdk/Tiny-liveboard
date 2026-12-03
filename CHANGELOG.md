@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.42
+
+- Vis danske helligdage automatisk i kalenderkortet og kalendervisningerne.
+- Opret aftaler med klokkeslæt, heldagsbegivenheder og årlige fødselsdage på skærmen. Gem direkte i en valgt Home Assistant-kalender med skriveadgang, herunder Google Kalender.
+- Markér dage med begivenheder i månedsoversigten, og genhent den åbne kalender automatisk.
+
 ## 0.1.41
 
 - Vægpanellayout med to kameraer, statusbjælke, nyheder og kort til vejr, kalender, priser og tilbud. Fokusvisning og galleri bruger samme visuelle ramme.

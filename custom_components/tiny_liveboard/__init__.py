@@ -8,6 +8,7 @@ import time
 from datetime import date, timedelta
 from functools import wraps
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from aiohttp import web
 import voluptuous as vol
@@ -19,7 +20,7 @@ from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
-from .agenda import Agenda
+from .agenda import Agenda, event_data
 from .offers import Offers, URLS as OFFER_URLS
 from .prices import WallPrices
 from .drive import DriveUploads
@@ -338,6 +339,7 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, news_archive)
         websocket_api.async_register_command(hass, news_article)
         websocket_api.async_register_command(hass, calendar_events)
+        websocket_api.async_register_command(hass, calendar_create)
         websocket_api.async_register_command(hass, screen_heartbeat)
         websocket_api.async_register_command(hass, screen_status)
         register_commands(hass, websocket_api, active_response)
@@ -356,7 +358,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-041", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.41",
+        "name": "tiny-liveboard-panel-042", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.42",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -539,7 +541,47 @@ async def calendar_events(hass, connection, msg):
     except ValueError:
         connection.send_error(msg["id"], "invalid_range", "Invalid calendar range")
         return
-    connection.send_result(msg["id"], result)
+    connection.send_result(msg["id"], dict(result, writable=data["agenda"].writable_targets(connection.user, config)))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "tiny_liveboard/calendar_create",
+    vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)),
+    vol.Required("entity"): vol.Match(r"^calendar\.[a-z0-9_]{1,120}$"),
+    vol.Required("summary"): vol.All(str, vol.Length(min=1, max=300)),
+    vol.Required("start"): vol.Match(r"^\d{4}-\d{2}-\d{2}$"),
+    vol.Required("end"): vol.Match(r"^\d{4}-\d{2}-\d{2}$"),
+    vol.Optional("start_time", default=""): vol.All(str, vol.Length(max=5)),
+    vol.Optional("end_time", default=""): vol.All(str, vol.Length(max=5)),
+    vol.Optional("all_day", default=False): bool,
+    vol.Optional("birthday", default=False): bool,
+    vol.Optional("description"): vol.All(str, vol.Length(max=2000)),
+    vol.Optional("location"): vol.All(str, vol.Length(max=300)),
+})
+@active_response
+async def calendar_create(hass, connection, msg):
+    config = request_config(hass, connection, msg)
+    if config is None:
+        return
+    agenda = hass.data[DOMAIN]["agenda"]
+    calendar = agenda.writable_calendar(connection.user, config, msg["entity"])
+    if calendar is None:
+        connection.send_error(msg["id"], "calendar_read_only",
+                              "Kalenderen er utilgængelig eller kan ikke ændres af denne bruger.")
+        return
+    try:
+        event = event_data(msg, ZoneInfo(hass.config.time_zone))
+    except (ValueError, OverflowError) as err:
+        connection.send_error(msg["id"], "invalid_event", str(err))
+        return
+    try:
+        await agenda.create(calendar, event)
+    except Exception as err:
+        _LOGGER.debug("Calendar write failed (%s)", type(err).__name__)
+        connection.send_error(msg["id"], "calendar_write_failed",
+                              "Kalendertjenesten kunne ikke bekræfte aftalen. Kontrollér kalenderen, før du prøver igen.")
+        return
+    connection.send_result(msg["id"], None)
 
 
 @websocket_api.websocket_command({

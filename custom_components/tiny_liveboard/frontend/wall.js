@@ -346,58 +346,196 @@ function newsContent(root, board, items) {
   void api("list").then(result=>{if(root.isConnected){saved=result.items||[];paint()}},()=>{});
 }
 
-function agendaContent(root,board) {
+function agendaForm(zone, date, profile, board, saved) {
+  const toolbar=el("div","","wall-agenda-tools");
+  const form=el("form","","wall-agenda-form");
+  form.hidden=true;
+  const status=el("p","","wall-agenda-status");
+  status.setAttribute("role","status");
+  const guidance=el("p","","wall-muted");
+  guidance.hidden=true;
+  const target=el("select"),kind=el("select");
+  target.required=true;
+  kind.add(new Option("Aftale med klokkeslæt","timed"));
+  kind.add(new Option("Heldagsbegivenhed","day"));
+  kind.add(new Option("Fødselsdag · årlig","birthday"));
+  const field=(type,value="",limit=0)=>{
+    const node=el("input");
+    node.type=type;
+    node.value=value;
+    if(limit)node.maxLength=limit;
+    return node;
+  };
+  const title=field("text","",300),start=field("date"),end=field("date");
+  const from=field("time","09:00"),to=field("time","10:00");
+  const location=field("text","",300),notes=el("textarea");
+  notes.maxLength=2000;
+  notes.rows=2;
+  title.required=start.required=true;
+  start.max=end.max="9998-12-30";
+  const wrap=(name,node)=>{
+    const label=el("label");
+    label.append(el("span",name),node);
+    return label;
+  };
+  const lastDay=wrap("Slutdato (sidste dag)",end),starts=wrap("Fra kl.",from),ends=wrap("Til kl.",to);
+  function mode() {
+    const timed=kind.value==="timed", birthday=kind.value==="birthday";
+    lastDay.hidden=birthday;end.required=!birthday;
+    starts.hidden=ends.hidden=!timed;from.required=to.required=timed;
+    end.min=start.value;
+  }
+  kind.onchange=mode;
+  start.onchange=()=>{if(end.value<start.value)end.value=start.value;mode()};
+  const add=button("+ Ny aftale",()=>{
+    if(!form.hidden)return;
+    start.value=end.value=date();
+    status.textContent="";
+    form.hidden=false;
+    mode();
+    title.focus();
+  });
+  const save=button("Gem i kalender",null);
+  save.type="submit";
+  const cancel=button("Annuller",()=>{form.reset();form.hidden=true;mode();add.focus()});
+  const actions=el("div","","wall-agenda-tools");
+  actions.append(save,cancel);
+  form.append(wrap("Kalender",target),wrap("Type",kind),wrap("Titel",title),wrap("Startdato",start),lastDay,starts,ends,
+    wrap("Sted (valgfrit)",location),wrap("Noter (valgfrit)",notes),actions);
+  const local=el("small","Tidszone: "+zone);
+  toolbar.append(add,local);
+  let busy=false;
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(busy||!target.value)return;
+    const type=kind.value;
+    const startDate=start.value, targetId=target.value;
+    const until=type==="birthday"?startDate:type==="day"?offsetDay(end.value,1):end.value;
+    busy=save.disabled=cancel.disabled=true;
+    status.textContent="Gemmer…";
+    try{
+      await board._hass.callWS({type:"tiny_liveboard/calendar_create",profile,entity:targetId,
+        summary:title.value,start:startDate,end:until,start_time:from.value,end_time:to.value,
+        all_day:type!=="timed",birthday:type==="birthday",location:location.value,description:notes.value});
+      form.reset();form.hidden=true;
+      status.textContent="Gemt i kalenderen.";
+      saved(type==="birthday"?null:startDate);
+      add.focus();
+    }catch(error){status.textContent=error?.message||"Kunne ikke gemme. Kontrollér kalenderen, før du prøver igen."}
+    finally{busy=false;save.disabled=!target.value;cancel.disabled=false}
+  };
+  function targets(items) {
+    const selected=target.value,next=items.map(({id,name})=>new Option(name,id));
+    if(JSON.stringify([...target.options].map(option=>[option.value,option.text]))!==JSON.stringify(next.map(option=>[option.value,option.text]))){
+      target.replaceChildren(...next);
+      if(next.some(option=>option.value===selected))target.value=selected;
+    }
+    save.disabled=busy||!target.value;
+    guidance.hidden=!!target.value;
+    guidance.textContent="Vælg en kalender med skriveadgang i Studio → Datakilder → Kalender. Brug Google Kalender eller Lokal kalender i Home Assistant.";
+    add.disabled=!target.value;
+  }
+  add.disabled=true;
+  return {nodes:[toolbar,form,status,guidance],targets};
+}
+
+function agendaContent(root,board,dialog) {
   const zone=board._hass.config?.time_zone||"UTC";
-  const today=dayKey(new Date(),zone);
-  let start=today,month=today.slice(0,7),generation=0;
+  const profile=board.newsProfileName();
+  const today=()=>dayKey(new Date(),zone);
+  let start=today(),month=start.slice(0,7),generation=0,days=[],monthButtons=[];
   const grid=el("div","","wall-agenda-days"),side=el("aside","","wall-agenda-sidebar"),layout=el("div","","wall-agenda");
-  layout.append(grid,side);root.append(layout);
+  const upcoming=el("div","","wall-upcoming");
+  const editor=agendaForm(zone,()=>start,profile,board,date=>{
+    board.agendaState=null;
+    board.refreshAgendaWidgets();
+    if(date){start=date;month=date.slice(0,7)}
+    paint();
+  });
+  layout.append(grid,side);root.append(...editor.nodes,layout);
   function paint() {
-    const current=++generation, end=offsetDay(start,4);
     grid.replaceChildren();
-    const columns=Array.from({length:4},(_,index)=>{
+    days=Array.from({length:4},(_,index)=>{
       const key=offsetDay(start,index), date=new Date(key+"T12:00:00Z");
       const col=el("section","","wall-panel");
       col.append(el("h3",dateText(date,zone,{weekday:"long",day:"numeric",month:"short"})));
-      if(key===today)col.classList.add("today");
+      if(key===today())col.classList.add("today");
       const list=el("div");col.append(list);grid.append(col);return [key,list];
     });
     const first=new Date(month+"-01T12:00:00Z"),next=new Date(first);
     next.setUTCMonth(next.getUTCMonth()+1);
-    const goMonth=delta=>{const target=new Date(first);target.setUTCMonth(target.getUTCMonth()+delta);month=target.toISOString().slice(0,7);paint()};
+    const goMonth=delta=>{
+      const target=new Date(first);target.setUTCMonth(target.getUTCMonth()+delta);
+      month=target.toISOString().slice(0,7);start=month+"-01";paint();
+    };
     const navigation=el("div","","wall-month-nav");
-    navigation.append(button("‹",()=>goMonth(-1)),el("strong",dateText(first,zone,{month:"long",year:"numeric"})),button("›",()=>goMonth(1)));
+    const previous=button("‹",()=>goMonth(-1)),following=button("›",()=>goMonth(1));
+    previous.setAttribute("aria-label","Forrige måned");following.setAttribute("aria-label","Næste måned");
+    navigation.append(previous,el("strong",dateText(first,zone,{month:"long",year:"numeric"})),following);
     const dates=el("div","","wall-month");
     for(const label of ["M","T","O","T","F","L","S"])dates.append(el("small",label));
     for(let i=0;i<(first.getUTCDay()+6)%7;i++)dates.append(el("span"));
+    monthButtons=[];
     for(let d=first;d<next;d=new Date(d.getTime()+86400000)){
-      const key=d.toISOString().slice(0,10);
+      const key=d.toISOString().slice(0,10), label=dateText(d,zone,{dateStyle:"full"});
       const select=button(String(d.getUTCDate()),()=>{start=key;paint()});
-      select.setAttribute("aria-label",dateText(d,zone,{dateStyle:"full"}));
-      select.setAttribute("aria-pressed",String(key===start));dates.append(select);
+      select.setAttribute("aria-label",label);
+      select.setAttribute("aria-pressed",String(key===start));
+      dates.append(select);monthButtons.push([key,select,label]);
     }
-    const upcoming=el("div","","wall-upcoming");
-    side.replaceChildren(navigation,dates,button("I dag",()=>{start=today;month=today.slice(0,7);paint()}),
+    side.replaceChildren(navigation,dates,button("I dag",()=>{start=today();month=start.slice(0,7);paint()}),
       el("h3","Næste begivenheder"),upcoming);
-    board._hass.callWS({type:"tiny_liveboard/calendar",profile:board.newsProfileName(),start,end}).then(result=>{
-      if(current!==generation||!root.isConnected)return;
+    upcoming.textContent="Henter kalender…";
+    void load();
+  }
+  async function load() {
+    const current=++generation;
+    const nextMonth=new Date(month+"-01T12:00:00Z");
+    nextMonth.setUTCMonth(nextMonth.getUTCMonth()+1);
+    try{
+      const result=await board._hass.callWS({type:"tiny_liveboard/calendar",profile,start:month+"-01",
+        end:offsetDay(nextMonth.toISOString().slice(0,10),7)});
+      if(current!==generation||!dialog.open)return;
+      editor.targets(result.writable||[]);
       const events=result.items||[];
-      for(const [day,list] of columns){
-        const relevant=events.filter(event=>event.startDay<=day&&(event.endDay||event.startDay)>=day);
+      const occurs=(event,day)=>event.startDay<=day&&(event.endDay||event.startDay)>=day;
+      for(const [key,select,label] of monthButtons){
+        const relevant=events.filter(event=>occurs(event,key));
+        select.classList.toggle("wall-has-event",relevant.length>0);
+        const holidays=relevant.filter(event=>event.holiday).map(event=>event.title);
+        select.classList.toggle("wall-holiday",holidays.length>0);
+        select.setAttribute("aria-label",[label,...holidays].join(" · "));
+        select.title=holidays.join(", ");
+      }
+      for(const [day,list] of days){
+        const relevant=events.filter(event=>occurs(event,day));
+        list.replaceChildren();
         relevant.forEach((event,index)=>{
           const item=el("div","","wall-event");item.dataset.tint=String(index%4);
-          item.append(el("strong",event.allDay?"Hele dagen":timeText(event.when*1000,zone)),el("span",event.title));
+          if(event.holiday)item.classList.add("wall-holiday");
+          item.append(el("strong",event.holiday?"Helligdag":event.allDay?"Hele dagen":timeText(event.when*1000,zone)),
+            el("span",event.title));
+          if(event.location)item.append(el("small",event.location));
           list.append(item);
         });
         if(!relevant.length)list.append(el("p",result.unavailable?"Kalender utilgængelig":"Ingen aftaler","wall-muted"));
       }
-      for(const event of events.filter(event=>event.until*1000>Date.now()).slice(0,6))
-        upcoming.append(el("p",(event.allDay?"Hele dagen":timeText(event.when*1000,zone))+" · "+event.title));
-    },()=>{
-      if(current===generation&&root.isConnected)upcoming.textContent="Kalenderen kunne ikke hentes.";
-    });
+      upcoming.replaceChildren();
+      for(const event of events.filter(event=>event.until*1000>Date.now()&&(event.endDay||event.startDay)>=start).slice(0,6))
+        upcoming.append(el("p",dateText(event.when*1000,zone,{day:"numeric",month:"short"})+" · "+
+          (event.holiday?"Helligdag":event.allDay?"Hele dagen":timeText(event.when*1000,zone))+" · "+event.title));
+      if(!upcoming.childElementCount)upcoming.textContent="Ingen kommende begivenheder i perioden.";
+      if(result.unavailable)upcoming.append(el("p","En valgt kalender er midlertidigt utilgængelig.","wall-muted"));
+    }catch{
+      if(current===generation&&dialog.open)upcoming.textContent="Kalenderen kunne ikke hentes.";
+    }
   }
   paint();
+  const timer=setInterval(()=>{
+    if(!dialog.isConnected||!dialog.open){clearInterval(timer);return}
+    if(!document.hidden)void load();
+  },120000);
+  dialog.addEventListener("close",()=>clearInterval(timer),{once:true});
 }
 
 export function paintWallStatus(root, board, widget, force=false) {
@@ -425,8 +563,9 @@ export function openWallView(board, kind, widget={}, items=[]) {
   header.append(heading,button("× Luk",()=>dialog.close()));
   dialog.setAttribute("aria-labelledby",heading.id);
   const root=el("div","","wall-view-body");dialog.append(header,root);
+  if(!board.wallLayout)dialog.classList.add("wall-modal");
   board.showDashboardDialog(dialog);
-  if(kind==="calendar")agendaContent(root,board);
+  if(kind==="calendar")agendaContent(root,board,dialog);
   if(kind==="wall-weather")weatherContent(root,board,widget,true);
   if(kind==="wall-prices")priceContent(root,board,widget,true);
   if(kind==="wall-offers")shopContent(root,board,widget,true);
@@ -525,6 +664,15 @@ export const wallCSS = `
 .wall-headlines article img{display:block;max-height:28vh;width:100%;object-fit:cover;margin:8px 0;border-radius:8px}
 .wall-headlines article p{margin:5px 0;color:var(--wall-muted)}
 .wall-headlines .wall-button{margin:5px 5px 0 0}
+.wall-detail.wall-modal[open]{--wall-bg:#101827;--wall-surface:#1a293a;--wall-border:#35495b;--wall-text:#f2f6fa;--wall-muted:#a8b8c8;position:fixed;inset:0;max-width:min(1200px,96vw);width:96vw!important;height:auto;max-height:92vh;margin:auto}
+.wall-agenda-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.wall-agenda-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;padding:10px 0}
+.wall-agenda-form[hidden],.wall-agenda-form label[hidden]{display:none}
+.wall-agenda-form label{display:grid;align-content:start;gap:4px;min-width:0}
+.wall-agenda-form input,.wall-agenda-form select,.wall-agenda-form textarea{box-sizing:border-box;min-width:0;width:100%;min-height:44px;background:var(--wall-surface,#1b2b3a);color:inherit;border:1px solid var(--wall-border,#35495b);border-radius:8px;padding:6px;color-scheme:dark;font:inherit}
+.wall-agenda-status{min-height:1.3em;margin:4px 0 10px}
+.wall-month .wall-has-event{box-shadow:inset 0 -3px #68abe0}
+.wall-month .wall-holiday,.wall-event.wall-holiday{color:#ffd988;border-color:#a47c38}
 .wall-agenda{grid-template-columns:minmax(0,4fr) minmax(175px,1fr)}
 .wall-agenda-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .wall-agenda-days .wall-panel{min-height:31vh}

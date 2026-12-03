@@ -2,6 +2,13 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.42 – danske helligdage, aftaler og Google Kalender
+
+- Implementeret i `agenda.py`, WebSocket-API'et og kalenderkortet. Helligdage beregnes automatisk ved læsning af et datointerval, også uden kalendertilknytning. Store bededag slutter i 2023.
+- Aftaler med klokkeslæt, heldagsbegivenheder og årlige fødselsdage oprettes i den valgte Home Assistant-kalender. Backend håndhæver profiladgang, læse- og kontrolrettighed og kalenderens understøttelse af oprettelse.
+- Verificeret lokalt under Python 3.14 med 35 tests og 10 deltests samt integrationsprojektets JavaScript-kontroller. Kalenderformular, helligdage, kalendervalg, datointervaller og skrivebeskyttet visning er afprøvet i Linux Chromium 96 med simuleret Home Assistant.
+- Afventer afprøvning med en Google-konto i en rigtig Home Assistant-installation og på fysisk APPC med Android WebView 96.
+
 ## 0.1.41 – vægpanel med vejr, priser og tilbud
 
 - Implementeret i `frontend/wall.js`, `display.js`, `widgets.js` og integrationskoden. Vægpanellayoutet anvendes fra Studio på den valgte skærm. Det bruger de eksisterende kameraer, nyheder, kalender og gemmevej.

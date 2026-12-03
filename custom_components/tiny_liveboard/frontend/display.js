@@ -1,13 +1,13 @@
-import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.41";
-import {shareDialog} from "./share.js?v=0.1.41";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.41";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.41";
-import {cloneConfig} from "./compat.js?v=0.1.41";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.41";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.41";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.41";
-import {studioCSS} from "./studio.js?v=0.1.41";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.41";
+import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.42";
+import {shareDialog} from "./share.js?v=0.1.42";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.42";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.42";
+import {cloneConfig} from "./compat.js?v=0.1.42";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.42";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.42";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.42";
+import {studioCSS} from "./studio.js?v=0.1.42";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.42";
 const EMPTY_NEWS=[];
 export function resolveProfile(base,name){const profile=name&&Object.hasOwn(base.profiles||{},name)?base.profiles[name]:null;return profile&&typeof profile==="object"&&!Array.isArray(profile)?{...base,...profile,profiles:base.profiles,_revision:base._revision}:base}
 export function scheduledProfile(base,screen,now=new Date(),zone="UTC"){
@@ -358,7 +358,7 @@ renderContentWidget(el,widget){
   if(widget.kind==="text"){body.classList.add("widget-text");body.textContent=widget.text||"";return}
   if(widget.kind==="calendar"){
     const button=document.createElement("button");button.textContent="Åbn kalender";
-    button.onclick=()=>this.wallLayout?openWallView(this,"calendar",widget):this.newsArchive();
+    button.onclick=()=>openWallView(this,"calendar",widget);
     button.className="wall-agenda-open";
     const list=document.createElement("div");list.className="widget-agenda";
     body.append(button,list);return;
@@ -572,7 +572,7 @@ addWidgetFullscreen(el,widget,index){
   button.textContent="⛶";
   button.setAttribute("aria-label","Udvid widget til fuld skærm");
   button.onclick=()=>{
-    if(this.wallLayout&&["calendar","wall-weather","wall-prices","wall-offers"].includes(widget.kind))
+    if(widget.kind==="calendar"||this.wallLayout&&["wall-weather","wall-prices","wall-offers"].includes(widget.kind))
       openWallView(this,widget.kind,this.wallWidget(widget));
     else this.focus("widget:"+index);
   };
@@ -1726,7 +1726,7 @@ const cfg={...this.cfg,news:input.value,sources:sources.filter((_,i)=>checks[i].
 save.onclick=()=>saveLayout();
 const saveShared=command("Gem som fælles standard",()=>saveLayout(true));
 e.append(save);const close=document.createElement("button");close.textContent="Luk";close.onclick=()=>{e.dispose();e.remove()};e.append(close);
-const live=document.createElement("tiny-liveboard-board-041");
+const live=document.createElement("tiny-liveboard-board-042");
 live.previewMode=true;
 live.mode="normal";
 live.previewRatios=this.cameras?.map(camera=>camera.ratio);
@@ -2131,7 +2131,7 @@ openTab("Layout");updateTargets.click()
 }
 }
 if(!customElements.get("tiny-liveboard"))customElements.define("tiny-liveboard",TinyLiveboard);
-customElements.define("tiny-liveboard-board-041",class extends TinyLiveboard {});
+customElements.define("tiny-liveboard-board-042",class extends TinyLiveboard {});
 class TinyLiveboardPanel extends HTMLElement {
   connectedCallback(){
     this.style.cssText="display:block;position:relative;width:100%;min-height:0;overflow:hidden";
@@ -2143,7 +2143,7 @@ class TinyLiveboardPanel extends HTMLElement {
       delete this.hass;
     }
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-041");
+      this.board=document.createElement("tiny-liveboard-board-042");
       this.board.panelView=true;
       this.board.style.cssText="display:block;width:100%;height:100%;min-height:0";
       this.append(this.board);
@@ -2153,14 +2153,14 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-customElements.define("tiny-liveboard-panel-041",class extends TinyLiveboardPanel {});
+customElements.define("tiny-liveboard-panel-042",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);
     if(!Number.isFinite(height)||height<240||height>2400)throw new Error("Tiny LiveBoard: height must be 240–2400 px");
     this.config={height,profile:typeof config.profile==="string"?config.profile:""};
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-041");
+      this.board=document.createElement("tiny-liveboard-board-042");
       const card=document.createElement("ha-card");
       card.style.cssText="overflow:hidden;position:relative";
       card.append(this.board);
