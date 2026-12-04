@@ -6,7 +6,6 @@ export const STORES = {
   lidl: "Lidl",
   foetex: "føtex",
 };
-const AUTOMATIC_STORES=new Set(["rema","netto"]);
 export const WALL_KINDS = ["wall-status", "wall-weather", "wall-prices", "wall-offers"];
 const WEATHER = {
   sunny: ["☀", "Sol"], clear: ["☀", "Klart"], "clear-night": ["☾", "Klart"],
@@ -421,7 +420,7 @@ function priceContent(root,board,widget,detail) {
 function shopLogo(key) {
   const logo=el("img","","wall-store-logo");
   logo.alt="";
-  logo.src=new URL("./store-logos/"+key+".png?v=0.1.47",import.meta.url).href;
+  logo.src=new URL("./store-logos/"+key+".png?v=0.1.48",import.meta.url).href;
   logo.onerror=()=>{logo.hidden=true};
   return logo;
 }
@@ -447,7 +446,7 @@ function mobileQR(label,text,description) {
     try{
       const value=text();
       if(!value)return;
-      const {renderQR}=await import("./qr.js?v=0.1.47");
+      const {renderQR}=await import("./qr.js?v=0.1.48");
       if(group.isConnected)result.append(renderQR(value,description),el("small",description));
     }catch(error){result.append(el("small",error instanceof RangeError?error.message:"QR-koden kunne ikke vises."))}
     finally{show.disabled=false}
@@ -555,14 +554,15 @@ function activeOffer(item,today) {
 
 function shopContent(root,board,widget,expanded) {
   let query="",category="",selection="all";
-  const results=new Map(),failedImages=new Set(),pending=new Set();
+  const results=new Map(),failedImages=new Set(),pending=new Set(),statuses=new Map();
   const tabs=el("div","","wall-store-tabs"),cards=el("div","","wall-offer-grid"),message=el("p","","wall-muted");
+  const sourceStatus=el("p","","wall-muted");sourceStatus.setAttribute("role","status");
   const filters=el("div","","wall-tabs wall-shop-filters");
   const search=el("input","","wall-store-search");
   search.type="search";search.placeholder="Søg efter en vare";search.setAttribute("aria-label","Søg efter en vare");
   const main=el("div","","wall-shop-main");
   const list=expanded?shoppingPanel(board,paint):null;
-  const markets=Object.keys(STORES).filter(key=>AUTOMATIC_STORES.has(key)||widget.offerSources?.[key]);
+  const markets=Object.keys(STORES);
   const zone="Europe/Copenhagen";
   let loadedDay=dayKey(new Date(),zone);
   function paint() {
@@ -589,7 +589,8 @@ function shopContent(root,board,widget,expanded) {
     tabs.hidden=!available.size;
     search.hidden=!available.size;
     const groups=selection==="all"?[...available]:[[selection,available.get(selection)]];
-    const rows=groups.flatMap(([key,items])=>items.map(row=>({key,...row})));
+    const rows=groups.flatMap(([key,items])=>items.map((row,index)=>({key,index,...row})));
+    rows.sort((a,b)=>a.index-b.index);
     filters.replaceChildren();
     const categories=[...new Set(rows.map(({item})=>item.category).filter(value=>typeof value==="string"&&value.trim()))].sort();
     if(!categories.includes(category))category="";
@@ -628,9 +629,16 @@ function shopContent(root,board,widget,expanded) {
     message.hidden=!!matching.length;
     message.textContent=pending.size?"Henter tilbud…":query&&available.size?"Ingen varer matcher søgningen.":
       "Ingen gyldige tilbud med billede lige nu.";
+    const issues=[...new Set(statuses.values())];
+    sourceStatus.hidden=!issues.length;
+    sourceStatus.textContent=issues.map(status=>({
+      prej_auth:"Prej-nøglen blev afvist. Kontrollér nøglen i integrationens indstillinger.",
+      prej_quota:"Prej har nået sin forespørgselsgrænse. Der prøves automatisk igen.",
+      prej_unavailable:"Nogle tilbud fra Prej er midlertidigt utilgængelige."
+    })[status]).join(" ");
   }
   async function load(key) {
-    if(!AUTOMATIC_STORES.has(key)||pending.has(key))return;
+    if(pending.has(key))return;
     pending.add(key);
     board.wallOffers??=new Map();
     const profile=board.newsProfileName(),cacheKey=profile+"/"+key;
@@ -644,6 +652,8 @@ function shopContent(root,board,widget,expanded) {
     const result=await request;
     pending.delete(key);
     results.set(key,Array.isArray(result?.items)?result.items:[]);
+    if(result?.status)statuses.set(key,result.status);
+    else statuses.delete(key);
     paint();
   }
   function select(key) {selection=key;category="";paint()}
@@ -654,7 +664,7 @@ function shopContent(root,board,widget,expanded) {
       choose.append(shopLogo(key),el("span",STORES[key]));choose.dataset.shop=key;tabs.append(choose);
     }
     search.oninput=()=>{query=search.value.trim().toLocaleLowerCase("da-DK");paint()};
-    main.append(filters,cards,message);
+    main.append(filters,cards,message,sourceStatus);
     const split=el("div","","wall-shop-split");split.append(main,list.panel);
     root.append(search,tabs,split);
   }else{
@@ -668,7 +678,7 @@ function shopContent(root,board,widget,expanded) {
   for(const key of markets)void load(key);
   // A card can be constructed before being attached to the dashboard.
   queueMicrotask(paint);
-  if(expanded){
+  if(expanded||!board.previewMode){
     let updated=Date.now();
     const timer=setInterval(()=>{
       if(!root.isConnected){clearInterval(timer);return}

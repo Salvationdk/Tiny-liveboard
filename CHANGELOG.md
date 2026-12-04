@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.48
+
+- Hent konkrete varetilbud fra Kvickly, 365discount, Lidl og føtex via en valgfri Prej-nøgle i Home Assistants integrationsindstillinger.
+- Del daglige opslag mellem skærme, vent ved API-kvotegrænser og vis kildefejl i tilbudsoversigten.
+- Fordel visningen på tværs af butikkerne. Fjern også udløbne tilbud fra forsiden ved dansk midnat uden genindlæsning.
+
 ## 0.1.47
 
 - Vis kun aktive, daterede varetilbud med produkttekst, pris og billede. Fjern tilbudsavislinks og tomme butiksknapper.

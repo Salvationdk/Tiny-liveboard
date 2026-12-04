@@ -2,6 +2,14 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.48 – varetilbud fra Prej
+
+- `offers.py` og WebSocket-kommandoen henter daterede varetilbud fra Kvickly, 365discount og Lidl samt dagligvaretilbud fra føtex. Resultater deles på tværs af profiler og skærme. Ved en afvist nøgle eller kvotegrænse udskydes nye Prej-kald. Kun aktuelle rækker med produkttekst, pris, begge datoer og HTTPS-billede fra kendt billedvært sendes videre.
+- `config_flow.py`, `strings.json` og `translations/da.json` har et maskeret indstillingsfelt til den valgfrie nøgle. Nøglen returneres ikke i tilbudsdata eller layout. Sensorbaserede varekilder og de direkte kilder for REMA 1000 og Netto kan stadig bruges.
+- `frontend/wall.js` viser varekort med butiksmærke og periode, fordeler pladsen mellem butikkerne, fjerner ødelagte billeder og opdaterer gyldigheden ved dansk midnat. Manifest, frontendmoduler og paneladresse bruger version 0.1.48.
+- 40 Python-tests, 10 Python-deltests, tre JavaScript-testfiler samt syntakskontroller bestod lokalt. Linux Chromium 158 ved 1920×1080 og 390×844 viste simulerede tilbud og bestod kontrol af butiksvalg, ødelagte billeder, genbrug af forespørgsler og udløb ved dansk midnat i både detaljevisningen og widgetten.
+- Udgangspunkt på `main` var `ff0c455`. Næste praktiske kontrol er at gemme en personlig nøgle i en Home Assistant-installation og åbne Ugens butikstilbud på APPC. Godkendt Prej-svar, dækning pr. butik og fysisk Android WebView afventer.
+
 ## 0.1.47 – aktuelle varetilbud i stedet for tilbudsaviser
 
 - Tilbud i kortet og detaljevisningen kræver varenavn, pris, produktbillede og to gyldige datoer. Gyldigheden kontrolleres efter dansk dato. Udløbne, fremtidige og ufuldstændige varer frasorteres. Butikker uden gyldige produkter vises ikke.

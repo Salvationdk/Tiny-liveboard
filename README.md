@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.47`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.48`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -42,7 +42,7 @@ Kortet gemmes som en kopi. **Kopiér visning som kortstak** medtager visningens 
 | Vejrudsigt | Åbn kortet for vindkompas, atmosfære og sol, timegraf, nedbørsprognose og syvdagesudsigt. Stedfanerne kommer fra dine `weather.*`-entiteter, fx Met.no. Tilknyt en matchende sol- eller varselsentitet i kortets indstillinger, hvis din vejrentitet mangler disse oplysninger. Varsler vises med deres faktiske kildetekst. |
 | Kalender | Viser begivenheder fra de valgte Home Assistant-kalendere, herunder Google Calendar, hvis den er tilsluttet. |
 | El- og benzinpriser | Henter dansk spotpris fra Energinet og prisen på Blyfri 95 fra nærmeste OK-station med en offentlig pris. Standardvalget bruger Home Assistants placering. Spotprisen er ekskl. tariffer og afgifter. Benzinhistorik opbygges af de observationer, integrationen selv henter. |
-| Ugens tilbud | Vis konkrete varer med tekst, pris, produktbillede og gyldighed. REMA 1000 og Netto hentes automatisk. Andre kæder vises, når en tilkoblet Home Assistant-entitet leverer aktuelle varer i attributten `offers` med `name`, `price`, `image` (HTTPS), `valid_from` og `valid_until` (datoer som `YYYY-MM-DD`, begge inklusive). `description` og `category` er valgfrie. |
+| Ugens tilbud | Vis konkrete varer med tekst, pris, produktbillede og gyldighed. REMA 1000 og Netto hentes automatisk. Med en Prej-nøgle hentes også tilbud fra Kvickly, 365discount, Lidl og føtex. |
 
 På vægpanelet åbner **Galleri** optagelserne for det valgte kamera, og **Dagens optagelser** åbner den lokale dags tidslinje. Kameraet i fokus beholder det andet kamera som **Billed-i-billed**, når begge er synlige og må vises i fuld skærm. Tryk på det lille billede for at bytte. Brug **Billed-i-billed** til at skjule eller vise det igen.
 
@@ -59,6 +59,16 @@ Kalenderen har dag-, firedages-, uge- og månedsvisning. Åbn nyheder fra bjælk
 For **Hjem & enheder** skal du vælge Home Assistant-entiteter i Studio under vægpanelets dato- og urelement. Panelet viser kun enheder på den valgte liste. TV-kilder og tænd/sluk afhænger af funktioner og tilladelser i Home Assistant. Tandhjulet i topbjælken åbner Studio.
 
 Åbn **Ugens butikstilbud** for at søge på tværs af butikkerne og filtrere efter de kategorier, som kilderne leverer. Tilføj tilbud eller egne varer til **Indkøbslisten**, sæt flueben og fjern varer efter behov. Listen gemmes på din Home Assistant-bruger. Åbn Tiny LiveBoard med samme bruger på telefonen for at se den samme liste. Del eller kopiér teksten, eller scan den viste QR-kode. QR-koden oprettes i browseren og indeholder listens tekst. Summen omfatter kun priser, hvis gyldighed kan bekræftes. Gemte varer bliver på indkøbslisten, når en tilbudspris er udløbet.
+
+### Flere butikker via Prej
+
+1. Hent din personlige API-nøgle under [Min konto hos Prej](https://prej.dk/konto).
+2. Åbn **Indstillinger → Enheder og tjenester → Tiny LiveBoard → Konfigurer**. Indsæt nøglen i **API-nøgle til Prej** og gem. Feltet kan stå tomt ved senere ændringer. Brug **Fjern gemt Prej-nøgle** for at slå kilden fra.
+3. Genindlæs dashboardet og åbn **Ugens butikstilbud**. Butikker vises, når de har aktuelle varer med pris, et indlæseligt produktbillede og både start- og slutdato. Datoerne gælder til og med den viste slutdato i dansk tid. For føtex vises et udvalg af dagligvarer. Lokale priser og betingelser kan variere.
+
+Home Assistant deler dagens hentede udvalg mellem skærmene. Integrationen henter op til 100 kandidater pr. butik pr. opdatering, og den afventer automatisk ved kvotegrænser. Nøglen gemmes i integrationsindstillingerne og sendes kun til Prej. Billeder vises fra kendte billedværter, og [Prejs API-vilkår](https://prej.dk/vilkaar-api) beskriver, at Prej ikke giver en licens til tredjepartsbilleder. Afklar billedrettigheder med kilden, hvis visningen skal bruges uden for hjemmet eller deles offentligt. Gratisplanen er til ikke-kommerciel brug.
+
+En Home Assistant-entitet kan fortsat levere varer for en butik via attributten `offers` eller `items`. Hver række har `name`, `price`, `image` (HTTPS), `valid_from` og `valid_until` (`YYYY-MM-DD`). `description` og `category` er valgfrie.
 
 ## Live Remote Studio
 

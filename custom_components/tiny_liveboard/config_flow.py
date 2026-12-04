@@ -28,6 +28,7 @@ class LiveBoardConfigFlow(config_entries.ConfigFlow, domain="tiny_liveboard"):
 class LiveBoardOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         account = self.config_entry.options.get("drive_account", "")
+        saved_key = self.config_entry.options.get("prej_api_key", "")
         accounts = {"": "Fra", **{
             entry.entry_id: entry.title
             for entry in self.hass.config_entries.async_entries("google_drive")
@@ -40,13 +41,21 @@ class LiveBoardOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             account = user_input["drive_account"]
             contacts = user_input.get("contacts") or ""
+            new_key = user_input.get("prej_api_key", "").strip()
+            options = {**self.config_entry.options}
+            if new_key and not re.fullmatch(r"[A-Za-z0-9._~-]{1,256}", new_key):
+                errors["prej_api_key"] = "invalid_prej_key"
+            elif new_key:
+                options["prej_api_key"] = new_key
+            elif user_input.get("prej_remove_key"):
+                options.pop("prej_api_key", None)
             try:
                 rows = parse_contacts(contacts)
             except ValueError:
                 errors["contacts"] = "invalid_contacts"
-            else:
+            if not errors:
                 return self.async_create_entry(
-                    title="", data={**self.config_entry.options, "drive_account": account, "share_contacts": rows}
+                    title="", data={**options, "drive_account": account, "share_contacts": rows}
                 )
         schema = vol.Schema({
             vol.Required("drive_account", default=account): selector.SelectSelector(
@@ -58,7 +67,12 @@ class LiveBoardOptionsFlow(config_entries.OptionsFlow):
             vol.Optional("contacts", description={"suggested_value": contacts}): selector.TextSelector(
                 selector.TextSelectorConfig(multiline=True)
             ),
+            vol.Optional("prej_api_key"): selector.TextSelector(
+                selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+            ),
         })
+        if saved_key:
+            schema = schema.extend({vol.Optional("prej_remove_key", default=False): selector.BooleanSelector()})
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
 
 

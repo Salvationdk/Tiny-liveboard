@@ -1,6 +1,6 @@
 import ast
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 import math
 from pathlib import Path
@@ -99,3 +99,90 @@ def test_only_current_offers_with_verified_dates_and_images_are_returned():
     assert item["valid_until"] == "2027-01-03"
     assert item["description"] == "500 g"
     assert api["parse_store"]("rema", rema, today)["items"] == []
+
+
+def test_prej_normalizes_current_offers_and_uses_the_foetex_price():
+    from datetime import date
+    import json
+    from urllib.parse import urlsplit
+
+    today = date(2026, 12, 4)
+    image = "https://image-transformer-api.tjek.com/produkt.png"
+    api = load_functions("offers.py", {"iso_day", "current_offer", "parse_prej"}, {
+        "date": date, "datetime": datetime, "json": json, "math": math, "re": re, "urlsplit": urlsplit,
+        "PREJ_CHAINS": {"discount365": "365discount", "foetex": "fotex"},
+        "PREJ_IMAGE_HOSTS": {"image-transformer-api.tjek.com"}, "IMAGE_HOSTS": {},
+    })
+    product = {"name": "  Æbler   Røde ", "image_url": image, "quantity_label": "1 kg"}
+    price = {"chain_slug": "365discount", "price": 1495, "offer_starts": "2026-12-04",
+             "offer_ends": "2026-12-04"}
+    offer = {**product, **price}
+    invalid = [
+        {"offer_starts": None}, {"offer_starts": "2026-12-05", "offer_ends": "2026-12-06"},
+        {"offer_ends": "2026-12-03"}, {"offer_ends": "2026-12-04T23:59:59Z"},
+        {"name": "  "}, {"image_url": None}, {"image_url": image.replace(".com", ".com.example")},
+        {"price": True}, {"price": "1495"}, {"chain_slug": "kvickly"},
+    ]
+    supplied = [offer, offer, *({**offer, **change} for change in invalid)]
+    [row] = api["parse_prej"]("discount365", json.dumps({"offers": supplied}), today)["items"]
+    assert row == {"name": "Æbler Røde", "description": "1 kg", "price": 14.95, "image": image,
+                   "valid_from": "2026-12-04", "valid_until": "2026-12-04"}
+    assert api["parse_prej"]("discount365", '{"offers":[]}', today) == {"items": []}
+
+    prices = [
+        {**price, "price": 1000, "is_offer": True},
+        {**price, "chain_slug": "fotex", "price": 1900, "is_offer": False},
+        {**price, "chain_slug": "fotex", "price": 1700, "is_offer": True},
+    ]
+    products = [{**product, "category_name": "Frugt & grønt", "prices": prices}]
+    [result] = api["parse_prej"]("foetex", json.dumps({"products": products}), today)["items"]
+    assert (result["price"], result["category"]) == (17, "Frugt & grønt")
+
+
+def test_prej_shares_quota_cooldown_and_recovers_after_key_change():
+    import asyncio
+    import json
+    from types import SimpleNamespace
+    import time
+
+    requests = []
+
+    async def fetch(url, **kwargs):
+        requests.append((url, kwargs))
+        if kwargs["headers"]["Authorization"] == "Bearer test-old":
+            return 429, "90", b""
+        return 200, None, b'{"products":[]}'
+
+    class HTTPError(Exception):
+        pass
+
+    async def executor_job(function, *args):
+        return function(*args)
+
+    api = load_functions("offers.py", {"Offers", "parse_prej"}, {
+        "asyncio": asyncio, "aiohttp": SimpleNamespace(ClientError=HTTPError), "datetime": datetime,
+        "DENMARK": ZoneInfo("Europe/Copenhagen"), "timedelta": timedelta,
+        "time": time, "json": json, "re": re, "URLS": {},
+        "PREJ_API": "https://api.prej.app/v1/", "PREJ_CHAINS": {"lidl": "lidl", "foetex": "fotex"},
+        "fetch_offers": fetch,
+    })
+
+    async def run():
+        entry = SimpleNamespace(options={})
+        offers = api["Offers"](SimpleNamespace(async_add_executor_job=executor_job), entry)
+        assert await offers.get("lidl") == {"items": []}
+        assert not requests
+        entry.options["prej_api_key"] = "test-old"
+        results = await asyncio.gather(offers.get("lidl"), offers.get("foetex"))
+        assert results == [{"items": [], "status": "prej_quota"}] * 2
+        assert len(requests) == 1
+        assert 85 < offers.prej_blocked_until - time.monotonic() <= 90
+
+        entry.options["prej_api_key"] = "test-new"
+        assert await offers.get("foetex") == await offers.get("foetex") == {"items": []}
+        assert len(requests) == 2
+        assert requests[-1][0].endswith("/products")
+        assert requests[-1][1]["params"] == {"chain": "fotex", "limit": 100, "grocery": "1",
+                                              "on_offer": "1", "sort": "newest"}
+
+    asyncio.run(run())

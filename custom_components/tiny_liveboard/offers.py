@@ -1,4 +1,4 @@
-"""Read public offer listings from fixed retailer URLs."""
+"""Read current pictured offers from retailer pages and the Prej API."""
 import asyncio
 from datetime import date, datetime, timedelta
 import json
@@ -17,7 +17,13 @@ URLS = {
     "rema": "https://shop.rema1000.dk/avisvarer",
     "netto": "https://netto.dk/netto-avisen/",
 }
-STORE_KEYS = (*URLS, "kvickly", "discount365", "lidl", "foetex")
+PREJ_CHAINS = {"kvickly": "kvickly", "discount365": "365discount", "lidl": "lidl", "foetex": "fotex"}
+STORE_KEYS = (*URLS, *PREJ_CHAINS)
+PREJ_API = "https://api.prej.app/v1/"
+PREJ_IMAGE_HOSTS = frozenset({
+    "image-transformer-api.tjek.com", "digitalassets.sallinggroup.com",
+    "rema-product-images.digital.rema1000.dk",
+})
 IMAGE_HOSTS = {
     "rema": "rema-product-images.digital.rema1000.dk",
     "netto": "digitalassets.sallinggroup.com",
@@ -134,7 +140,8 @@ def current_offer(item, retailer, today):
         return False
     try:
         url = urlsplit(image)
-        return (url.scheme == "https" and url.netloc == IMAGE_HOSTS[retailer]
+        hosts = (IMAGE_HOSTS[retailer],) if retailer in IMAGE_HOSTS else PREJ_IMAGE_HOSTS
+        return (url.scheme == "https" and url.netloc in hosts
                 and url.path not in ("", "/"))
     except ValueError:
         return False
@@ -246,29 +253,87 @@ def parse_store(retailer, source, today):
                       for row in rows if current_offer(row, retailer, today)]}
 
 
+def parse_prej(retailer, data, today):
+    payload = json.loads(data)
+    chain = PREJ_CHAINS[retailer]
+    product_list = retailer == "foetex"
+    records = payload.get("products" if product_list else "offers") if isinstance(payload, dict) else None
+    if not isinstance(records, list):
+        raise ValueError("Invalid Prej response")
+    items = {}
+    for product in records:
+        if not isinstance(product, dict):
+            continue
+        if product_list:
+            prices = product.get("prices")
+            if not isinstance(prices, list):
+                continue
+            offer = next((price for price in prices if isinstance(price, dict)
+                          and price.get("chain_slug") == chain and price.get("is_offer") is True), {})
+        else:
+            offer = product
+        cents = offer.get("price")
+        if offer.get("chain_slug") != chain or type(cents) is not int or not 0 < cents <= 10_000_000:
+            continue
+        name, image = product.get("name"), product.get("image_url")
+        if not isinstance(name, str) or not isinstance(image, str) or len(image) > 2048:
+            continue
+        row = {
+            "name": " ".join(name.split())[:140],
+            "price": cents / 100,
+            "image": image,
+            "valid_from": offer.get("offer_starts"),
+            "valid_until": offer.get("offer_ends"),
+        }
+        for field, value, limit in (
+            ("description", product.get("quantity_label"), 160),
+            ("category", product.get("category_name"), 60),
+        ):
+            if isinstance(value, str) and value.strip():
+                row[field] = value.strip()[:limit]
+        if current_offer(row, retailer, today):
+            items.setdefault((row["name"].casefold(), row["price"], row.get("description", "")), row)
+    return {"items": list(items.values())[:80]}
+
+
+async def fetch_offers(url, **kwargs):
+    connector = aiohttp.TCPConnector(resolver=PublicResolver(), use_dns_cache=False)
+    async with aiohttp.ClientSession(connector=connector, trust_env=False) as session, asyncio.timeout(12):
+        async with session.get(url, allow_redirects=False, **kwargs) as response:
+            if response.status != 200:
+                return response.status, response.headers.get("Retry-After"), b""
+            data = bytearray()
+            async for part in response.content.iter_chunked(32768):
+                data.extend(part)
+                if len(data) > 2 * 1024 * 1024:
+                    raise ValueError("Offer response too large")
+            return response.status, None, data
+
+
 class Offers:
-    def __init__(self, hass):
+    def __init__(self, hass, entry):
         self.hass = hass
+        self.entry = entry
         self.cache = {}
         self.locks = {retailer: asyncio.Lock() for retailer in URLS}
+        self.prej_lock = asyncio.Lock()
+        self.prej_cache = {}
+        self.prej_key = ""
+        self.prej_blocked_until = 0
+        self.prej_status = ""
 
     async def get(self, retailer):
+        if retailer in PREJ_CHAINS:
+            return await self.get_prej(retailer)
         async with self.locks[retailer]:
             today = datetime.now(DENMARK).date()
             cached = self.cache.get(retailer)
             if cached and cached[0] == today and time.monotonic() < cached[1]:
                 return cached[2]
-            data = bytearray()
             try:
-                connector = aiohttp.TCPConnector(resolver=PublicResolver(), use_dns_cache=False)
-                async with aiohttp.ClientSession(connector=connector, trust_env=False) as session, asyncio.timeout(12):
-                    async with session.get(URLS[retailer], allow_redirects=False) as response:
-                        if response.status != 200:
-                            raise ValueError("Retailer response unavailable")
-                        async for part in response.content.iter_chunked(32768):
-                            data.extend(part)
-                            if len(data) > 2 * 1024 * 1024:
-                                raise ValueError("Retailer response unavailable")
+                status, _, data = await fetch_offers(URLS[retailer])
+                if status != 200:
+                    raise ValueError("Retailer response unavailable")
                 result = await self.hass.async_add_executor_job(
                     parse_store, retailer, data.decode("utf-8", "replace"), today,
                 )
@@ -276,4 +341,53 @@ class Offers:
                 result = {"items": [], "unavailable": True}
             ttl = 1800 if result["items"] else 180
             self.cache[retailer] = (today, time.monotonic() + ttl, result)
+            return result
+
+    async def get_prej(self, retailer):
+        async with self.prej_lock:
+            key = self.entry.options.get("prej_api_key", "")
+            if key != self.prej_key:
+                self.prej_key = key
+                self.prej_cache.clear()
+                self.prej_blocked_until = 0
+            if not key:
+                return {"items": []}
+            now = datetime.now(DENMARK)
+            # Prej publishes its daily refresh by 04:25 Copenhagen time.
+            refresh_day = (now - timedelta(hours=5)).date()
+            cached = self.prej_cache.get(retailer)
+            if cached and cached[0] == refresh_day and time.monotonic() < cached[1]:
+                result = cached[2]
+                return {**result, "items": [row for row in result["items"]
+                                           if current_offer(row, retailer, now.date())]}
+            if time.monotonic() < self.prej_blocked_until:
+                return {"items": [], "status": self.prej_status}
+
+            params = {"chain": PREJ_CHAINS[retailer], "limit": 100}
+            path = "offers"
+            if retailer == "foetex":
+                path = "products"
+                params.update(grocery="1", on_offer="1", sort="newest")
+            result = {"items": [], "status": "prej_unavailable"}
+            ttl = 6 * 3600
+            try:
+                status, retry_after, data = await fetch_offers(
+                    PREJ_API + path, params=params, headers={"Authorization": f"Bearer {key}"},
+                )
+                if status == 200:
+                    result = await self.hass.async_add_executor_job(
+                        parse_prej, retailer, data, now.date(),
+                    )
+                    ttl = 26 * 3600
+                elif status in (401, 403, 429):
+                    delay = 3600
+                    if status == 429 and retry_after and re.fullmatch(r"[0-9]{1,6}", retry_after):
+                        delay = min(86400, max(60, int(retry_after)))
+                    result["status"] = "prej_quota" if status == 429 else "prej_auth"
+                    self.prej_status = result["status"]
+                    self.prej_blocked_until = time.monotonic() + delay
+                    return result
+            except (aiohttp.ClientError, TimeoutError, ValueError):
+                pass
+            self.prej_cache[retailer] = (refresh_day, time.monotonic() + ttl, result)
             return result

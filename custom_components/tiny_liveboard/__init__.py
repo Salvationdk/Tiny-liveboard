@@ -21,7 +21,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
 from .agenda import Agenda, event_data
-from .offers import Offers, STORE_KEYS, URLS as OFFER_URLS
+from .offers import Offers, STORE_KEYS
 from .prices import WallPrices
 from .shopping import ShoppingLists
 from .rolling import REWIND_NAME, RollingArchive
@@ -314,7 +314,7 @@ async def async_setup_entry(hass, entry):
         legacy_config.pop("weather", None)
     config = migrate_config(legacy_config)
     config["_layout_schema"] = 2
-    hass.data[DOMAIN] = {"media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "offers": Offers(hass), "prices": WallPrices(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
+    hass.data[DOMAIN] = {"media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "offers": Offers(hass, entry), "prices": WallPrices(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
     data = hass.data[DOMAIN]
     data["rolling"] = RollingArchive(hass, data["media"])
     await data["rolling"].configure(config)
@@ -387,7 +387,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-047", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.47",
+        "name": "tiny-liveboard-panel-048", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.48",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -636,7 +636,7 @@ async def wall_prices(hass, connection, msg):
 
 @websocket_api.websocket_command({
     vol.Required("type"): "tiny_liveboard/offers",
-    vol.Required("retailer"): vol.In(tuple(OFFER_URLS)),
+    vol.Required("retailer"): vol.In(STORE_KEYS),
     vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)),
 })
 @active_response

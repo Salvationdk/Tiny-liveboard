@@ -18,15 +18,18 @@
     "step": {
       "init": {
         "title": "Tiny LiveBoard · indstillinger",
-        "description": "Vælg en Google Drev-konto til nye billeder og optagelser. Tilføj Google Drev i Home Assistant, hvis kontoen mangler. Modtagere skrives én pr. linje som Navn | mail@eksempel.dk.",
+        "description": "Vælg en Google Drev-konto til nye billeder og optagelser. Tilføj Google Drev i Home Assistant, hvis kontoen mangler. Modtagere skrives én pr. linje som Navn | mail@eksempel.dk. Tilføj en Prej-nøgle for flere dagligvarebutikker. Lad feltet stå tomt for at beholde din nuværende nøgle.",
         "data": {
           "drive_account": "Automatisk upload til Google Drev",
-          "contacts": "Navn og e-mail på modtagere"
+          "contacts": "Navn og e-mail på modtagere",
+          "prej_api_key": "API-nøgle til Prej (valgfri)",
+          "prej_remove_key": "Fjern gemt Prej-nøgle"
         }
       }
     },
     "error": {
-      "invalid_contacts": "Skriv højst 20 modtagere med navn og gyldig e-mail."
+      "invalid_contacts": "Skriv højst 20 modtagere med navn og gyldig e-mail.",
+      "invalid_prej_key": "Indtast en gyldig API-nøgle fra Prej."
     }
   }
 }

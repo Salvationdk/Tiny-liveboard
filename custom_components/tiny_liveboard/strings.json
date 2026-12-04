@@ -18,15 +18,18 @@
     "step": {
       "init": {
         "title": "Tiny LiveBoard settings",
-        "description": "Choose a Google Drive account for new camera media. Add Google Drive in Home Assistant if your account is missing. Enter recipients as Name | email@example.com, one per line.",
+        "description": "Choose a Google Drive account for new camera media. Add Google Drive in Home Assistant if your account is missing. Enter recipients as Name | email@example.com, one per line. Enter a Prej key for additional grocery stores. Leave it blank to keep your current key.",
         "data": {
           "drive_account": "Automatic upload to Google Drive",
-          "contacts": "Recipient names and emails"
+          "contacts": "Recipient names and emails",
+          "prej_api_key": "Prej API key (optional)",
+          "prej_remove_key": "Remove stored Prej API key"
         }
       }
     },
     "error": {
-      "invalid_contacts": "Enter up to 20 recipients with a name and a valid email."
+      "invalid_contacts": "Enter up to 20 recipients with a name and a valid email.",
+      "invalid_prej_key": "Enter a valid Prej API key."
     }
   }
 }
