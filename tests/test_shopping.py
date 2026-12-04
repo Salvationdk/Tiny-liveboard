@@ -28,8 +28,8 @@ def test_shopping_lists_are_private_persistent_and_updates_are_atomic():
         store = MemoryStore()
         lists = module.ShoppingLists(store)
         await asyncio.gather(
-            lists.apply("owner", {"action": "add", "name": "  Mælk  ", "store": "rema", "cents": 995}),
-            lists.apply("owner", {"action": "add", "name": "Mælk", "store": "rema", "cents": 995}),
+            lists.apply("owner", {"action": "add", "name": "  Mælk  ", "store": "rema", "cents": 995, "valid_until": "2027-01-03"}),
+            lists.apply("owner", {"action": "add", "name": "Mælk", "store": "rema", "cents": 995, "valid_until": "2027-01-03"}),
         )
         owner = await lists.apply("owner", {"action": "list"})
         assert owner[0]["quantity"] == 2 and owner[0]["cents"] == 995
@@ -38,7 +38,10 @@ def test_shopping_lists_are_private_persistent_and_updates_are_atomic():
         await lists.apply("owner", {"action": "check", "item_id": owner[0]["id"], "checked": True})
         await lists.apply("owner", {"action": "add", "name": "Brød"})
         saved = await module.ShoppingLists(store).apply("owner", {"action": "list"})
-        assert saved[0]["checked"] and saved[1]["cents"] is None
+        assert saved[0]["checked"] and saved[0]["valid_until"] == "2027-01-03" and saved[1]["cents"] is None
+        with pytest.raises(ValueError):
+            await lists.apply("owner", {"action": "add", "name": "Æbler", "store": "netto",
+                                        "cents": 200, "valid_until": "2027-02-31"})
         store.fail = True
         with pytest.raises(OSError):
             await lists.apply("owner", {"action": "remove", "item_id": owner[0]["id"]})

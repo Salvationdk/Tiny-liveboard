@@ -48,46 +48,54 @@ def test_electricity_uses_actual_quarter_hour_and_fuel_is_local():
     assert api["closest_station"](stations, 55.68, 11.10)["id"] == "5"
 
 
-def test_store_periods_use_published_ranges_and_handle_new_year():
+def test_only_current_offers_with_verified_dates_and_images_are_returned():
     from datetime import date, timedelta
-    from html import unescape
+    from urllib.parse import urlsplit
     import json
 
     api = load_functions("offers.py", {
-        "OfferParser", "parse_offers", "iso_day", "period", "printed_period",
+        "OfferParser", "parse_offers", "iso_day", "period", "current_offer",
         "rema_metadata", "netto_metadata", "parse_store",
     }, {
-        "HTMLParser": HTMLParser, "json": json, "re": re, "urljoin": urljoin, "unescape": unescape,
-        "date": date, "datetime": datetime, "timedelta": timedelta,
+        "HTMLParser": HTMLParser, "json": json, "re": re, "math": math, "urljoin": urljoin,
+        "urlsplit": urlsplit, "date": date, "datetime": datetime, "timedelta": timedelta,
         "DENMARK": ZoneInfo("Europe/Copenhagen"),
-        "MONTHS": "januar februar marts april maj juni juli august september oktober november december".split(),
+        "IMAGE_HOSTS": {"rema": "rema-product-images.digital.rema1000.dk", "netto": "digitalassets.sallinggroup.com"},
         "URLS": {"rema": "https://shop.rema1000.dk/avisvarer", "netto": "https://netto.dk/netto-avisen/"},
     })
     today = date(2026, 12, 31)
     expected = {"valid_from": "2026-12-29", "valid_until": "2027-01-03"}
-    coop = "<span>Avisen gælder fra tirsdag den 29. december <br>til og med søndag den 3. januar 2027</span>"
-    assert api["parse_store"]("kvickly", coop, today)["catalogue"] == expected
-    assert api["printed_period"]("Fra tirsdag 29.12. til 3.1.", today, numeric=True) == expected
-    assert api["printed_period"]("Gælder fra 30. februar til 3. marts", today) == {}
 
     catalogue = {"label": "Netto uge 53", "run_from": "2026-12-28T23:00:00+0000",
                  "run_till": "2027-01-03T22:59:59+0000"}
     deal = {"id": "test", "title": "Æbler", "brand": "netto", "membershipOffer": True,
-            "price": 18, "startTime": "2026-12-29T01:00:00", "endTime": "2027-01-04T00:59:59"}
+            "price": 18, "startTime": "2026-12-29T01:00:00", "endTime": "2027-01-04T00:59:59",
+            "offerImage": "https://digitalassets.sallinggroup.com/image/a.webp", "description": "En pose"}
     html = '<a href="/"><h5>Æbler</h5><p class="text-heading-4xl">18 . -</p></a>'
     pages = json.dumps([catalogue, deal], ensure_ascii=False, separators=(",", ":"))
-    result = api["parse_store"]("netto", html + pages, today)
-    assert result["catalogue"] == expected
-    assert {key: result["items"][0][key] for key in expected} == expected
+    [item] = api["parse_store"]("netto", html + pages, today)["items"]
+    assert {key: item[key] for key in expected} == expected
+    assert (item["description"], item["price"]) == ("En pose", 18)
+    assert "url" not in item
+    assert api["parse_store"]("netto", html + pages, date(2027, 1, 4))["items"] == []
+    assert api["parse_store"]("netto", html + pages, date(2026, 12, 28))["items"] == []
+    for invalid in (
+        {"image": ""}, {"image": "https://digitalassets.sallinggroup.com.evil.example/a.webp"},
+        {"valid_from": "2026-12-32"}, {"valid_until": ""}, {"price": float("nan")},
+        {"name": " "},
+    ):
+        assert not api["current_offer"]({**item, **invalid}, "netto", today)
 
     nuxt = [
-        {"id": 1, "prices": 2}, 123, [3],
+        {"id": 1, "prices": 2, "images": 8, "underline": 11}, 123, [3],
         {"price": 4, "is_advertised": 5, "starting_at": 6, "ending_at": 7},
         18, True, "2026-12-31T00:00:00+00:00", "2027-01-03T00:00:00+00:00",
+        [9], {"small": 10}, "https://rema-product-images.digital.rema1000.dk/a.webp", "500 g",
     ]
     rema = '<a href="/varer/frugt/123-aebler"><h2>Æbler</h2><span class="row-span-2">18</span><span class="top-[2px]">00</span></a>'
     source = rema + '<script id="__NUXT_DATA__">' + json.dumps(nuxt) + "</script>"
-    result = api["parse_store"]("rema", source, today)
-    assert result["items"][0]["valid_from"] == "2026-12-31"
-    assert result["items"][0]["valid_until"] == "2027-01-03"
-    assert result["catalogue"] is None
+    [item] = api["parse_store"]("rema", source, today)["items"]
+    assert item["valid_from"] == "2026-12-31"
+    assert item["valid_until"] == "2027-01-03"
+    assert item["description"] == "500 g"
+    assert api["parse_store"]("rema", rema, today)["items"] == []

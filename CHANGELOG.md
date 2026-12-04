@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.47
+
+- Vis kun aktive, daterede varetilbud med produkttekst, pris og billede. Fjern tilbudsavislinks og tomme butiksknapper.
+- Hent varer automatisk fra REMA 1000 og Netto. Andre butikker vises kun med en konfigureret kilde, der leverer gyldige varetilbud.
+- Bevar gemte indkøbsvarer og fjern udløbne eller ubekræftede priser fra indkøbslistens sum.
+
 ## 0.1.46
 
 - Billed-i-billed i udvidet kameravisning med tryk for at bytte, mulighed for at skjule det lille billede og genbrug af streams.

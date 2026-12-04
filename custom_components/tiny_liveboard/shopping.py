@@ -1,5 +1,6 @@
 """Persistent shopping lists, scoped to the connected Home Assistant user."""
 import asyncio
+from datetime import date
 from uuid import uuid4
 
 MAX_LINES = 100
@@ -52,6 +53,12 @@ class ShoppingLists:
             raise ValueError("Skriv navnet på varen.")
         store = message.get("store", "")
         cents = message.get("cents") if store else None
+        valid_until = message.get("valid_until", "") if cents is not None else ""
+        if valid_until:
+            try:
+                date.fromisoformat(valid_until)
+            except ValueError as err:
+                raise ValueError("Tilbuddets udløbsdato er ugyldig.") from err
         match = next((item for item in items
                       if item["name"].casefold() == name.casefold()
                       and item["store"] == store and item["cents"] == cents), None)
@@ -60,8 +67,10 @@ class ShoppingLists:
                 raise ValueError("Varen har nået det maksimale antal.")
             match["quantity"] += 1
             match["checked"] = False
+            if valid_until:
+                match["valid_until"] = valid_until
             return
         if len(items) >= MAX_LINES:
             raise ValueError("Fjern en vare, før du tilføjer flere.")
         items.append({"id": uuid4().hex, "name": name, "store": store,
-                      "cents": cents, "quantity": 1, "checked": False})
+                      "cents": cents, "valid_until": valid_until, "quantity": 1, "checked": False})

@@ -21,7 +21,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
 from .agenda import Agenda, event_data
-from .offers import Offers, URLS as OFFER_URLS
+from .offers import Offers, STORE_KEYS, URLS as OFFER_URLS
 from .prices import WallPrices
 from .shopping import ShoppingLists
 from .rolling import REWIND_NAME, RollingArchive
@@ -139,7 +139,7 @@ def validate_layout(config):
         entity_pattern = r"sensor\.[a-z0-9_]{1,120}"
         if kind == "wall-offers":
             sources = widget.get("offerSources", {})
-            if (not isinstance(sources, dict) or set(sources) - {"rema", "netto", "kvickly", "discount365", "lidl", "foetex"}
+            if (not isinstance(sources, dict) or set(sources) - set(STORE_KEYS)
                     or any(not isinstance(value, str) or not re.fullmatch(entity_pattern, value) for value in sources.values())):
                 raise ValueError("Invalid offers sensor")
         if kind == "wall-status":
@@ -387,7 +387,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-046", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.46",
+        "name": "tiny-liveboard-panel-047", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.47",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -652,8 +652,9 @@ async def grocery_offers(hass, connection, msg):
     vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)),
     vol.Required("action"): vol.In(("list", "add", "check", "remove")),
     vol.Optional("name"): vol.All(str, vol.Length(max=140)),
-    vol.Optional("store"): vol.In(tuple(OFFER_URLS)),
+    vol.Optional("store"): vol.In(STORE_KEYS),
     vol.Optional("cents"): vol.All(int, vol.Range(min=0, max=10_000_000)),
+    vol.Optional("valid_until"): vol.Match(r"^\d{4}-\d{2}-\d{2}$"),
     vol.Optional("item_id"): vol.Match(r"^[0-9a-f]{32}$"),
     vol.Optional("checked"): bool,
 })

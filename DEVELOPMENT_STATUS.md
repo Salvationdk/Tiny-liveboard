@@ -2,6 +2,14 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.47 – aktuelle varetilbud i stedet for tilbudsaviser
+
+- Tilbud i kortet og detaljevisningen kræver varenavn, pris, produktbillede og to gyldige datoer. Gyldigheden kontrolleres efter dansk dato. Udløbne, fremtidige og ufuldstændige varer frasorteres. Butikker uden gyldige produkter vises ikke.
+- REMA 1000 og Netto er de automatiske varekilder. Test af de offentlige sider 4. december 2026 fandt henholdsvis 23 og fem aktuelle varer med tekst, billede og datoer. Kvickly, 365discount, Lidl og føtex har ingen avislinks i visningen. De kan vises ved gyldige varedata fra en konfigureret sensor.
+- Indkøbslisten beholder varelinjer. Priser skal have en fortsat gyldig udløbsdato for at blive vist og tælle med i summen.
+- 38 Python-tests og 10 deltests samt lokale JavaScript-kontroller bestod. Linux Chromium 96 ved 1920×1080 og 390×844 blev brugt til at kontrollere butiksknapper, produktbilleder, afvisning af ugyldige varer og udløb hen over midnat.
+- Afventer afprøvning på den fysiske vægskærm.
+
 ## 0.1.46 – billed-i-billed og rullende kameraarkiv
 
 - Kameraet i fokus og den lille visning genbruger de allerede tilsluttede kamerastreams. Det lille kamera holdes lydløst. Layoutet respekterer synlighed, fuldskærmsvalg og pladsen til top- og nyhedsbjælke.

@@ -1,12 +1,12 @@
 """Read public offer listings from fixed retailer URLs."""
 import asyncio
 from datetime import date, datetime, timedelta
-from html import unescape
 import json
+import math
 from html.parser import HTMLParser
 import re
 import time
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 from zoneinfo import ZoneInfo
 
 import aiohttp
@@ -16,10 +16,11 @@ from .news import PublicResolver
 URLS = {
     "rema": "https://shop.rema1000.dk/avisvarer",
     "netto": "https://netto.dk/netto-avisen/",
-    "kvickly": "https://kvickly.coop.dk/avis/",
-    "discount365": "https://365discount.coop.dk/365avis/",
-    "lidl": "https://www.lidl.dk/c/tilbudsavis/s10013730",
-    "foetex": "https://www.foetex.dk/foetex-avis/",
+}
+STORE_KEYS = (*URLS, "kvickly", "discount365", "lidl", "foetex")
+IMAGE_HOSTS = {
+    "rema": "rema-product-images.digital.rema1000.dk",
+    "netto": "digitalassets.sallinggroup.com",
 }
 
 
@@ -100,7 +101,6 @@ def parse_offers(retailer, source):
 
 
 DENMARK = ZoneInfo("Europe/Copenhagen")
-MONTHS = "januar februar marts april maj juni juli august september oktober november december".split()
 
 
 def iso_day(value):
@@ -121,61 +121,44 @@ def period(first, last):
     return {}
 
 
-def printed_period(text, today, numeric=False):
-    """Read the dates printed in a leaflet, resolving dates around New Year."""
-    if numeric:
-        match = re.search(r"fra\s+\w+\s+(\d{1,2})\.(\d{1,2})\.\s+til\s+(\d{1,2})\.(\d{1,2})\.", text, re.I)
-    else:
-        months = "|".join(MONTHS)
-        point = rf"(?:\w+\s+(?:den |d\. )?)?(\d{{1,2}})\.\s+({months})"
-        match = re.search(rf"gælder fra\s+{point}\s+til(?: og med)?\s+{point}(?:\s+(20\d\d))?", text, re.I)
-    if not match:
-        return {}
-    first_day, first_month, last_day, last_month = match.groups()[:4]
-    first_month, last_month = (int(first_month), int(last_month)) if numeric else (
-        MONTHS.index(first_month.lower()) + 1, MONTHS.index(last_month.lower()) + 1)
-    year = match[5] if not numeric else None
-    candidates = []
-    for end_year in (int(year),) if year else (today.year - 1, today.year, today.year + 1):
-        try:
-            last = date(end_year, last_month, int(last_day))
-            first = date(end_year - (last_month < first_month), first_month, int(first_day))
-        except ValueError:
-            continue
-        if first <= last:
-            candidates.append((first, last))
-    if not candidates:
-        return {}
-    first, last = min(candidates, key=lambda span: min(abs((d - today).days) for d in span))
-    return period(first, last)
+def current_offer(item, retailer, today):
+    first, last = item.get("valid_from"), item.get("valid_until")
+    if not all(isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) for value in (first, last)):
+        return False
+    if not (iso_day(first) and iso_day(last) and first <= today.isoformat() <= last):
+        return False
+    price, image = item.get("price"), item.get("image")
+    if type(price) not in (int, float) or not math.isfinite(price) or not 0 <= price <= 100000:
+        return False
+    if not isinstance(item.get("name"), str) or not item["name"].strip() or not isinstance(image, str):
+        return False
+    try:
+        url = urlsplit(image)
+        return (url.scheme == "https" and url.netloc == IMAGE_HOSTS[retailer]
+                and url.path not in ("", "/"))
+    except ValueError:
+        return False
 
 
 def rema_metadata(source, rows, today):
     script = re.search(r'<script[^>]+id="__NUXT_DATA__"[^>]*>(.*?)</script>', source, re.S)
     if not script:
-        return []
+        return
     try:
         values = json.loads(script[1])
     except ValueError:
-        return []
+        return
     if not isinstance(values, list):
-        return []
+        return
 
     def read(record, key):
         index = record.get(key)
         return values[index] if type(index) is int and 0 <= index < len(values) else None
 
     products = {}
-    catalogues = []
     for entry in values:
         if not isinstance(entry, dict):
             continue
-        if all(key in entry for key in ("run_from", "run_till", "label")):
-            label = read(entry, "label")
-            if isinstance(label, str) and re.fullmatch(r"Uge \d{1,2}", label):
-                dates = period(iso_day(read(entry, "run_from")), iso_day(read(entry, "run_till")))
-                if dates:
-                    catalogues.append(dates)
         if isinstance(read(entry, "prices"), list):
             products[str(read(entry, "id"))] = entry
 
@@ -186,6 +169,9 @@ def rema_metadata(source, rows, today):
         product = products.get(item[1])
         if product is None:
             continue
+        description = read(product, "underline")
+        if isinstance(description, str) and description.strip():
+            row["description"] = description.strip()[:160]
         category = read(product, "department")
         category = read(category, "name") if isinstance(category, dict) else None
         if isinstance(category, str) and category.strip():
@@ -205,10 +191,9 @@ def rema_metadata(source, rows, today):
             if start and end and start <= today <= end:
                 row.update(period(start, end))
                 break
-    return catalogues
 
 
-def netto_metadata(source, rows):
+def netto_metadata(source, rows, today):
     content = source.replace(r'\"', '"')
     catalogues = []
     for match in re.finditer(r'"label":"Netto uge \d{1,2}"[^{}]{0,150}?"run_from":"([^"]+)","run_till":"([^"]+)"', content, re.I):
@@ -235,46 +220,30 @@ def netto_metadata(source, rows):
             advertised = period(start, end - timedelta(days=1))
             if advertised in catalogues:
                 dates = advertised
-        if dates:
+        if dates and dates["valid_from"] <= today.isoformat() <= dates["valid_until"]:
             key = (" ".join(item["title"].split()).casefold(), price)
             image = item.get("offerImage")
-            if isinstance(image, str) and image.startswith("https://digitalassets.sallinggroup.com/"):
+            if isinstance(image, str):
                 dates["image"] = image
+            description = item.get("description")
+            if isinstance(description, str) and description.strip():
+                dates["description"] = description.strip()[:160]
             offers[key] = dates if key not in offers or offers[key] == dates else {}
     for row in rows:
         dates = offers.get((row["name"].casefold(), row["price"]))
         if dates:
             row.update(dates)
             row["note"] = " · ".join(part for part in row["note"].split(" · ") if not part.startswith("Udløber"))
-    return catalogues
 
 
 def parse_store(retailer, source, today):
-    items = parse_offers(retailer, source) if retailer in ("rema", "netto") else []
+    rows = parse_offers(retailer, source)
     if retailer == "rema":
-        catalogues = rema_metadata(source, items, today)
-    elif retailer == "netto":
-        catalogues = netto_metadata(source, items)
-    elif retailer == "lidl":
-        catalogues = []
-        for tag in re.findall(r'<a\b[^>]*\bclass="flyer"[^>]*>', source, re.S):
-            label = re.search(r'data-track-name="([^"]+)"', tag)
-            url = re.search(r'href="(https://www\.lidl\.dk/l/da/tilbudsavis/d-[^"]+)"', tag)
-            if label and url and (dates := printed_period(unescape(label[1]), today, numeric=True)):
-                catalogues.append(dict(dates, url=unescape(url[1])))
+        rema_metadata(source, rows, today)
     else:
-        if retailer == "foetex":
-            matches = re.findall(r">\s*(Gælder fra[^<>]{1,200})<", source, re.I)
-        else:
-            matches = re.findall(r"<span>(Avisen gælder fra.*?)</span>", source, re.I | re.S)
-        catalogues = [dates for match in matches
-                      if (dates := printed_period(" ".join(unescape(re.sub(r"<[^>]+>", " ", match)).split()), today))]
-    current = today.isoformat()
-    catalogue = next((entry for entry in catalogues if entry["valid_from"] <= current <= entry["valid_until"]), None)
-    if catalogue is None:
-        catalogue = min((entry for entry in catalogues if entry["valid_from"] > current),
-                        key=lambda entry: entry["valid_from"], default=None)
-    return {"items": items, "catalogue": catalogue}
+        netto_metadata(source, rows, today)
+    return {"items": [{key: value for key, value in row.items() if key != "url"}
+                      for row in rows if current_offer(row, retailer, today)]}
 
 
 class Offers:
@@ -304,7 +273,7 @@ class Offers:
                     parse_store, retailer, data.decode("utf-8", "replace"), today,
                 )
             except (aiohttp.ClientError, TimeoutError, ValueError):
-                result = {"items": [], "catalogue": None, "unavailable": True}
-            ttl = 1800 if result["items"] or result["catalogue"] else 180
+                result = {"items": [], "unavailable": True}
+            ttl = 1800 if result["items"] else 180
             self.cache[retailer] = (today, time.monotonic() + ttl, result)
             return result

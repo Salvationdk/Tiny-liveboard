@@ -1,6 +1,6 @@
-import {STORES, WALL_KINDS} from "./wall.js?v=0.1.46";
-import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.46";
-import {cloneConfig} from "./compat.js?v=0.1.46";
+import {STORES, WALL_KINDS} from "./wall.js?v=0.1.47";
+import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.47";
+import {cloneConfig} from "./compat.js?v=0.1.47";
 
 export const widgetKinds = [
   ["lovelace", "Lovelace-kort"], ["news","Nyhedsbjælke"],
@@ -468,9 +468,9 @@ export function widgetInputs(hass, widget, change, sources=[]) {
   }
   if(widget.kind==="wall-offers"){
     const hint=document.createElement("p");
-    hint.textContent="REMA 1000 og Netto bruger butikkernes offentlige sider. Tilføj om ønsket en tilgængelig sensor med strukturerede tilbud for en kæde.";
+    hint.textContent="REMA 1000 og Netto hentes automatisk. Andre kæder vises, når en tilkoblet sensor leverer gyldige varer med pris, eget produktbillede og fra- og til-dato.";
     fragment.append(hint);
-    for(const [key,[name]] of Object.entries(STORES))
+    for(const [key,name] of Object.entries(STORES))
       fragment.append(entityPicker(hass,widget.offerSources?.[key]?[widget.offerSources[key]]:[],ids=>{
         const sources={...widget.offerSources};
         if(ids.length)sources[key]=ids[0];else delete sources[key];
