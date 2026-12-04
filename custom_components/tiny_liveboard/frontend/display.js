@@ -1,14 +1,14 @@
-import {clipControls, rewindHistory} from "./rewind.js?v=0.1.48";
-import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.48";
-import {shareDialog} from "./share.js?v=0.1.48";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.48";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.48";
-import {cloneConfig} from "./compat.js?v=0.1.48";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.48";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.48";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.48";
-import {studioCSS} from "./studio.js?v=0.1.48";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.48";
+import {clipControls, rewindHistory} from "./rewind.js?v=0.1.49";
+import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.49";
+import {shareDialog} from "./share.js?v=0.1.49";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.49";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.49";
+import {cloneConfig} from "./compat.js?v=0.1.49";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.49";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.49";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.49";
+import {studioCSS} from "./studio.js?v=0.1.49";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.49";
 const EMPTY_NEWS=[];
 export function resolveProfile(base,name){const profile=name&&Object.hasOwn(base.profiles||{},name)?base.profiles[name]:null;return profile&&typeof profile==="object"&&!Array.isArray(profile)?{...base,...profile,profiles:base.profiles,_revision:base._revision}:base}
 export function scheduledProfile(base,screen,now=new Date(),zone="UTC"){
@@ -185,7 +185,11 @@ return}this.starting=false;if(!this.isConnected||generation!==(this.generation??
   this.shadowRoot.textContent="Tiny LiveBoard "+frontendVersion+" kunne ikke starte ("+this.studioError+"). Genindlæs siden.";
   installDebugPanel(this.shadowRoot,frontendVersion);
   return;
-}this.debug("dashboard_render","ok");this.ready=true;this.connectDisplay();this.openRequestedStudio();this.timer=setInterval(()=>{this.refresh();if(this.cfg.boardTheme==="schedule"||this.cfg.boardTheme==="auto")applyTheme(this,this.cfg)},1000);if(!this.studioRequested)this.newsTimer=setInterval(()=>this.updateNews(),60000);this.syncTimer=setInterval(()=>this.syncConfig(),10000);this.heartbeatTimer=setInterval(()=>this.heartbeat(),30000);this.heartbeat();if(!this.studioRequested)this.updateNews()}
+}this.debug("dashboard_render","ok");this.ready=true;this.connectDisplay();this.openRequestedStudio();
+if(!this.studioRequested&&new URLSearchParams(location.search).get("household")==="1"){
+  openWallView(this,"household",this.cfg.widgets?.find(widget=>widget.kind==="wall-status")||{});
+}
+this.timer=setInterval(()=>{this.refresh();if(["schedule","auto","sun"].includes(this.cfg.boardTheme))applyTheme(this,this.cfg)},1000);if(!this.studioRequested)this.newsTimer=setInterval(()=>this.updateNews(),60000);this.syncTimer=setInterval(()=>this.syncConfig(),10000);this.heartbeatTimer=setInterval(()=>this.heartbeat(),30000);this.heartbeat();if(!this.studioRequested)this.updateNews()}
 async heartbeat(){if(this.studioRequested||!this.clientWidth||!this.clientHeight)return;const screen=new URLSearchParams(location.search).get("screen");if(!screen||!this.isConnected||!Object.hasOwn(this.baseConfig?.screens||{},screen)||this.heartbeatBusy)return;this.heartbeatBusy=true;try{await this._hass.callWS({type:"tiny_liveboard/screen_heartbeat",screen,profile:this.activeProfile||"",visible:!document.hidden,revision:this.baseConfig._revision??0,viewport:{width:this.clientWidth,height:this.clientHeight}})}catch{}finally{this.heartbeatBusy=false}}
 async syncConfig(){if(this.syncing||!this.isConnected||this.shadowRoot.querySelector(".editor"))return;this.syncing=true;try{const cfg=await this._hass.callWS({type:"tiny_liveboard/get"});if(!this.isConnected||this.shadowRoot.querySelector(".editor")||!cfg||typeof cfg!=="object")return;if(JSON.stringify(cfg)!==JSON.stringify(this.baseConfig)||this.activeProfile!==this.profileName){this.applyConfig(this.setBaseConfig(cfg))}}catch{/* Keep last working configuration while disconnected. */}finally{this.syncing=false}}
 disconnectedCallback(){this.debugCameraObserver?.disconnect();this.displayConnection?.close();this.displayConnection=null;this.remoteLayout={};clearTimeout(this.startRetry);this.startRetry=0;this.generation=(this.generation??0)+1;clearInterval(this.syncTimer);clearInterval(this.heartbeatTimer);clearTimeout(this.returnTimer);clearInterval(this.timer);clearInterval(this.newsTimer);this.shadowRoot?.querySelector(".editor")?.dispose?.();this.observer?.disconnect();this.cameras?.forEach(c=>c.close());this.ready=false;this.studioOpened=false}
@@ -1299,7 +1303,38 @@ async mountLovelace(el,config){
   }
 }
 async widgetHistory(el){if(this.previewMode||el.dataset.loading||Date.now()-Number(el.dataset.checked||0)<300000)return;el.dataset.loading="1";el.dataset.checked=String(Date.now());const chart=el.querySelector(".widget-history"),hours=Number(el.dataset.hours),end=new Date(),start=new Date(end.getTime()-hours*3600000);try{const result=await this._hass.callWS({type:"history/history_during_period",start_time:start.toISOString(),end_time:end.toISOString(),entity_ids:[el.dataset.entity],minimal_response:true,no_attributes:true});if(!el.isConnected)return;const rows=Array.isArray(result[el.dataset.entity])?result[el.dataset.entity]:[],points=rows.map(r=>({x:typeof r.lu==="number"?r.lu*1000:Date.parse(r.last_updated||r.last_changed),y:Number(r.s??r.state),raw:r.s??r.state})).filter(p=>p.raw!=null&&String(p.raw).trim()&&Number.isFinite(p.x)&&Number.isFinite(p.y)).sort((a,b)=>a.x-b.x);if(points.length<2){chart.textContent="Utilstrækkelig historik";return}const sample=points.filter((_,i)=>i%Math.max(1,Math.ceil(points.length/240))===0||i===points.length-1),lo=sample.reduce((a,p)=>Math.min(a,p.y),Infinity),hi=sample.reduce((a,p)=>Math.max(a,p.y),-Infinity),ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),line=document.createElementNS(ns,"polyline");svg.setAttribute("viewBox","0 0 240 64");svg.style.width="100%";line.setAttribute("points",sample.map(p=>Math.max(0,Math.min(240,(p.x-start.getTime())/(hours*3600000)*240))+","+(60-(hi===lo?28:(p.y-lo)/(hi-lo)*56))).join(" "));line.setAttribute("fill","none");line.setAttribute("stroke","#9cd5ff");line.setAttribute("stroke-width","2");svg.append(line);const caption=document.createElement("small");caption.textContent=hours+" t · "+lo.toFixed(1)+" – "+hi.toFixed(1);chart.replaceChildren(svg,caption)}catch{chart.textContent="Historik utilgængelig"}finally{delete el.dataset.loading}}
-refresh(){this.syncSchedules();this.cameras?.forEach(c=>c.refresh?.());if(this.wallLayout)for(const id of ["c0","c1"]){
+refreshMotionNotice(){
+  const stage=this.shadowRoot.querySelector(".stage");
+  if(!stage)return;
+  const previous=stage.querySelector(".wall-motion-notice");
+  const widget=this.cfg.widgets?.find(item=>item.kind==="wall-status");
+  if(!this.wallLayout||this.mode!=="normal"||this.previewMode||this.studioRequested||
+    widget?.wallMotionAlert===false||stage.querySelector("dialog[open]")||this.shadowRoot.querySelector(".editor")){
+    previous?.remove();return;
+  }
+  for(const slot of [0,1]){
+    const id="c"+slot, state=this._hass.states["binary_sensor.tiny_liveboard_camera_"+(slot+1)+"_motion"];
+    const entity=this.cfg["captureRtsp"+slot]?"camera.tiny_liveboard_direct_"+slot:this.cfg["camera"+slot];
+    const age=Date.now()-Date.parse(state?.last_changed||"");
+    const key=slot+"/"+state?.last_changed;
+    if(!this.mainVisible(id)||!entity||state?.state!=="on"||state.attributes.camera!==entity||
+      !Number.isFinite(age)||age<0||age>20000||this.dismissedWallMotion?.[slot]===key)continue;
+    if(previous?.dataset.event===key)return;
+    previous?.remove();
+    const card=document.createElement("aside");card.className="wall-motion-notice";
+    card.dataset.event=key;card.setAttribute("role","status");
+    const title=document.createElement("strong"), actions=document.createElement("div");
+    const name=this.cfg.elementSettings?.[id]?.title||componentNames[id];
+    title.textContent="Bevægelse · "+name;
+    const action=(label,fn)=>{const control=document.createElement("button");control.type="button";control.textContent=label;control.className="wall-button";control.onclick=fn;actions.append(control)};
+    if(this.cfg.elementSettings?.[id]?.fullscreen!==false)action("Se kamera",()=>{card.remove();this.focus(id)});
+    action("Afvis",()=>{this.dismissedWallMotion??={};this.dismissedWallMotion[slot]=key;card.remove()});
+    card.append(title,actions);stage.append(card);
+    return;
+  }
+  previous?.remove();
+}
+refresh(){this.syncSchedules();this.cameras?.forEach(c=>c.refresh?.());this.refreshMotionNotice();if(this.wallLayout)for(const id of ["c0","c1"]){
   const camera=this.shadowRoot.querySelector("#"+id);
   camera.dataset.live=String(camera.querySelector(".camera-status").textContent.startsWith("LIVE"));
   if(id!==this.mode){

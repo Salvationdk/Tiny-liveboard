@@ -1,6 +1,6 @@
-import {STORES, WALL_KINDS} from "./wall.js?v=0.1.48";
-import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.48";
-import {cloneConfig} from "./compat.js?v=0.1.48";
+import {STORES, WALL_KINDS} from "./wall.js?v=0.1.49";
+import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.49";
+import {cloneConfig} from "./compat.js?v=0.1.49";
 
 export const widgetKinds = [
   ["lovelace", "Lovelace-kort"], ["news","Nyhedsbjælke"],
@@ -446,8 +446,18 @@ export function widgetInputs(hass, widget, change, sources=[]) {
     fragment.append(entityPicker(hass,widget.entity?[widget.entity]:[],ids=>change("entity",ids[0]||""),
       {domains:["weather"],title:"Vejr fra Home Assistant",placeholder:"Automatisk valg af vejrentitet"}));
     if(widget.kind==="wall-status"){
+      for(const [key,domains,title] of [
+        ["wallTravel",["sensor"],"Køretid i topbjælken (valgfri sensor)"],
+        ["wallMessage",["sensor","input_text"],"Dynamisk besked i topbjælken (valgfri)"],
+      ])fragment.append(entityPicker(hass,widget[key]?[widget[key]]:[],ids=>change(key,ids[0]||""),{domains,title}));
+      const label=document.createElement("label"),motion=document.createElement("input");
+      motion.type="checkbox";motion.checked=widget.wallMotionAlert!==false;
+      motion.onchange=()=>change("wallMotionAlert",motion.checked);
+      label.append(motion,document.createTextNode(" Vis bevægelsesbesked ved kameraaktivitet"));fragment.append(label);
       fragment.append(entityPicker(hass,widget.wallDevices||[],ids=>change("wallDevices",ids.slice(0,8)),
         {domains:["switch","light","input_boolean","media_player"],multiple:true,title:"Enheder i topbjælken (valgfri)"}));
+      fragment.append(entityPicker(hass,widget.wallRadioPresets||[],ids=>change("wallRadioPresets",ids.slice(0,8)),
+        {domains:["script"],multiple:true,title:"Radiogenveje fra Home Assistant (valgfrie scripts)"}));
     }
     if(widget.kind==="wall-weather"){
       for(const [key,domains,title] of [

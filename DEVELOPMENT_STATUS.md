@@ -2,6 +2,20 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.49 – vægpanelets nye referencevisninger
+
+- Implementeret. `household.py` lagrer opslag og retter pr. profil med autentificeret, autoriseret WebSocket-adgang. `shopping.py` kan tilføje flere ingredienser atomisk til brugerens egen liste. `wall.js` viser madplan, opslag, QR-indgang og lydstyring, og genbruger aktuelle butikstilbud og Home Assistants afspillere.
+- Implementeret. Vægstatus viser konfigurerede sensorer, næste kalenderaftale, aktiv afspiller og en kort kamerabesked. Arkivet indeholder bevægelsesmarkører for det valgte kamera, 1×/2×/4× og genbrug af sekundært kamerabillede på brede skærme. Der bruges generiske bevægelsesmarkører fra integrationens faktiske registrering.
+- Implementeret. Studio har fem temakort og ikonoversigt. Vejrdetaljen har per-browser ikonudtryk og baggrund. Nyhedshurtiglæseren har kildesøgning, sport, bogmærkning og tekststørrelse.
+- Lokalt verificeret. 42 Python-tests og 10 Python-deltests, tre JavaScript-testfiler med 15 rapporterede tests, syntakskontrol og validering af WebSocket-skemaerne. Linux Chromium 158 ved 1920×1080 og 390×844 gennemførte opslag, tilbudsbaseret madplan, overførsel til indkøbsliste, lydhandlinger, søgning efter kilde, bogmærke, vejrvalg, tema og arkivbetjening med simuleret Home Assistant og syntetisk video.
+
+### Videre arbejde fra billederne
+
+1. Afprøv 0.1.49 på APPC med to rigtige kameraer, bevægelsessensorer, gemte segmenter, HA-afspillere og Prej. Kontrollér billed-i-billed under afspilning, QR fra en separat telefon og temaernes kontrast i dagslys.
+2. Knyt PTZ til en kompatibel kameraintegration. Person- og bilmarkører med forhåndsbilleder kræver en detektionskilde, der sender klassifikation og billedreference. Behold almindelige bevægelsesmarkører, hvor kilden kun registrerer bevægelse.
+3. Vælg en radarkilde med en dokumenteret servicegaranti, før kort og tidslinje tilføjes. DMI dokumenterer radar-API og forventet tilgængelighed. Referencens landsdækkende tarifbeskeder og vejrvarsler afhænger af egentlige datakilder og Home Assistant-opsætningen.
+4. Opskriftsbilleder, flere opskrifter og madvarekategorier kan udbygges med en opskriftskilde med tilladelse til visning. Den aktuelle plan leverer lokale opskriftsforslag og viser produktbilleder fra matchende tilbud, hvor de kan indlæses.
+
 ## 0.1.48 – varetilbud fra Prej
 
 - `offers.py` og WebSocket-kommandoen henter daterede varetilbud fra Kvickly, 365discount og Lidl samt dagligvaretilbud fra føtex. Resultater deles på tværs af profiler og skærme. Ved en afvist nøgle eller kvotegrænse udskydes nye Prej-kald. Kun aktuelle rækker med produkttekst, pris, begge datoer og HTTPS-billede fra kendt billedvært sendes videre.

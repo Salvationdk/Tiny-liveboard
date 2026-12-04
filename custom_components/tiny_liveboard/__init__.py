@@ -24,6 +24,7 @@ from .agenda import Agenda, event_data
 from .offers import Offers, STORE_KEYS
 from .prices import WallPrices
 from .shopping import ShoppingLists
+from .household import Household
 from .rolling import REWIND_NAME, RollingArchive
 from .drive import DriveUploads
 from .news import SOURCES, NewsEngine, settings
@@ -149,6 +150,17 @@ def validate_layout(config):
                         r"(?:switch|light|input_boolean|media_player)\.[a-z0-9_]{1,120}", value
                     ) for value in devices)):
                 raise ValueError("Invalid wall device")
+            presets = widget.get("wallRadioPresets", [])
+            if (not isinstance(presets, list) or len(presets) > 8
+                    or any(not isinstance(value, str) or not re.fullmatch(r"script\.[a-z0-9_]{1,120}", value)
+                           for value in presets)):
+                raise ValueError("Invalid radio preset")
+            if type(widget.get("wallMotionAlert", True)) is not bool:
+                raise ValueError("Invalid wall motion alert")
+            for key, pattern in (("wallTravel", entity_pattern), ("wallMessage", r"(?:sensor|input_text)\.[a-z0-9_]{1,120}")):
+                value = widget.get(key, "")
+                if not isinstance(value, str) or (value and not re.fullmatch(pattern, value)):
+                    raise ValueError("Invalid wall status entity")
         if kind == "wall-weather":
             for key, pattern in (("weatherWarning", r"(?:sensor|binary_sensor)\.[a-z0-9_]{1,120}"),
                                  ("weatherSun", r"sun\.[a-z0-9_]{1,120}")):
@@ -319,6 +331,7 @@ async def async_setup_entry(hass, entry):
     data["rolling"] = RollingArchive(hass, data["media"])
     await data["rolling"].configure(config)
     data["shopping"] = ShoppingLists(Store(hass, 1, DOMAIN + ".shopping"))
+    data["household"] = Household(Store(hass, 1, DOMAIN + ".household"))
     drive = data["drive"] = DriveUploads(hass, entry, data["media"])
     data["media"].upload = drive.enqueue
     await drive.load()
@@ -360,6 +373,7 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, get_news)
         websocket_api.async_register_command(hass, grocery_offers)
         websocket_api.async_register_command(hass, shopping_list)
+        websocket_api.async_register_command(hass, household)
         websocket_api.async_register_command(hass, wall_prices)
         websocket_api.async_register_command(hass, news_archive)
         websocket_api.async_register_command(hass, news_article)
@@ -387,7 +401,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-048", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.48",
+        "name": "tiny-liveboard-panel-049", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.49",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -650,7 +664,8 @@ async def grocery_offers(hass, connection, msg):
 @websocket_api.websocket_command({
     vol.Required("type"): "tiny_liveboard/shopping",
     vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)),
-    vol.Required("action"): vol.In(("list", "add", "check", "remove")),
+    vol.Required("action"): vol.In(("list", "add", "add_many", "check", "remove")),
+    vol.Optional("names"): vol.All([vol.All(str, vol.Length(min=1, max=140))], vol.Length(min=1, max=100)),
     vol.Optional("name"): vol.All(str, vol.Length(max=140)),
     vol.Optional("store"): vol.In(STORE_KEYS),
     vol.Optional("cents"): vol.All(int, vol.Range(min=0, max=10_000_000)),
@@ -671,6 +686,32 @@ async def shopping_list(hass, connection, msg):
         connection.send_error(msg["id"], "invalid_item", str(err))
         return
     connection.send_result(msg["id"], {"items": items})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "tiny_liveboard/household",
+    vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)),
+    vol.Required("action"): vol.In(("list", "note", "remove_note", "meals", "fill")),
+    vol.Optional("text"): vol.All(str, vol.Length(max=280)),
+    vol.Optional("note_id"): vol.Match(r"^[0-9a-f]{32}$"),
+    vol.Optional("days"): vol.All({
+        vol.Match(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"): {
+            vol.Required("title"): vol.All(str, vol.Length(max=100)),
+            vol.Required("minutes"): vol.All(int, vol.Range(min=0, max=600)),
+            vol.Required("ingredients"): vol.All([vol.All(str, vol.Length(max=140))], vol.Length(max=20)),
+        }
+    }, vol.Length(min=1, max=7)),
+})
+@active_response
+async def household(hass, connection, msg):
+    if request_config(hass, connection, msg) is None:
+        return
+    try:
+        board = await hass.data[DOMAIN]["household"].apply(connection.user, msg["profile"], msg)
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_item", str(err))
+        return
+    connection.send_result(msg["id"], board)
 
 
 @websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/news_article", vol.Required("url"): str, vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64))})
@@ -909,9 +950,13 @@ async def rewind_history(hass, connection, msg):
             connection.send_result(msg["id"], result)
         return
     items = await hass.async_add_executor_job(engine.listing, entity)
+    now = time.time()
+    markers = [{"time": event["time"]} for event in hass.data[DOMAIN]["motion"].history
+               if event.get("camera") == entity and type(event.get("time")) in (int, float)
+               and now - 86400 <= event["time"] <= now]
     connection.send_result(msg["id"], {
         "items": items, "status": engine.states.get(entity, "") if entity in engine.tasks else "Tilbagespoling er slået fra",
-        "now": time.time(),
+        "now": now, "markers": markers,
     })
 
 

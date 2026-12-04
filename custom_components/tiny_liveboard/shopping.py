@@ -26,6 +26,12 @@ class ShoppingLists:
             updated = [dict(item) for item in items]
             if action == "add":
                 self._add(updated, message)
+            elif action == "add_many":
+                names = {" ".join(name.split()).casefold(): " ".join(name.split())
+                         for name in message.get("names", []) if name.strip()}
+                for key, name in names.items():
+                    if not any(item["name"].casefold() == key and not item["checked"] for item in updated):
+                        self._add(updated, {"name": name})
             else:
                 item = next((item for item in updated if item["id"] == message.get("item_id")), None)
                 if item is None:

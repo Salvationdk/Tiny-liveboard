@@ -15,7 +15,7 @@ const WEATHER = {
   "lightning-rainy": ["⚡", "Torden og regn"], hail: ["❄", "Hagl"],
   windy: ["≋", "Blæst"], "windy-variant": ["≋", "Blæst"]
 };
-const n = value => value !== null && value !== "" && Number.isFinite(Number(value)) ? Number(value) : null;
+const n = value => (typeof value === "number" || (typeof value === "string" && value.trim())) && Number.isFinite(Number(value)) ? Number(value) : null;
 const number = (value, fraction = 1) => n(value) === null ? "—" : new Intl.NumberFormat("da-DK", {maximumFractionDigits:fraction}).format(value);
 const money = value => n(value) === null ? "—" : new Intl.NumberFormat("da-DK",{minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
 const weather = key => WEATHER[key] || ["", key === "exceptional" ? "Usædvanligt vejr" : "Vejr ikke tilgængeligt"];
@@ -267,6 +267,27 @@ function weatherDetail(root,board,widget,header) {
   const ids=Object.keys(board._hass.states).filter(id=>/^weather\.[a-z0-9_]+$/.test(id));
   const sources=[...new Set([widget.entity,...ids].filter(Boolean))].slice(0,6);
   let selected=sources.includes(widget.entity)?widget.entity:sources[0],generation=0;
+  let iconStyle="flat", backdrop=false;
+  try{
+    const visual=JSON.parse(localStorage.getItem("tiny-liveboard-weather-visual")||"{}");
+    if(["flat","soft","neon"].includes(visual?.iconStyle))iconStyle=visual.iconStyle;
+    backdrop=visual?.backdrop===true;
+  }catch{}
+  const visualControls=el("div","","wall-tabs wall-weather-visual");
+  function paintVisual(){
+    root.dataset.iconStyle=iconStyle;root.dataset.backdrop=String(backdrop);
+    for(const choice of visualControls.children)choice.setAttribute("aria-pressed",String(
+      choice.dataset.style==="backdrop"?backdrop:choice.dataset.style===iconStyle));
+  }
+  for(const [key,label] of [["flat","Flad"],["soft","Dybde"],["neon","Neon"],["backdrop","Vejrbaggrund"]]){
+    const choice=button(label,()=>{
+      if(key==="backdrop")backdrop=!backdrop;else iconStyle=key;
+      paintVisual();
+      try{localStorage.setItem("tiny-liveboard-weather-visual",JSON.stringify({iconStyle,backdrop}))}catch{}
+    });
+    choice.dataset.style=key;visualControls.append(choice);
+  }
+  header.insertBefore(visualControls,header.lastChild);paintVisual();
   function paint() {
     const current=++generation, state=validState(board._hass,selected), attrs=state?.attributes||{},now=new Date();
     const [icon,condition]=weather(state?.state);
@@ -298,9 +319,9 @@ function weatherDetail(root,board,widget,header) {
     const air=weatherPanel("Atmosfære & sol","wall-weather-air"),airBody=el("div","","wall-weather-air-body");
     const metrics=el("dl","","wall-weather-metrics");
     for(const [label,value] of [
-      ["Luftfugtighed",weatherMeasure(attrs.humidity,"%")],["Lufttryk",weatherMeasure(attrs.pressure,attrs.pressure_unit)],
-      ["UV-indeks",weatherMeasure(attrs.uv_index)],["Skydække",weatherMeasure(attrs.cloud_coverage,"%")],
-      ["Sigtbarhed",weatherMeasure(attrs.visibility,attrs.visibility_unit)],["Dugpunkt",weatherMeasure(attrs.dew_point,unit)]
+      ["◒ Luftfugtighed",weatherMeasure(attrs.humidity,"%")],["◉ Lufttryk",weatherMeasure(attrs.pressure,attrs.pressure_unit)],
+      ["☀ UV-indeks",weatherMeasure(attrs.uv_index)],["☁ Skydække",weatherMeasure(attrs.cloud_coverage,"%")],
+      ["◎ Sigtbarhed",weatherMeasure(attrs.visibility,attrs.visibility_unit)],["♧ Dugpunkt",weatherMeasure(attrs.dew_point,unit)]
     ])if(value)metrics.append(el("dt",label),el("dd",value));
     if(metrics.childElementCount)airBody.append(metrics);
     const sun=selected===widget.entity&&widget.weatherSun?validState(board._hass,widget.weatherSun):null;
@@ -420,7 +441,7 @@ function priceContent(root,board,widget,detail) {
 function shopLogo(key) {
   const logo=el("img","","wall-store-logo");
   logo.alt="";
-  logo.src=new URL("./store-logos/"+key+".png?v=0.1.48",import.meta.url).href;
+  logo.src=new URL("./store-logos/"+key+".png?v=0.1.49",import.meta.url).href;
   logo.onerror=()=>{logo.hidden=true};
   return logo;
 }
@@ -446,7 +467,7 @@ function mobileQR(label,text,description) {
     try{
       const value=text();
       if(!value)return;
-      const {renderQR}=await import("./qr.js?v=0.1.48");
+      const {renderQR}=await import("./qr.js?v=0.1.49");
       if(group.isConnected)result.append(renderQR(value,description),el("small",description));
     }catch(error){result.append(el("small",error instanceof RangeError?error.message:"QR-koden kunne ikke vises."))}
     finally{show.disabled=false}
@@ -694,17 +715,237 @@ function shopContent(root,board,widget,expanded) {
   }
 }
 
-function newsContent(root, board, items, widget) {
+const playerFeature = {pause:1, volume:4, source:2048, play:16384};
+const mealTemplates = [
+  ["Ovnbagt kylling med rodfrugter",55,["Hel kylling","Kartofler","Gulerødder"],/hel kylling|dansk kylling/i],
+  ["Kødsovs med pasta",30,["Hakket oksekød","Pasta","Hakkede tomater"],/hakket oksekød|hakket okse/i],
+  ["Fiskefrikadeller og rugbrød",20,["Fiskefrikadeller","Rugbrød","Remoulade"],/fiskefrikadeller/i],
+  ["Laks med kartofler og grønt",35,["Laks","Kartofler","Broccoli"],/lak[sx]efile[té]|lakseportion/i],
+  ["Kylling i karry med ris",35,["Kyllingebryst","Ris","Karry","Løg"],/kyllingebryst|kyllingefilet/i],
+  ["Ribbenssteg med rødkål",75,["Ribbenssteg","Rødkål","Kartofler"],/ribbenssteg/i],
+  ["Pasta med svampe og fløde",25,["Pasta","Champignon","Madlavningsfløde"],/champignon/i],
+];
+
+function householdContent(root, board, widget) {
+  const profile=board.newsProfileName(), zone=board._hass.config?.time_zone||"Europe/Copenhagen";
+  const request=(action,fields={})=>board._hass.callWS({type:"tiny_liveboard/household",profile,action,...fields});
+  const section=key=>el("section","","wall-panel wall-family-"+key);
+  const notices=section("notes"), cooking=section("meals"), radio=section("radio");
+  const notes=el("div","","wall-family-notices"), grid=el("div","","wall-meal-grid");
+  const feedback=el("p","","wall-muted");feedback.setAttribute("role","status");
+  const tabs=el("div","","wall-tabs"), form=el("form","","wall-meal-form");
+  const name=el("input"), minutes=el("input"), ingredients=el("textarea");
+  name.maxLength=100;name.required=true;minutes.type="number";minutes.min=0;minutes.max=600;minutes.required=true;
+  ingredients.maxLength=2400;ingredients.rows=4;
+  const labels=[["Ret",name],["Minutter",minutes],["Ingredienser, én pr. linje",ingredients]];
+  for(const [text,input] of labels){const label=el("label",text);label.append(input);form.append(label)}
+  const submit=el("button","Gem ret","wall-button");submit.type="submit";
+  form.append(submit,button("Annuller",()=>{form.hidden=true;editing=""}));form.hidden=true;
+  const today=()=>dayKey(new Date(),zone);
+  const monday=()=>offsetDay(today(),-((new Date(today()+"T12:00:00Z").getUTCDay()+6)%7));
+  let start=monday(), data={notes:[],meals:{}}, editing="", pending=false, offers={}, noticeMark="", mealMark="";
+  const days=()=>Array.from({length:7},(_,i)=>offsetDay(start,i));
+  async function change(action,fields={}, keepForm=false) {
+    if(pending)return false;
+    pending=true;
+    try {
+      data=await request(action,fields);
+      if(!root.isConnected)return false;
+      if(action!=="list")feedback.textContent="";
+      if(!keepForm){form.hidden=true;editing=""}
+      paint();
+      return true;
+    } catch (error) {
+      feedback.textContent=error?.message||"Ændringen kunne ikke gemmes.";
+      return false;
+    } finally {pending=false}
+  }
+  async function addNames(names) {
+    const distinct=[...new Set(names)];
+    if(!distinct.length||pending)return;
+    if(distinct.length>100){feedback.textContent="Vælg færre dage ad gangen. Listen kan rumme op til 100 varer.";return}
+    pending=true;
+    try {
+      await board._hass.callWS({type:"tiny_liveboard/shopping",profile,action:"add_many",names:distinct});
+      feedback.textContent="Ingredienser tilføjet til din indkøbsliste.";
+    } catch(error) {feedback.textContent=error?.message||"Indkøbslisten kunne ikke opdateres."}
+    finally{pending=false}
+  }
+  const noteForm=el("form"), note=el("input"), send=el("button","Opslå","wall-button");
+  note.placeholder="Skriv en besked";note.setAttribute("aria-label","Besked");note.required=true;note.maxLength=280;send.type="submit";
+  noteForm.append(note,send);
+  noteForm.onsubmit=async event=>{event.preventDefault();if(await change("note",{text:note.value},true))note.value=""};
+  const link=new URL(location.pathname,location.origin);link.searchParams.set("household","1");
+  if(profile)link.searchParams.set("profile",profile);
+  notices.append(el("h3","Familieopslag"),notes,noteForm,
+    mobileQR("Åbn tavlen på mobilen",()=>link.href,"Kræver login til Home Assistant").group);
+  const week=el("strong"), actions=el("div","","wall-meal-actions");
+  tabs.append(button("‹ Forrige uge",()=>{start=offsetDay(start,-7);form.hidden=true;editing="";paintMeals()}),week,
+    button("Næste uge ›",()=>{start=offsetDay(start,7);form.hidden=true;editing="";paintMeals()}));
+  actions.append(button("Autofyld fra tilbud",autoFill),button("Tilføj ugen til indkøbslisten",()=>addNames(
+    days().flatMap(day=>data.meals[day]?.ingredients||[]))));
+  cooking.append(el("h3","Ugens madplan"),tabs,actions,form,grid);
+  const views=el("nav","","wall-tabs wall-family-views");
+  const overview=button("Familie & lyd",()=>setView(false));
+  const meals=button("Madplan i fuld bredde",()=>setView(true));
+  function setView(full){
+    root.classList.toggle("wall-meal-full",full);
+    overview.setAttribute("aria-pressed",String(!full));meals.setAttribute("aria-pressed",String(full));
+    notices.hidden=radio.hidden=full;
+  }
+  views.append(overview,meals);
+  root.append(views,notices,cooking,radio,feedback);setView(false);
+  root.classList.add("wall-family");
+  const offerSource=(recipe, day)=>Object.entries(offers).flatMap(([key,items])=>items
+    .filter(item=>recipe[3].test(item.name)&&activeOffer(item,day)&&activeOffer(item,today())).map(item=>({key,item})))
+    .sort((a,b)=>a.item.price-b.item.price)[0];
+  async function autoFill() {
+    if(pending)return;
+    pending=true;feedback.textContent="Henter aktuelle tilbud…";
+    const targetDays=days(), supplied=board.cfg?.widgets?.find(item=>item.kind==="wall-offers")?.offerSources||{};
+    try {
+      offers=Object.fromEntries(await Promise.all(Object.keys(STORES).map(async key=>{
+        const state=validState(board._hass,supplied[key]);
+        const rows=dataRows(state,["offers","items"]);
+        if(rows.some(item=>activeOffer(item,today())))return [key,rows];
+        const result=await board._hass.callWS({type:"tiny_liveboard/offers",retailer:key,profile}).catch(()=>({items:[]}));
+        return [key,result?.items||[]];
+      })));
+      if(!root.isConnected)return;
+      const used=new Set(targetDays.map(day=>data.meals[day]?.title));
+      const proposed={};
+      for(const day of targetDays.filter(day=>day>=today()&&!data.meals[day])){
+        const recipe=mealTemplates.find(value=>!used.has(value[0])&&offerSource(value, day));
+        if(!recipe)continue;
+        const [title,minutes,ingredients]=recipe;
+        proposed[day]={title,minutes,ingredients};used.add(title);
+      }
+      pending=false;
+      if(!Object.keys(proposed).length){feedback.textContent="Der er ingen tomme dage med et matchende, gyldigt tilbud.";return}
+      if(await change("fill",{days:proposed},true))feedback.textContent="Madplanen er opdateret ud fra aktuelle tilbud.";
+    }catch{feedback.textContent="Tilbuddene kunne ikke hentes."}finally{pending=false}
+  }
+  function edit(day) {
+    const meal=data.meals[day];
+    editing=day;name.value=meal?.title||"";minutes.value=String(meal?.minutes||0);
+    ingredients.value=meal?.ingredients.join("\n")||"";form.hidden=false;name.focus();
+  }
+  form.onsubmit=event=>{
+    event.preventDefault();
+    if(editing)void change("meals",{days:{[editing]:{title:name.value,minutes:minutes.valueAsNumber,
+      ingredients:ingredients.value.split("\n").map(row=>row.trim().slice(0,140)).filter(Boolean).slice(0,20)}}});
+  };
+  function paintNotes(){
+    const marker=JSON.stringify(data.notes);
+    if(marker===noticeMark)return;noticeMark=marker;
+    notes.replaceChildren();
+    for(const entry of data.notes.slice().reverse()){
+      const card=el("article","","wall-family-note");
+      card.append(el("strong",entry.author),el("p",entry.text));
+      if(Number.isFinite(entry.created))card.append(el("time",timeText(entry.created*1000,zone)));
+      if(entry.can_remove)card.append(button("Fjern",()=>change("remove_note",{note_id:entry.id},true)));
+      notes.append(card);
+    }
+    if(!notes.children.length)notes.append(el("p","Ingen beskeder på tavlen.","wall-muted"));
+  }
+  function paintMeals() {
+    const marker=JSON.stringify([start,today(),days().map(day=>data.meals[day]),offers]);
+    if(marker===mealMark)return;mealMark=marker;
+    week.textContent="Uge "+weekNumber(start)+(start===monday()?" · Denne uge":"");
+    grid.replaceChildren();
+    for(const day of days()){
+      const meal=data.meals[day], card=el("article","","wall-panel wall-meal-day");
+      card.classList.toggle("today",day===today());
+      card.append(el("small",dateText(day+"T12:00:00Z","UTC",{weekday:"long",day:"numeric",month:"short"})));
+      if(meal){
+        card.append(el("strong",meal.title));
+        if(meal.minutes)card.append(el("small",meal.minutes+" min"));
+        const recipe=mealTemplates.find(value=>value[0]===meal.title), deal=recipe&&offerSource(recipe,day);
+        if(deal){
+          const image=el("img");image.src=activeOffer(deal.item,day);image.alt=deal.item.name;image.loading="lazy";
+          image.referrerPolicy="no-referrer";image.onerror=()=>image.remove();
+          card.append(image,el("small",STORES[deal.key]+" · "+deal.item.name+" · "+money(deal.item.price)+" kr."));
+        }
+        if(meal.ingredients.length)card.append(button("+ Ingredienser",()=>addNames(meal.ingredients)));
+        card.append(button("Skift ret",()=>edit(day)),button("Fjern ret",()=>change("meals",{days:{[day]:{title:"",minutes:0,ingredients:[]}}})));
+      }else card.append(button("+ Tilføj ret",()=>edit(day)));
+      grid.append(card);
+    }
+  }
+  function paint(){paintNotes();paintMeals()}
+  const playerIds=(widget.wallDevices||[]).filter(id=>id.startsWith("media_player."));
+  const player=el("select"), radioBody=el("div");
+  player.setAttribute("aria-label","Lydafspiller");
+  for(const id of playerIds)player.add(new Option(board._hass.states[id]?.attributes.friendly_name||id,id));
+  radio.append(el("h3","Netradio og TV-lyd"),radioBody);
+  const presets=el("div","","wall-meal-actions");
+  for(const id of widget.wallRadioPresets||[]){
+    const state=validState(board._hass,id);
+    if(!/^script\.[a-z0-9_]+$/.test(id)||!state)continue;
+    presets.append(button(state.attributes.friendly_name||id,async()=>{
+      try{await board._hass.callService("script","turn_on",{entity_id:id});feedback.textContent=""}
+      catch{feedback.textContent="Radiogenvejen kunne ikke startes."}
+    }));
+  }
+  if(presets.children.length)radio.append(presets);
+  if(playerIds.length)radio.insertBefore(player,radioBody);
+  let radioMark="";
+  function paintRadio() {
+    const id=player.value, state=validState(board._hass,id), attr=state?.attributes||{};
+    const marker=JSON.stringify([id,state?.state,attr.media_title,attr.source,attr.source_list,attr.volume_level,attr.supported_features]);
+    if(marker===radioMark)return;
+    radioMark=marker;radioBody.replaceChildren();
+    if(!state){radioBody.append(el("p",id?"Afspilleren er utilgængelig.":"Vælg en Home Assistant-afspiller i topbjælkens elementindstillinger.","wall-muted"));return}
+    const playing=state.state==="playing";
+    radioBody.append(el("p",(attr.media_title||attr.source||attr.friendly_name||id)+(playing?" · Afspiller":"")));
+    const service=async (action, fields={})=>{
+      try{await board._hass.callService("media_player",action,{entity_id:id,...fields});feedback.textContent=""}
+      catch{feedback.textContent="Afspilleren kunne ikke udføre handlingen."}
+    };
+    const features=Number(attr.supported_features)||0;
+    if(playing&&(features&playerFeature.pause))radioBody.append(button("Pause",()=>service("media_pause")));
+    if(!playing&&(features&playerFeature.play))radioBody.append(button("Afspil",()=>service("media_play")));
+    if((features&playerFeature.source)&&Array.isArray(attr.source_list)&&attr.source_list.length){
+      const source=el("select");source.setAttribute("aria-label","Lydkilde");
+      source.add(new Option("Vælg kilde",""));
+      for(const value of attr.source_list.filter(value=>typeof value==="string").slice(0,50))source.add(new Option(value,value));
+      source.value=attr.source||"";
+      source.onchange=()=>{if(source.value)void service("select_source",{source:source.value})};
+      radioBody.append(source);
+    }
+    if((features&playerFeature.volume)&&typeof attr.volume_level==="number"){
+      const volume=el("input");volume.type="range";volume.min=0;volume.max=100;volume.value=Math.round(attr.volume_level*100);
+      volume.setAttribute("aria-label","Lydstyrke");volume.onchange=()=>service("volume_set",{volume_level:Number(volume.value)/100});radioBody.append(volume);
+    }
+  }
+  player.onchange=paintRadio;paintRadio();
+  void change("list");
+  let updated=Date.now();
+  const timer=setInterval(()=>{
+    if(!root.isConnected){clearInterval(timer);return}
+    if(document.hidden)return;
+    paintRadio();
+    if(!pending&&Date.now()-updated>=20000){updated=Date.now();void change("list",{},true)}
+  },2000);
+  root.closest("dialog")?.addEventListener("close",()=>clearInterval(timer),{once:true});
+}
+
+function newsContent(root, board, items, widget, header) {
   const tabs=el("div","","wall-tabs"),list=el("div","","wall-headlines");
   const lead=el("article","","wall-panel wall-news-lead"),more=el("div","","wall-news-more"),reader=el("aside","","wall-panel wall-news-peek");
   const controls=el("div","","wall-news-controls"),search=el("input","","wall-store-search"),status=el("small","","wall-muted");
   search.type="search";search.placeholder="Søg i nyheder";search.setAttribute("aria-label","Søg i nyheder");
   status.setAttribute("role","status");
+  const report=text=>{status.textContent=text;status.hidden=!text};
   const profile=board.newsProfileName();
   const api=(action,url="")=>board._hass.callWS({type:"tiny_liveboard/news_archive",profile,action,url});
   const zone=board._hass.config?.time_zone||"UTC";
-  let saved=[],filter="",current=null,reading=0,query="";
-  const filters=[["","Alle"],["Indland","Indland"],["Udland","Udland"],["Trafik","Vejr & trafik"],["Teknologi","Teknologi"],["*","Gemte"]];
+  const sources=el("select");sources.setAttribute("aria-label","Nyhedskilde");
+  let saved=[],filter="",current=null,reading=0,query="",source="";
+  let readingSize=18;
+  try{readingSize=Math.max(14,Math.min(36,Number(localStorage.getItem("tiny-liveboard-article-size"))||18))}catch{}
+  const sourceName=item=>item.publisher||item.source||"";
+  const filters=[["","Alle"],["Indland","Indland"],["Udland","Udland"],["Trafik","Vejr & trafik"],["Teknologi","Teknologi"],["Sport","Sport"],["*","Gemte"]];
   const meta=item=>[item.publisher||item.source,item.published?
     dateText(item.published*1000,zone,{day:"numeric",month:"short"})+" "+timeText(item.published*1000,zone):""].filter(Boolean).join(" · ");
   function imageFor(item) {
@@ -724,7 +965,7 @@ function newsContent(root, board, items, widget) {
         const result=await api(marked?"delete":"save",item.url);
         saved=Array.isArray(result?.items)?result.items:(await api("list")).items||[];
         paint();
-      }catch{status.textContent="Bogmærket kunne ikke opdateres.";control.disabled=false}
+      }catch{report("Bogmærket kunne ikke opdateres.");control.disabled=false}
     });
     const label=marked?"Fjern bogmærke":"Gem artikel";
     control.setAttribute("aria-label",label);control.title=label;
@@ -736,8 +977,18 @@ function newsContent(root, board, items, widget) {
     if(!item){reader.append(el("p","Vælg en artikel for at læse den her.","wall-muted"));return}
     const details=el("div","","wall-news-peek-meta");
     details.append(el("small",meta(item),"wall-muted"));
-    if(item.url)details.append(bookmark(item));
+    const actions=el("div","","wall-news-reader-actions");
     const text=el("p",item.body||"Kilden leverer kun overskriften.","wall-news-preview-text");
+    const setSize=delta=>{
+      readingSize=Math.max(14,Math.min(36,readingSize+delta));
+      text.style.fontSize=readingSize+"px";
+      if(delta)try{localStorage.setItem("tiny-liveboard-article-size",String(readingSize))}catch{}
+    };
+    for(const [label,hint,delta] of [["A−","Mindre artikeltekst",-2],["A+","Større artikeltekst",2]]){
+      const size=button(label,()=>setSize(delta));size.setAttribute("aria-label",hint);actions.append(size);
+    }
+    if(item.url)actions.append(bookmark(item));
+    details.append(actions);setSize(0);
     reader.append(details,el("h3",item.title),text);
     const original=item.original_url||item.url;
     if(/^https?:\/\//i.test(original||"")){
@@ -754,6 +1005,10 @@ function newsContent(root, board, items, widget) {
     }
   }
   function paint() {
+    const names=[...new Set((filter==="*"?saved:items).map(sourceName).filter(Boolean))].sort();
+    if(!names.includes(source))source="";
+    sources.replaceChildren(new Option("Alle kilder",""),...names.map(name=>new Option(name,name)));
+    sources.value=source;sources.hidden=!names.length;
     tabs.replaceChildren();
     for(const [key,label] of filters){
       const choice=button(label+(key==="*"&&saved.length?" ("+saved.length+")":""),()=>{filter=key;paint()});
@@ -762,8 +1017,8 @@ function newsContent(root, board, items, widget) {
     const token=value=>String(value||"").toLocaleLowerCase("da-DK");
     const matches=(filter==="*"?saved:items.filter(item=>!filter||
       (filter==="Trafik"?/trafik|vejr/i:new RegExp(filter,"i")).test([item.source,item.publisher,...(item.categories||[])].join(" "))))
-      .filter(item=>token([item.title,item.body,item.source,item.publisher].join(" ")).includes(query)).slice(0,40);
-    if(!matches.includes(current))current=matches[0]||null;
+      .filter(item=>(!source||sourceName(item)===source)&&token([item.title,item.body,item.source,item.publisher].join(" ")).includes(query)).slice(0,40);
+    current=matches.find(item=>item===current||(current?.url&&item.url===current.url))||matches[0]||null;
     lead.replaceChildren();more.replaceChildren();
     for(const [index,item] of matches.entries()){
       const card=index===0?lead:el("article","","wall-panel");
@@ -784,16 +1039,19 @@ function newsContent(root, board, items, widget) {
   }
   const refresh=button("Opdatér",async()=>{
     refresh.disabled=true;
-    status.textContent="";
+    report("");
     try{
       const fresh=await board._hass.callWS({type:"tiny_liveboard/news",profile,...(widget.newsFeeds?.length?{feeds:widget.newsFeeds}:{})});
       if(root.isConnected){items=fresh.items||[];paint()}
-    }catch{status.textContent="Nyhederne kunne ikke opdateres."}
+    }catch{report("Nyhederne kunne ikke opdateres.")}
     finally{refresh.disabled=false}
   });
   search.oninput=()=>{query=search.value.trim().toLocaleLowerCase("da-DK");paint()};
-  controls.append(search,refresh,status);
-  list.append(lead,more,reader);root.append(controls,tabs,list);
+  sources.onchange=()=>{source=sources.value;paint()};
+  controls.append(search,sources,refresh);
+  header.insertBefore(controls,header.lastElementChild);
+  list.append(lead,more,reader);root.append(status,tabs,list);
+  status.hidden=true;
   paint();
   void api("list").then(result=>{if(root.isConnected){saved=result.items||[];paint()}},()=>{});
 }
@@ -1154,7 +1412,11 @@ function deviceContent(root,board,widget) {
 export function paintWallStatus(root, board, widget, force=false) {
   const zone=board._hass.config?.time_zone||"UTC", state=validState(board._hass,widget.entity);
   const date=new Date(),day=dayKey(date,zone);
-  const marker=[Math.floor(date.getTime()/60000),zone,state?.state,state?.attributes?.temperature,navigator.onLine,board.previewMode,...(widget.wallDevices||[]).map(id=>board._hass.states[id]?.state)].join("/");
+  const travel=validState(board._hass,widget.wallTravel), message=validState(board._hass,widget.wallMessage);
+  const audio=(widget.wallDevices||[]).map(id=>validState(board._hass,id))
+    .find(state=>state?.entity_id?.startsWith("media_player.")&&state.state==="playing");
+  const next=board.agendaState?.items?.find(item=>!item.allDay&&item.when*1000>=+date&&item.when*1000<=+date+90*60000);
+  const marker=[Math.floor(date.getTime()/60000),zone,state?.state,state?.attributes?.temperature,next?.when,next?.title,navigator.onLine,board.previewMode,travel?.last_updated,message?.last_updated,audio?.last_updated,...(widget.wallDevices||[]).map(id=>board._hass.states[id]?.state)].join("/");
   if(!force&&root.wallMarker===marker)return;
   root.wallMarker=marker;
   const label=el("span",(dateText(date,zone,{weekday:"long",day:"numeric",month:"short",year:"numeric"})+" · Uge "+weekNumber(day)).toUpperCase(),"wall-date");
@@ -1162,18 +1424,23 @@ export function paintWallStatus(root, board, widget, force=false) {
   const value=state?.attributes?.temperature;
   const [icon,condition]=weather(state?.state);
   const right=el("div","","wall-status-right");
-  if(state)right.append(el("span",[icon,n(value)===null?"":number(value)+(state.attributes.temperature_unit||""),condition].filter(Boolean).join(" ")));
+  if(state)right.append(el("span",[icon,n(value)===null?"":number(value)+(state.attributes.temperature_unit||""),condition].filter(Boolean).join(" "),"wall-status-weather"));
+  if(travel)right.append(el("span",[travel.attributes.friendly_name||"Køretid",travel.state,travel.attributes.unit_of_measurement].filter(Boolean).join(" ").slice(0,90),"wall-status-chip travel"));
+  if(message&&message.state.trim())right.append(el("span",message.state.slice(0,140),"wall-status-chip"));
+  if(!message&&next)right.append(el("span","Næste · "+next.title+" · om "+Math.ceil((next.when*1000-date)/60000)+" min.","wall-status-chip"));
+  if(audio)right.append(el("span","♫ "+(audio.attributes.media_title||audio.attributes.source||audio.attributes.friendly_name||"Afspiller").slice(0,80),"wall-status-chip"));
   if(!navigator.onLine)right.append(el("small","Offline"));
+  if(!board.previewMode)right.append(button("Familie",()=>openWallView(board,"household",widget)));
   if(!board.previewMode&&widget.wallDevices?.length){
     const devices=button("Hjem & enheder",()=>openWallView(board,"devices",widget));
-    right.append(devices);
+    devices.classList.add("wall-status-devices");right.append(devices);
   }
   root.replaceChildren(label,clock,right);
 }
 
 export function openWallView(board, kind, widget={}, items=[]) {
   const titles={calendar:"Kalender","wall-weather":"Vejrudsigt","wall-prices":"Priser & statistik · el & benzin",
-    "wall-offers":"Ugens tilbud",news:"Nyheder · seneste overskrifter",devices:"Hjem & enheder"};
+    "wall-offers":"Ugens tilbud",news:"Nyheder · seneste overskrifter",devices:"Hjem & enheder",household:"Familie · madplan & lyd"};
   const dialog=el("dialog","","news-reader wall-detail");
   const header=el("header");
   const heading=el("h2",titles[kind]);heading.id="wall-detail-title";
@@ -1184,10 +1451,11 @@ export function openWallView(board, kind, widget={}, items=[]) {
   board.showDashboardDialog(dialog);
   if(kind==="calendar")agendaContent(root,board,dialog,header);
   if(kind==="devices")deviceContent(root,board,widget);
+  if(kind==="household")householdContent(root,board,widget);
   if(kind==="wall-weather"){dialog.classList.add("wall-weather-detail");weatherDetail(root,board,widget,header)}
   if(kind==="wall-prices")priceContent(root,board,widget,true);
   if(kind==="wall-offers")shopContent(root,board,widget,true);
-  if(kind==="news")newsContent(root,board,items,widget);
+  if(kind==="news")newsContent(root,board,items,widget,header);
 }
 
 export function paintWallTile(root,board,widget) {
@@ -1200,8 +1468,8 @@ export function paintWallTile(root,board,widget) {
 
 export const wallCSS = `
 .board.wall-dashboard{
-  --wall-bg:#101827;--wall-surface:#1a293a;--wall-border:#35495b;--wall-text:#f2f6fa;--wall-muted:#a8b8c8;
-  color:var(--wall-text);background:radial-gradient(ellipse at 48% 5%,#273e51 0%,#142233 56%,var(--wall-bg) 85%);
+  --wall-bg:var(--tl-bg,#101827);--wall-surface:var(--tl-surface,#1a293a);--wall-border:#54738c;--wall-text:var(--tl-text,#f2f6fa);--wall-muted:#a8b8c8;
+  color:var(--wall-text);background:var(--tl-image,none) center/cover,radial-gradient(ellipse at 48% 5%,var(--wall-surface) 0%,var(--wall-bg) 85%);
   font-family:system-ui,sans-serif;
 }
 .board.wall-dashboard .camera,.board.wall-dashboard .ha-widget:not([data-kind="news"]):not([data-kind="wall-status"]){
@@ -1212,13 +1480,30 @@ export const wallCSS = `
 .board.wall-dashboard .camera[data-live="true"] .camera-display-name::after{content:"  ·  LIVE ●";color:#ff6961;font-weight:700}
 .board.wall-dashboard .camera[hidden],.board.wall-dashboard .ha-widget[hidden]{display:none!important}
 .board.wall-dashboard .ha-widget[data-kind="wall-status"]{border-radius:0;background:var(--wall-surface);border-bottom:1px solid var(--wall-border)}
-.wall-status-content{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:0 1.75vw!important;overflow:hidden}
-.wall-date{font-size:clamp(10px,1.3vw,21px);font-weight:650;color:var(--wall-muted)}
+.wall-status-content{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;padding:0 1.75vw!important;overflow:hidden}
+.wall-date{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(10px,1.3vw,21px);font-weight:650;color:var(--wall-muted)}
 .wall-clock{font-size:clamp(20px,3.1vw,56px);font-variant-numeric:tabular-nums;line-height:1}
+:host([data-board-theme="frost"]) .board.wall-dashboard{--wall-muted:#465a6d;--wall-border:#829aaf}
+:host([data-board-theme="frost"]) .wall-panel .wall-button{color:white}
 .wall-status-right{justify-self:end;text-align:right;font-size:clamp(10px,1.2vw,20px)}
 .wall-status-right{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
 @media(min-width:700px){.wall-status-right{margin-right:var(--wall-toolbar-gutter,0px)}}
 .wall-status-right button{font-size:.77em;padding:3px 6px}
+.wall-status-chip{border-radius:7px;border:1px solid #6499be;background:#234763;color:white;padding:3px 7px;font-size:.73em;max-width:min(36vw,280px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wall-status-chip.travel{background:#5b3e22;border-color:#a78057}
+[data-icon-style="soft"] .wall-weather-icon,[data-icon-style="soft"] .wall-day-icon{filter:drop-shadow(0 3px 4px #0b274e);text-shadow:0 2px 6px #b4cde8}
+[data-icon-style="neon"] .wall-weather-icon,[data-icon-style="neon"] .wall-day-icon{color:#8fdbff;filter:drop-shadow(0 0 7px #49b6fd)}
+[data-backdrop="true"][data-condition="sunny"],[data-backdrop="true"][data-condition="partlycloudy"]{background:radial-gradient(ellipse at 75% 0%,#e0b65c36,transparent 58%)}
+[data-backdrop="true"][data-condition="rainy"],[data-backdrop="true"][data-condition="pouring"],[data-backdrop="true"][data-condition="lightning-rainy"]{background:linear-gradient(130deg,#2386a820,transparent 58%,#5a76ac32)}
+[data-backdrop="true"][data-condition="snowy"],[data-backdrop="true"][data-condition="snowy-rainy"]{background:radial-gradient(ellipse at 55% 0%,#b5d4ee42,transparent 68%)}
+@media(prefers-reduced-motion:no-preference){[data-backdrop="true"][data-condition="rainy"],[data-backdrop="true"][data-condition="pouring"]{background-size:130% 130%;animation:wall-weather-drift 12s ease-in-out infinite alternate}}
+@keyframes wall-weather-drift{from{background-position:0 0}to{background-position:100% 80%}}
+
+.wall-motion-notice{position:absolute;z-index:31;right:2%;bottom:calc(102% - var(--wall-detail-top,0%) - var(--wall-detail-height,94%));display:grid;gap:8px;max-width:90%;padding:12px;border:1px solid #ec8181;background:#492a32;color:#fff4f4;border-radius:10px;box-shadow:0 6px 22px #0007}
+.wall-motion-notice div{display:flex;flex-wrap:wrap;gap:6px}
+
+@media(max-width:699px){.wall-status-chip{display:none}}
+@media(max-width:460px){.wall-status-weather,.wall-status-devices{display:none}.wall-status-content{gap:4px}}
 .wall-device-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px}
 .wall-device{display:grid;justify-items:start;gap:12px;background:linear-gradient(145deg,#293f54,#182639)}
 .wall-device-state{margin:0;border-bottom:1px solid var(--wall-border);width:100%;padding-bottom:8px;color:#afd2ed}
@@ -1267,6 +1552,27 @@ export const wallCSS = `
 .wall-detail h2{font-size:1.28em}
 .wall-detail h3{font-size:1em}
 .wall-view-body{display:grid;gap:12px;padding:12px 0}
+.wall-family{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);align-items:start}
+.wall-family section{display:grid;gap:10px}.wall-family>p,.wall-family-views,.wall-meal-full .wall-family-meals{grid-column:1/-1}
+.wall-family section[hidden]{display:none}
+@media(min-width:950px){.wall-meal-full .wall-meal-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.wall-family input,.wall-family select,.wall-family textarea{min-width:0;max-width:100%;border:1px solid var(--wall-border);background:var(--wall-bg);color:inherit;border-radius:6px;padding:6px;min-height:36px}
+.wall-family-notices,.wall-meal-form,.wall-family-radio>div{display:grid;gap:8px}
+.wall-family-notes>form,.wall-meal-actions{display:flex;flex-wrap:wrap;gap:6px}
+.wall-family-note{padding:9px;border-radius:7px;background:#fff0b5;color:#28231a;overflow-wrap:anywhere}
+.wall-family-note:nth-child(3n+2){background:#d6eeff}.wall-family-note:nth-child(3n){background:#d7f0d7}
+.wall-family-note p{margin:6px 0;white-space:pre-wrap}
+.wall-family-note .wall-button{color:white}
+.wall-meal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px}
+.wall-meal-day{display:grid;gap:6px;align-content:start;overflow-wrap:anywhere}
+.wall-meal-day.today{border-color:var(--tl-accent,#9ad1ff)}
+.wall-meal-day img{width:100%;height:72px;object-fit:contain}
+.wall-meal-form[hidden]{display:none}
+.wall-meal-form label{display:grid;gap:4px}
+@media(max-width:1000px){.wall-family{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
+@media(max-width:640px){.wall-family{grid-template-columns:minmax(0,1fr)}}
+
 .wall-panel,.wall-weather-summary,.wall-day{background:var(--wall-surface);border:1px solid var(--wall-border);border-radius:12px;padding:12px;min-width:0}
 .wall-weather-summary,.wall-price-grid,.wall-headlines,.wall-agenda{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .wall-current{display:flex;align-items:center;gap:10px}
@@ -1405,6 +1711,8 @@ export const wallCSS = `
 .wall-tile-body .wall-offer-brand img{width:24px;height:11px}
 .wall-offer-dates{color:#b1ccdf}
 .wall-news-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wall-news-controls select{max-width:180px;background:var(--wall-surface);color:inherit;min-height:36px;border:1px solid var(--wall-border);border-radius:8px}
+.wall-news-reader-actions{display:flex;align-items:center;gap:4px}
 .wall-headlines{align-items:start;grid-template-columns:repeat(3,minmax(0,1fr))}
 .wall-news-more{display:grid;gap:8px;max-height:62vh;overflow:auto}
 .wall-news-more article{display:grid;grid-template-columns:56px minmax(0,1fr) max-content;gap:5px;padding:7px;align-items:start}
@@ -1471,6 +1779,16 @@ export const wallCSS = `
 .wall-rewind-coverage{position:relative;background:#354b64;height:8px;border-radius:4px;overflow:hidden}
 .wall-rewind-coverage i{position:absolute;height:100%;background:#79bdeb}
 .wall-rewind-timeline input[type=range]{width:100%;margin:0}
+.wall-rewind-events{position:relative;grid-column:1/-1;min-height:32px}
+.wall-rewind-events:empty{display:none}
+.wall-rewind-events button{position:absolute;transform:translateX(-50%);min-width:28px;min-height:32px;padding:2px;color:#ffd378}
+.wall-rewind-speeds{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:flex-end}
+.wall-rewind-speeds button[aria-pressed=true]{background:#365571}
+.wall-rewind .wall-rewind-live{background:#a82d32;color:#fff}
+.wall-rewind-open .wall-camera-inset{z-index:33!important;pointer-events:none}
+.wall-rewind-open .wall-camera-inset-swap{visibility:hidden}
+@media(min-width:950px){.wall-rewind-with-inset .wall-rewind-player{margin-left:0;width:69%}}
+@media(max-width:949px){.wall-rewind-open .wall-camera-inset{z-index:30!important}}
 .wall-rewind-timeline select,.wall-clip-controls input{min-width:0;max-width:100%;min-height:36px;background:#1a293a;color:inherit;border:1px solid #587492;border-radius:6px;padding:4px}
 .wall-clip-controls{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .wall-clip-controls label{display:flex;align-items:center;gap:4px;font-size:.82em}

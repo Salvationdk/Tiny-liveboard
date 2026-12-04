@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.49
+
+- Tilføj familiens fælles opslagstavle, en redigerbar ugemadplan med tilbudsbaserede forslag og overførsel af ingredienser til indkøbslisten.
+- Styr kompatible afspillere og valgte radiogenveje gennem Home Assistant. Vis valgfri køretid, beskeder, kommende aftaler og kamerabevægelse på vægpanelet.
+- Vis bevægelseshændelser med video på 24-timers tidslinjen, og afspil ved 1×, 2× eller 4× med en synlig tilbagevenden til live.
+- Tilføj fem temaforhåndsvisninger, solbaseret temaskift, udtryk til vejrikoner samt kildefilter og tekststørrelse i nyhedernes hurtiglæser.
+
 ## 0.1.48
 
 - Hent konkrete varetilbud fra Kvickly, 365discount, Lidl og føtex via en valgfri Prej-nøgle i Home Assistants integrationsindstillinger.
