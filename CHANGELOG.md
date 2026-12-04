@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.46
+
+- Billed-i-billed i udvidet kameravisning med tryk for at bytte, mulighed for at skjule det lille billede og genbrug af streams.
+- Dagens optagelser og valgfrit rullende arkiv pr. kamera. En tidslinje viser, hvor der ligger video i de seneste 24 timer. Arkivet holdes inden for lagergrænsen.
+- Markér og gem udsnit som separate MP4-klip fra galleriet eller på tværs af sammenhængende arkivsegmenter.
+
 ## 0.1.45
 
 - Udvidet vejrudsigt med stedfaner, vindkompas, atmosfære, sol, valgfrie varsler, timegraf, nedbør og ugeprognose.

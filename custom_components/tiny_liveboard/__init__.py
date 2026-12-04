@@ -24,6 +24,7 @@ from .agenda import Agenda, event_data
 from .offers import Offers, URLS as OFFER_URLS
 from .prices import WallPrices
 from .shopping import ShoppingLists
+from .rolling import REWIND_NAME, RollingArchive
 from .drive import DriveUploads
 from .news import SOURCES, NewsEngine, settings
 from .migration import migrate_config, migrate_device_patch
@@ -209,6 +210,11 @@ def validate_screen_config(config):
             raise ValueError("Invalid schedule interval")
     validate_layout(config)
     for profile in (config, *profiles.values()):
+        if any(profile.get(f"rewind{slot}", "no") not in ("yes", "no") for slot in (0, 1)):
+            raise ValueError("Invalid rewind settings")
+        quota = profile.get("rewindQuotaGB", 8)
+        if not re.fullmatch(r"[0-9]{1,3}", str(quota)) or not 1 <= int(quota) <= 128:
+            raise ValueError("Invalid rewind quota")
         users = profile.get("accessUsers", "")
         if not isinstance(users, str) or len(users) > 4096 or any(
             not re.fullmatch(r"[a-zA-Z0-9_-]+", user.strip())
@@ -310,6 +316,8 @@ async def async_setup_entry(hass, entry):
     config["_layout_schema"] = 2
     hass.data[DOMAIN] = {"media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "offers": Offers(hass), "prices": WallPrices(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
     data = hass.data[DOMAIN]
+    data["rolling"] = RollingArchive(hass, data["media"])
+    await data["rolling"].configure(config)
     data["shopping"] = ShoppingLists(Store(hass, 1, DOMAIN + ".shopping"))
     drive = data["drive"] = DriveUploads(hass, entry, data["media"])
     data["media"].upload = drive.enqueue
@@ -342,6 +350,7 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, get_config)
         websocket_api.async_register_command(hass, camera_media)
         websocket_api.async_register_command(hass, media_gallery)
+        websocket_api.async_register_command(hass, rewind_history)
         websocket_api.async_register_command(hass, share_contacts)
         websocket_api.async_register_command(hass, drive_status)
         websocket_api.async_register_command(hass, motion_history)
@@ -364,6 +373,10 @@ async def async_setup_entry(hass, entry):
         if data.get("closing"):
             return
         try:
+            await hass.async_add_executor_job(data["rolling"].maintain_if_present)
+        except (OSError, MediaError):
+            _LOGGER.warning("Could not clean the rolling media archive")
+        try:
             days = int(data["config"].get("captureRetention", 30) or 30)
             quota = float(data["config"].get("captureQuotaGB", 5) or 5)
         except (ValueError, TypeError):
@@ -374,7 +387,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-045", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.45",
+        "name": "tiny-liveboard-panel-046", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.46",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -399,6 +412,7 @@ async def async_unload_entry(hass, entry):
         task.cancel()
     await asyncio.gather(*pending, return_exceptions=True)
     async with data["save_lock"]:
+        await data["rolling"].close()
         await data["motion"].close()
         await data["media"].close()
         await data["drive"].close()
@@ -533,6 +547,9 @@ async def save_config(hass, connection, msg):
         if any(previous.get(key) != config.get(key) for key in previous.keys() | config.keys()
                if key.startswith(("motion", "camera", "captureRtsp"))):
             await data["motion"].configure(config)
+        if any(previous.get(key) != config.get(key) for key in previous.keys() | config.keys()
+               if key.startswith(("rewind", "camera", "captureRtsp"))):
+            await data["rolling"].configure(config)
         if settings(previous) != settings(config) or previous.get("profiles") != config.get("profiles"):
             data["news"].updated.clear()
         connection.send_result(msg["id"], config)
@@ -851,27 +868,89 @@ async def drive_status(hass, connection, msg):
     })
 
 
-@websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/media_gallery", vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)), vol.Required("action"): vol.In(("list","delete","resolve","lock","unlock","thumbnail","rename")), vol.Optional("kind"): vol.In(("snapshots","recordings")), vol.Optional("file"): vol.Match(r"^[a-zA-Z0-9_]+\.(jpg|png|mp4)$"), vol.Optional("label"): vol.All(str, vol.Length(max=120))})
+@websocket_api.websocket_command({
+    vol.Required("type"): "tiny_liveboard/rewind",
+    vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)),
+    vol.Required("slot"): vol.In((0, 1)),
+    vol.Optional("action", default="list"): vol.In(("list", "clip")),
+    vol.Optional("start"): vol.All(vol.Coerce(float), vol.Range(min=0, max=4_000_000_000)),
+    vol.Optional("end"): vol.All(vol.Coerce(float), vol.Range(min=0, max=4_000_000_000)),
+})
+@active_response
+async def rewind_history(hass, connection, msg):
+    cfg = request_config(hass, connection, msg)
+    if cfg is None:
+        return
+    slot = msg["slot"]
+    direct = configured_stream(cfg, slot)
+    entity = f"camera.tiny_liveboard_direct_{slot}" if direct else cfg.get(f"camera{slot}")
+    user = connection.user
+    allowed = user.is_admin or (
+        user.id in str(cfg.get("captureUsers", "")).replace(" ", "").split(",")
+        and cfg.get("captureAllowGallery") == "yes" and cfg.get("captureAllowPlayback") == "yes"
+        and cfg.get(f"rewind{slot}") == "yes" and not direct and camera_readable(user, entity)
+    )
+    if not allowed or not entity:
+        connection.send_error(msg["id"], "unauthorized", "Tilbagespoling er ikke tilgængelig for dette kamera.")
+        return
+    engine = hass.data[DOMAIN]["rolling"]
+    if msg["action"] == "clip":
+        if not user.is_admin and cfg.get("captureAllowRecord") != "yes":
+            connection.send_error(msg["id"], "unauthorized", "Gemning af klip er ikke tilladt.")
+            return
+        try:
+            result = await engine.save_range(entity, msg.get("start", 0), msg.get("end", 0))
+        except MediaError as err:
+            connection.send_error(msg["id"], "media_failed", str(err))
+        except (ValueError, OSError, TimeoutError):
+            connection.send_error(msg["id"], "media_failed", "Klippet kunne ikke gemmes. Kontrollér optagelserne og lagerpladsen.")
+        else:
+            connection.send_result(msg["id"], result)
+        return
+    items = await hass.async_add_executor_job(engine.listing, entity)
+    connection.send_result(msg["id"], {
+        "items": items, "status": engine.states.get(entity, "") if entity in engine.tasks else "Tilbagespoling er slået fra",
+        "now": time.time(),
+    })
+
+
+@websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/media_gallery", vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)), vol.Required("action"): vol.In(("list","delete","resolve","lock","unlock","thumbnail","rename","clip")), vol.Optional("kind"): vol.In(("snapshots","recordings","rolling")), vol.Optional("file"): vol.Match(r"^[a-zA-Z0-9_]+\.(jpg|png|mp4)$"), vol.Optional("label"): vol.All(str, vol.Length(max=120)), vol.Optional("start"): vol.All(vol.Coerce(float), vol.Range(min=0, max=86400)), vol.Optional("end"): vol.All(vol.Coerce(float), vol.Range(min=0, max=86400))})
 @active_response
 async def media_gallery(hass, connection, msg):
     cfg = request_config(hass, connection, msg)
     if cfg is None:
+        return
+    if msg.get("kind") == "rolling" and (msg["action"] not in ("resolve", "clip") or not REWIND_NAME.fullmatch(msg.get("file", ""))):
+        connection.send_error(msg["id"], "invalid_item", "Ugyldigt arkivsegment.")
+        return
+    if msg["action"] == "clip" and (
+        msg.get("kind") not in ("recordings", "rolling") or "start" not in msg or "end" not in msg
+    ):
+        connection.send_error(msg["id"], "invalid_range", "Markér start og slut i en video.")
         return
     if msg["action"] == "rename" and not connection.user.is_admin:
         connection.send_error(msg["id"], "unauthorized", "Kun administratorer kan omdøbe optagelser.")
         return
     if not connection.user.is_admin:
         allowed = [x.strip() for x in str(cfg.get("captureUsers","")).split(",")]
-        permission = {"list":"captureAllowGallery","resolve":"captureAllowPlayback","thumbnail":"captureAllowPlayback","delete":"captureAllowDelete","lock":"captureAllowLock","unlock":"captureAllowLock"}[msg["action"]]
-        if connection.user.id not in allowed or cfg.get("captureAllowGallery") != "yes" or cfg.get(permission) != "yes":
+        permission = {"list":"captureAllowGallery","resolve":"captureAllowPlayback","thumbnail":"captureAllowPlayback","delete":"captureAllowDelete","lock":"captureAllowLock","unlock":"captureAllowLock","clip":"captureAllowRecord"}[msg["action"]]
+        if (connection.user.id not in allowed or cfg.get("captureAllowGallery") != "yes"
+                or cfg.get(permission) != "yes" or msg["action"] == "clip" and cfg.get("captureAllowPlayback") != "yes"):
             connection.send_error(msg["id"], "unauthorized", "Media gallery action not permitted")
             return
+
     def allowed_file(name):
         if connection.user.is_admin:
             return True
-        import re
-        match = re.fullmatch(r"(.+)_\d{8}_\d{6}_[a-f0-9]{8}(?:_pre)?\.(?:jpg|png|mp4)", name or "")
-        cameras = {(cfg.get("camera"+str(slot)) or "camera.tiny_liveboard_direct_"+str(slot)).replace(".", "_") for slot in (0,1) if cfg.get("capture"+str(slot)) == "yes" and not configured_stream(cfg, slot) and camera_readable(connection.user, cfg.get("camera"+str(slot)))}
+        if msg.get("kind") == "rolling":
+            match = REWIND_NAME.fullmatch(name or "")
+            flag = "rewind"
+        else:
+            match = re.fullmatch(r"(.+)_\d{8}_\d{6}_[a-f0-9]{8}(?:_pre)?\.(?:jpg|png|mp4)", name or "")
+            flag = "capture"
+        cameras = {cfg[f"camera{slot}"].replace(".", "_") for slot in (0, 1)
+                   if cfg.get(f"{flag}{slot}") == "yes" and not configured_stream(cfg, slot)
+                   and camera_readable(connection.user, cfg.get(f"camera{slot}"))}
         return bool(match and match.group(1) in cameras)
     if msg["action"] != "list" and not allowed_file(msg.get("file")):
         connection.send_error(msg["id"], "unauthorized", "Camera media not permitted")
@@ -884,6 +963,8 @@ async def media_gallery(hass, connection, msg):
             result = {"items": permitted[:500], "bytes": sum(item["size"] for item in permitted)}
         elif msg["action"] == "thumbnail":
             result = await engine.thumbnail(msg["file"])
+        elif msg["action"] == "clip":
+            result = await engine.save_clip(msg["kind"], msg["file"], msg["start"], msg["end"])
         elif msg["action"] in ("lock", "unlock"):
             result = await hass.async_add_executor_job(engine.set_locked, msg["kind"], msg["file"], msg["action"] == "lock")
         elif msg["action"] == "rename":

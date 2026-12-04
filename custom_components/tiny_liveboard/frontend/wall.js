@@ -420,7 +420,7 @@ function priceContent(root,board,widget,detail) {
 function shopLogo(key) {
   const logo=el("img","","wall-store-logo");
   logo.alt="";
-  logo.src=new URL("./store-logos/"+key+".png?v=0.1.45",import.meta.url).href;
+  logo.src=new URL("./store-logos/"+key+".png?v=0.1.46",import.meta.url).href;
   logo.onerror=()=>{logo.hidden=true};
   return logo;
 }
@@ -446,7 +446,7 @@ function mobileQR(label,text,description) {
     try{
       const value=text();
       if(!value)return;
-      const {renderQR}=await import("./qr.js?v=0.1.45");
+      const {renderQR}=await import("./qr.js?v=0.1.46");
       if(group.isConnected)result.append(renderQR(value,description),el("small",description));
     }catch(error){result.append(el("small",error instanceof RangeError?error.message:"QR-koden kunne ikke vises."))}
     finally{show.disabled=false}
@@ -1191,6 +1191,14 @@ export const wallCSS = `
 .wall-camera-toolbar{position:absolute;top:12px;right:12px;z-index:16;display:flex;gap:6px}
 .wall-card-icon{display:none}
 .board.wall-dashboard .wall-card-icon{display:inline-flex;color:#9fc4e5;vertical-align:middle;margin-right:8px;--mdc-icon-size:1.04em}
+.board.wall-dashboard .camera.wall-camera-inset{box-shadow:0 6px 22px #000b;border:2px solid #a2bfd7;border-radius:10px;overflow:hidden}
+.wall-camera-inset .camera-display-name{max-width:calc(100% - 12px);box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+.board.wall-dashboard .wall-camera-inset .camera-display-name{left:4px;bottom:4px;padding:4px 7px;font-size:clamp(10px,1vw,15px)}
+.wall-camera-inset-swap{position:absolute;inset:0;z-index:18;border:0;background:transparent;color:transparent;cursor:pointer;display:flex;align-items:flex-start;justify-content:flex-end;padding:5px}
+.wall-camera-inset-swap::before{content:"⛶";display:block;width:28px;height:28px;margin-left:auto;border-radius:5px;background:#102234e8;color:#fff;text-align:center;line-height:28px;font-size:16px}
+.wall-camera-inset-swap:focus-visible{outline:2px solid #a2d8ff;outline-offset:-3px}
+.wall-camera-inset-swap[hidden]{display:none}
+.wall-camera-toolbar:not(.wall-camera-compact){flex-wrap:wrap;justify-content:flex-end;left:8px;align-items:flex-start}
 .wall-camera-toolbar.wall-camera-compact{left:8px;right:8px;top:8px;gap:4px;justify-content:flex-end;align-items:flex-start}
 .wall-camera-compact .wall-button,.wall-camera-quality{font-size:clamp(10px,1vw,15px);background:#15263be8}
 .wall-camera-compact .wall-button{min-height:36px;padding:4px 8px}
@@ -1418,6 +1426,24 @@ export const wallCSS = `
 .wall-detail.media-gallery .wall-gallery-split .media-grid:not(.media-timeline){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .wall-detail.media-gallery .media-grid section.wall-media-selected{border-color:#86bfe8;box-shadow:0 0 0 1px #86bfe8}
 @media(max-width:720px){.wall-gallery-split{grid-template-columns:minmax(0,1fr)}.wall-gallery-player{position:static}}
+.wall-rewind-player{display:grid;gap:6px;max-width:100%;margin:12px auto;width:min(820px,100%)}
+.wall-rewind-player video{width:100%;max-height:53vh;background:#050a10;object-fit:contain}
+.wall-rewind-timeline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:center;margin-bottom:12px}
+.wall-rewind-timeline p,.wall-rewind-coverage,.wall-rewind-scale,.wall-rewind-timeline input[type=range]{grid-column:1/-1}
+.wall-rewind-range{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.wall-rewind-range output{color:#b6cadd;font-size:.81em}
+.wall-rewind-timeline p{margin:0}
+.wall-rewind-scale{display:flex;justify-content:space-between;font-size:.73em;color:#aec8de}
+.wall-rewind-coverage{position:relative;background:#354b64;height:8px;border-radius:4px;overflow:hidden}
+.wall-rewind-coverage i{position:absolute;height:100%;background:#79bdeb}
+.wall-rewind-timeline input[type=range]{width:100%;margin:0}
+.wall-rewind-timeline select,.wall-clip-controls input{min-width:0;max-width:100%;min-height:36px;background:#1a293a;color:inherit;border:1px solid #587492;border-radius:6px;padding:4px}
+.wall-clip-controls{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.wall-clip-controls label{display:flex;align-items:center;gap:4px;font-size:.82em}
+.wall-clip-controls input{width:5.5em}
+.wall-clip-controls p{margin:0}
+.wall-clip-controls p:empty{display:none}
+.wall-clip-buttons{display:flex;flex-wrap:wrap;gap:4px}
 .wall-gallery-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 0}
 .wall-gallery-controls .wall-tabs{margin-right:auto}
 .wall-gallery-controls select[hidden]{display:none}

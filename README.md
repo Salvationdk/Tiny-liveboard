@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.45`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.46`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -44,7 +44,15 @@ Kortet gemmes som en kopi. **Kopiér visning som kortstak** medtager visningens 
 | El- og benzinpriser | Henter dansk spotpris fra Energinet og prisen på Blyfri 95 fra nærmeste OK-station med en offentlig pris. Standardvalget bruger Home Assistants placering. Spotprisen er ekskl. tariffer og afgifter. Benzinhistorik opbygges af de observationer, integrationen selv henter. |
 | Ugens tilbud | Viser de seks kæders officielle logoer og annoncerede tilbudsperioder. REMA 1000 og Netto viser også varer med pris og individuel gyldighed. Kvickly, 365discount, Lidl og føtex viser den officielle avisperiode og linker til varerne. En valgfri Home Assistant-entitet kan levere produktlinjer via attributten `offers` med `name`, `price` og eventuelt `valid_from` og `valid_until` (datoer som `YYYY-MM-DD`, begge inklusive). |
 
-På vægpanelet åbner **Galleri** optagelserne for det valgte kamera. Galleriet viser den valgte fil i en stor afspiller ved siden af listen. Brug **Skift kamera** i den udvidede kameravisning eller **Snapshot** på forsiden.
+På vægpanelet åbner **Galleri** optagelserne for det valgte kamera, og **Dagens optagelser** åbner den lokale dags tidslinje. Kameraet i fokus beholder det andet kamera som **Billed-i-billed**, når begge er synlige og må vises i fuld skærm. Tryk på det lille billede for at bytte. Brug **Billed-i-billed** til at skjule eller vise det igen.
+
+### Tilbagespoling og klip
+
+1. Åbn **Studio → Datakilder → Kameraer → Optagelse, lager og adgang → Rullende arkiv**. Slå tilbagespoling til pr. kamera, og tryk **Gem fælles datakilder**. Brug en stream, som giver video, din browser kan afspille, fx H.264 på APPC.
+2. Åbn kameraet i stor visning, og tryk **Spol tilbage**. Den blå del af tidslinjen viser gemt video. Du kan vælge et klokkeslæt eller vælge en optagelse på listen. De seneste billeder vises, når det aktuelle segment er færdigt, typisk efter cirka ét minut.
+3. Markér start og slut på tidslinjen, og tryk **Gem markeret klip**. Du kan gemme op til fem minutter hen over flere sammenhængende segmenter. Klippet gemmes i galleriet som en separat MP4-fil. Du kan også markere et udsnit i en allerede gemt video i galleriet.
+
+Arkivet bygges op fra det øjeblik, funktionen aktiveres. Det bruger som standard samlet 8 GiB, som kan ændres i Studio. Ældste segmenter udløber efter 24 timer eller tidligere ved lagergrænsen eller lav fri plads. Ved 1 Mbit/s bruger ét kamera ca. 10 GiB i døgnet. Selve arkivet ligger lokalt. Når Drive-upload er slået til, kommer de klip, du aktivt gemmer, i samme uploadkø som øvrige optagelser.
 
 Kalenderen har dag-, firedages-, uge- og månedsvisning. Åbn nyheder fra bjælken for at se hovedhistorie, overskrifter og hurtiglæser. Du kan scanne artiklens link direkte fra hurtiglæseren.
 

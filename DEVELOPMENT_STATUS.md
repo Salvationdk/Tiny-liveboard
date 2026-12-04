@@ -2,6 +2,14 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.46 – billed-i-billed og rullende kameraarkiv
+
+- Kameraet i fokus og den lille visning genbruger de allerede tilsluttede kamerastreams. Det lille kamera holdes lydløst. Layoutet respekterer synlighed, fuldskærmsvalg og pladsen til top- og nyhedsbjælke.
+- `rolling.py` skriver færdiggjorte FFmpeg-segmenter til et separat arkiv. Retention er op til 24 timer med konfigurerbar samlet kvote. Arkivet kan optage fra valgte HA-kameraer eller eksisterende RTSP-kilder konfigureret af administrator.
+- `rewind.js` viser gemte intervaller og huller. Klip gemmes separat med tilhørende adgangskontrol og FFmpeg-validering. Ved aktiveret Drive-upload kan private, aktivt gemte klip bruge den eksisterende kø.
+- 38 Python-tests og 10 deltests samt de lokale JavaScript-kontroller bestod. Billed-i-billed, dagsfilter, 24-timers tidslinje og markering af klip er afprøvet i Linux Chromium 96 med simuleret Home Assistant ved 1920×1080, 1024×600 og 390×844. En lokal FFmpeg-prøve producerede tre afsluttede arkivsegmenter, gemte et afspilleligt udsnit på tværs af dem og bevarede kilden. Den brugte korte segmenter og syntetisk video.
+- Et faktisk døgn med brugerens kameraer, lagerforbrug og fysisk Android WebView på APPC afventer praktisk afprøvning.
+
 ## 0.1.45 – detaljer fra vægpanelreferencerne
 
 - Vejrvisningen skifter mellem Home Assistant-vejrentiteter og viser vindkompas, atmosfære og sol, timegraf, nedbørsprognose og 7-dages udsigt. Valgfri sol- og varselsentiteter knyttes til primærkilden. DMI's officielle radar-API har dokumenterede rå radardata, men en oppetidsgaranti er ikke verificeret. Pladsen bruges til prognosedata fra den valgte kilde.

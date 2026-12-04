@@ -173,3 +173,41 @@ def test_reset_layout_keeps_camera_display_names_and_unrelated_configuration():
     assert reset(before) == {"camera0": "camera.front", "boardTheme": "midnight", "sources": ["DR"],
                              "elementSettings": {"c0": {"title": "Indkørsel"}}}
     assert before["elementSettings"]["c0"]["removed"]
+
+
+def test_rewind_archive_expiry_and_protected_clip_source(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    import importlib
+    import sys
+    import threading
+    from types import ModuleType
+
+    package = ModuleType("test_rewind_components")
+    package.__path__ = [str(component)]
+    monkeypatch.setitem(sys.modules, package.__name__, package)
+    rolling = importlib.import_module(package.__name__ + ".rolling")
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    monkeypatch.setattr(rolling.time, "time", lambda: now.timestamp())
+    engine = SimpleNamespace(root=tmp_path, file_lock=threading.RLock(), clipping=set())
+    archive = rolling.RollingArchive(None, engine)
+    archive.folder.mkdir()
+
+    def segment(camera, age, ext=".mp4"):
+        stamp = (now - timedelta(seconds=age)).strftime("%Y%m%d_%H%M%S")
+        target = archive.folder / f"camera_{camera}_{stamp}_abcdef12_rewind{ext}"
+        target.write_bytes(b"fixture")
+        return target
+
+    expired = segment("a", 90000)
+    saved = segment("a", 120)
+    saved.with_suffix(".duration").write_text("57.2")
+    segment("b", 30)
+    segment("a", 1, ".part")
+    assert [row["file"] for row in archive.listing("camera.a")] == [saved.name]
+    assert archive.listing("camera.a")[0]["duration"] == 57.2
+    engine.clipping.add(expired.name)
+    archive._maintain()
+    assert expired.exists()
+    engine.clipping.clear()
+    archive._maintain()
+    assert not expired.exists() and saved.exists()

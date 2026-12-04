@@ -1,13 +1,14 @@
-import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.45";
-import {shareDialog} from "./share.js?v=0.1.45";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.45";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.45";
-import {cloneConfig} from "./compat.js?v=0.1.45";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.45";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.45";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.45";
-import {studioCSS} from "./studio.js?v=0.1.45";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.45";
+import {clipControls, rewindHistory} from "./rewind.js?v=0.1.46";
+import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.46";
+import {shareDialog} from "./share.js?v=0.1.46";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.46";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.46";
+import {cloneConfig} from "./compat.js?v=0.1.46";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.46";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.46";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.46";
+import {studioCSS} from "./studio.js?v=0.1.46";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.46";
 const EMPTY_NEWS=[];
 export function resolveProfile(base,name){const profile=name&&Object.hasOwn(base.profiles||{},name)?base.profiles[name]:null;return profile&&typeof profile==="object"&&!Array.isArray(profile)?{...base,...profile,profiles:base.profiles,_revision:base._revision}:base}
 export function scheduledProfile(base,screen,now=new Date(),zone="UTC"){
@@ -41,6 +42,20 @@ export function fitCameraStack(boxes, visible, tickers){
   return {...boxes,...Object.fromEntries(visible.map((id,index)=>[id,{
     ...boxes[id],y:top+index*(height+gap),h:height
   }]))};
+}
+
+export function cameraInsetBox(width,height,area,ratio=16/9){
+  const areaHeight=height*(area.bottom-area.top)/100;
+  if(width<=0||areaHeight<=0)return null;
+  const aspect=Number.isFinite(ratio)&&ratio>0?ratio:16/9;
+  const margin=Math.min(16,width*.025,areaHeight*.06);
+  const insetWidth=Math.min(390,width*.26,areaHeight*.38*aspect);
+  return {
+    x:100-100*(insetWidth+margin)/width,
+    y:area.bottom-100*(insetWidth/aspect+margin)/height,
+    w:100*insetWidth/width,
+    h:100*insetWidth/aspect/height,
+  };
 }
 
 export function scaleWidget(box,requested,bottomAnchored=false){
@@ -756,8 +771,10 @@ async updateNews(){
   }
 }
 editMotionZones(i,input,exclude){const d=document.createElement("dialog");d.className="news-reader";const stage=document.createElement("div");stage.style.cssText="position:relative;aspect-ratio:16/9;background:#111;touch-action:none;overflow:hidden";const entity=this.cfg["camera"+i];const image=document.createElement("img");image.style.cssText="width:100%;height:100%;object-fit:fill;pointer-events:none";const state=this._hass.states[entity];if(state?.attributes.entity_picture)image.src=state.attributes.entity_picture;stage.append(image);let zones=[];try{zones=JSON.parse(input.value);if(!Array.isArray(zones))zones=[]}catch{}const paint=()=>{stage.querySelectorAll(".zone-box").forEach(e=>e.remove());for(const z of zones){const b=document.createElement("div");b.className="zone-box";b.style.cssText="position:absolute;pointer-events:none;border:2px solid "+(exclude?"#ff4444":"#00ffba")+";background:"+(exclude?"#ff444433":"#00ffba33")+";left:"+z[0]+"%;top:"+z[1]+"%;width:"+z[2]+"%;height:"+z[3]+"%;box-sizing:border-box";stage.append(b)}};let start=null;const point=e=>{const r=stage.getBoundingClientRect();return [Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))]};stage.onpointerdown=e=>{start=point(e);stage.setPointerCapture(e.pointerId)};stage.onpointerup=e=>{if(!start)return;const end=point(e),z=[Math.min(start[0],end[0]),Math.min(start[1],end[1]),Math.abs(end[0]-start[0]),Math.abs(end[1]-start[1])];start=null;if(z[2]>1&&z[3]>1&&zones.length<20){zones.push(z.map(n=>Math.round(n*100)/100));paint()}};const undo=document.createElement("button"),clear=document.createElement("button"),save=document.createElement("button"),cancel=document.createElement("button");undo.textContent="Fortryd zone";undo.onclick=()=>{zones.pop();paint()};clear.textContent="Ryd";clear.onclick=()=>{zones=[];paint()};save.textContent="Gem zoner";save.onclick=()=>{input.value=JSON.stringify(zones);input.dispatchEvent(new Event("change",{bubbles:true}));d.close()};cancel.textContent="Annuller";cancel.onclick=()=>d.close();d.append(stage,undo,clear,save,cancel);d.addEventListener("close",()=>d.remove(),{once:true});this.shadowRoot.append(d);d.showModal();paint()}
-async mediaGallery(initialCamera=""){const permit=k=>this._hass.user?.is_admin||(String(this.cfg.captureUsers||"").split(",").map(x=>x.trim()).includes(this._hass.user?.id)&&this.cfg[k]==="yes");if(!permit("captureAllowGallery"))return;const dialog=document.createElement("dialog");dialog.className="news-reader media-gallery";const header=document.createElement("header"),title=document.createElement("h2"),close=document.createElement("button");title.textContent="Kameraoptagelser · galleri";close.textContent="× Luk";close.onclick=()=>dialog.close();header.append(title,close);const filter=document.createElement("select");for(const [v,t] of [["","Alle medier"],["snapshots","Snapshots"],["recordings","Videoer"],["locked","Låste filer"]]){const o=document.createElement("option");o.value=v;o.textContent=t;filter.append(o)}const search=document.createElement("input");search.placeholder="Kamera eller dato";const info=document.createElement("p"),grid=document.createElement("div");grid.className="media-grid";const date=document.createElement("input");date.type="date";date.setAttribute("aria-label","Optagelsesdato");const view=document.createElement("select");view.add(new Option("Galleri","grid"));view.add(new Option("Tidslinje","timeline"));const clear=document.createElement("button");clear.textContent="Alle datoer";clear.onclick=()=>{date.value="";paint()};const galleryControls=document.createElement("div");galleryControls.className="wall-gallery-controls";
-const cameraFilter=document.createElement("select"),recent=document.createElement("button");
+async mediaGallery(initialCamera="",todayOnly=false){const permit=k=>this._hass.user?.is_admin||(String(this.cfg.captureUsers||"").split(",").map(x=>x.trim()).includes(this._hass.user?.id)&&this.cfg[k]==="yes");if(!permit("captureAllowGallery"))return;const dialog=document.createElement("dialog");dialog.className="news-reader media-gallery";const header=document.createElement("header"),title=document.createElement("h2"),close=document.createElement("button");title.textContent="Kameraoptagelser · galleri";close.textContent="× Luk";close.onclick=()=>dialog.close();header.append(title,close);const filter=document.createElement("select");for(const [v,t] of [["","Alle medier"],["snapshots","Snapshots"],["recordings","Videoer"],["locked","Låste filer"]]){const o=document.createElement("option");o.value=v;o.textContent=t;filter.append(o)}const search=document.createElement("input");search.placeholder="Kamera eller dato";const info=document.createElement("p"),grid=document.createElement("div");grid.className="media-grid";const date=document.createElement("input");date.type="date";date.setAttribute("aria-label","Optagelsesdato");const view=document.createElement("select");view.add(new Option("Galleri","grid"));view.add(new Option("Tidslinje","timeline"));const clear=document.createElement("button");clear.textContent="Alle datoer";clear.onclick=()=>{date.value="";paint()};const galleryControls=document.createElement("div");galleryControls.className="wall-gallery-controls";
+const cameraFilter=document.createElement("select"),recent=document.createElement("button"),today=document.createElement("button");
+today.type="button";today.textContent="Dagens optagelser";
+today.onclick=()=>{date.value=dayFormatter.format(new Date());recent.setAttribute("aria-pressed","false");paint()};
 cameraFilter.setAttribute("aria-label","Filtrér efter kamera");
 cameraFilter.add(new Option("Alle kameraer",""));
 for(const id of ["c0","c1"]){
@@ -785,7 +802,7 @@ if(this.wallLayout){
   }
   galleryControls.append(mediaTypes);
 }
-galleryControls.append(filter,cameraFilter,recent,date,clear,view,search);
+galleryControls.append(filter,cameraFilter,today,recent,date,clear,view,search);
 const split=this.wallLayout?document.createElement("div"):null;
 const player=split?document.createElement("section"):null;
 if(split){
@@ -817,6 +834,7 @@ let dayFormatter;
 try{dayFormatter=new Intl.DateTimeFormat("sv-SE",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"})}
 catch{dayFormatter=new Intl.DateTimeFormat("sv-SE",{year:"numeric",month:"2-digit",day:"2-digit"})}
 const day=x=>dayFormatter.format(localDate(x));
+if(todayOnly){date.value=dayFormatter.format(new Date());view.value="timeline"}
 const recentDay=item=>{
   const today=dayFormatter.format(new Date());
   const yesterday=new Date(today+"T12:00:00Z");
@@ -842,7 +860,13 @@ const playInGallery=async(item)=>{
     element.src=url;
     notice.textContent="";
     player.insertBefore(element,notice);
-    if(element.tagName==="VIDEO")void element.play().catch(()=>{});
+    if(element.tagName==="VIDEO"){
+      player.insertBefore(clipControls(element,permit("captureAllowRecord")?async(start,end)=>{
+        await ws("clip",{kind:item.kind,file:item.file,start,end});
+        await refresh();
+      }:null),notice);
+      void element.play().catch(()=>{});
+    }
   }catch{if(request===playbackRequest&&dialog.open)notice.textContent="Mediet kunne ikke hentes."}
 };
 const paint=()=>{grid.replaceChildren();grid.classList.toggle("media-timeline",view.value==="timeline");let previous="";for(const item of [...items].sort((a,b)=>localDate(b)-localDate(a)).filter(x=>(!date.value||day(x)===date.value)&&(!cameraFilter.value||cameraLabel(x)===cameraFilter.value)&&(recent.getAttribute("aria-pressed")!=="true"||recentDay(x))&&(!filter.value||x.kind===filter.value||filter.value==="locked"&&x.locked)&&[x.file,x.label,cameraLabel(x)].some(value=>value?.toLowerCase().includes(search.value.toLowerCase())))){if(view.value==="timeline"&&previous!==day(item)){const h=document.createElement("h3");h.textContent=localDate(item).toLocaleDateString("da-DK",{dateStyle:"full"});grid.append(h);previous=day(item)}const tile=document.createElement("section"),label=document.createElement("small");
@@ -1123,15 +1147,24 @@ layout(){
   const fitted=area?Object.fromEntries(Object.entries(boxes).map(([id,box])=>[
     id,{...box,h:Math.max(0,Math.min(box.h,area.bottom-box.y))}
   ])):fitCameraStack(boxes,visible,tickers);
+  const focusedCamera=visible.includes(this.mode)?this.mode:null;
+  const secondary=focusedCamera==="c0"?"c1":"c0";
+  const secondarySlot=Number(secondary.slice(1));
+  const canInset=!!area&&!this.previewMode&&!!focusedCamera&&visible.includes(secondary)&&
+    this.cfg.elementSettings?.[secondary]?.fullscreen!==false&&
+    !!(this.cfg["camera"+secondarySlot]||this.cameraURL(secondarySlot));
+  const inset=canInset&&!this.hideCameraInset?cameraInsetBox(width,height,area,this.cameras?.[secondarySlot]?.ratio):null;
   for(const id of ["c0","c1"]){
     const el=q("#"+id);
-    const hidden=!this.mainVisible(id)||(this.mode!=="normal"&&this.mode!==id);
+    const small=!!inset&&id===secondary;
+    const hidden=!visible.includes(id)||(this.mode!=="normal"&&this.mode!==id&&!small);
     const focused=this.mode===id;
-    const box=focused?focusBox:fitted[id];
+    const box=focused?focusBox:small?inset:fitted[id];
+    el.classList.toggle("wall-camera-inset",small);
     el.dataset.autoStack=String(!focused&&!area&&fitted!==boxes);
     if(box) Object.assign(el.style,{left:box.x+"%",top:box.y+"%",width:box.w+"%",height:box.h+"%"});
     el.hidden=hidden||!box?.h;
-    el.style.zIndex=String(Math.max(0,Math.min(29,Number(this.cfg.layers?.[id])||0)));
+    el.style.zIndex=String(small?30:Math.max(0,Math.min(29,Number(this.cfg.layers?.[id])||0)));
     const settings=this.cfg.elementSettings?.[id]||{};
     if(el.appliedDesign!==settings.design){
       applyElementDesign(el,settings);
@@ -1141,6 +1174,18 @@ layout(){
     const name=el.querySelector(".camera-display-name");
     name.textContent=settings.title||componentNames[id];
     el.setAttribute("aria-label",name.textContent);
+    let swap=el.querySelector(".wall-camera-inset-swap");
+    if(small&&!swap){
+      swap=document.createElement("button");
+      swap.type="button";swap.className="wall-camera-inset-swap";swap.textContent="⛶";
+      swap.onclick=event=>{event.stopPropagation();this.focus(id)};
+      el.append(swap);
+    }
+    if(swap){
+      swap.hidden=!small;
+      const label="Gør "+name.textContent+" til stort billede";
+      swap.title=label;swap.setAttribute("aria-label",label);
+    }
     let toolbar=el.querySelector(".wall-camera-toolbar");
     if(area&&!toolbar){
       toolbar=document.createElement("div");toolbar.className="wall-camera-toolbar";
@@ -1159,6 +1204,9 @@ layout(){
         capture.click();
       }).dataset.action="snapshot";
       addControl("Galleri",()=>this.mediaGallery(name.textContent)).dataset.action="gallery";
+      addControl("Dagens optagelser",()=>this.mediaGallery(name.textContent,true)).dataset.action="today";
+      addControl("Spol tilbage",()=>rewindHistory(this,Number(id.slice(1)),name.textContent,
+        this._hass.user?.is_admin||this.cfg.captureAllowRecord==="yes")).dataset.action="rewind";
       const expand=addControl("⛶",()=>this.focus(id));
       expand.dataset.action="expand";expand.setAttribute("aria-label","Udvid kamera");
       addControl("Lyd",button=>{
@@ -1168,22 +1216,37 @@ layout(){
         button.setAttribute("aria-pressed",String(!video.muted));
       }).dataset.action="audio";
       const other=id==="c0"?"c1":"c0";
-      addControl("Skift kamera",()=>{if(this.mainVisible(other))this.focus(other)}).dataset.action="switch";
+      addControl("Skift kamera",()=>{if(this.mainVisible(other)&&this.cfg.elementSettings?.[other]?.fullscreen!==false)this.focus(other)}).dataset.action="switch";
+      addControl("Billed-i-billed",()=>{
+        this.hideCameraInset=!this.hideCameraInset;
+        this.layout();
+      }).dataset.action="inset";
       addControl("× Luk",()=>this.focus(id)).dataset.action="close";
       el.append(toolbar);
     }
     if(toolbar){
-      toolbar.hidden=!area||this.previewMode;
+      toolbar.hidden=!area||this.previewMode||small;
       toolbar.classList.toggle("wall-camera-compact",!focused);
-      toolbar.querySelector('[data-action="gallery"]').hidden=!this._hass.user?.is_admin&&
-        !(this.cfg.captureAllowGallery==="yes"&&String(this.cfg.captureUsers||"").split(",")
-          .some(user=>user.trim()===this._hass.user?.id));
+      const admin=this._hass.user?.is_admin;
+      const galleryAllowed=admin||(this.cfg.captureAllowGallery==="yes"&&String(this.cfg.captureUsers||"").split(",")
+        .some(user=>user.trim()===this._hass.user?.id));
+      toolbar.querySelector('[data-action="gallery"]').hidden=!galleryAllowed;
+      toolbar.querySelector('[data-action="today"]').hidden=!focused||!galleryAllowed;
+      toolbar.querySelector('[data-action="rewind"]').hidden=!focused||!galleryAllowed||
+        (!admin&&this.cfg.captureAllowPlayback!=="yes")||this.cfg["rewind"+id.slice(1)]!=="yes";
       const snapshot=toolbar.querySelector('[data-action="snapshot"]');
       snapshot.hidden=focused||!el.querySelector('[data-capture-action="snapshot"]');
       toolbar.querySelector('[data-action="expand"]').hidden=focused||settings.fullscreen===false;
       toolbar.querySelector('[data-action="close"]').hidden=!focused;
-      toolbar.querySelector('[data-action="switch"]').hidden=!focused||!this.mainVisible(id==="c0"?"c1":"c0");
+      const other=id==="c0"?"c1":"c0";
+      toolbar.querySelector('[data-action="switch"]').hidden=!focused||!visible.includes(other)||
+        this.cfg.elementSettings?.[other]?.fullscreen===false;
+      const insetControl=toolbar.querySelector('[data-action="inset"]');
+      insetControl.hidden=!focused||!canInset;
+      insetControl.setAttribute("aria-pressed",String(!!inset));
+      insetControl.title=inset?"Skjul det lille kamerabillede":"Vis det lille kamerabillede";
       const video=activeVideo(el);
+      if(area&&!focused&&video&&!video.muted)video.muted=true;
       const quality=toolbar.querySelector(".wall-camera-quality");
       quality.textContent=el.dataset.live==="true"&&video?.videoWidth&&video?.videoHeight?video.videoWidth+" × "+video.videoHeight:"";
       quality.hidden=!quality.textContent;
@@ -1239,6 +1302,10 @@ async widgetHistory(el){if(this.previewMode||el.dataset.loading||Date.now()-Numb
 refresh(){this.syncSchedules();this.cameras?.forEach(c=>c.refresh?.());if(this.wallLayout)for(const id of ["c0","c1"]){
   const camera=this.shadowRoot.querySelector("#"+id);
   camera.dataset.live=String(camera.querySelector(".camera-status").textContent.startsWith("LIVE"));
+  if(id!==this.mode){
+    const video=activeVideo(camera);
+    if(video&&!video.muted)video.muted=true;
+  }
 }if(this.mode==="c0"||this.mode==="c1")this.shadowRoot.querySelector("#"+this.mode+" .capture-tools")?.syncStatus?.();if(!this.shadowRoot?.querySelector(".date"))return;this.refreshNewsWidgets();this.refreshAgendaWidgets();const q=s=>this.shadowRoot.querySelector(s),d=new Date(),zone=this._hass.config?.time_zone||"UTC",hour=Number(d.toLocaleTimeString("en-GB",{hour:"2-digit",hourCycle:"h23",timeZone:zone}));q(".board").style.filter=(hour>=22||hour<7)?"brightness("+Math.max(20,Math.min(100,Number(this.cfg.nightBrightness)||100))+"%)":"";const compact=this.clientWidth<600;q(".date").textContent=d.toLocaleDateString("da-DK",compact?{day:"numeric",month:"short",timeZone:zone}:{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:zone})+"  "+d.toLocaleTimeString("da-DK",{hour:"2-digit",minute:"2-digit",timeZone:zone});for(const el of this.shadowRoot.querySelectorAll(".ha-widget")){const st=this._hass.states[el.dataset.entity];if(el.dataset.kind==="lovelace"){
   const content=el.querySelector(".widget-content"),card=content.lovelaceCard;
   if(card)try{card.hass=this._hass}catch{
@@ -1317,7 +1384,24 @@ const themePanel=document.createElement("div");
 const cameraSources=document.createElement("div");
 const newsSources=document.createElement("div");
 const newsDisplay=document.createElement("div");
-themeControls(themePanel,inputs,this.cfg,themeLibrary);const mediaSettings=document.createElement('fieldset');const legend=document.createElement('legend');legend.textContent='Kameraoptagelse (administrator)';mediaSettings.append(legend);for(const [key,label] of [['capture0','Kamera 1'],['capture1','Kamera 2']]){const l=document.createElement('label'),v=document.createElement('select');l.textContent=label;for(const [value,name] of [['no','Deaktiveret'],['yes','Aktiveret']]){const o=document.createElement('option');o.value=value;o.textContent=name;v.append(o)}v.value=this.cfg[key]||'no';inputs[key]=v;l.append(v);mediaSettings.append(l)}const ml=document.createElement('label'),mv=document.createElement('input');ml.textContent='Maks. optagelse (minutter)';mv.type='number';mv.min=1;mv.max=60;mv.value=this.cfg.captureMinutes||30;inputs.captureMinutes=mv;ml.append(mv);mediaSettings.append(ml);const rl=document.createElement('label'),rv=document.createElement('input');rl.textContent='Automatisk sletning efter dage (0 = aldrig)';rv.type='number';rv.min=0;rv.max=365;rv.value=this.cfg.captureRetention||0;inputs.captureRetention=rv;rl.append(rv);mediaSettings.append(rl);const quotaLabel=document.createElement("label"),quota=document.createElement("input");quotaLabel.textContent="Lagergrænse i GiB (0 = ingen, ældste ulåste filer slettes hver time)";quota.type="number";quota.min=0;quota.max=10000;quota.value=this.cfg.captureQuotaGB||0;inputs.captureQuotaGB=quota;quotaLabel.append(quota);mediaSettings.append(quotaLabel);for(let i=0;i<2;i++){const l=document.createElement("label"),v=document.createElement("input");l.textContent="Kamera "+(i+1)+" – go2rtc RTSP (valgfri, uden loginoplysninger)";v.placeholder="rtsp://go2rtc:8554/stream";v.value=this.cfg["captureRtsp"+i]||"";inputs["captureRtsp"+i]=v;l.append(v);mediaSettings.append(l)}const users=document.createElement("input");users.value=this.cfg.captureUsers||"";users.placeholder="HA bruger-ID, kommasepareret";inputs.captureUsers=users;mediaSettings.append(document.createTextNode("Tillad vægpanelbrugere (bruger-ID)"),users);this._hass.callWS({type:"config/auth/list"}).then(list=>{if(!Array.isArray(list))return;const select=document.createElement("select");select.multiple=true;for(const u of list.filter(u=>u.is_active&&!u.system_generated)){const o=new Option(u.name||u.id,u.id);o.selected=users.value.split(",").map(x=>x.trim()).includes(u.id);select.add(o)}select.onchange=()=>{users.value=Array.from(select.selectedOptions,o=>o.value).join(",");users.dispatchEvent(new Event("change",{bubbles:true}))};users.after(select)}).catch(()=>{});for(const [key,label] of [["captureAllowSnapshot","Tillad snapshot"],["captureAllowRecord","Tillad optagelse"],["captureAllowGallery","Åbn mediegalleri"],["captureAllowPlayback","Afspil og hent medier"],["captureAllowDelete","Slet medier"],["captureAllowLock","Lås og oplås medier"]]){const l=document.createElement("label"),v=document.createElement("select");v.add(new Option("Nej","no"));v.add(new Option("Ja","yes"));v.value=this.cfg[key]||"no";inputs[key]=v;l.append(label,v);mediaSettings.append(l)}e.append(mediaSettings);const motionSettings=document.createElement("fieldset");const mh=document.createElement("legend");mh.textContent="Tiny Motion Engine (global kamerakonfiguration)";motionSettings.append(mh);for(let i=0;i<2;i++){const heading=document.createElement("h4");heading.textContent="Kamera "+(i+1);motionSettings.append(heading);const method=document.createElement("select");for(const [value,label] of [["video","Tiny Motion (video)"],["external","Kamera / Frigate sensor"]]){const o=document.createElement("option");o.value=value;o.textContent=label;method.append(o)}method.value=this.cfg["motionMethod"+i]||"video";inputs["motionMethod"+i]=method;motionSettings.append(method);const sensor=document.createElement("select");const empty=document.createElement("option");empty.value="";empty.textContent="Vælg bevægelsessensor";sensor.append(empty);for(const id of Object.keys(this._hass.states).filter(x=>x.startsWith("binary_sensor.")).sort()){const o=document.createElement("option");o.value=id;o.textContent=this._hass.states[id].attributes.friendly_name+" ("+id+")";sensor.append(o)}sensor.value=this.cfg["motionSensor"+i]||"";inputs["motionSensor"+i]=sensor;motionSettings.append(sensor);for(const [key,label,def,min,max] of [["motion","Bevægelsesregistrering","no"],["motionSnapshot","Automatisk snapshot","no"],["motionRecord","Automatisk optagelse","no"],["motionSensitivity","Følsomhed",65,1,100],["motionFps","Analyse FPS",2,1,5],["motionPre","Føroptagelse (sek., 0 = fra)",0,0,30],["motionPost","Efteroptagelse (sek.)",20,5,120]]){const l=document.createElement("label");l.textContent=label;const v=document.createElement(min===undefined?"select":"input");if(min===undefined){for(const [value,name] of [["no","Fra"],["yes","Til"]]){const o=document.createElement("option");o.value=value;o.textContent=name;v.append(o)}}else{v.type="number";v.min=min;v.max=max}v.value=this.cfg[key+i]??def;inputs[key+i]=v;l.append(v);motionSettings.append(l)}for(const [key,label] of [["motionZones","Registreringszoner"],["motionExclude","Ekskluderingszoner"]]){const l=document.createElement("label"),v=document.createElement("input");l.textContent=label+" (x,y,bredde,højde i %)";v.value=this.cfg[key+i]||"[]";v.placeholder="[[0,0,50,100]]";inputs[key+i]=v;l.append(v);const edit=document.createElement("button");edit.type="button";edit.textContent="Tegn zoner";edit.onclick=()=>this.editMotionZones(i,v,key==="motionExclude");l.append(edit);motionSettings.append(l)}}const history=document.createElement("button");history.textContent="Bevægelseshistorik";history.onclick=async()=>{try{const items=await this._hass.callWS({type:"tiny_liveboard/motion_history"});const d=document.createElement("dialog");d.className="news-reader";const close=document.createElement("button");close.textContent="Luk";close.onclick=()=>d.close();d.append(close);for(const item of items){const p=document.createElement("p");p.textContent=new Date(item.time*1000).toLocaleString("da-DK")+" · "+item.camera+" · "+item.level.toFixed(1)+"%";d.append(p)}if(!items.length)d.append(document.createTextNode("Ingen registreret bevægelse"));d.addEventListener("close",()=>d.remove(),{once:true});this.shadowRoot.append(d);d.showModal()}catch(e){history.title=e.message}};motionSettings.append(history);e.append(motionSettings);const host=document.createElement("input");host.type="url";host.placeholder="http://go2rtc-host:1984";host.value=this.cfg.go2rtc||"";inputs.go2rtc=host;const hostLabel=document.createElement("label");hostLabel.textContent="Eksisterende go2rtc-server ";hostLabel.append(host);cameraSources.append(hostLabel);const discover=document.createElement("button");discover.textContent="Hent eksisterende streams";const status=document.createElement("span");cameraSources.append(discover,status);const cameraGroups=[0,1].map(i=>details("Kamera "+(i+1)));
+themeControls(themePanel,inputs,this.cfg,themeLibrary);const mediaSettings=document.createElement('fieldset');const legend=document.createElement('legend');legend.textContent='Kameraoptagelse (administrator)';mediaSettings.append(legend);for(const [key,label] of [['capture0','Kamera 1'],['capture1','Kamera 2']]){const l=document.createElement('label'),v=document.createElement('select');l.textContent=label;for(const [value,name] of [['no','Deaktiveret'],['yes','Aktiveret']]){const o=document.createElement('option');o.value=value;o.textContent=name;v.append(o)}v.value=this.cfg[key]||'no';inputs[key]=v;l.append(v);mediaSettings.append(l)}const ml=document.createElement('label'),mv=document.createElement('input');ml.textContent='Maks. optagelse (minutter)';mv.type='number';mv.min=1;mv.max=60;mv.value=this.cfg.captureMinutes||30;inputs.captureMinutes=mv;ml.append(mv);mediaSettings.append(ml);const rl=document.createElement('label'),rv=document.createElement('input');rl.textContent='Automatisk sletning efter dage (0 = aldrig)';rv.type='number';rv.min=0;rv.max=365;rv.value=this.cfg.captureRetention||0;inputs.captureRetention=rv;rl.append(rv);mediaSettings.append(rl);const quotaLabel=document.createElement("label"),quota=document.createElement("input");quotaLabel.textContent="Lagergrænse i GiB (0 = ingen, ældste ulåste filer slettes hver time)";quota.type="number";quota.min=0;quota.max=10000;quota.value=this.cfg.captureQuotaGB||0;inputs.captureQuotaGB=quota;quotaLabel.append(quota);mediaSettings.append(quotaLabel);for(let i=0;i<2;i++){const l=document.createElement("label"),v=document.createElement("input");l.textContent="Kamera "+(i+1)+" – go2rtc RTSP (valgfri, uden loginoplysninger)";v.placeholder="rtsp://go2rtc:8554/stream";v.value=this.cfg["captureRtsp"+i]||"";inputs["captureRtsp"+i]=v;l.append(v);mediaSettings.append(l)}const rollingOptions=document.createElement("fieldset");
+const rollingTitle=document.createElement("legend");
+rollingTitle.textContent="Rullende arkiv · op til 24 timer";
+rollingOptions.append(rollingTitle);
+for(const slot of [0,1]){
+  const key="rewind"+slot,label=document.createElement("label"),select=document.createElement("select");
+  label.textContent="Tilbagespoling for kamera "+(slot+1);
+  select.add(new Option("Fra","no"));select.add(new Option("Til","yes"));
+  select.value=this.cfg[key]||"no";inputs[key]=select;label.append(select);rollingOptions.append(label);
+}
+const rewindQuota=document.createElement("input"),rewindLabel=document.createElement("label");
+rewindLabel.textContent="Samlet lager til rullende arkiv (GiB)";
+rewindQuota.type="number";rewindQuota.min=1;rewindQuota.max=128;rewindQuota.value=this.cfg.rewindQuotaGB||8;
+inputs.rewindQuotaGB=rewindQuota;rewindLabel.append(rewindQuota);rollingOptions.append(rewindLabel);
+const rewindHelp=document.createElement("p");
+rewindHelp.textContent="Gem som fælles datakilder for at starte optagelsen. Video gemmes cirka hvert minut. Ældste dele udløber efter 24 timer eller tidligere ved lagergrænsen.";
+rollingOptions.append(rewindHelp);mediaSettings.append(rollingOptions);
+const users=document.createElement("input");users.value=this.cfg.captureUsers||"";users.placeholder="HA bruger-ID, kommasepareret";inputs.captureUsers=users;mediaSettings.append(document.createTextNode("Tillad vægpanelbrugere (bruger-ID)"),users);this._hass.callWS({type:"config/auth/list"}).then(list=>{if(!Array.isArray(list))return;const select=document.createElement("select");select.multiple=true;for(const u of list.filter(u=>u.is_active&&!u.system_generated)){const o=new Option(u.name||u.id,u.id);o.selected=users.value.split(",").map(x=>x.trim()).includes(u.id);select.add(o)}select.onchange=()=>{users.value=Array.from(select.selectedOptions,o=>o.value).join(",");users.dispatchEvent(new Event("change",{bubbles:true}))};users.after(select)}).catch(()=>{});for(const [key,label] of [["captureAllowSnapshot","Tillad snapshot"],["captureAllowRecord","Tillad optagelse"],["captureAllowGallery","Åbn mediegalleri"],["captureAllowPlayback","Afspil og hent medier"],["captureAllowDelete","Slet medier"],["captureAllowLock","Lås og oplås medier"]]){const l=document.createElement("label"),v=document.createElement("select");v.add(new Option("Nej","no"));v.add(new Option("Ja","yes"));v.value=this.cfg[key]||"no";inputs[key]=v;l.append(label,v);mediaSettings.append(l)}e.append(mediaSettings);const motionSettings=document.createElement("fieldset");const mh=document.createElement("legend");mh.textContent="Tiny Motion Engine (global kamerakonfiguration)";motionSettings.append(mh);for(let i=0;i<2;i++){const heading=document.createElement("h4");heading.textContent="Kamera "+(i+1);motionSettings.append(heading);const method=document.createElement("select");for(const [value,label] of [["video","Tiny Motion (video)"],["external","Kamera / Frigate sensor"]]){const o=document.createElement("option");o.value=value;o.textContent=label;method.append(o)}method.value=this.cfg["motionMethod"+i]||"video";inputs["motionMethod"+i]=method;motionSettings.append(method);const sensor=document.createElement("select");const empty=document.createElement("option");empty.value="";empty.textContent="Vælg bevægelsessensor";sensor.append(empty);for(const id of Object.keys(this._hass.states).filter(x=>x.startsWith("binary_sensor.")).sort()){const o=document.createElement("option");o.value=id;o.textContent=this._hass.states[id].attributes.friendly_name+" ("+id+")";sensor.append(o)}sensor.value=this.cfg["motionSensor"+i]||"";inputs["motionSensor"+i]=sensor;motionSettings.append(sensor);for(const [key,label,def,min,max] of [["motion","Bevægelsesregistrering","no"],["motionSnapshot","Automatisk snapshot","no"],["motionRecord","Automatisk optagelse","no"],["motionSensitivity","Følsomhed",65,1,100],["motionFps","Analyse FPS",2,1,5],["motionPre","Føroptagelse (sek., 0 = fra)",0,0,30],["motionPost","Efteroptagelse (sek.)",20,5,120]]){const l=document.createElement("label");l.textContent=label;const v=document.createElement(min===undefined?"select":"input");if(min===undefined){for(const [value,name] of [["no","Fra"],["yes","Til"]]){const o=document.createElement("option");o.value=value;o.textContent=name;v.append(o)}}else{v.type="number";v.min=min;v.max=max}v.value=this.cfg[key+i]??def;inputs[key+i]=v;l.append(v);motionSettings.append(l)}for(const [key,label] of [["motionZones","Registreringszoner"],["motionExclude","Ekskluderingszoner"]]){const l=document.createElement("label"),v=document.createElement("input");l.textContent=label+" (x,y,bredde,højde i %)";v.value=this.cfg[key+i]||"[]";v.placeholder="[[0,0,50,100]]";inputs[key+i]=v;l.append(v);const edit=document.createElement("button");edit.type="button";edit.textContent="Tegn zoner";edit.onclick=()=>this.editMotionZones(i,v,key==="motionExclude");l.append(edit);motionSettings.append(l)}}const history=document.createElement("button");history.textContent="Bevægelseshistorik";history.onclick=async()=>{try{const items=await this._hass.callWS({type:"tiny_liveboard/motion_history"});const d=document.createElement("dialog");d.className="news-reader";const close=document.createElement("button");close.textContent="Luk";close.onclick=()=>d.close();d.append(close);for(const item of items){const p=document.createElement("p");p.textContent=new Date(item.time*1000).toLocaleString("da-DK")+" · "+item.camera+" · "+item.level.toFixed(1)+"%";d.append(p)}if(!items.length)d.append(document.createTextNode("Ingen registreret bevægelse"));d.addEventListener("close",()=>d.remove(),{once:true});this.shadowRoot.append(d);d.showModal()}catch(e){history.title=e.message}};motionSettings.append(history);e.append(motionSettings);const host=document.createElement("input");host.type="url";host.placeholder="http://go2rtc-host:1984";host.value=this.cfg.go2rtc||"";inputs.go2rtc=host;const hostLabel=document.createElement("label");hostLabel.textContent="Eksisterende go2rtc-server ";hostLabel.append(host);cameraSources.append(hostLabel);const discover=document.createElement("button");discover.textContent="Hent eksisterende streams";const status=document.createElement("span");cameraSources.append(discover,status);const cameraGroups=[0,1].map(i=>details("Kamera "+(i+1)));
 cameraSources.append(...cameraGroups);
 const previews=[];e.dispose=()=>previews.forEach(c=>c?.close());for(let i=0;i<2;i++){const label=document.createElement("label"),sel=document.createElement("select");sel.add(new Option("HA-kamera / manuel adresse",""));if(this.cfg["streamName"+i])sel.add(new Option(this.cfg["streamName"+i],this.cfg["streamName"+i]));sel.value=this.cfg["streamName"+i]||"";inputs["streamName"+i]=sel;label.textContent="go2rtc-stream";label.append(sel);const preview=document.createElement("button");preview.textContent="Forhåndsvis";const frame=document.createElement("div");frame.style.cssText="position:relative;width:min(240px,100%);aspect-ratio:16/9";frame.innerHTML="<video autoplay muted playsinline style=\"width:100%;height:100%;object-fit:contain\"></video><span class=\"camera-status\"></span>";preview.onclick=()=>{previews[i]?.close();if(!sel.value&&!inputs["stream"+i]?.value&&inputs["camera"+i]?.value){previews[i]=this.nativeCamera(frame,inputs["camera"+i].value);previews[i].connect();return}try{previews[i]=new CameraEngine(frame,sel.value?streamURL(host.value,sel.value):inputs["stream"+i]?.value,()=>{frame.style.aspectRatio=String(previews[i].ratio)});previews[i].connect()}catch{status.textContent="Ugyldig adresse"}};cameraGroups[i].append(label,preview,frame)}discover.onclick=async()=>{discover.disabled=true;try{const names=await discoverStreams(host.value);for(let i=0;i<2;i++){const sel=inputs["streamName"+i],old=sel.value;sel.replaceChildren(new Option("HA-kamera / manuel adresse",""));for(const name of names)sel.add(new Option(name,name));if(names.includes(old))sel.value=old}status.textContent=names.length+" streams fundet"}catch(err){status.textContent="Kunne ikke hente streams (netværk, CORS eller TLS)"}finally{discover.disabled=false}};for(const [key,domain] of [["camera0","camera"],["camera1","camera"]]){const label=document.createElement("label");label.textContent="Home Assistant-kamera";const sel=document.createElement("select");sel.add(new Option("Vælg",""));for(const id of Object.keys(this._hass.states).filter(x=>x.startsWith(domain+".")))sel.add(new Option(id,id));const current=this.cfg[key]||"";
 if(current&&!Array.from(sel.options).some(option=>option.value===current))sel.add(new Option(current+" · utilgængelig",current));
@@ -1835,7 +1919,7 @@ const cfg={...this.cfg,news:input.value,sources:sources.filter((_,i)=>checks[i].
 save.onclick=()=>saveLayout();
 const saveShared=command("Gem som fælles standard",()=>saveLayout(true));
 e.append(save);const close=document.createElement("button");close.textContent="Luk";close.onclick=()=>{e.dispose();e.remove()};e.append(close);
-const live=document.createElement("tiny-liveboard-board-045");
+const live=document.createElement("tiny-liveboard-board-046");
 live.previewMode=true;
 live.mode="normal";
 live.previewRatios=this.cameras?.map(camera=>camera.ratio);
@@ -2243,7 +2327,7 @@ openTab("Layout");updateTargets.click()
 }
 }
 if(!customElements.get("tiny-liveboard"))customElements.define("tiny-liveboard",TinyLiveboard);
-customElements.define("tiny-liveboard-board-045",class extends TinyLiveboard {});
+customElements.define("tiny-liveboard-board-046",class extends TinyLiveboard {});
 class TinyLiveboardPanel extends HTMLElement {
   connectedCallback(){
     this.style.cssText="display:block;position:relative;width:100%;min-height:0;overflow:hidden";
@@ -2255,7 +2339,7 @@ class TinyLiveboardPanel extends HTMLElement {
       delete this.hass;
     }
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-045");
+      this.board=document.createElement("tiny-liveboard-board-046");
       this.board.panelView=true;
       this.board.style.cssText="display:block;width:100%;height:100%;min-height:0";
       this.append(this.board);
@@ -2265,14 +2349,14 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-customElements.define("tiny-liveboard-panel-045",class extends TinyLiveboardPanel {});
+customElements.define("tiny-liveboard-panel-046",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);
     if(!Number.isFinite(height)||height<240||height>2400)throw new Error("Tiny LiveBoard: height must be 240–2400 px");
     this.config={height,profile:typeof config.profile==="string"?config.profile:""};
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-045");
+      this.board=document.createElement("tiny-liveboard-board-046");
       const card=document.createElement("ha-card");
       card.style.cssText="overflow:hidden;position:relative";
       card.append(this.board);

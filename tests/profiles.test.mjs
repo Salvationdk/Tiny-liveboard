@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const source=readFileSync(new URL("../custom_components/tiny_liveboard/frontend/display.js",import.meta.url),"utf8");
 const helpers=source.slice(source.indexOf("export function resolveProfile"),source.indexOf("class TinyLiveboard extends"));
-const {scheduledProfile,resolveProfile,defaultBoardBoxes,boardScale,withLayoutDefaults,fitCameraStack,scaleWidget}=await import("data:text/javascript;base64,"+Buffer.from(helpers).toString("base64"));
+const {scheduledProfile,resolveProfile,defaultBoardBoxes,boardScale,withLayoutDefaults,fitCameraStack,scaleWidget,cameraInsetBox}=await import("data:text/javascript;base64,"+Buffer.from(helpers).toString("base64"));
 const base={screens:{kitchen:"Day"},profiles:{Day:{news:"day"},Night:{news:"night"}},schedules:[{screen:"kitchen",profile:"Night",days:[1],start:"22:00",end:"07:00"}],_revision:4};
 const pick=t=>scheduledProfile(base,"kitchen",new Date(t),"Europe/Copenhagen");
 test("overnight schedule uses previous weekday after midnight",()=>{
@@ -74,4 +74,16 @@ test("proportional scale resizes frame and content by the same bounded factor",(
  assert.deepEqual(scaleWidget(box,50),{w:15,h:10,y:20,scale:50});
  assert.deepEqual(scaleWidget(box,300),{w:45,h:30,y:20,scale:150});
  assert.deepEqual(scaleWidget({x:0,y:92,w:100,h:8},50,true),{w:50,h:4,y:96,scale:50});
+});
+
+test("camera inset preserves its aspect ratio and stays above the news bar",()=>{
+ const area={top:10,bottom:94};
+ for(const [width,height] of [[1920,1080],[1024,600],[390,844],[700,320]]){
+  for(const ratio of [16/9,4/3,9/16]){
+   const box=cameraInsetBox(width,height,area,ratio);
+   assert.ok(box.x>=0&&box.y>=area.top&&box.x+box.w<100&&box.y+box.h<area.bottom);
+   assert.ok(Math.abs((width*box.w)/(height*box.h)-ratio)<.00001);
+  }
+ }
+ assert.equal(cameraInsetBox(0,0,area),null);
 });

@@ -8,7 +8,7 @@ import tempfile
 import logging
 from urllib.parse import urlsplit
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 _LOGGER = logging.getLogger(__name__)
@@ -62,6 +62,8 @@ class MediaEngine:
         self.snapshot_slots = asyncio.Semaphore(2)
         self.thumbnail_slots = asyncio.Semaphore(1)
         self.validation_slots = asyncio.Semaphore(2)
+        self.clip_lock = asyncio.Lock()
+        self.clipping = set()
 
     def migrate(self):
         """Move existing captures out of the shared Home Assistant media source."""
@@ -85,7 +87,7 @@ class MediaEngine:
                     shutil.move(item, destination)
 
     def file(self, kind, name):
-        if kind not in MEDIA_KINDS or not MEDIA_FILENAME.fullmatch(name):
+        if kind not in (*MEDIA_KINDS, "rolling") or not MEDIA_FILENAME.fullmatch(name):
             raise ValueError("Invalid media file")
         folder = self.root / kind
         path = folder / name
@@ -103,14 +105,14 @@ class MediaEngine:
                 raise ValueError("Recording active")
             return self.file(kind, name)
 
-    def destination(self, entity, kind, suffix):
+    def destination(self, entity, kind, suffix, when=None):
         folder = self.root / kind
         folder.mkdir(parents=True, exist_ok=True, mode=0o700)
         if self.root.is_symlink() or folder.is_symlink():
             raise ValueError("Invalid media storage directory")
         if shutil.disk_usage(folder).free < 512 * 1024**2:
             raise ValueError("Insufficient free disk space")
-        name = entity.replace(".", "_") + "_" + datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S") + "_" + uuid4().hex[:8]
+        name = entity.replace(".", "_") + "_" + (when or datetime.now(timezone.utc)).strftime("%Y%m%d_%H%M%S") + "_" + uuid4().hex[:8]
         return folder / (name + suffix)
 
     async def resolve_source(self, entity, override=None):
@@ -296,11 +298,73 @@ class MediaEngine:
 
     async def verify_playback(self, kind, name):
         path = await self.hass.async_add_executor_job(self.playback_file, kind, name)
-        if kind != "recordings":
+        if kind not in ("recordings", "rolling"):
             return
         async with self.validation_slots:
             if not await self.has_video(path):
                 raise MediaError("Filen indeholder ingen afspillelige videobilleder.")
+
+    async def save_clip(self, kind, name, start, end, following=()):
+        match = re.fullmatch(r"(camera_[a-z0-9_]+)_(\d{8}_\d{6})_[a-f0-9]{8}(?:_pre|_rewind)?\.mp4", name)
+        if not match or kind not in ("recordings", "rolling") or not 1 <= end - start <= 300:
+            raise MediaError("Vælg et klip mellem 1 sekund og 5 minutter.")
+        if self.clip_lock.locked():
+            raise MediaError("Der gemmes allerede et klip. Prøv igen om lidt.")
+        names = (name, *following)
+        if len(names) > 10 or following and kind != "rolling":
+            raise MediaError("Markér et kortere udsnit af arkivet.")
+        async with self.clip_lock:
+            def reserve_source():
+                with self.file_lock:
+                    paths = [self.playback_file(kind, filename) for filename in names]
+                    self.clipping.update(names)
+                    return paths
+
+            reserved = asyncio.ensure_future(self.hass.async_add_executor_job(reserve_source))
+            temporary = playlist = None
+            try:
+                sources = await asyncio.shield(reserved)
+                when = datetime.strptime(match[2], "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc) + timedelta(seconds=start)
+                target = await self.hass.async_add_executor_job(self.destination, match[1], "recordings", ".mp4", when)
+                temporary = target.with_suffix(".part")
+                binary = await self.ffmpeg()
+                if len(sources) == 1:
+                    seek = ["-ss", str(start), "-i", str(sources[0])]
+                else:
+                    def create_playlist():
+                        with tempfile.NamedTemporaryFile(mode="w", encoding="ascii", dir=sources[0].parent,
+                                                         prefix=".clip-", suffix=".ffconcat", delete=False) as handle:
+                            handle.write("ffconcat version 1.0\n")
+                            for path in sources:
+                                handle.write(f"file {path.name}\n")
+                            return Path(handle.name)
+                    playlist = await self.hass.async_add_executor_job(create_playlist)
+                    seek = ["-f", "concat", "-safe", "1", "-protocol_whitelist", "file",
+                            "-i", str(playlist), "-ss", str(start)]
+                proc = await asyncio.create_subprocess_exec(
+                    binary, "-nostdin", "-loglevel", "error", "-threads", "2", *seek,
+                    "-t", str(end-start), "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264",
+                    "-preset", "ultrafast", "-crf", "23", "-threads", "2", "-pix_fmt", "yuv420p",
+                    "-maxrate", "5M", "-bufsize", "10M", "-c:a", "aac", "-b:a", "128k",
+                    "-movflags", "+faststart", "-f", "mp4", str(temporary),
+                    stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
+                )
+                try:
+                    result = await asyncio.wait_for(proc.wait(), 180)
+                finally:
+                    await kill_process(proc)
+                if result or not await self.has_video(temporary):
+                    raise MediaError("Den markerede del kunne ikke gemmes som video.")
+                await self.hass.async_add_executor_job(temporary.replace, target)
+                return {"file": target.name, "drive": await self.queue_upload(target)}
+            finally:
+                if not reserved.done():
+                    await asyncio.gather(reserved, return_exceptions=True)
+                with self.file_lock:
+                    self.clipping.difference_update(names)
+                for pending in (temporary, playlist):
+                    if pending is not None:
+                        await self.remove_file(pending)
 
     async def _finalize(self, entity, path):
         try:
@@ -392,7 +456,7 @@ class MediaEngine:
     def _delete_file(self, kind, name):
         if kind not in ("snapshots", "recordings") or not re.fullmatch(r"[a-zA-Z0-9_]+\.(jpg|png|mp4)", name):
             raise ValueError("Invalid media file")
-        if name in self.finalizing or any(name in (path.name,path.stem+'_pre.mp4') for _, path in self.jobs.values()):
+        if name in self.clipping or name in self.finalizing or any(name in (path.name,path.stem+'_pre.mp4') for _, path in self.jobs.values()):
             raise ValueError("Recording active")
         path = self.file(kind, name)
         if path.with_suffix(path.suffix + ".lock").exists():
