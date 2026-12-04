@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.45
+
+- Udvidet vejrudsigt med stedfaner, vindkompas, atmosfære, sol, valgfrie varsler, timegraf, nedbør og ugeprognose.
+- Kalender med dag-, firedages-, uge- og månedsvisning, farver, kalenderfiltre og markering af aktuelt klokkeslæt.
+- Hurtiglæser til nyheder med søgning, bogmærker og QR til originalartikler. Indkøbslisten kan også overføres som tekst via en lokalt genereret QR-kode.
+- Stort medievisningsfelt i galleriet og kameraskift i fokusvisningen.
+- Hjem & enheder med valgfri HA-enheder i topbjælken og genvej til Studio.
+
 ## 0.1.44
 
 - Vægforsiden viser hurtigadgang til snapshot og kameragalleri, ikoner på informationskortene og den næste aftale.

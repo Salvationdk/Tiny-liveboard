@@ -86,7 +86,7 @@ function chart(items,format,kind="bar") {
   for(const [index,item] of items.entries()){
     const column=el("div","","wall-chart-column");
     const amount=n(item.value);
-    const height=amount===null?0:12+80*(amount-min)/(max-min||1);
+    const height=amount===null?0:kind==="precipitation"?92*Math.max(0,amount)/(max||1):12+80*(amount-min)/(max-min||1);
     const columnBar=el("div","","wall-plot");
     const marker=el("i");marker.style.setProperty("--point",height+"%");
     if(amount===null)marker.hidden=true;
@@ -144,7 +144,7 @@ function requestForecast(board, entity, type) {
   return request;
 }
 
-function weatherContent(root,board,widget,expanded) {
+function weatherContent(root,board,widget) {
   const state=validState(board._hass,widget.entity);
   const attrs=state?.attributes||{}, zone=board._hass.config?.time_zone||"UTC";
   const unit=attrs.temperature_unit||"";
@@ -156,54 +156,222 @@ function weatherContent(root,board,widget,expanded) {
   const value=el("div");value.append(el("strong",temp(attrs.temperature)),el("span",condition));
   if(n(attrs.apparent_temperature)!==null)value.append(el("small","Føles som "+temp(attrs.apparent_temperature)));
   current.append(iconNode,value);summary.append(current);
-  if(expanded){
-    const conditions=el("ul","","wall-conditions");
-    const nextSun=board._hass.states["sun.sun"]?.attributes||{};
-    for(const [label,value] of [
-      ["Vind",n(attrs.wind_speed)===null?"":number(attrs.wind_speed)+" "+(attrs.wind_speed_unit||"")+
-        (typeof attrs.wind_bearing==="string"?" "+attrs.wind_bearing:"")],
-      ["Luftfugtighed",n(attrs.humidity)===null?"":number(attrs.humidity)+" %"],
-      ["Lufttryk",n(attrs.pressure)===null?"":number(attrs.pressure)+" "+(attrs.pressure_unit||"")],
-      ["Solopgang",nextSun.next_rising?timeText(nextSun.next_rising,zone):""],
-      ["Solnedgang",nextSun.next_setting?timeText(nextSun.next_setting,zone):""],
-      ["UV-indeks",n(attrs.uv_index)===null?"":number(attrs.uv_index)]
-    ])if(value)conditions.append(el("li",label+" · "+value));
-    summary.append(conditions);
-  }
   root.append(summary);
   if(!state){
     root.append(el("p","Tilføj Met.no i Home Assistant, eller vælg en vejrentitet i Studio.","wall-muted"));
-    if(expanded&&board._hass.user?.is_admin){
-      const setup=el("a","Åbn integrationer ↗");setup.href="/config/integrations";setup.target="_blank";setup.rel="noopener noreferrer";root.append(setup);
-    }
     return;
   }
-  const hourly=el("div"),daily=el("div");
-  if(expanded)root.append(el("h3","Time for time"),hourly,el("h3","7-dages prognose"));
+  const daily=el("div");
   root.append(daily);
   requestForecast(board,widget.entity,"daily").then(rows=>{
     if(!daily.isConnected)return;
     const days=el("div","","wall-days");
-    for(const row of rows.slice(0,expanded?7:5)){
+    for(const row of rows.slice(0,5)){
       if(!Number.isFinite(Date.parse(row.datetime)))continue;
       const [glyph,label]=weather(row.condition);
       const li=el("div","","wall-day");
-      li.append(el("b",dateText(row.datetime,zone,{weekday:expanded?"long":"short"})),
-        el("span",glyph,"wall-day-icon"),el("strong",temp(row.temperature)+(expanded&&n(row.templow)!==null?" / "+temp(row.templow):"")));
+      li.append(el("b",dateText(row.datetime,zone,{weekday:"short"})),
+        el("span",glyph,"wall-day-icon"),el("strong",temp(row.temperature)));
       li.title=label;
       if(n(row.precipitation_probability)!==null)li.append(el("small",number(row.precipitation_probability,0)+" % regn"));
       days.append(li);
     }
     daily.replaceChildren(days.childElementCount?days:el("p","Kilden leverer ingen døgnprognose.","wall-muted"));
   });
-  if(expanded)requestForecast(board,widget.entity,"hourly").then(rows=>{
-    if(!hourly.isConnected)return;
-    hourly.replaceChildren(chart(rows.slice(0,12).map(row=>({
-      value:row.temperature,label:timeText(row.datetime,zone),icon:weather(row.condition)[0],
-      detail:n(row.precipitation_probability)===null?"":number(row.precipitation_probability,0)+" %"
-    })),temp,"weather"));
-  });
 }
+
+function weatherMeasure(value, unit="") {
+  return n(value)===null?"":number(value)+(unit?" "+unit:"");
+}
+
+function weatherPanel(title, className) {
+  const panel=el("section","","wall-panel "+className);
+  panel.append(el("h3",title));
+  return panel;
+}
+
+export function compassBearing(value) {
+  const names=["N","NØ","Ø","SØ","S","SV","V","NV"];
+  if(typeof value==="number"&&Number.isFinite(value)&&value>=0&&value<=360)
+    return {degrees:value%360,label:names[Math.round(value/45)%8]};
+  if(typeof value!=="string")return null;
+  const points=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+  const index=points.indexOf(value.trim().toUpperCase().replace(/Ø/g,"E").replace(/V/g,"W"));
+  return index<0?null:{degrees:index*22.5,label:points[index].replace(/E/g,"Ø").replace(/W/g,"V")};
+}
+
+function windCompass(attrs) {
+  const compass=el("div","","wall-wind-compass"),bearing=compassBearing(attrs.wind_bearing);
+  for(const [index,label] of ["N","Ø","S","V"].entries()){
+    const mark=el("small",label);mark.dataset.point=String(index);compass.append(mark);
+  }
+  if(bearing){
+    const pointer=el("span","▲","wall-wind-pointer");
+    pointer.style.transform="rotate("+bearing.degrees+"deg)";
+    pointer.setAttribute("aria-hidden","true");compass.append(pointer);
+  }
+  const speed=weatherMeasure(attrs.wind_speed,attrs.wind_speed_unit);
+  const gust=weatherMeasure(attrs.wind_gust_speed,attrs.wind_speed_unit);
+  const center=el("div","","wall-wind-center");
+  center.append(el("strong",[speed,bearing?.label].filter(Boolean).join(" · ")||"—"));
+  if(gust)center.append(el("small","Vindstød "+gust));
+  compass.append(center);
+  if(bearing)compass.setAttribute("aria-label","Vind fra "+bearing.label+" · "+bearing.degrees+" grader");
+  return compass;
+}
+
+function solarDetails(sun, attrs, zone, now) {
+  const rise=Date.parse(attrs.sunrise||sun?.attributes?.next_rising);
+  const set=Date.parse(attrs.sunset||sun?.attributes?.next_setting);
+  if(!Number.isFinite(rise)&&!Number.isFinite(set))return null;
+  const today=dayKey(now,zone);
+  const dateLabel=value=>{
+    if(!Number.isFinite(value))return "—";
+    const clock=timeText(value,zone);
+    return dayKey(new Date(value),zone)===today?clock:dateText(value,zone,{weekday:"short"})+" "+clock;
+  };
+  const solar=el("div","","wall-solar"),arc=el("div","","wall-solar-arc");
+  arc.setAttribute("aria-hidden","true");
+  if(Number.isFinite(rise)&&Number.isFinite(set)&&rise<set&&dayKey(new Date(rise),zone)===dayKey(new Date(set),zone)){
+    const fraction=Math.min(1,Math.max(0,(now-rise)/(set-rise)));
+    if(now>=rise&&now<=set){
+      const spot=el("span","☀","wall-solar-dot");
+      spot.style.left=(100*fraction)+"%";spot.style.bottom=(Math.sin(fraction*Math.PI)*88)+"%";arc.append(spot);
+    }
+  }
+  solar.append(arc);
+  const times=el("div","","wall-solar-times");
+  for(const [label,value] of [["Solopgang",rise],["Solnedgang",set]]){
+    const time=el("div");time.append(el("small",label),el("strong",dateLabel(value)));times.append(time);
+  }
+  solar.append(times);
+  return solar;
+}
+
+function activeWeatherNotice(hass, widget, entity, now) {
+  if(entity!==widget.entity||!widget.weatherWarning)return "";
+  const warning=validState(hass,widget.weatherWarning);
+  if(!warning||/^(off|none|normal|clear|false|0|no|ingen)$/i.test(String(warning.state).trim()))return "";
+  const attrs=warning.attributes||{},expires=Date.parse(attrs.expires||attrs.valid_until),starts=Date.parse(attrs.onset||attrs.valid_from);
+  if(Number.isFinite(expires)&&expires<=now||Number.isFinite(starts)&&starts>now)return "";
+  const text=[attrs.headline,attrs.title,attrs.description,attrs.message,warning.state]
+    .find(value=>typeof value==="string"&&value.trim()&&!/^(on|true|yes|\d+|)$/i.test(value.trim()));
+  return text?.trim().slice(0,320)||"";
+}
+
+function weatherDetail(root,board,widget,header) {
+  const zone=board._hass.config?.time_zone||"UTC";
+  const names=el("div","","wall-tabs wall-weather-tabs");
+  names.setAttribute("aria-label","Vælg vejrsted");
+  header.insertBefore(names,header.lastChild);
+  const ids=Object.keys(board._hass.states).filter(id=>/^weather\.[a-z0-9_]+$/.test(id));
+  const sources=[...new Set([widget.entity,...ids].filter(Boolean))].slice(0,6);
+  let selected=sources.includes(widget.entity)?widget.entity:sources[0],generation=0;
+  function paint() {
+    const current=++generation, state=validState(board._hass,selected), attrs=state?.attributes||{},now=new Date();
+    const [icon,condition]=weather(state?.state);
+    const unit=attrs.temperature_unit||"";
+    const temp=value=>n(value)===null?"—":number(value)+unit;
+    root.dataset.condition=state?.state||"";
+    root.replaceChildren();
+    for(const control of names.children)control.setAttribute("aria-pressed",String(control.dataset.entity===selected));
+    if(!state){
+      root.append(el("p",selected?"Vejret er midlertidigt utilgængeligt for dette sted.":"Tilføj en vejrentitet i Home Assistant, fx Met.no.","wall-panel"));
+      return;
+    }
+    const warning=activeWeatherNotice(board._hass,widget,selected,now);
+    if(warning){
+      const qualifier=board._hass.states[widget.weatherWarning]?.attributes?.friendly_name;
+      root.append(el("div","⚠ "+(qualifier?qualifier+" · ":"Vejrvarsel · ")+warning,"wall-weather-alert"));
+    }
+    const main=el("div","","wall-weather-grid");
+    const wind=weatherPanel("Nu & vind","wall-weather-now");
+    const windBody=el("div","","wall-weather-now-body"),measured=el("div","","wall-current");
+    const reading=el("div");
+    reading.append(el("strong",temp(attrs.temperature)),el("span",condition));
+    if(n(attrs.apparent_temperature)!==null)reading.append(el("small","Føles som "+temp(attrs.apparent_temperature),"wall-muted"));
+    const extremes=el("small","","wall-muted");
+    reading.append(extremes);
+    measured.append(el("span",icon,"wall-weather-icon"),reading);
+    windBody.append(measured,windCompass(attrs));wind.append(windBody);
+
+    const air=weatherPanel("Atmosfære & sol","wall-weather-air"),airBody=el("div","","wall-weather-air-body");
+    const metrics=el("dl","","wall-weather-metrics");
+    for(const [label,value] of [
+      ["Luftfugtighed",weatherMeasure(attrs.humidity,"%")],["Lufttryk",weatherMeasure(attrs.pressure,attrs.pressure_unit)],
+      ["UV-indeks",weatherMeasure(attrs.uv_index)],["Skydække",weatherMeasure(attrs.cloud_coverage,"%")],
+      ["Sigtbarhed",weatherMeasure(attrs.visibility,attrs.visibility_unit)],["Dugpunkt",weatherMeasure(attrs.dew_point,unit)]
+    ])if(value)metrics.append(el("dt",label),el("dd",value));
+    if(metrics.childElementCount)airBody.append(metrics);
+    const sun=selected===widget.entity&&widget.weatherSun?validState(board._hass,widget.weatherSun):null;
+    const solar=solarDetails(sun,attrs,zone,now);
+    if(solar)airBody.append(solar);
+    if(!airBody.childElementCount)airBody.append(el("p","Kilden leverer ingen atmosfære- eller soldata.","wall-muted"));
+    air.append(airBody);
+    const hours=weatherPanel("Time for time · næste 24 timer","wall-weather-hours");
+    const rain=weatherPanel("Nedbør · næste 24 timer","wall-weather-rain");
+    const daily=el("div","","wall-weather-week");
+    const chartBody=el("div","Henter prognose…","wall-weather-hours-scroll");
+    const rainBody=el("div","Henter prognose…");
+    hours.append(chartBody);rain.append(rainBody);
+    main.append(wind,air,hours,rain);
+    const footer=el("small",(attrs.friendly_name||selected)+(Number.isFinite(Date.parse(state.last_updated))?
+      " · Opdateret "+dateText(state.last_updated,zone,{day:"numeric",month:"short"})+" kl. "+timeText(state.last_updated,zone):""),"wall-muted");
+    root.append(main,el("h3","7-dages prognose"),daily,footer);
+    const relevant=()=>current===generation&&root.isConnected;
+    requestForecast(board,selected,"daily").then(rows=>{
+      if(!relevant())return;
+      const days=el("div","","wall-days");
+      const future=rows.filter(row=>Number.isFinite(Date.parse(row?.datetime))&&dayKey(new Date(row.datetime),zone)>=dayKey(now,zone)).slice(0,7);
+      const today=future.find(row=>dayKey(new Date(row.datetime),zone)===dayKey(now,zone));
+      if(today)extremes.textContent=[n(today.templow)!==null?"Min "+temp(today.templow):"",
+        n(today.temperature)!==null?"Maks "+temp(today.temperature):""].filter(Boolean).join(" / ");
+      for(const row of future){
+        const [glyph,label]=weather(row.condition),day=el("div","","wall-day");
+        day.title=label;
+        day.append(el("b",dateText(row.datetime,zone,{weekday:"long"})),el("span",glyph,"wall-day-icon"),
+          el("strong",temp(row.temperature)+(n(row.templow)!==null?" / "+temp(row.templow):"")));
+        if(n(row.precipitation_probability)!==null)day.append(el("small",number(row.precipitation_probability,0)+" % nedbør","wall-muted"));
+        days.append(day);
+      }
+      daily.replaceChildren(days.childElementCount?days:el("p","Kilden leverer ingen døgnprognose.","wall-muted"));
+    });
+    requestForecast(board,selected,"hourly").then(rows=>{
+      if(!relevant())return;
+      const future=rows.filter(row=>{
+        const date=Date.parse(row?.datetime);
+        return Number.isFinite(date)&&date>=+now-3600000&&date<+now+86400000;
+      }).sort((a,b)=>Date.parse(a.datetime)-Date.parse(b.datetime));
+      const points=future.filter((_,index)=>future.length<=13||index%2===0).slice(0,13);
+      chartBody.replaceChildren(chart(points.map(row=>({
+        value:row.temperature,label:timeText(row.datetime,zone),icon:weather(row.condition)[0],
+        detail:n(row.precipitation_probability)===null?"":number(row.precipitation_probability,0)+" %",
+      })),temp,"weather"));
+      const wet=future.filter(row=>n(row.precipitation)!==null||n(row.precipitation_probability)!==null);
+      if(!wet.length){rainBody.textContent="Kilden har ingen timedata om nedbør.";return}
+      const top=wet.slice().sort((a,b)=>(n(b.precipitation_probability)??-1)-(n(a.precipitation_probability)??-1)||
+        (n(b.precipitation)??-1)-(n(a.precipitation)??-1))[0];
+      const chance=n(top.precipitation_probability);
+      rainBody.replaceChildren(el("strong",chance===null?"Nedbør pr. time":number(chance,0)+" %","wall-rain-number"),
+        el("p",chance===null?"Prognose fra vejrkilden": "Højeste sandsynlighed · kl. "+timeText(top.datetime,zone),"wall-muted"));
+      const first=wet.filter((_,index)=>wet.length<=10||index%3===0).slice(0,10);
+      rainBody.append(chart(first.map(row=>({
+        value:chance===null?row.precipitation:row.precipitation_probability,label:timeText(row.datetime,zone),
+      })),value=>weatherMeasure(value,chance===null?attrs.precipitation_unit:"%"),"precipitation"));
+    });
+  }
+  for(const id of sources){
+    const control=button(board._hass.states[id]?.attributes?.friendly_name||id,()=>{selected=id;paint()});
+    control.dataset.entity=id;names.append(control);
+  }
+  paint();
+  const timer=setInterval(()=>{
+    if(!root.isConnected){clearInterval(timer);return}
+    if(!document.hidden)paint();
+  },300000);
+  root.closest("dialog")?.addEventListener("close",()=>clearInterval(timer),{once:true});
+}
+
 
 function priceContent(root,board,widget,detail) {
   const region=widget.priceRegion||"auto",profile=board.newsProfileName();
@@ -252,7 +420,7 @@ function priceContent(root,board,widget,detail) {
 function shopLogo(key) {
   const logo=el("img","","wall-store-logo");
   logo.alt="";
-  logo.src=new URL("./store-logos/"+key+".png?v=0.1.44",import.meta.url).href;
+  logo.src=new URL("./store-logos/"+key+".png?v=0.1.45",import.meta.url).href;
   logo.onerror=()=>{logo.hidden=true};
   return logo;
 }
@@ -270,6 +438,23 @@ export function offerPeriod(item) {
     (first.getUTCFullYear()===last.getUTCFullYear()?dateText(first,"Europe/Copenhagen",{day:"numeric",month:"short"}):full(first))+" – "+full(last);
 }
 
+function mobileQR(label,text,description) {
+  const group=el("div","","wall-qr");
+  const result=el("div"),show=button(label,async()=>{
+    if(result.childElementCount){result.replaceChildren();return}
+    show.disabled=true;
+    try{
+      const value=text();
+      if(!value)return;
+      const {renderQR}=await import("./qr.js?v=0.1.45");
+      if(group.isConnected)result.append(renderQR(value,description),el("small",description));
+    }catch(error){result.append(el("small",error instanceof RangeError?error.message:"QR-koden kunne ikke vises."))}
+    finally{show.disabled=false}
+  });
+  group.append(show,result);
+  return {group,show,reset:()=>result.replaceChildren()};
+}
+
 function shoppingPanel(board, changed) {
   const panel=el("aside","","wall-panel wall-basket");
   const heading=el("h3","Indkøbsliste");
@@ -280,9 +465,11 @@ function shoppingPanel(board, changed) {
   const submit=button("+ Tilføj",null);submit.type="submit";form.append(input,submit);
   const sharing=el("div","","wall-basket-share"),text=el("textarea");
   text.readOnly=true;text.hidden=true;text.rows=5;text.setAttribute("aria-label","Indkøbslisten som tekst");
+  const listText=()=>items.map(item=>(item.checked?"✓ ":"□ ")+item.quantity+" × "+item.name+
+    (item.store?" · "+STORES[item.store][0]:"")).join("\n");
+  const qr=mobileQR("Vis QR-kode",listText,"Scan indkøbslisten med telefonen");
   const mobile=button("Del / kopiér liste",async()=>{
-    text.value=items.map(item=>(item.checked?"✓ ":"□ ")+item.quantity+" × "+item.name+
-      (item.store?" · "+STORES[item.store][0]:"")).join("\n");
+    text.value=listText();
     if(typeof navigator.share==="function"){
       try{await navigator.share({title:"Indkøbsliste",text:text.value});return}
       catch(error){if(error.name==="AbortError")return}
@@ -290,7 +477,7 @@ function shoppingPanel(board, changed) {
     try{await navigator.clipboard.writeText(text.value);status.textContent="Listen er kopieret."}
     catch{text.hidden=false;text.focus();text.select()}
   });
-  sharing.append(mobile,text);
+  sharing.append(mobile,text,qr.group);
   panel.append(heading,list,form,summary,sharing,status);
   let items=[],busy=false,loaded=false;
   async function send(action, fields={}) {
@@ -333,7 +520,8 @@ function shoppingPanel(board, changed) {
     if(!items.length)list.append(el("p",loaded?"Listen er tom.":"Henter listen…","wall-muted"));
     const total=items.reduce((sum,item)=>sum+(item.cents??0)*item.quantity,0);
     summary.replaceChildren(el("span","Kendte priser"),el("strong",money(total/100)+" kr."));
-    mobile.disabled=!items.length;
+    mobile.disabled=qr.show.disabled=!items.length;
+    qr.reset();
   }
   form.onsubmit=async event=>{
     event.preventDefault();
@@ -467,49 +655,106 @@ function shopContent(root,board,widget,expanded) {
   select(selection);
 }
 
-function newsContent(root, board, items) {
-  const tabs=el("div","","wall-tabs"), list=el("div","","wall-headlines");
-  root.append(tabs,list);
-  const api=(action,url="")=>board._hass.callWS({type:"tiny_liveboard/news_archive",profile:board.newsProfileName(),action,url});
-  let saved=[],filter="";
+function newsContent(root, board, items, widget) {
+  const tabs=el("div","","wall-tabs"),list=el("div","","wall-headlines");
+  const lead=el("article","","wall-panel wall-news-lead"),more=el("div","","wall-news-more"),reader=el("aside","","wall-panel wall-news-peek");
+  const controls=el("div","","wall-news-controls"),search=el("input","","wall-store-search"),status=el("small","","wall-muted");
+  search.type="search";search.placeholder="Søg i nyheder";search.setAttribute("aria-label","Søg i nyheder");
+  status.setAttribute("role","status");
+  const profile=board.newsProfileName();
+  const api=(action,url="")=>board._hass.callWS({type:"tiny_liveboard/news_archive",profile,action,url});
+  const zone=board._hass.config?.time_zone||"UTC";
+  let saved=[],filter="",current=null,reading=0,query="";
   const filters=[["","Alle"],["Indland","Indland"],["Udland","Udland"],["Trafik","Vejr & trafik"],["Teknologi","Teknologi"],["*","Gemte"]];
-  const paint=()=>{
+  const meta=item=>[item.publisher||item.source,item.published?
+    dateText(item.published*1000,zone,{day:"numeric",month:"short"})+" "+timeText(item.published*1000,zone):""].filter(Boolean).join(" · ");
+  function imageFor(item) {
+    if(typeof item.image!=="string")return null;
+    try{
+      const url=new URL(item.image);
+      if(url.protocol!=="https:"||url.username||url.password)return null;
+      const image=el("img");image.src=url.href;image.alt="";image.loading="lazy";image.referrerPolicy="no-referrer";
+      image.onerror=()=>image.remove();return image;
+    }catch{return null}
+  }
+  function bookmark(item) {
+    const marked=saved.some(row=>row.url===item.url);
+    const control=button(marked?"★":"☆",async()=>{
+      control.disabled=true;
+      try{
+        const result=await api(marked?"delete":"save",item.url);
+        saved=Array.isArray(result?.items)?result.items:(await api("list")).items||[];
+        paint();
+      }catch{status.textContent="Bogmærket kunne ikke opdateres.";control.disabled=false}
+    });
+    const label=marked?"Fjern bogmærke":"Gem artikel";
+    control.setAttribute("aria-label",label);control.title=label;
+    return control;
+  }
+  function peek(item) {
+    const generation=++reading;
+    reader.replaceChildren(el("h3","Artikel · hurtigvisning"));
+    if(!item){reader.append(el("p","Vælg en artikel for at læse den her.","wall-muted"));return}
+    const details=el("div","","wall-news-peek-meta");
+    details.append(el("small",meta(item),"wall-muted"));
+    if(item.url)details.append(bookmark(item));
+    const text=el("p",item.body||"Kilden leverer kun overskriften.","wall-news-preview-text");
+    reader.append(details,el("h3",item.title),text);
+    const original=item.original_url||item.url;
+    if(/^https?:\/\//i.test(original||"")){
+      const link=el("a","Åbn hos nyhedskilden ↗","wall-button wall-offer-link");
+      link.href=original;link.target="_blank";link.rel="noopener noreferrer";reader.append(link,
+        mobileQR("Læs på mobil · QR",()=>link.href,"Scan linket til nyhedskilden").group);
+    }
+    if(item.url&&!item.article_complete){
+      void board._hass.callWS({type:"tiny_liveboard/news_article",profile,url:item.url}).then(data=>{
+        if(generation!==reading||!reader.isConnected)return;
+        const body=data?.article||data?.body;
+        if(typeof body==="string"&&body!==item.title&&body.length>(item.body||"").length)text.textContent=body;
+      },()=>{});
+    }
+  }
+  function paint() {
     tabs.replaceChildren();
     for(const [key,label] of filters){
       const choice=button(label+(key==="*"&&saved.length?" ("+saved.length+")":""),()=>{filter=key;paint()});
       choice.setAttribute("aria-pressed",String(filter===key));tabs.append(choice);
     }
-    const matches=filter==="*"?saved:items.filter(item=>!filter||
-      (filter==="Trafik"?/trafik|vejr/i:new RegExp(filter,"i")).test([item.source,item.publisher,...(item.categories||[])].join(" ")));
-    list.replaceChildren();
-    for(const [index,item] of matches.slice(0,40).entries()){
-      const article=el("article","","wall-panel");
-      article.append(el("small",[item.publisher||item.source,
-        item.published?dateText(item.published*1000,board._hass.config?.time_zone||"UTC",{day:"numeric",month:"short"})+" "+timeText(item.published*1000,board._hass.config?.time_zone||"UTC"):""].filter(Boolean).join(" · "),"wall-muted"));
-      if(index===0&&item.image){
-        try {
-          const imageURL=new URL(item.image);
-          if(imageURL.protocol==="https:"&&!imageURL.username&&!imageURL.password){
-            const image=el("img");image.src=imageURL.href;image.alt="";image.referrerPolicy="no-referrer";
-            image.onerror=()=>image.remove();article.append(image);
-          }
-        } catch {}
-      }
-      article.append(el("h3",item.title));
-      if(item.body)article.append(el("p",item.body.slice(0,index===0?300:135)));
-      article.append(button("Læs artiklen",()=>board.showNews(matches,index)));
-      if(item.url&&filter!=="*"){
-        const flag=button(saved.some(row=>row.url===item.url)?"Gemt":"Gem artikel",async()=>{
-          flag.disabled=true;
-          try {await api("save",item.url);saved=(await api("list")).items||[];paint();}
-          catch {flag.textContent="Kunne ikke gemmes";flag.disabled=false;}
-        });
-        article.append(flag);
-      }
-      list.append(article);
+    const token=value=>String(value||"").toLocaleLowerCase("da-DK");
+    const matches=(filter==="*"?saved:items.filter(item=>!filter||
+      (filter==="Trafik"?/trafik|vejr/i:new RegExp(filter,"i")).test([item.source,item.publisher,...(item.categories||[])].join(" "))))
+      .filter(item=>token([item.title,item.body,item.source,item.publisher].join(" ")).includes(query)).slice(0,40);
+    if(!matches.includes(current))current=matches[0]||null;
+    lead.replaceChildren();more.replaceChildren();
+    for(const [index,item] of matches.entries()){
+      const card=index===0?lead:el("article","","wall-panel");
+      const image=imageFor(item);
+      if(image)card.append(image);
+      const content=el("div");
+      content.append(el("small",meta(item),"wall-muted"));
+      const select=button(item.title,()=>{current=item;peek(item)});
+      select.classList.add("wall-news-select");
+      content.append(select);
+      if(item.body)content.append(el("p",item.body.slice(0,index===0?260:115)));
+      card.append(content);
+      if(item.url)card.append(bookmark(item));
+      if(index)more.append(card);
     }
-    if(!list.childElementCount)list.append(el("p","Ingen artikler i denne visning.","wall-muted"));
-  };
+    if(!matches.length)lead.append(el("p","Ingen artikler i denne visning.","wall-muted"));
+    peek(current);
+  }
+  const refresh=button("Opdatér",async()=>{
+    refresh.disabled=true;
+    status.textContent="";
+    try{
+      const fresh=await board._hass.callWS({type:"tiny_liveboard/news",profile,...(widget.newsFeeds?.length?{feeds:widget.newsFeeds}:{})});
+      if(root.isConnected){items=fresh.items||[];paint()}
+    }catch{status.textContent="Nyhederne kunne ikke opdateres."}
+    finally{refresh.disabled=false}
+  });
+  search.oninput=()=>{query=search.value.trim().toLocaleLowerCase("da-DK");paint()};
+  controls.append(search,refresh,status);
+  list.append(lead,more,reader);root.append(controls,tabs,list);
   paint();
   void api("list").then(result=>{if(root.isConnected){saved=result.items||[];paint()}},()=>{});
 }
@@ -615,12 +860,100 @@ function agendaForm(zone, date, profile, board, saved) {
   return {nodes:[toolbar,form,status,guidance],targets};
 }
 
-function agendaContent(root,board,dialog) {
+function agendaMinute(value,zone) {
+  const format=new Intl.DateTimeFormat("en-GB",{timeZone:zone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+  const [hour,minute]=format.format(new Date(value*1000)).split(":").map(Number);
+  return hour*60+minute;
+}
+
+function agendaTimeGrid(grid,events,start,count,zone,titleOf) {
+  const now=new Date(),today=dayKey(now,zone);
+  const columns=Array.from({length:count},(_,index)=>{
+    const date=offsetDay(start,index);
+    const relevant=events.filter(event=>event.startDay<=date&&(event.endDay||event.startDay)>=date);
+    const blocks=relevant.filter(event=>!event.allDay&&Number.isFinite(event.when)&&Number.isFinite(event.until))
+      .map(event=>{
+        const begin=event.startDay<date?0:agendaMinute(event.when,zone);
+        const end=(event.endDay||event.startDay)>date?1440:agendaMinute(event.until,zone)||1440;
+        return {event, begin, end:Math.max(begin+12,end)};
+      }).sort((a,b)=>a.begin-b.begin);
+    return {date,relevant,blocks};
+  });
+  const all=columns.flatMap(column=>column.blocks);
+  const low=Math.max(0,Math.floor(Math.min(8*60,...all.map(block=>block.begin))/60)*60);
+  const high=Math.min(1440,Math.ceil(Math.max(21*60,...all.map(block=>block.end))/60)*60);
+  const scale=minute=>100*(minute-low)/(high-low);
+  const sheet=el("div","","wall-agenda-grid");
+  sheet.style.setProperty("--calendar-columns",String(count));
+  sheet.style.setProperty("--calendar-hour",100*60/(high-low)+"%");
+  sheet.style.minWidth=count>1?(58+count*110)+"px":"0";
+  const labels=el("div","","wall-agenda-hours-labels");
+  labels.append(el("div","","wall-agenda-day-header"),el("div","","wall-agenda-all"));
+  const slots=el("div","","wall-agenda-time");
+  for(let minute=low;minute<high;minute+=60){
+    const stamp=el("span",String(minute/60).padStart(2,"0")+":00");
+    stamp.style.top=scale(minute)+"%";slots.append(stamp);
+  }
+  labels.append(slots);sheet.append(labels);
+  for(const column of columns){
+    const col=el("section","","wall-agenda-column");
+    if(column.date===today)col.classList.add("today");
+    const head=el("h3",dateText(column.date+"T12:00:00Z",zone,{weekday:"short",day:"numeric",month:"short"}),"wall-agenda-day-header");
+    const fixed=el("div","","wall-agenda-all");
+    for(const event of column.relevant.filter(event=>event.allDay)){
+      const item=el("div",event.title,"wall-event");item.dataset.tint=String(titleOf(event.entity));
+      if(event.holiday)item.classList.add("wall-holiday");
+      item.title=event.title;fixed.append(item);
+    }
+    const body=el("div","","wall-agenda-time");
+    const lanes=[];
+    for(const block of column.blocks){
+      let lane=lanes.findIndex(end=>end<=block.begin);
+      if(lane<0)lane=lanes.length;
+      lanes[lane]=block.end;block.lane=lane;
+    }
+    for(const {event,begin,end,lane} of column.blocks){
+      const item=el("div","","wall-event wall-agenda-time-block");
+      item.dataset.tint=String(titleOf(event.entity));
+      const range=timeText(event.when*1000,zone)+"–"+timeText(event.until*1000,zone);
+      item.title=range+" · "+event.title+(event.location?" · "+event.location:"");
+      item.style.top=scale(begin)+"%";
+      item.style.height=Math.max(3,scale(Math.min(end,high))-scale(begin))+"%";
+      item.style.left=(lane*100/lanes.length)+"%";
+      item.style.width=(100/lanes.length)+"%";
+      item.append(el("small",range),el("strong",event.title));
+      body.append(item);
+    }
+    const minute=agendaMinute(+now/1000,zone);
+    if(column.date===today&&minute>=low&&minute<=high){
+      const line=el("div",timeText(now,zone),"wall-agenda-nowline");
+      line.style.top=scale(minute)+"%";body.append(line);
+    }
+    col.append(head,fixed,body);sheet.append(col);
+  }
+  grid.replaceChildren(sheet);
+}
+
+function agendaContent(root,board,dialog,header) {
   const zone=board._hass.config?.time_zone||"UTC";
   const profile=board.newsProfileName();
   const today=()=>dayKey(new Date(),zone);
-  let start=today(),month=start.slice(0,7),generation=0,days=[],monthButtons=[];
-  const grid=el("div","","wall-agenda-days"),side=el("aside","","wall-agenda-sidebar"),layout=el("div","","wall-agenda");
+  let start=today(),month=start.slice(0,7),generation=0,mode="four",monthButtons=[];
+  const omitted=new Set();
+  const views=el("div","","wall-tabs wall-agenda-views");
+  const sourceControls=el("div","","wall-agenda-sources");
+  const visibleCount=()=>mode==="day"?1:mode==="week"?7:4;
+  const firstDay=()=>{
+    if(mode!=="week")return start;
+    const weekday=(new Date(start+"T12:00:00Z").getUTCDay()+6)%7;
+    return offsetDay(start,-weekday);
+  };
+  for(const [key,label] of [["day","Dag"],["four","4 dage"],["week","Uge"],["month","Måned"]]){
+    const control=button(label,()=>{mode=key;paint()});
+    control.dataset.mode=key;views.append(control);
+  }
+  header.insertBefore(views,header.lastChild);
+  const grid=el("div","","wall-agenda-scroll"),side=el("aside","","wall-agenda-sidebar"),layout=el("div","","wall-agenda");
   const upcoming=el("div","","wall-upcoming");
   const editor=agendaForm(zone,()=>start,profile,board,date=>{
     board.agendaState=null;
@@ -630,14 +963,8 @@ function agendaContent(root,board,dialog) {
   });
   layout.append(grid,side);root.append(...editor.nodes,layout);
   function paint() {
-    grid.replaceChildren();
-    days=Array.from({length:4},(_,index)=>{
-      const key=offsetDay(start,index), date=new Date(key+"T12:00:00Z");
-      const col=el("section","","wall-panel");
-      col.append(el("h3",dateText(date,zone,{weekday:"long",day:"numeric",month:"short"})));
-      if(key===today())col.classList.add("today");
-      const list=el("div");col.append(list);grid.append(col);return [key,list];
-    });
+    for(const control of views.children)control.setAttribute("aria-pressed",String(control.dataset.mode===mode));
+    grid.replaceChildren(el("p","Henter kalender…","wall-muted"));
     const first=new Date(month+"-01T12:00:00Z"),next=new Date(first);
     next.setUTCMonth(next.getUTCMonth()+1);
     const goMonth=delta=>{
@@ -660,7 +987,7 @@ function agendaContent(root,board,dialog) {
       dates.append(select);monthButtons.push([key,select,label]);
     }
     side.replaceChildren(navigation,dates,button("I dag",()=>{start=today();month=start.slice(0,7);paint()}),
-      el("h3","Næste begivenheder"),upcoming);
+      el("h3","Næste begivenheder"),upcoming,sourceControls);
     upcoming.textContent="Henter kalender…";
     void load();
   }
@@ -669,39 +996,57 @@ function agendaContent(root,board,dialog) {
     const nextMonth=new Date(month+"-01T12:00:00Z");
     nextMonth.setUTCMonth(nextMonth.getUTCMonth()+1);
     try{
-      const result=await board._hass.callWS({type:"tiny_liveboard/calendar",profile,start:month+"-01",
+      const rangeStart=firstDay()<month+"-01"?firstDay():month+"-01";
+      const result=await board._hass.callWS({type:"tiny_liveboard/calendar",profile,start:rangeStart,
         end:offsetDay(nextMonth.toISOString().slice(0,10),7)});
       if(current!==generation||!dialog.open)return;
       editor.targets(result.writable||[],result.preferred);
-      const events=result.items||[];
-      const occurs=(event,day)=>event.startDay<=day&&(event.endDay||event.startDay)>=day;
-      for(const [key,select,label] of monthButtons){
-        const relevant=events.filter(event=>occurs(event,key));
-        select.classList.toggle("wall-has-event",relevant.length>0);
-        const holidays=relevant.filter(event=>event.holiday).map(event=>event.title);
-        select.classList.toggle("wall-holiday",holidays.length>0);
-        select.setAttribute("aria-label",[label,...holidays].join(" · "));
-        select.title=holidays.join(", ");
+      const sourceIds=[...new Set((result.items||[]).map(event=>event.entity).filter(Boolean))].sort();
+      const tint=id=>Math.max(0,sourceIds.indexOf(id))%4;
+      sourceControls.replaceChildren();
+      if(sourceIds.length)sourceControls.append(el("h3","Kalendere"));
+      for(const id of sourceIds){
+        const label=el("label"),check=el("input");
+        check.type="checkbox";check.checked=!omitted.has(id);
+        const name=board._hass.states[id]?.attributes?.friendly_name||id;
+        label.append(check,el("span",name));sourceControls.append(label);
+        check.onchange=()=>{if(check.checked)omitted.delete(id);else omitted.add(id);renderEvents()};
       }
-      for(const [day,list] of days){
-        const relevant=events.filter(event=>occurs(event,day));
-        list.replaceChildren();
-        relevant.forEach((event,index)=>{
-          const item=el("div","","wall-event");item.dataset.tint=String(index%4);
-          if(event.holiday)item.classList.add("wall-holiday");
-          item.append(el("strong",event.holiday?"Helligdag":event.allDay?"Hele dagen":timeText(event.when*1000,zone)),
-            el("span",event.title));
-          if(event.location)item.append(el("small",event.location));
-          list.append(item);
-        });
-        if(!relevant.length)list.append(el("p",result.unavailable?"Kalender utilgængelig":"Ingen aftaler","wall-muted"));
+      function renderEvents(){
+        const events=(result.items||[]).filter(event=>!omitted.has(event.entity));
+        const occurs=(event,day)=>event.startDay<=day&&(event.endDay||event.startDay)>=day;
+        for(const [key,select,label] of monthButtons){
+          const relevant=events.filter(event=>occurs(event,key));
+          select.classList.toggle("wall-has-event",relevant.length>0);
+          const holidays=relevant.filter(event=>event.holiday).map(event=>event.title);
+          select.classList.toggle("wall-holiday",holidays.length>0);
+          select.setAttribute("aria-label",[label,...holidays].join(" · "));
+          select.title=holidays.join(", ");
+        }
+        if(mode==="month"){
+          const overview=el("div","","wall-agenda-month-cells");
+          for(const label of ["Man","Tir","Ons","Tor","Fre","Lør","Søn"])overview.append(el("strong",label));
+          const first=new Date(month+"-01T12:00:00Z");
+          for(let index=0;index<(first.getUTCDay()+6)%7;index++)overview.append(el("span"));
+          for(const [date] of monthButtons){
+            const cell=button(date.slice(-2),()=>{start=date;mode="day";paint()});
+            for(const event of events.filter(item=>occurs(item,date)).slice(0,3)){
+              const label=el("small",event.title,"wall-event");
+              label.dataset.tint=String(tint(event.entity));label.title=event.title;cell.append(label);
+            }
+            if(date===today())cell.classList.add("today");
+            overview.append(cell);
+          }
+          grid.replaceChildren(overview);
+        }else agendaTimeGrid(grid,events,firstDay(),visibleCount(),zone,tint);
+        upcoming.replaceChildren();
+        for(const event of events.filter(event=>event.until*1000>Date.now()&&(event.endDay||event.startDay)>=start).slice(0,6))
+          upcoming.append(el("p",dateText(event.when*1000,zone,{day:"numeric",month:"short"})+" · "+
+            (event.holiday?"Helligdag":event.allDay?"Hele dagen":timeText(event.when*1000,zone))+" · "+event.title));
+        if(!upcoming.childElementCount)upcoming.textContent="Ingen kommende begivenheder i perioden.";
+        if(result.unavailable)upcoming.append(el("p","En valgt kalender er midlertidigt utilgængelig.","wall-muted"));
       }
-      upcoming.replaceChildren();
-      for(const event of events.filter(event=>event.until*1000>Date.now()&&(event.endDay||event.startDay)>=start).slice(0,6))
-        upcoming.append(el("p",dateText(event.when*1000,zone,{day:"numeric",month:"short"})+" · "+
-          (event.holiday?"Helligdag":event.allDay?"Hele dagen":timeText(event.when*1000,zone))+" · "+event.title));
-      if(!upcoming.childElementCount)upcoming.textContent="Ingen kommende begivenheder i perioden.";
-      if(result.unavailable)upcoming.append(el("p","En valgt kalender er midlertidigt utilgængelig.","wall-muted"));
+      renderEvents();
     }catch{
       if(current===generation&&dialog.open)upcoming.textContent="Kalenderen kunne ikke hentes.";
     }
@@ -714,10 +1059,63 @@ function agendaContent(root,board,dialog) {
   dialog.addEventListener("close",()=>clearInterval(timer),{once:true});
 }
 
+const DEVICE_STATE={on:"Tændt",off:"Slukket",standby:"Standby",playing:"Afspiller",paused:"Sat på pause",idle:"Klar"};
+const MEDIA_POWER_ON=128,MEDIA_POWER_OFF=256,MEDIA_SOURCE=2048;
+
+function deviceContent(root,board,widget) {
+  const grid=el("div","","wall-device-grid"),notice=el("p","","wall-muted");
+  notice.setAttribute("role","status");root.append(grid,notice);
+  const pending=new Set(),tiles=new Map();
+  function draw() {
+    for(const id of widget.wallDevices||[]){
+      const current=board._hass.states[id],domain=id.split(".")[0],data=current?.attributes||{};
+      const available=current&&!["unavailable","unknown"].includes(current.state);
+      const features=Number(data.supported_features)||0;
+      const signature=JSON.stringify([current?.state,data.friendly_name,data.source,data.source_list,features,pending.has(id)]);
+      if(tiles.get(id)?.signature===signature)continue;
+      const card=el("article","","wall-panel wall-device");
+      const heading=el("h3",data.friendly_name||id);
+      const label=el("p",available?(DEVICE_STATE[current.state]||current.state):"Utilgængelig","wall-device-state");
+      card.append(heading,label);
+      const send=async(service,args={})=>{
+        if(pending.has(id))return;
+        pending.add(id);notice.textContent="";draw();
+        try{await board._hass.callService(domain,service,{entity_id:id,...args})}
+        catch{notice.textContent="Home Assistant kunne ikke ændre "+(data.friendly_name||id)+"."}
+        finally{pending.delete(id);if(root.isConnected)draw()}
+      };
+      if(available){
+        const off=["off","standby"].includes(current.state);
+        if(domain!=="media_player"||features&(off?MEDIA_POWER_ON:MEDIA_POWER_OFF)){
+          const power=button(off?"Tænd":"Sluk",()=>send(off?"turn_on":"turn_off"));
+          power.disabled=pending.has(id);card.append(power);
+        }
+        if(domain==="media_player"&&(features&MEDIA_SOURCE)&&Array.isArray(data.source_list)){
+          const sources=el("div","","wall-tabs");
+          for(const name of data.source_list.filter(name=>typeof name==="string").slice(0,20)){
+            const choose=button(name,()=>send("select_source",{source:name}));
+            choose.setAttribute("aria-pressed",String(name===data.source));choose.disabled=pending.has(id);sources.append(choose);
+          }
+          card.append(sources);
+        }
+      }
+      const previous=tiles.get(id)?.card;
+      if(previous)previous.replaceWith(card);else grid.append(card);
+      tiles.set(id,{signature,card});
+    }
+  }
+  draw();
+  const timer=setInterval(()=>{
+    if(!root.isConnected){clearInterval(timer);return}
+    if(!document.hidden)draw();
+  },2000);
+  root.closest("dialog")?.addEventListener("close",()=>clearInterval(timer),{once:true});
+}
+
 export function paintWallStatus(root, board, widget, force=false) {
   const zone=board._hass.config?.time_zone||"UTC", state=validState(board._hass,widget.entity);
   const date=new Date(),day=dayKey(date,zone);
-  const marker=[Math.floor(date.getTime()/60000),zone,state?.state,state?.attributes?.temperature,navigator.onLine].join("/");
+  const marker=[Math.floor(date.getTime()/60000),zone,state?.state,state?.attributes?.temperature,navigator.onLine,board.previewMode,...(widget.wallDevices||[]).map(id=>board._hass.states[id]?.state)].join("/");
   if(!force&&root.wallMarker===marker)return;
   root.wallMarker=marker;
   const label=el("span",(dateText(date,zone,{weekday:"long",day:"numeric",month:"short",year:"numeric"})+" · Uge "+weekNumber(day)).toUpperCase(),"wall-date");
@@ -727,12 +1125,16 @@ export function paintWallStatus(root, board, widget, force=false) {
   const right=el("div","","wall-status-right");
   if(state)right.append(el("span",[icon,n(value)===null?"":number(value)+(state.attributes.temperature_unit||""),condition].filter(Boolean).join(" ")));
   if(!navigator.onLine)right.append(el("small","Offline"));
+  if(!board.previewMode&&widget.wallDevices?.length){
+    const devices=button("Hjem & enheder",()=>openWallView(board,"devices",widget));
+    right.append(devices);
+  }
   root.replaceChildren(label,clock,right);
 }
 
 export function openWallView(board, kind, widget={}, items=[]) {
   const titles={calendar:"Kalender","wall-weather":"Vejrudsigt","wall-prices":"Priser & statistik · el & benzin",
-    "wall-offers":"Ugens tilbud",news:"Nyheder · seneste overskrifter"};
+    "wall-offers":"Ugens tilbud",news:"Nyheder · seneste overskrifter",devices:"Hjem & enheder"};
   const dialog=el("dialog","","news-reader wall-detail");
   const header=el("header");
   const heading=el("h2",titles[kind]);heading.id="wall-detail-title";
@@ -741,17 +1143,18 @@ export function openWallView(board, kind, widget={}, items=[]) {
   const root=el("div","","wall-view-body");dialog.append(header,root);
   if(!board.wallLayout)dialog.classList.add("wall-modal");
   board.showDashboardDialog(dialog);
-  if(kind==="calendar")agendaContent(root,board,dialog);
-  if(kind==="wall-weather")weatherContent(root,board,widget,true);
+  if(kind==="calendar")agendaContent(root,board,dialog,header);
+  if(kind==="devices")deviceContent(root,board,widget);
+  if(kind==="wall-weather"){dialog.classList.add("wall-weather-detail");weatherDetail(root,board,widget,header)}
   if(kind==="wall-prices")priceContent(root,board,widget,true);
   if(kind==="wall-offers")shopContent(root,board,widget,true);
-  if(kind==="news")newsContent(root,board,items);
+  if(kind==="news")newsContent(root,board,items,widget);
 }
 
 export function paintWallTile(root,board,widget) {
   if(widget.kind==="wall-status"){paintWallStatus(root,board,widget,true);return}
   root.classList.add("wall-tile-body");
-  if(widget.kind==="wall-weather")weatherContent(root,board,widget,false);
+  if(widget.kind==="wall-weather")weatherContent(root,board,widget);
   if(widget.kind==="wall-prices")priceContent(root,board,widget,false);
   if(widget.kind==="wall-offers")shopContent(root,board,widget,false);
 }
@@ -774,6 +1177,13 @@ export const wallCSS = `
 .wall-date{font-size:clamp(10px,1.3vw,21px);font-weight:650;color:var(--wall-muted)}
 .wall-clock{font-size:clamp(20px,3.1vw,56px);font-variant-numeric:tabular-nums;line-height:1}
 .wall-status-right{justify-self:end;text-align:right;font-size:clamp(10px,1.2vw,20px)}
+.wall-status-right{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
+@media(min-width:700px){.wall-status-right{margin-right:var(--wall-toolbar-gutter,0px)}}
+.wall-status-right button{font-size:.77em;padding:3px 6px}
+.wall-device-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px}
+.wall-device{display:grid;justify-items:start;gap:12px;background:linear-gradient(145deg,#293f54,#182639)}
+.wall-device-state{margin:0;border-bottom:1px solid var(--wall-border);width:100%;padding-bottom:8px;color:#afd2ed}
+
 .board.wall-dashboard .widget-title{text-transform:uppercase;font-weight:680;flex:none;font-size:clamp(11px,1.3vw,24px);padding:10px 12px}
 .board.wall-dashboard .widget-expandable.widget-titled>.widget-title{padding-inline:12px 48px;min-height:0}
 .board.wall-dashboard .widget-fullscreen{left:auto;right:4px;top:3px;min-width:36px;min-height:34px;background:#23374c;border:1px solid var(--wall-border)}
@@ -804,7 +1214,7 @@ export const wallCSS = `
  color:var(--wall-text);background:var(--wall-bg);border:0;border-radius:0;padding:0 1.75%;overflow:auto;
  font-size:clamp(13px,1.2vw,22px)!important;
 }
-.wall-detail>header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;justify-content:space-between;
+.wall-detail>header{flex-wrap:wrap;position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;justify-content:space-between;
  background:var(--wall-bg);border-bottom:1px solid var(--wall-border);padding:9px 0}
 .wall-detail h2,.wall-detail h3,.wall-panel h3{margin:0;text-transform:uppercase}
 .wall-detail h2{font-size:1.28em}
@@ -818,6 +1228,58 @@ export const wallCSS = `
 .wall-weather-icon{font-size:2.4em}
 .wall-conditions{columns:2;list-style:none;padding:0;margin:0}
 .wall-conditions li{padding:6px 0;break-inside:avoid}
+.wall-weather-detail[open]{background:radial-gradient(ellipse at 63% 0%,#263d55 0%,#101827 62%)}
+.wall-weather-detail>header{gap:12px;flex-wrap:wrap;background:#121e2ee8}
+.wall-weather-tabs{flex:1}
+.wall-weather-tabs button{min-height:42px}
+.wall-weather-tabs button[aria-pressed=true]{background:#176995;border-color:#76bbdd}
+.wall-weather-alert{color:#ffe0a2;background:#473623;border:1px solid #977545;border-radius:8px;padding:8px 12px;overflow-wrap:anywhere}
+.wall-weather-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.wall-weather-grid>.wall-panel{background:linear-gradient(145deg,#26394be8,#172537f2)}
+.wall-weather-grid h3{color:#aec8de;margin-bottom:8px}
+.wall-weather-hours{grid-column:span 2}
+.wall-weather-rain{grid-column:3;grid-row:1/span 2}
+.wall-weather-rain>div{display:grid;gap:6px}
+.wall-weather-rain p{margin:0}
+.wall-rain-number{color:#b4dafa;font-size:1.75em}
+.wall-chart-precipitation .wall-plot i{background:#4da2d3}
+.wall-weather-now-body,.wall-weather-air-body{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.wall-weather-now-body .wall-current{flex:1 1 152px}
+.wall-wind-compass{position:relative;display:grid;place-items:center;flex:0 0 auto;width:clamp(92px,9vw,132px);height:clamp(92px,9vw,132px);
+ border:1px solid #6f8da7;border-radius:50%;background:#162739}
+.wall-wind-compass>[data-point]{position:absolute;color:#a8bed2;font-size:.57em}
+.wall-wind-compass>[data-point="0"]{top:3%;left:46%}
+.wall-wind-compass>[data-point="1"]{right:4%}
+.wall-wind-compass>[data-point="2"]{bottom:3%;left:46%}
+.wall-wind-compass>[data-point="3"]{left:4%}
+.wall-wind-pointer{position:absolute;color:#74cbf5;inset:15%;text-align:center;line-height:1;font-size:.75em}
+.wall-wind-center{display:grid;text-align:center;line-height:1.1;max-width:76%;gap:3px;z-index:1}
+.wall-wind-center strong{font-size:.77em}
+.wall-wind-center small{font-size:.55em}
+.wall-weather-metrics{display:grid;grid-template-columns:auto auto;gap:4px 8px;align-items:center;margin:0;font-size:.78em}
+.wall-weather-metrics dt{color:#b1c6da}
+.wall-weather-metrics dd{margin:0}
+.wall-solar{min-width:118px;flex:1;text-align:center}
+.wall-solar-arc{height:36px;border:2px solid #aeb9d1;border-bottom:0;border-radius:100% 100% 0 0;position:relative;margin:0 10px 6px}
+.wall-solar-dot{position:absolute;transform:translate(-50%,50%);color:#ffd281;font-size:1.1em}
+.wall-solar-times{display:flex;justify-content:space-between;gap:6px;line-height:1.2}
+.wall-solar-times div{display:grid}
+.wall-solar-times strong{font-size:.76em}
+.wall-weather-hours-scroll{overflow:auto}
+.wall-weather-hours .wall-chart{min-width:clamp(330px,49vw,640px)}
+.wall-weather-detail .wall-weather-week .wall-days{grid-template-columns:repeat(7,minmax(0,1fr));margin:0}
+.wall-weather-detail .wall-day{padding:7px;line-height:1.2}
+@media(max-width:950px){
+  .wall-weather-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wall-weather-rain{grid-column:span 2;grid-row:auto}
+}
+@media(max-width:560px){
+  .wall-weather-grid{grid-template-columns:minmax(0,1fr)}
+  .wall-weather-rain,.wall-weather-hours{grid-column:auto}
+  .wall-weather-tabs{order:3;flex:1 1 100%}
+  .wall-weather-detail .wall-weather-week .wall-days{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
 .wall-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:5px;margin-top:8px}
 .wall-day{display:grid;align-content:start;text-align:center;gap:3px;padding:5px}
 .wall-day-icon{font-size:1.35em}
@@ -882,6 +1344,10 @@ export const wallCSS = `
 .wall-basket-add button{white-space:nowrap;padding-inline:8px}
 .wall-basket-total{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;background:#283f55;border-radius:8px;padding:8px;font-size:.92em}
 .wall-basket-share textarea{margin-top:5px}
+.wall-qr{display:grid;justify-items:start;gap:5px;margin-top:5px}
+.wall-qr canvas{display:block;width:min(100%,210px);height:auto;image-rendering:pixelated;background:#fff;border-radius:4px}
+.wall-qr small{display:block;margin-top:3px}
+
 .wall-basket-jump{margin:4px 0;align-self:start;min-height:32px}
 @media(max-width:850px){.wall-shop-split{grid-template-columns:1fr}.wall-basket{position:static}}
 .wall-offer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
@@ -896,20 +1362,40 @@ export const wallCSS = `
 .wall-tile-body .wall-offer-row{border:0;border-top:1px solid var(--wall-border);padding:4px 0;border-radius:0}
 .wall-tile-body .wall-offer-product strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
 .wall-tile-body .wall-offer-dates{font-size:.77em;margin-top:1px}
-.wall-headlines{align-items:start}
-.wall-headlines article:first-child{grid-row:span 4}
-.wall-headlines article img{display:block;max-height:28vh;width:100%;object-fit:cover;margin:8px 0;border-radius:8px}
-.wall-headlines article p{margin:5px 0;color:var(--wall-muted)}
-.wall-headlines .wall-button{margin:5px 5px 0 0}
-.wall-detail.wall-modal[open]{--wall-bg:#101827;--wall-surface:#1a293a;--wall-border:#35495b;--wall-text:#f2f6fa;--wall-muted:#a8b8c8;position:fixed;inset:0;max-width:min(1200px,96vw);width:96vw!important;height:auto;max-height:92vh;margin:auto}
-.wall-agenda-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.wall-agenda-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;padding:10px 0}
-.wall-agenda-form[hidden],.wall-agenda-form label[hidden]{display:none}
-.wall-agenda-form label{display:grid;align-content:start;gap:4px;min-width:0}
-.wall-agenda-form input,.wall-agenda-form select,.wall-agenda-form textarea{box-sizing:border-box;min-width:0;width:100%;min-height:44px;background:var(--wall-surface,#1b2b3a);color:inherit;border:1px solid var(--wall-border,#35495b);border-radius:8px;padding:6px;color-scheme:dark;font:inherit}
-.wall-agenda-status{min-height:1.3em;margin:4px 0 10px}
-.wall-month .wall-has-event{box-shadow:inset 0 -3px #68abe0}
-.wall-month .wall-holiday,.wall-event.wall-holiday{color:#ffd988;border-color:#a47c38}
+.wall-news-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wall-headlines{align-items:start;grid-template-columns:repeat(3,minmax(0,1fr))}
+.wall-news-more{display:grid;gap:8px;max-height:62vh;overflow:auto}
+.wall-news-more article{display:grid;grid-template-columns:56px minmax(0,1fr) max-content;gap:5px;padding:7px;align-items:start}
+.wall-news-more article img{width:56px;height:53px;object-fit:cover;border-radius:4px}
+.wall-news-more article div{grid-column:2}
+.wall-news-more article button{padding-inline:6px;min-height:32px}
+.wall-news-lead img{display:block;max-height:27vh;width:100%;object-fit:cover;margin-bottom:8px;border-radius:8px}
+.wall-headlines article p{margin:5px 0;color:var(--wall-muted);overflow-wrap:anywhere}
+.wall-headlines .wall-news-select{padding:0;min-height:32px;width:100%;background:none;border:0;text-align:left;font:inherit;font-weight:650;overflow-wrap:anywhere}
+.wall-news-peek{display:grid;gap:8px}
+.wall-news-peek h3{overflow-wrap:anywhere}
+.wall-news-peek-meta{display:flex;align-items:center;justify-content:space-between}
+.wall-news-preview-text{margin:0;max-height:46vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:900px){.wall-headlines{grid-template-columns:repeat(2,minmax(0,1fr))}.wall-news-peek{grid-column:1/-1}}
+
+.wall-agenda-views{flex:1}
+.wall-agenda-scroll{overflow:auto;min-width:0}
+.wall-agenda-grid{display:grid;grid-template-columns:48px repeat(var(--calendar-columns),minmax(0,1fr));min-height:320px}
+.wall-agenda-column,.wall-agenda-hours-labels{display:grid;grid-template-rows:36px 64px minmax(270px,54vh);min-width:0;border-left:1px solid #536a8066;background:#192a3c}
+.wall-agenda-column.today,.wall-agenda-month-cells .today{background:#23435b}
+.wall-agenda-day-header{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px;border-bottom:1px solid #607c9577}
+.wall-agenda-all{padding:3px;overflow:auto;min-width:0;border-bottom:1px solid #607c9577;font-size:.75em}
+.wall-agenda-all .wall-event{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:3px 0}
+.wall-agenda-time{position:relative;background:repeating-linear-gradient(to bottom,#647e9866 0 1px,transparent 1px var(--calendar-hour))}
+.wall-agenda-hours-labels .wall-agenda-time span{position:absolute;font-size:.63em;padding:1px 3px;color:#b1c6da}
+.wall-agenda-time .wall-agenda-time-block{position:absolute;margin:0;padding:2px 4px;box-sizing:border-box;overflow:hidden;min-height:17px;font-size:.73em}
+.wall-agenda-time-block strong,.wall-agenda-time-block small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wall-agenda-nowline{position:absolute;left:0;right:0;border-top:2px solid #ff756f;color:#ffd9d5;font-size:.62em;pointer-events:none}
+.wall-agenda-month-cells{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding-top:4px}
+.wall-agenda-month-cells>strong{font-size:.77em;text-align:center}
+.wall-agenda-month-cells button{min-width:0;min-height:72px;display:grid;align-content:start;text-align:left;padding:4px;overflow:hidden}
+.wall-agenda-month-cells small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin:2px 0;padding:2px 3px;font-size:.65em}
+.wall-agenda-sources label{display:flex;align-items:center;gap:4px;font-size:.82em;min-height:30px}
 .wall-agenda{grid-template-columns:minmax(0,4fr) minmax(175px,1fr)}
 .wall-agenda-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .wall-agenda-days .wall-panel{min-height:31vh}
@@ -923,6 +1409,15 @@ export const wallCSS = `
 .wall-event[data-tint="2"]{background:#65522f;border-color:#f0bb58}
 .wall-event[data-tint="3"]{background:#6e493b;border-color:#ec967a}
 .wall-detail.media-gallery .media-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.wall-gallery-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-bottom:14px}
+.wall-gallery-player{align-self:start;position:sticky;top:66px;display:grid;gap:7px}
+.wall-gallery-player video,.wall-gallery-player img{width:100%;max-height:60vh;object-fit:contain;background:#0c1622;border-radius:6px}
+.wall-gallery-player p:empty{display:none}
+.wall-gallery-recent{min-width:0}
+.wall-gallery-recent h3{margin:0 0 8px}
+.wall-detail.media-gallery .wall-gallery-split .media-grid:not(.media-timeline){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.wall-detail.media-gallery .media-grid section.wall-media-selected{border-color:#86bfe8;box-shadow:0 0 0 1px #86bfe8}
+@media(max-width:720px){.wall-gallery-split{grid-template-columns:minmax(0,1fr)}.wall-gallery-player{position:static}}
 .wall-gallery-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 0}
 .wall-gallery-controls .wall-tabs{margin-right:auto}
 .wall-gallery-controls select[hidden]{display:none}

@@ -1,6 +1,6 @@
-import {STORES, WALL_KINDS} from "./wall.js?v=0.1.44";
-import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.44";
-import {cloneConfig} from "./compat.js?v=0.1.44";
+import {STORES, WALL_KINDS} from "./wall.js?v=0.1.45";
+import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.45";
+import {cloneConfig} from "./compat.js?v=0.1.45";
 
 export const widgetKinds = [
   ["lovelace", "Lovelace-kort"], ["news","Nyhedsbjælke"],
@@ -445,6 +445,16 @@ export function widgetInputs(hass, widget, change, sources=[]) {
   if(["wall-status","wall-weather"].includes(widget.kind)){
     fragment.append(entityPicker(hass,widget.entity?[widget.entity]:[],ids=>change("entity",ids[0]||""),
       {domains:["weather"],title:"Vejr fra Home Assistant",placeholder:"Automatisk valg af vejrentitet"}));
+    if(widget.kind==="wall-status"){
+      fragment.append(entityPicker(hass,widget.wallDevices||[],ids=>change("wallDevices",ids.slice(0,8)),
+        {domains:["switch","light","input_boolean","media_player"],multiple:true,title:"Enheder i topbjælken (valgfri)"}));
+    }
+    if(widget.kind==="wall-weather"){
+      for(const [key,domains,title] of [
+        ["weatherWarning",["sensor","binary_sensor"],"Varselsentitet for det valgte vejrsted (valgfri)"],
+        ["weatherSun",["sun"],"Solentitet for det valgte vejrsted (valgfri)"],
+      ])fragment.append(entityPicker(hass,widget[key]?[widget[key]]:[],ids=>change(key,ids[0]||""),{domains,title}));
+    }
     return fragment;
   }
   if(widget.kind==="wall-prices"){

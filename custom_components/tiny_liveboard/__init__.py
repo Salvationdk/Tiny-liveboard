@@ -141,6 +141,19 @@ def validate_layout(config):
             if (not isinstance(sources, dict) or set(sources) - {"rema", "netto", "kvickly", "discount365", "lidl", "foetex"}
                     or any(not isinstance(value, str) or not re.fullmatch(entity_pattern, value) for value in sources.values())):
                 raise ValueError("Invalid offers sensor")
+        if kind == "wall-status":
+            devices = widget.get("wallDevices", [])
+            if (not isinstance(devices, list) or len(devices) > 8
+                    or any(not isinstance(value, str) or not re.fullmatch(
+                        r"(?:switch|light|input_boolean|media_player)\.[a-z0-9_]{1,120}", value
+                    ) for value in devices)):
+                raise ValueError("Invalid wall device")
+        if kind == "wall-weather":
+            for key, pattern in (("weatherWarning", r"(?:sensor|binary_sensor)\.[a-z0-9_]{1,120}"),
+                                 ("weatherSun", r"sun\.[a-z0-9_]{1,120}")):
+                value = widget.get(key, "")
+                if not isinstance(value, str) or (value and not re.fullmatch(pattern, value)):
+                    raise ValueError("Invalid weather detail entity")
         if kind == "wall-prices" and widget.get("priceRegion", "auto") not in ("auto", "DK1", "DK2"):
             raise ValueError("Invalid spot price region")
         if kind in ("wall-status", "wall-weather", "wall-prices"):
@@ -361,7 +374,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-044", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.44",
+        "name": "tiny-liveboard-panel-045", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.45",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(

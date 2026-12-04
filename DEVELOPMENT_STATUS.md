@@ -2,6 +2,14 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.45 – detaljer fra vægpanelreferencerne
+
+- Vejrvisningen skifter mellem Home Assistant-vejrentiteter og viser vindkompas, atmosfære og sol, timegraf, nedbørsprognose og 7-dages udsigt. Valgfri sol- og varselsentiteter knyttes til primærkilden. DMI's officielle radar-API har dokumenterede rå radardata, men en oppetidsgaranti er ikke verificeret. Pladsen bruges til prognosedata fra den valgte kilde.
+- Kalenderens tidsraster, månedsvisning og filtre genbruger den eksisterende Google/HA-synkronisering. Nyheder har hurtiglæser og kildelink. QR-koder genereres lokalt med `qrcode-generator` 2.0.4 (MIT), som er bundlet med sin licens.
+- Galleriet har ét stort afspilningsfelt ved siden af medielisten, og kameraer kan skiftes fra fokusvisningen. Hjem & enheder bruger de eksisterende Home Assistant-tjenester og rapporterede egenskaber.
+- 37 Python-tests og 10 deltests samt JavaScript-kontroller bestod. Vejr, kalender, nyhedslæser, QR, enheder og indkøbsliste er afprøvet i Linux Chromium 96 ved 1920×1080, 1024×600 og 390×844. Kameraskift, snapshot og visning af galleri-billede er testet med simuleret Home Assistant.
+- Fysisk APPC, fysiske kameraer, Google-synkronisering og enhedsbetjening på brugerens installation afventer praktisk afprøvning.
+
 ## 0.1.44 – vægforside og indkøbsliste
 
 - Forsiden har hurtig adgang til eksisterende snapshot og kamerafiltreret galleri, streamopløsning når videodata er tilgængelige og en fremhævet næste kalenderaftale.
