@@ -46,3 +46,48 @@ def test_electricity_uses_actual_quarter_hour_and_fuel_is_local():
                 {"coordinates": {"latitude": 57.1, "longitude": 10.1}, "facility_number": 1,
                  "prices": [{"product_name": "Blyfri 95", "price": 13.50}]}]
     assert api["closest_station"](stations, 55.68, 11.10)["id"] == "5"
+
+
+def test_store_periods_use_published_ranges_and_handle_new_year():
+    from datetime import date, timedelta
+    from html import unescape
+    import json
+
+    api = load_functions("offers.py", {
+        "OfferParser", "parse_offers", "iso_day", "period", "printed_period",
+        "rema_metadata", "netto_metadata", "parse_store",
+    }, {
+        "HTMLParser": HTMLParser, "json": json, "re": re, "urljoin": urljoin, "unescape": unescape,
+        "date": date, "datetime": datetime, "timedelta": timedelta,
+        "DENMARK": ZoneInfo("Europe/Copenhagen"),
+        "MONTHS": "januar februar marts april maj juni juli august september oktober november december".split(),
+        "URLS": {"rema": "https://shop.rema1000.dk/avisvarer", "netto": "https://netto.dk/netto-avisen/"},
+    })
+    today = date(2026, 12, 31)
+    expected = {"valid_from": "2026-12-29", "valid_until": "2027-01-03"}
+    coop = "<span>Avisen gælder fra tirsdag den 29. december <br>til og med søndag den 3. januar 2027</span>"
+    assert api["parse_store"]("kvickly", coop, today)["catalogue"] == expected
+    assert api["printed_period"]("Fra tirsdag 29.12. til 3.1.", today, numeric=True) == expected
+    assert api["printed_period"]("Gælder fra 30. februar til 3. marts", today) == {}
+
+    catalogue = {"label": "Netto uge 53", "run_from": "2026-12-28T23:00:00+0000",
+                 "run_till": "2027-01-03T22:59:59+0000"}
+    deal = {"id": "test", "title": "Æbler", "brand": "netto", "membershipOffer": True,
+            "price": 18, "startTime": "2026-12-29T01:00:00", "endTime": "2027-01-04T00:59:59"}
+    html = '<a href="/"><h5>Æbler</h5><p class="text-heading-4xl">18 . -</p></a>'
+    pages = json.dumps([catalogue, deal], ensure_ascii=False, separators=(",", ":"))
+    result = api["parse_store"]("netto", html + pages, today)
+    assert result["catalogue"] == expected
+    assert {key: result["items"][0][key] for key in expected} == expected
+
+    nuxt = [
+        {"id": 1, "prices": 2}, 123, [3],
+        {"price": 4, "is_advertised": 5, "starting_at": 6, "ending_at": 7},
+        18, True, "2026-12-31T00:00:00+00:00", "2027-01-03T00:00:00+00:00",
+    ]
+    rema = '<a href="/varer/frugt/123-aebler"><h2>Æbler</h2><span class="row-span-2">18</span><span class="top-[2px]">00</span></a>'
+    source = rema + '<script id="__NUXT_DATA__">' + json.dumps(nuxt) + "</script>"
+    result = api["parse_store"]("rema", source, today)
+    assert result["items"][0]["valid_from"] == "2026-12-31"
+    assert result["items"][0]["valid_until"] == "2027-01-03"
+    assert result["catalogue"] is None

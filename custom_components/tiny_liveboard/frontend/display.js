@@ -1,13 +1,13 @@
-import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.42";
-import {shareDialog} from "./share.js?v=0.1.42";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.42";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.42";
-import {cloneConfig} from "./compat.js?v=0.1.42";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.42";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.42";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.42";
-import {studioCSS} from "./studio.js?v=0.1.42";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.42";
+import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.43";
+import {shareDialog} from "./share.js?v=0.1.43";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.43";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.43";
+import {cloneConfig} from "./compat.js?v=0.1.43";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.43";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.43";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.43";
+import {studioCSS} from "./studio.js?v=0.1.43";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.43";
 const EMPTY_NEWS=[];
 export function resolveProfile(base,name){const profile=name&&Object.hasOwn(base.profiles||{},name)?base.profiles[name]:null;return profile&&typeof profile==="object"&&!Array.isArray(profile)?{...base,...profile,profiles:base.profiles,_revision:base._revision}:base}
 export function scheduledProfile(base,screen,now=new Date(),zone="UTC"){
@@ -1240,9 +1240,22 @@ for(const id of [...new Set([...savedCalendars,...Object.keys(this._hass.states)
 const calendarValue=document.createElement("input");
 calendarValue.type="hidden";
 calendarValue.value=savedCalendars.join(",");
+const calendarWriteLabel=document.createElement("label");
+calendarWriteLabel.textContent="Standardkalender til nye aftaler";
+const calendarWrite=document.createElement("select");
+calendarWriteLabel.append(calendarWrite);
+inputs.calendarWrite=calendarWrite;
+const refreshWriteCalendar=preferred=>{
+  calendarWrite.replaceChildren(new Option("Vælg i kalenderen",""));
+  for(const id of calendarValue.value.split(",").filter(Boolean))
+    calendarWrite.add(new Option(this._hass.states[id]?.attributes?.friendly_name||id,id));
+  calendarWrite.value=[...calendarWrite.options].some(option=>option.value===preferred)?preferred:"";
+};
+refreshWriteCalendar(this.cfg.calendarWrite||"");
 calendarPicker.onchange=()=>{
   calendarValue.value=[...calendarPicker.selectedOptions].slice(0,8).map(option=>option.value).join(",");
   for(const option of calendarPicker.options)option.selected=calendarValue.value.split(",").includes(option.value);
+  refreshWriteCalendar(calendarWrite.value);
   calendarValue.dispatchEvent(new Event("change",{bubbles:true}));
 };
 inputs.calendars=calendarValue;
@@ -1664,7 +1677,7 @@ if(record)snapshot();for(const k in inputs){
   const el=inputs[k];
   if(el.tagName==="SELECT"&&value&&!Array.from(el.options).some(o=>o.value===value))el.add(new Option(value,value));
   el.value=value;
-}for(const option of calendarPicker.options)option.selected=calendarValue.value.split(",").includes(option.value);mainElements=cloneConfig(v.elementSettings||{});dockNews.value=v.dockNews||"no";
+}for(const option of calendarPicker.options)option.selected=calendarValue.value.split(",").includes(option.value);refreshWriteCalendar(v.calendarWrite||"");mainElements=cloneConfig(v.elementSettings||{});dockNews.value=v.dockNews||"no";
 widgets.splice(0,widgets.length,...cloneConfig(Array.isArray(v.widgets)?v.widgets:[]));
 input.value=v.news||"";checks.forEach((c,i)=>c.checked=(v.sources??sources.slice(0,4)).includes(sources[i]));
 for(const [id,controls] of Object.entries(layerInputs)){
@@ -1726,7 +1739,7 @@ const cfg={...this.cfg,news:input.value,sources:sources.filter((_,i)=>checks[i].
 save.onclick=()=>saveLayout();
 const saveShared=command("Gem som fælles standard",()=>saveLayout(true));
 e.append(save);const close=document.createElement("button");close.textContent="Luk";close.onclick=()=>{e.dispose();e.remove()};e.append(close);
-const live=document.createElement("tiny-liveboard-board-042");
+const live=document.createElement("tiny-liveboard-board-043");
 live.previewMode=true;
 live.mode="normal";
 live.previewRatios=this.cameras?.map(camera=>camera.ratio);
@@ -1994,8 +2007,11 @@ const help=details("Hjælp til opsætning af en ekstra skærm");const steps=["Op
 
 const sourceSettings=group("Nyheder",sharedNews);
 const calendarHelp=document.createElement("p");
-calendarHelp.textContent="Vælg dine kalenderentiteter her. Google Kalender bliver synlig på listen, når du har tilføjet den i Home Assistant. Tilføj Kalender under Layout for at vise kommende aftaler.";
-const calendarSettings=group("Kalender",calendarHelp,calendarLabel);
+calendarHelp.textContent="Vælg din delte kalender både på listen og som standard. Google-kontoen i Home Assistant skal have ret til at ændre aftaler på den delte kalender, og integrationen skal have læse- og skriveadgang.";
+const googleSetup=document.createElement("a");
+googleSetup.href="https://www.home-assistant.io/integrations/google/";
+googleSetup.target="_blank";googleSetup.rel="noopener noreferrer";googleSetup.textContent="Opsæt Google Kalender ↗";
+const calendarSettings=group("Kalender",calendarHelp,calendarLabel,calendarWriteLabel,googleSetup);
 const cameraSettings=group("Kameraer",cameraSources,cameraMotion,cameraMedia);
 const driveReport=document.createElement("output");
 driveReport.setAttribute("role","status");
@@ -2131,7 +2147,7 @@ openTab("Layout");updateTargets.click()
 }
 }
 if(!customElements.get("tiny-liveboard"))customElements.define("tiny-liveboard",TinyLiveboard);
-customElements.define("tiny-liveboard-board-042",class extends TinyLiveboard {});
+customElements.define("tiny-liveboard-board-043",class extends TinyLiveboard {});
 class TinyLiveboardPanel extends HTMLElement {
   connectedCallback(){
     this.style.cssText="display:block;position:relative;width:100%;min-height:0;overflow:hidden";
@@ -2143,7 +2159,7 @@ class TinyLiveboardPanel extends HTMLElement {
       delete this.hass;
     }
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-042");
+      this.board=document.createElement("tiny-liveboard-board-043");
       this.board.panelView=true;
       this.board.style.cssText="display:block;width:100%;height:100%;min-height:0";
       this.append(this.board);
@@ -2153,14 +2169,14 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-customElements.define("tiny-liveboard-panel-042",class extends TinyLiveboardPanel {});
+customElements.define("tiny-liveboard-panel-043",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);
     if(!Number.isFinite(height)||height<240||height>2400)throw new Error("Tiny LiveBoard: height must be 240–2400 px");
     this.config={height,profile:typeof config.profile==="string"?config.profile:""};
     if(!this.board){
-      this.board=document.createElement("tiny-liveboard-board-042");
+      this.board=document.createElement("tiny-liveboard-board-043");
       const card=document.createElement("ha-card");
       card.style.cssText="overflow:hidden;position:relative";
       card.append(this.board);

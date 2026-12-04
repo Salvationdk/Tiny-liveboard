@@ -358,7 +358,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-042", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.42",
+        "name": "tiny-liveboard-panel-043", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.43",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -541,7 +541,12 @@ async def calendar_events(hass, connection, msg):
     except ValueError:
         connection.send_error(msg["id"], "invalid_range", "Invalid calendar range")
         return
-    connection.send_result(msg["id"], dict(result, writable=data["agenda"].writable_targets(connection.user, config)))
+    writable = data["agenda"].writable_targets(connection.user, config)
+    preferred = config.get("calendarWrite", "")
+    connection.send_result(msg["id"], dict(
+        result, writable=writable,
+        preferred=preferred if any(target["id"] == preferred for target in writable) else "",
+    ))
 
 
 @websocket_api.websocket_command({
@@ -605,8 +610,8 @@ async def wall_prices(hass, connection, msg):
 async def grocery_offers(hass, connection, msg):
     if request_config(hass, connection, msg) is None:
         return
-    rows = await hass.data[DOMAIN]["offers"].get(msg["retailer"])
-    connection.send_result(msg["id"], {"items": rows})
+    result = await hass.data[DOMAIN]["offers"].get(msg["retailer"])
+    connection.send_result(msg["id"], result)
 
 
 @websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/news_article", vol.Required("url"): str, vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64))})

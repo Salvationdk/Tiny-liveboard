@@ -2,6 +2,14 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.43 – tilbudsperioder og delt kalender
+
+- `offers.py` aflæser officielle tilbudsperioder fra alle seks kæder. Ved prøve med faktiske butikssider 4. december 2026 fandt parseren en avisperiode hos alle seks og individuel gyldighed for 23 REMA 1000-varer og fem Netto-varer. Automatisk varedata afventer fortsat en kilde hos Kvickly, 365discount, Lidl og føtex.
+- `frontend/store-logos` indeholder butiksmærker fra REMA 1000s officielle skemalogo, Nettos webstedslogo, Coops kædesider, Lidls webstedslogo og føtex' webstedslogo. Billederne vises fra Home Assistants statiske sti.
+- `frontend/wall.js` viser et responsivt tilbudsgitter og skelner mellem avisperioder og perioder for enkelte varer. Standardkalender til nye aftaler vælges i Studio. Backend returnerer kun forvalget, hvis brugeren kan skrive til kalenderen.
+- 36 Python-tests og 10 deltests samt JavaScript-kontroller bestod lokalt. Linux Chromium 96 viste de seks logoer og datoer uden vandret overflow ved 1920×1080, 1024×600 og 390×844. I samme browsertest gik en testaftale til den valgte fælleskalender via simuleret Home Assistant.
+- Ægte Google-synkronisering og fysisk APPC afventer praktisk afprøvning.
+
 ## 0.1.42 – danske helligdage, aftaler og Google Kalender
 
 - Implementeret i `agenda.py`, WebSocket-API'et og kalenderkortet. Helligdage beregnes automatisk ved læsning af et datointerval, også uden kalendertilknytning. Store bededag slutter i 2023.

@@ -249,54 +249,103 @@ function priceContent(root,board,widget,detail) {
   });
 }
 
+function shopLogo(key) {
+  const logo=el("img","","wall-store-logo");
+  logo.alt="";
+  logo.src=new URL("./store-logos/"+key+".png?v=0.1.43",import.meta.url).href;
+  logo.onerror=()=>{logo.hidden=true};
+  return logo;
+}
+
+export function offerPeriod(item) {
+  const parse=day=>{
+    if(typeof day!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(day))return null;
+    const date=new Date(day+"T12:00:00Z");
+    return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===day?date:null;
+  };
+  const first=parse(item?.valid_from),last=parse(item?.valid_until);
+  if(!first||!last||last<first)return "";
+  const full=date=>dateText(date,"Europe/Copenhagen",{day:"numeric",month:"short",year:"numeric"});
+  return first.getTime()===last.getTime()?full(first):
+    (first.getUTCFullYear()===last.getUTCFullYear()?dateText(first,"Europe/Copenhagen",{day:"numeric",month:"short"}):full(first))+" – "+full(last);
+}
+
 function shopContent(root,board,widget,expanded) {
-  let retailer="rema", query="", sequence=0;
-  const tabs=el("div","","wall-tabs"),cards=el("div","","wall-offer-grid"),message=el("p","","wall-muted");
-  const source=el("a");source.target="_blank";source.rel="noopener noreferrer";
-  const search=el("input");search.type="search";search.placeholder="Søg i tilbud";search.setAttribute("aria-label","Søg i tilbud");
-  const paint=items=>{
-    const filtered=items.filter(item=>item&&typeof item.name==="string"&&n(item.price)!==null&&item.name.toLocaleLowerCase("da-DK").includes(query));
+  let query="",sequence=0;
+  let current={items:[],catalogue:null};
+  const tabs=el("div","","wall-store-tabs"),cards=el("div","","wall-offer-grid"),message=el("p","","wall-muted");
+  const source=el("a","Åbn tilbudsavis ↗","wall-button wall-offer-link");
+  source.target="_blank";source.rel="noopener noreferrer";
+  const hero=el("div","","wall-store-hero"),heading=el("strong"),period=el("small");
+  const identity=el("div","","wall-store-identity"),label=el("div");
+  label.append(heading,period);identity.append(label);hero.append(identity);
+  if(expanded)hero.append(source);
+  const search=el("input","","wall-store-search");
+  search.type="search";search.placeholder="Søg efter en vare";search.setAttribute("aria-label","Søg efter en vare");
+  function paint() {
+    const today=dayKey(new Date(),"Europe/Copenhagen");
+    const rows=current.items.filter(item=>{
+      if(!item||typeof item.name!=="string"||n(item.price)===null)return false;
+      const dated=offerPeriod(item);
+      return (!dated||item.valid_until>=today)&&item.name.toLocaleLowerCase("da-DK").includes(query);
+    });
+    const dates=offerPeriod(current.catalogue);
+    period.textContent=dates?(current.catalogue.valid_from>today?"Næste avis · ":"Tilbudsavis · ")+dates:
+      current.loading?"Henter periode…":"Tilbudsavisens periode er ikke oplyst";
+    search.hidden=!current.items.length;
     cards.replaceChildren();
-    for(const entry of filtered.slice(0,expanded?48:4)){
-      const row=el("div","","wall-offer-row"),product=el("span",entry.name);
-      if(entry.note)product.append(el("small",entry.note,"wall-muted"));
+    for(const entry of rows.slice(0,expanded?48:3)){
+      const row=el("article","","wall-offer-row"),product=el("div","","wall-offer-product");
+      product.append(el("strong",entry.name));
+      const note=offerPeriod(entry);
+      if(expanded&&entry.note)product.append(el("small",entry.note,"wall-muted"));
+      product.append(el("small",note?"Gælder "+note:"Vareperiode ikke oplyst","wall-offer-dates"));
       row.append(product,el("b",money(entry.price)+" kr."));
       cards.append(row);
     }
-    message.textContent=filtered.length?"":items.length?"Ingen tilbud matcher søgningen.":"Ingen produktpriser tilgængelige. Se butikkens egen tilbudsavis.";
-  };
-  let current=[];
-  const load=async key=>{
-    retailer=key;
-    const generation=++sequence, [name,url]=STORES[key];
-    source.href=url;source.textContent="Åbn "+name+"s tilbudsavis ↗";
+    message.hidden=rows.length>0;
+    message.textContent=current.loading?"Henter tilbud…":current.unavailable?"Tilbudssiden kunne ikke hentes. Prøv butikkens egen tilbudsavis.":
+      query?"Ingen varer matcher søgningen.":expanded?"Se varerne i butikkens tilbudsavis.":"Se kædens tilbudsavis";
+  }
+  async function load(key) {
+    const requestId=++sequence, [name,url]=STORES[key];
+    source.href=url;source.setAttribute("aria-label","Åbn tilbudsavis for "+name);
+    heading.textContent=name;identity.replaceChildren(shopLogo(key),label);
     for(const b of tabs.children)b.setAttribute("aria-pressed",String(b.dataset.shop===key));
     const sensor=validState(board._hass,widget.offerSources?.[key]);
-    current=dataRows(sensor,["offers","items"]);
-    paint(current);
-    if(current.length||!["rema","netto"].includes(key))return;
+    const supplied=dataRows(sensor,["offers","items"]);
+    current={items:supplied,catalogue:null,loading:true};
+    paint();
     board.wallOffers??=new Map();
     const profile=board.newsProfileName();
     const cacheKey=profile+"/"+key;
     const previous=board.wallOffers.get(cacheKey);
     const request=previous&&Date.now()-previous.time<300000?previous.request:
-      board._hass.callWS({type:"tiny_liveboard/offers",retailer:key,profile}).then(result=>result.items||[],()=>[]);
-    if(!previous||request!==previous.request)board.wallOffers.set(cacheKey,{time:Date.now(),request});
-    message.textContent="Henter tilbud…";
-    const rows=await request;
-    if(generation!==sequence||!root.isConnected)return;
-    current=rows;paint(current);
-  };
-  if(expanded){
-    for(const [key,[name]] of Object.entries(STORES)){
-      const choose=button(name,()=>load(key));choose.dataset.shop=key;tabs.append(choose);
+      board._hass.callWS({type:"tiny_liveboard/offers",retailer:key,profile}).catch(()=>({unavailable:true}));
+    if(!previous||request!==previous.request){
+      if(board.wallOffers.size>=24)board.wallOffers.delete(board.wallOffers.keys().next().value);
+      board.wallOffers.set(cacheKey,{time:Date.now(),request});
     }
-    search.oninput=()=>{query=search.value.trim().toLocaleLowerCase("da-DK");paint(current)};
-    root.append(tabs,search);
+    const result=await request;
+    if(requestId!==sequence||!root.isConnected)return;
+    const catalogue=result?.catalogue;
+    if(catalogue?.url&&key==="lidl"&&catalogue.url.startsWith("https://www.lidl.dk/l/da/tilbudsavis/"))source.href=catalogue.url;
+    current={items:supplied.length?supplied:Array.isArray(result?.items)?result.items:[],catalogue,unavailable:result?.unavailable};
+    paint();
   }
+  if(expanded){
+    tabs.setAttribute("aria-label","Butik");
+    for(const [key,[name]] of Object.entries(STORES)){
+      const choose=button("",()=>{search.value=query="";void load(key)});
+      choose.append(shopLogo(key),el("span",name));choose.dataset.shop=key;tabs.append(choose);
+    }
+    search.oninput=()=>{query=search.value.trim().toLocaleLowerCase("da-DK");paint()};
+    root.append(tabs);
+  }
+  root.append(hero);
+  if(expanded)root.append(search);
   root.append(cards,message);
-  if(expanded)root.append(source);
-  void load(retailer);
+  void load("rema");
 }
 
 function newsContent(root, board, items) {
@@ -356,6 +405,8 @@ function agendaForm(zone, date, profile, board, saved) {
   guidance.hidden=true;
   const target=el("select"),kind=el("select");
   target.required=true;
+  target.setAttribute("aria-label","Kalender");
+  kind.setAttribute("aria-label","Type");
   kind.add(new Option("Aftale med klokkeslæt","timed"));
   kind.add(new Option("Heldagsbegivenhed","day"));
   kind.add(new Option("Fødselsdag · årlig","birthday"));
@@ -390,6 +441,7 @@ function agendaForm(zone, date, profile, board, saved) {
   const add=button("+ Ny aftale",()=>{
     if(!form.hidden)return;
     start.value=end.value=date();
+    if(preferredId)target.value=preferredId;
     status.textContent="";
     form.hidden=false;
     mode();
@@ -402,8 +454,11 @@ function agendaForm(zone, date, profile, board, saved) {
   actions.append(save,cancel);
   form.append(wrap("Kalender",target),wrap("Type",kind),wrap("Titel",title),wrap("Startdato",start),lastDay,starts,ends,
     wrap("Sted (valgfrit)",location),wrap("Noter (valgfrit)",notes),actions);
-  const local=el("small","Tidszone: "+zone);
-  toolbar.append(add,local);
+  const local=el("small","Tidszone: "+zone),defaultLabel=el("small");
+  const google=el("a","Åbn Google Kalender ↗","wall-button wall-offer-link");
+  google.href="https://calendar.google.com/";google.target="_blank";google.rel="noopener noreferrer";
+  toolbar.append(add,defaultLabel,local,google);
+  let preferredId="";
   let busy=false;
   form.onsubmit=async event=>{
     event.preventDefault();
@@ -424,7 +479,9 @@ function agendaForm(zone, date, profile, board, saved) {
     }catch(error){status.textContent=error?.message||"Kunne ikke gemme. Kontrollér kalenderen, før du prøver igen."}
     finally{busy=false;save.disabled=!target.value;cancel.disabled=false}
   };
-  function targets(items) {
+  function targets(items,preferred) {
+    preferredId=items.some(item=>item.id===preferred)?preferred:"";
+    defaultLabel.textContent=preferredId?"Nye aftaler: "+items.find(item=>item.id===preferredId).name:"";
     const selected=target.value,next=items.map(({id,name})=>new Option(name,id));
     if(JSON.stringify([...target.options].map(option=>[option.value,option.text]))!==JSON.stringify(next.map(option=>[option.value,option.text]))){
       target.replaceChildren(...next);
@@ -432,7 +489,7 @@ function agendaForm(zone, date, profile, board, saved) {
     }
     save.disabled=busy||!target.value;
     guidance.hidden=!!target.value;
-    guidance.textContent="Vælg en kalender med skriveadgang i Studio → Datakilder → Kalender. Brug Google Kalender eller Lokal kalender i Home Assistant.";
+    guidance.textContent="Vælg en kalender med skriveadgang i Studio → Datakilder → Kalender. Hvis kalenderen allerede er valgt, skal du kontrollere Home Assistants skriveadgang og deling i Google.";
     add.disabled=!target.value;
   }
   add.disabled=true;
@@ -496,7 +553,7 @@ function agendaContent(root,board,dialog) {
       const result=await board._hass.callWS({type:"tiny_liveboard/calendar",profile,start:month+"-01",
         end:offsetDay(nextMonth.toISOString().slice(0,10),7)});
       if(current!==generation||!dialog.open)return;
-      editor.targets(result.writable||[]);
+      editor.targets(result.writable||[],result.preferred);
       const events=result.items||[];
       const occurs=(event,day)=>event.startDay<=day&&(event.endDay||event.startDay)>=day;
       for(const [key,select,label] of monthButtons){
@@ -653,12 +710,30 @@ export const wallCSS = `
 
 .wall-tile-body .wall-plot{height:clamp(24px,4.7vh,65px)}
 .wall-tabs{display:flex;flex-wrap:wrap;gap:5px}
-.wall-offer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:8px}
-.wall-offer-row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--wall-border)}
-.wall-offer-row b{white-space:nowrap}
-.wall-offer-row small{display:block}
+.wall-store-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:7px}
+.wall-store-tabs button{min-width:0;min-height:64px;display:grid;place-items:center;gap:4px;padding:7px}
+.wall-store-tabs button[aria-pressed=true]{border-color:#7baedb;background:#2c4962}
+.wall-store-logo{object-fit:contain;display:block;width:76px;height:28px;max-width:100%;border-radius:3px}
+.wall-store-logo[hidden]{display:none}
+.wall-store-hero{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px;border:1px solid var(--wall-border);border-radius:10px;background:var(--wall-surface)}
+.wall-store-identity{display:flex;align-items:center;gap:10px;min-width:0}
+.wall-store-identity img{width:88px;height:36px;flex-shrink:0}
+.wall-store-identity strong,.wall-store-identity small{display:block;overflow-wrap:anywhere}
+.wall-store-identity small,.wall-offer-dates{color:#b1ccdf}
+.wall-offer-link{display:inline-flex;align-items:center;text-decoration:none}
+.wall-store-search{width:min(100%,360px);min-height:42px;padding:6px 12px;box-sizing:border-box;border:1px solid var(--wall-border);border-radius:8px;color:inherit;background:var(--wall-surface);font:inherit}
+.wall-offer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
+.wall-offer-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:11px;border:1px solid var(--wall-border);background:var(--wall-surface);border-radius:8px;min-width:0}
+.wall-offer-product{min-width:0;overflow-wrap:anywhere}
+.wall-offer-row b{white-space:nowrap;font-variant-numeric:tabular-nums;color:#f9dd91}
+.wall-offer-row small{display:block;margin-top:3px}
 .wall-tile-body .wall-offer-grid{grid-template-columns:1fr;gap:0}
-.wall-tile-body .wall-offer-row{padding:5px 0}
+.wall-tile-body .wall-store-hero{padding:4px 0;border:0;background:none}
+.wall-tile-body .wall-store-identity img{width:49px;height:24px}
+.wall-tile-body .wall-store-identity strong{display:none}
+.wall-tile-body .wall-offer-row{border:0;border-top:1px solid var(--wall-border);padding:4px 0;border-radius:0}
+.wall-tile-body .wall-offer-product strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+.wall-tile-body .wall-offer-dates{font-size:.77em;margin-top:1px}
 .wall-headlines{align-items:start}
 .wall-headlines article:first-child{grid-row:span 4}
 .wall-headlines article img{display:block;max-height:28vh;width:100%;object-fit:cover;margin:8px 0;border-radius:8px}

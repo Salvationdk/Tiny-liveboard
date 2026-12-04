@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.43
+
+- Officielle logoer og daterede tilbudsaviser fra REMA 1000, Netto, Kvickly, 365discount, Lidl og føtex. Vis individuel gyldighed for de REMA- og Netto-varer, der har periodedata.
+- Tilbudsvisningen bruger et responsivt gitter med plads til priser og lange produktnavne, samt tydelig genvej til butikkens egen avis.
+- Delte kalendere kan vælges som standardskrivemål i Studio. Aftaleformularen forvælger kun kalendere, der kan ændres af den nuværende bruger.
+
 ## 0.1.42
 
 - Vis danske helligdage automatisk i kalenderkortet og kalendervisningerne.

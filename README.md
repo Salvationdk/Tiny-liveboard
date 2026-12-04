@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.42`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.43`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -42,7 +42,7 @@ Kortet gemmes som en kopi. **Kopiér visning som kortstak** medtager visningens 
 | Vejrudsigt | Vælger en tilgængelig `weather.*`-entitet i Home Assistant. Tilføj **Meteorologisk institutt (Met.no)** under integrationer, hvis du mangler en. Den kræver ingen lokal sensor. Time- og døgnprognoser vises, når den valgte integration leverer dem. |
 | Kalender | Viser begivenheder fra de valgte Home Assistant-kalendere, herunder Google Calendar, hvis den er tilsluttet. |
 | El- og benzinpriser | Henter dansk spotpris fra Energinet og prisen på Blyfri 95 fra nærmeste OK-station med en offentlig pris. Standardvalget bruger Home Assistants placering. Spotprisen er ekskl. tariffer og afgifter. Benzinhistorik opbygges af de observationer, integrationen selv henter. |
-| Ugens tilbud | Henter offentligt viste varer fra REMA 1000 og Netto. Netto viser Netto+-priser, hvor det fremgår. Kvickly, 365discount, Lidl og føtex åbner kædens tilbudsavis. En valgfri Home Assistant-entitet kan levere produktlinjer for hver kæde via attributten `offers` med `name`, `price` og eventuelt `category` og `url`. |
+| Ugens tilbud | Viser de seks kæders officielle logoer og annoncerede tilbudsperioder. REMA 1000 og Netto viser også varer med pris og individuel gyldighed. Kvickly, 365discount, Lidl og føtex viser den officielle avisperiode og linker til varerne. En valgfri Home Assistant-entitet kan levere produktlinjer via attributten `offers` med `name`, `price` og eventuelt `valid_from` og `valid_until` (datoer som `YYYY-MM-DD`, begge inklusive). |
 
 ## Live Remote Studio
 
@@ -106,11 +106,12 @@ Gem en artikel i læseren og åbn kalenderikonet i tickeren. Arkivet er personli
 
 Danske helligdage vises automatisk, også uden en tilknyttet kalender. Bevægelige helligdage følger påsken. Store bededag vises i historikken til og med 2023. Helligdagene vises i Tiny LiveBoard og oprettes ikke som aftaler i Google Kalender.
 
-1. Tilføj [Google Kalender](https://www.home-assistant.io/integrations/google/) eller [Lokal kalender](https://www.home-assistant.io/integrations/local_calendar/) i Home Assistant. For Google skal integrationen have læse- og skriveadgang, hvis du vil oprette aftaler på skærmen.
-2. Vælg op til otte kalendere under **Studio → Datakilder → Kalender**, og tryk **Gem fælles datakilder**.
-3. Åbn kalenderkortet. Vælg en dato, tryk **+ Ny aftale**, og vælg en kalender og en type. Du kan vælge klokkeslæt, heldagsbegivenhed eller en fødselsdag, der gentages årligt. Fødselsdage den 29. februar vises den sidste dag i februar i år uden skuddag.
+1. Opret fx en **Familie**-kalender i [Google Kalender](https://calendar.google.com/). Invitér familien, og giv den Google-konto, du bruger i Home Assistant, ret til at ændre aftaler på kalenderen. Acceptér invitationen fra den konto, hvis kalenderen ejes af en anden.
+2. Tilføj [Google Kalender](https://www.home-assistant.io/integrations/google/) med **læse- og skriveadgang** i Home Assistant. Brug [Lokal kalender](https://www.home-assistant.io/integrations/local_calendar/) til aftaler, der kun skal ligge i Home Assistant.
+3. Vælg den delte kalender under **Studio → Datakilder → Kalender**, vælg den også under **Standardkalender til nye aftaler**, og tryk **Gem fælles datakilder**.
+4. Åbn kalenderkortet, og tryk **+ Ny aftale**. Kontrollér navnet i feltet **Kalender**, inden du gemmer. Du kan vælge klokkeslæt, heldagsbegivenhed eller en fødselsdag, der gentages årligt. Fødselsdage den 29. februar vises den sidste dag i februar i år uden skuddag.
 
-Aftaler gemmes direkte i den valgte kalender. Når du vælger Google, vises ændringer fra Google på skærmen, efter at Home Assistant har synkroniseret. LiveBoard genhenter den åbne kalender med få minutters mellemrum. Datoer og tider følger Home Assistants tidszone. Kun valgte kalendere med de nødvendige tilladelser kan vises eller ændres.
+Familien kan åbne den samme kalender i Google Kalender. Aftaler fra skærmen skrives direkte til den valgte kalender via Home Assistant. Ændringer fra Google vises efter Home Assistants synkronisering. Hvis kalenderen vises i Home Assistants kalenderoversigt, men ikke kan vælges til nye aftaler, så kontrollér både delingstilladelsen i Google og adgangstypen i Home Assistant. Datoer og tider følger Home Assistants tidszone.
 
 ## Kameraer, bevægelse og medier
 
