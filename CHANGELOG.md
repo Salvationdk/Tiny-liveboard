@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.44
+
+- Vægforsiden viser hurtigadgang til snapshot og kameragalleri, ikoner på informationskortene og den næste aftale.
+- Tilbudssiden søger på tværs af seks butikker og viser produktbilleder og kategorier fra kilderne, hvor de er tilgængelige.
+- Personlig indkøbsliste med tilbud, egne varer, afkrydsning og deling som tekst. Listen gemmes i Home Assistant og kan åbnes på en anden enhed via samme bruger.
+
 ## 0.1.43
 
 - Officielle logoer og daterede tilbudsaviser fra REMA 1000, Netto, Kvickly, 365discount, Lidl og føtex. Vis individuel gyldighed for de REMA- og Netto-varer, der har periodedata.

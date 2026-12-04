@@ -176,14 +176,27 @@ def rema_metadata(source, rows, today):
                 dates = period(iso_day(read(entry, "run_from")), iso_day(read(entry, "run_till")))
                 if dates:
                     catalogues.append(dates)
-        if isinstance(indices := read(entry, "prices"), list):
-            products[str(read(entry, "id"))] = indices
+        if isinstance(read(entry, "prices"), list):
+            products[str(read(entry, "id"))] = entry
 
     for row in rows:
         item = re.search(r"/(\d+)-[^/]+$", row["url"])
         if not item:
             continue
-        for index in products.get(item[1], []):
+        product = products.get(item[1])
+        if product is None:
+            continue
+        category = read(product, "department")
+        category = read(category, "name") if isinstance(category, dict) else None
+        if isinstance(category, str) and category.strip():
+            row["category"] = category.strip()[:60]
+        images = read(product, "images")
+        if isinstance(images, list) and images and type(images[0]) is int and 0 <= images[0] < len(values):
+            image = values[images[0]]
+            url = read(image, "small") if isinstance(image, dict) else None
+            if isinstance(url, str) and url.startswith("https://rema-product-images.digital.rema1000.dk/"):
+                row["image"] = url
+        for index in read(product, "prices"):
             value = values[index] if type(index) is int and 0 <= index < len(values) else None
             if (not isinstance(value, dict) or read(value, "is_advertised") is not True
                     or read(value, "price") != row["price"]):
@@ -224,6 +237,9 @@ def netto_metadata(source, rows):
                 dates = advertised
         if dates:
             key = (" ".join(item["title"].split()).casefold(), price)
+            image = item.get("offerImage")
+            if isinstance(image, str) and image.startswith("https://digitalassets.sallinggroup.com/"):
+                dates["image"] = image
             offers[key] = dates if key not in offers or offers[key] == dates else {}
     for row in rows:
         dates = offers.get((row["name"].casefold(), row["price"]))

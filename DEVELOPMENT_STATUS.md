@@ -2,6 +2,14 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.44 – vægforside og indkøbsliste
+
+- Forsiden har hurtig adgang til eksisterende snapshot og kamerafiltreret galleri, streamopløsning når videodata er tilgængelige og en fremhævet næste kalenderaftale.
+- Tilbudssiden søger blandt indlæste varer og samler de seks officielle tilbudsaviser. REMA 1000 og Netto leverer produktbilleder, hvor de offentliggør dem. REMA leverer også kategorier. De fire øvrige kæder vises med deres tilbudsaviser og eventuelle konfigurerede varekilder.
+- Personlige indkøbslister i `shopping.py` lagres i Home Assistant. Tilføjelser, ændringer og sletning begrænses til den aktuelle bruger. Deling bruger browserens deling eller kopiering af tekst.
+- 37 Python-tests og 10 deltests samt JavaScript-kontroller bestod. Indkøbsflowet er testet i Linux Chromium 96 ved 1920×1080, 1024×600 og 390×844, samt forsiden med næste aftale, snapshot og galleri i en simuleret Home Assistant. Officiel REMA-side leverede kategorier og billeder for 23 viste varer.
+- Fysisk APPC, faktiske snapshots, deling fra den fysiske browser og opbevaring på en virkelig Home Assistant-installation afventer.
+
 ## 0.1.43 – tilbudsperioder og delt kalender
 
 - `offers.py` aflæser officielle tilbudsperioder fra alle seks kæder. Ved prøve med faktiske butikssider 4. december 2026 fandt parseren en avisperiode hos alle seks og individuel gyldighed for 23 REMA 1000-varer og fem Netto-varer. Automatisk varedata afventer fortsat en kilde hos Kvickly, 365discount, Lidl og føtex.

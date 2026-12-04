@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.43`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.44`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -43,6 +43,10 @@ Kortet gemmes som en kopi. **Kopiér visning som kortstak** medtager visningens 
 | Kalender | Viser begivenheder fra de valgte Home Assistant-kalendere, herunder Google Calendar, hvis den er tilsluttet. |
 | El- og benzinpriser | Henter dansk spotpris fra Energinet og prisen på Blyfri 95 fra nærmeste OK-station med en offentlig pris. Standardvalget bruger Home Assistants placering. Spotprisen er ekskl. tariffer og afgifter. Benzinhistorik opbygges af de observationer, integrationen selv henter. |
 | Ugens tilbud | Viser de seks kæders officielle logoer og annoncerede tilbudsperioder. REMA 1000 og Netto viser også varer med pris og individuel gyldighed. Kvickly, 365discount, Lidl og føtex viser den officielle avisperiode og linker til varerne. En valgfri Home Assistant-entitet kan levere produktlinjer via attributten `offers` med `name`, `price` og eventuelt `valid_from` og `valid_until` (datoer som `YYYY-MM-DD`, begge inklusive). |
+
+På vægpanelet åbner **Galleri** optagelserne for det valgte kamera, og **Snapshot** bruger den eksisterende optagelsesadgang. Kalenderkortet fremhæver næste kommende aftale.
+
+Åbn **Ugens butikstilbud** for at søge på tværs af butikkerne og filtrere efter de kategorier, som kilderne leverer. Tilføj tilbud eller egne varer til **Indkøbslisten**, sæt flueben og fjern varer efter behov. Listen gemmes på din Home Assistant-bruger. Åbn Tiny LiveBoard med samme bruger på telefonen for at se den samme liste. Du kan også dele teksten med en anden app eller kopiere den. Summen omfatter priserne fra de tilføjede tilbud. Egne varer uden pris tæller ikke med.
 
 ## Live Remote Studio
 

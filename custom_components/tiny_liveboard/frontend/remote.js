@@ -1,7 +1,7 @@
-import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.43";
+import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.44";
 
 // Only JSON messages cross the Home Assistant WebSocket.
-export const frontendVersion = "0.1.43";
+export const frontendVersion = "0.1.44";
 
 export function deviceId() {
   const key = "tiny-liveboard-device";

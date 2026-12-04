@@ -23,6 +23,7 @@ from homeassistant.helpers.storage import Store
 from .agenda import Agenda, event_data
 from .offers import Offers, URLS as OFFER_URLS
 from .prices import WallPrices
+from .shopping import ShoppingLists
 from .drive import DriveUploads
 from .news import SOURCES, NewsEngine, settings
 from .migration import migrate_config, migrate_device_patch
@@ -296,6 +297,7 @@ async def async_setup_entry(hass, entry):
     config["_layout_schema"] = 2
     hass.data[DOMAIN] = {"media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "offers": Offers(hass), "prices": WallPrices(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
     data = hass.data[DOMAIN]
+    data["shopping"] = ShoppingLists(Store(hass, 1, DOMAIN + ".shopping"))
     drive = data["drive"] = DriveUploads(hass, entry, data["media"])
     data["media"].upload = drive.enqueue
     await drive.load()
@@ -335,6 +337,7 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, parse_card_config)
         websocket_api.async_register_command(hass, get_news)
         websocket_api.async_register_command(hass, grocery_offers)
+        websocket_api.async_register_command(hass, shopping_list)
         websocket_api.async_register_command(hass, wall_prices)
         websocket_api.async_register_command(hass, news_archive)
         websocket_api.async_register_command(hass, news_article)
@@ -358,7 +361,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-043", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.43",
+        "name": "tiny-liveboard-panel-044", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.44",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -612,6 +615,31 @@ async def grocery_offers(hass, connection, msg):
         return
     result = await hass.data[DOMAIN]["offers"].get(msg["retailer"])
     connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "tiny_liveboard/shopping",
+    vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)),
+    vol.Required("action"): vol.In(("list", "add", "check", "remove")),
+    vol.Optional("name"): vol.All(str, vol.Length(max=140)),
+    vol.Optional("store"): vol.In(tuple(OFFER_URLS)),
+    vol.Optional("cents"): vol.All(int, vol.Range(min=0, max=10_000_000)),
+    vol.Optional("item_id"): vol.Match(r"^[0-9a-f]{32}$"),
+    vol.Optional("checked"): bool,
+})
+@active_response
+async def shopping_list(hass, connection, msg):
+    if request_config(hass, connection, msg) is None:
+        return
+    if msg["action"] == "check" and "checked" not in msg:
+        connection.send_error(msg["id"], "invalid_item", "Status mangler.")
+        return
+    try:
+        items = await hass.data[DOMAIN]["shopping"].apply(connection.user.id, msg)
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_item", str(err))
+        return
+    connection.send_result(msg["id"], {"items": items})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/news_article", vol.Required("url"): str, vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64))})

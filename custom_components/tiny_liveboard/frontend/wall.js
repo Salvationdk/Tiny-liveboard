@@ -59,7 +59,7 @@ export function wallPreset(config, weatherEntity) {
       box("wall-weather","Vejrudsigt",1.75,60.3,22.9,31,{entity:weatherEntity||"",fullscreen:true}),
       box("calendar","Kalender",26.3,60.3,22.9,31,{fullscreen:true}),
       box("wall-prices","El- & benzinpriser",50.85,60.3,22.9,31,{fullscreen:true}),
-      box("wall-offers","REMA 1000 · Tilbud",75.4,60.3,22.85,31,{fullscreen:true}),
+      box("wall-offers","Ugens butikstilbud",75.4,60.3,22.85,31,{fullscreen:true}),
       {...news,...box("news","Nyheder",0,94,100,6,{z:24,newsClock:false,newsCalendar:false}),
         design:{...(news.design||{}),background:"#1a293a",radius:0}}
     ],
@@ -252,7 +252,7 @@ function priceContent(root,board,widget,detail) {
 function shopLogo(key) {
   const logo=el("img","","wall-store-logo");
   logo.alt="";
-  logo.src=new URL("./store-logos/"+key+".png?v=0.1.43",import.meta.url).href;
+  logo.src=new URL("./store-logos/"+key+".png?v=0.1.44",import.meta.url).href;
   logo.onerror=()=>{logo.hidden=true};
   return logo;
 }
@@ -270,55 +270,164 @@ export function offerPeriod(item) {
     (first.getUTCFullYear()===last.getUTCFullYear()?dateText(first,"Europe/Copenhagen",{day:"numeric",month:"short"}):full(first))+" – "+full(last);
 }
 
+function shoppingPanel(board, changed) {
+  const panel=el("aside","","wall-panel wall-basket");
+  const heading=el("h3","Indkøbsliste");
+  const list=el("div","","wall-basket-items"),summary=el("div","","wall-basket-total");
+  const status=el("small","","wall-muted");status.setAttribute("role","status");
+  const form=el("form","","wall-basket-add"),input=el("input");
+  input.placeholder="Tilføj egen vare…";input.setAttribute("aria-label","Egen vare");input.required=true;input.maxLength=140;
+  const submit=button("+ Tilføj",null);submit.type="submit";form.append(input,submit);
+  const sharing=el("div","","wall-basket-share"),text=el("textarea");
+  text.readOnly=true;text.hidden=true;text.rows=5;text.setAttribute("aria-label","Indkøbslisten som tekst");
+  const mobile=button("Del / kopiér liste",async()=>{
+    text.value=items.map(item=>(item.checked?"✓ ":"□ ")+item.quantity+" × "+item.name+
+      (item.store?" · "+STORES[item.store][0]:"")).join("\n");
+    if(typeof navigator.share==="function"){
+      try{await navigator.share({title:"Indkøbsliste",text:text.value});return}
+      catch(error){if(error.name==="AbortError")return}
+    }
+    try{await navigator.clipboard.writeText(text.value);status.textContent="Listen er kopieret."}
+    catch{text.hidden=false;text.focus();text.select()}
+  });
+  sharing.append(mobile,text);
+  panel.append(heading,list,form,summary,sharing,status);
+  let items=[],busy=false,loaded=false;
+  async function send(action, fields={}) {
+    if(busy)return false;
+    busy=true;status.textContent="";
+    try{
+      const data=await board._hass.callWS({type:"tiny_liveboard/shopping",profile:board.newsProfileName(),action,...fields});
+      items=Array.isArray(data?.items)?data.items:[];
+      loaded=true;
+      board.wallShoppingCount=items.filter(item=>!item.checked).reduce((count,item)=>count+item.quantity,0);
+      board.shadowRoot?.querySelectorAll(".wall-basket-jump").forEach(control=>{
+        control.textContent="Indkøbsliste ("+board.wallShoppingCount+")";
+      });
+      paint();changed();
+      return true;
+    }catch(error){status.textContent=error?.message||"Indkøbslisten kunne ikke opdateres.";return false}
+    finally{busy=false}
+  }
+  function paint() {
+    heading.textContent="Indkøbsliste ("+items.reduce((sum,item)=>sum+item.quantity,0)+")";
+    list.replaceChildren();
+    for(const key of [...Object.keys(STORES),""]){
+      const group=items.filter(item=>item.store===key);
+      if(!group.length)continue;
+      const title=el("div","","wall-basket-store");
+      if(key)title.append(shopLogo(key));
+      title.append(el("strong",key?STORES[key][0]:"Egne varer"));list.append(title);
+      for(const item of group){
+        const row=el("div","","wall-basket-item"),check=el("input");
+        check.type="checkbox";check.checked=item.checked;
+        const label=el("label");
+        label.append(check,el("span",item.quantity+" × "+item.name));
+        check.onchange=async()=>{if(!await send("check",{item_id:item.id,checked:check.checked}))check.checked=item.checked};
+        const remove=button("×",()=>send("remove",{item_id:item.id}));
+        remove.setAttribute("aria-label","Fjern "+item.name);
+        row.append(label,el("small",item.cents==null?"—":money(item.quantity*item.cents/100)+" kr."),remove);
+        list.append(row);
+      }
+    }
+    if(!items.length)list.append(el("p",loaded?"Listen er tom.":"Henter listen…","wall-muted"));
+    const total=items.reduce((sum,item)=>sum+(item.cents??0)*item.quantity,0);
+    summary.replaceChildren(el("span","Kendte priser"),el("strong",money(total/100)+" kr."));
+    mobile.disabled=!items.length;
+  }
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(await send("add",{name:input.value}))input.value="";
+    input.focus();
+  };
+  paint();
+  void send("list");
+  return {panel,add:(key,entry)=>send("add",{store:key,name:entry.name.slice(0,140),cents:Math.round(Number(entry.price)*100)}),
+    quantity:(key,entry)=>items.find(item=>item.store===key&&item.name===entry.name&&item.cents===Math.round(Number(entry.price)*100))?.quantity||0};
+}
+
 function shopContent(root,board,widget,expanded) {
-  let query="",sequence=0;
-  let current={items:[],catalogue:null};
+  let query="",category="",selection=expanded?"all":"rema";
+  const results=new Map();
   const tabs=el("div","","wall-store-tabs"),cards=el("div","","wall-offer-grid"),message=el("p","","wall-muted");
-  const source=el("a","Åbn tilbudsavis ↗","wall-button wall-offer-link");
-  source.target="_blank";source.rel="noopener noreferrer";
-  const hero=el("div","","wall-store-hero"),heading=el("strong"),period=el("small");
-  const identity=el("div","","wall-store-identity"),label=el("div");
-  label.append(heading,period);identity.append(label);hero.append(identity);
-  if(expanded)hero.append(source);
+  const catalogues=el("div","","wall-catalogues"),filters=el("div","","wall-tabs wall-shop-filters");
   const search=el("input","","wall-store-search");
   search.type="search";search.placeholder="Søg efter en vare";search.setAttribute("aria-label","Søg efter en vare");
+  const main=el("div","","wall-shop-main");
+  const list=expanded?shoppingPanel(board,paint):null;
+  const markets=Object.keys(STORES);
   function paint() {
+    if(!root.isConnected)return;
+    const keys=selection==="all"?markets:[selection];
     const today=dayKey(new Date(),"Europe/Copenhagen");
-    const rows=current.items.filter(item=>{
-      if(!item||typeof item.name!=="string"||n(item.price)===null)return false;
-      const dated=offerPeriod(item);
-      return (!dated||item.valid_until>=today)&&item.name.toLocaleLowerCase("da-DK").includes(query);
-    });
-    const dates=offerPeriod(current.catalogue);
-    period.textContent=dates?(current.catalogue.valid_from>today?"Næste avis · ":"Tilbudsavis · ")+dates:
-      current.loading?"Henter periode…":"Tilbudsavisens periode er ikke oplyst";
-    search.hidden=!current.items.length;
+    catalogues.replaceChildren();
+    const rows=[];
+    for(const key of keys){
+      const result=results.get(key);
+      const [name,url]=STORES[key];
+      const dates=offerPeriod(result?.catalogue);
+      const source=el(expanded?"a":"div","","wall-store-hero");
+      if(expanded){
+        const direct=result?.catalogue?.url;
+        source.href=key==="lidl"&&direct?.startsWith("https://www.lidl.dk/l/da/tilbudsavis/")?direct:url;
+        source.target="_blank";source.rel="noopener noreferrer";source.setAttribute("aria-label","Åbn tilbudsavis for "+name);
+      }
+      const identity=el("div","","wall-store-identity"),label=el("div");
+      label.append(el("strong",name),el("small",dates?(result.catalogue.valid_from>today?"Næste · ":"")+dates:
+        result?.loading?"Henter periode…":result?.unavailable?"Avis utilgængelig":"Periode ikke oplyst"));
+      identity.append(shopLogo(key),label);source.append(identity);catalogues.append(source);
+      for(const item of result?.items||[]){
+        if(!item||typeof item.name!=="string"||n(item.price)===null||Number(item.price)<0||Number(item.price)>100000)continue;
+        if(offerPeriod(item)&&item.valid_until<today)continue;
+        rows.push({key,item});
+      }
+    }
+    filters.replaceChildren();
+    const categories=[...new Set(rows.map(({item})=>item.category).filter(value=>typeof value==="string"&&value.trim()))].sort();
+    if(!categories.includes(category))category="";
+    if(expanded&&categories.length){
+      for(const key of ["",...categories]){
+        const choice=button(key||"Alle kategorier",()=>{category=key;paint()});
+        choice.setAttribute("aria-pressed",String(category===key));filters.append(choice);
+      }
+    }
+    const matching=rows.filter(({item})=>(!category||item.category===category)&&item.name.toLocaleLowerCase("da-DK").includes(query));
     cards.replaceChildren();
-    for(const entry of rows.slice(0,expanded?48:3)){
+    for(const {key,item} of matching.slice(0,expanded?48:3)){
       const row=el("article","","wall-offer-row"),product=el("div","","wall-offer-product");
-      product.append(el("strong",entry.name));
-      const note=offerPeriod(entry);
-      if(expanded&&entry.note)product.append(el("small",entry.note,"wall-muted"));
-      product.append(el("small",note?"Gælder "+note:"Vareperiode ikke oplyst","wall-offer-dates"));
-      row.append(product,el("b",money(entry.price)+" kr."));
+      if(expanded){
+        const brand=el("div","","wall-offer-brand");brand.append(shopLogo(key),el("span",STORES[key][0]));product.append(brand);
+      }
+      product.append(el("strong",item.name));
+      const dates=offerPeriod(item);
+      if(expanded&&item.note)product.append(el("small",item.note,"wall-muted"));
+      product.append(el("small",dates?"Gælder "+dates:"Vareperiode ikke oplyst","wall-offer-dates"));
+      row.append(product,el("b",money(item.price)+" kr."));
+      if(expanded){
+        if(typeof item.image==="string"&&/^https:\/\/(?:rema-product-images\.digital\.rema1000\.dk|digitalassets\.sallinggroup\.com)\//.test(item.image)){
+          const image=el("img","","wall-product-image");image.alt="";image.loading="lazy";image.referrerPolicy="no-referrer";
+          image.src=item.image;image.onerror=()=>image.remove();row.append(image);
+        }
+        const amount=list.quantity(key,item);
+        const add=button(amount?"Tilføj én mere ("+amount+")":"+ Tilføj til liste",async()=>{
+          add.disabled=true;
+          if(!await list.add(key,item))add.disabled=false;
+        });
+        row.append(add);
+      }
       cards.append(row);
     }
-    message.hidden=rows.length>0;
-    message.textContent=current.loading?"Henter tilbud…":current.unavailable?"Tilbudssiden kunne ikke hentes. Prøv butikkens egen tilbudsavis.":
-      query?"Ingen varer matcher søgningen.":expanded?"Se varerne i butikkens tilbudsavis.":"Se kædens tilbudsavis";
+    message.hidden=!!matching.length;
+    message.textContent=keys.some(key=>results.get(key)?.loading)?"Henter tilbud…":
+      query?"Ingen varer matcher søgningen.":expanded?"Se varerne i butikkernes tilbudsaviser.":"Åbn ugens tilbud";
   }
   async function load(key) {
-    const requestId=++sequence, [name,url]=STORES[key];
-    source.href=url;source.setAttribute("aria-label","Åbn tilbudsavis for "+name);
-    heading.textContent=name;identity.replaceChildren(shopLogo(key),label);
-    for(const b of tabs.children)b.setAttribute("aria-pressed",String(b.dataset.shop===key));
+    if(results.has(key))return;
     const sensor=validState(board._hass,widget.offerSources?.[key]);
     const supplied=dataRows(sensor,["offers","items"]);
-    current={items:supplied,catalogue:null,loading:true};
-    paint();
+    results.set(key,{items:supplied,loading:true});
     board.wallOffers??=new Map();
-    const profile=board.newsProfileName();
-    const cacheKey=profile+"/"+key;
+    const profile=board.newsProfileName(),cacheKey=profile+"/"+key;
     const previous=board.wallOffers.get(cacheKey);
     const request=previous&&Date.now()-previous.time<300000?previous.request:
       board._hass.callWS({type:"tiny_liveboard/offers",retailer:key,profile}).catch(()=>({unavailable:true}));
@@ -327,25 +436,35 @@ function shopContent(root,board,widget,expanded) {
       board.wallOffers.set(cacheKey,{time:Date.now(),request});
     }
     const result=await request;
-    if(requestId!==sequence||!root.isConnected)return;
-    const catalogue=result?.catalogue;
-    if(catalogue?.url&&key==="lidl"&&catalogue.url.startsWith("https://www.lidl.dk/l/da/tilbudsavis/"))source.href=catalogue.url;
-    current={items:supplied.length?supplied:Array.isArray(result?.items)?result.items:[],catalogue,unavailable:result?.unavailable};
+    results.set(key,{items:supplied.length?supplied:Array.isArray(result?.items)?result.items:[],
+      catalogue:result?.catalogue,unavailable:result?.unavailable});
+    paint();
+  }
+  function select(key) {
+    selection=key;category="";
+    for(const control of tabs.children)control.setAttribute("aria-pressed",String(control.dataset.shop===key));
+    for(const market of key==="all"?markets:[key])void load(market);
     paint();
   }
   if(expanded){
-    tabs.setAttribute("aria-label","Butik");
-    for(const [key,[name]] of Object.entries(STORES)){
-      const choose=button("",()=>{search.value=query="";void load(key)});
-      choose.append(shopLogo(key),el("span",name));choose.dataset.shop=key;tabs.append(choose);
+    const chooseAll=button("Alle butikker",()=>select("all"));chooseAll.dataset.shop="all";tabs.append(chooseAll);
+    for(const key of markets){
+      const choose=button("",()=>select(key));
+      choose.append(shopLogo(key),el("span",STORES[key][0]));choose.dataset.shop=key;tabs.append(choose);
     }
     search.oninput=()=>{query=search.value.trim().toLocaleLowerCase("da-DK");paint()};
-    root.append(tabs);
+    main.append(catalogues,filters,cards,message);
+    const split=el("div","","wall-shop-split");split.append(main,list.panel);
+    root.append(search,tabs,split);
+  }else{
+    root.append(catalogues,cards,message);
+    if(!board.previewMode){
+      const jump=button("Indkøbsliste"+(board.wallShoppingCount===undefined?"":" ("+board.wallShoppingCount+")"),
+        ()=>openWallView(board,"wall-offers",widget));
+      jump.classList.add("wall-basket-jump");root.append(jump);
+    }
   }
-  root.append(hero);
-  if(expanded)root.append(search);
-  root.append(cards,message);
-  void load("rema");
+  select(selection);
 }
 
 function newsContent(root, board, items) {
@@ -640,7 +759,7 @@ export function paintWallTile(root,board,widget) {
 export const wallCSS = `
 .board.wall-dashboard{
   --wall-bg:#101827;--wall-surface:#1a293a;--wall-border:#35495b;--wall-text:#f2f6fa;--wall-muted:#a8b8c8;
-  color:var(--wall-text);background:var(--wall-bg);
+  color:var(--wall-text);background:radial-gradient(ellipse at 48% 5%,#273e51 0%,#142233 56%,var(--wall-bg) 85%);
   font-family:system-ui,sans-serif;
 }
 .board.wall-dashboard .camera,.board.wall-dashboard .ha-widget:not([data-kind="news"]):not([data-kind="wall-status"]){
@@ -660,6 +779,16 @@ export const wallCSS = `
 .board.wall-dashboard .widget-fullscreen{left:auto;right:4px;top:3px;min-width:36px;min-height:34px;background:#23374c;border:1px solid var(--wall-border)}
 .board.wall-dashboard .camera .capture-tools{top:12px;bottom:auto;right:auto;left:12px;border-radius:24px!important}
 .wall-camera-toolbar{position:absolute;top:12px;right:12px;z-index:16;display:flex;gap:6px}
+.wall-card-icon{display:none}
+.board.wall-dashboard .wall-card-icon{display:inline-flex;color:#9fc4e5;vertical-align:middle;margin-right:8px;--mdc-icon-size:1.04em}
+.wall-camera-toolbar.wall-camera-compact{left:8px;right:8px;top:8px;gap:4px;justify-content:flex-end;align-items:flex-start}
+.wall-camera-compact .wall-button,.wall-camera-quality{font-size:clamp(10px,1vw,15px);background:#15263be8}
+.wall-camera-compact .wall-button{min-height:36px;padding:4px 8px}
+.wall-camera-quality{margin-right:auto;white-space:nowrap;color:#d9e8f4;border-radius:6px;padding:5px 8px}
+.wall-camera-quality[hidden]{display:none}
+.wall-camera-feedback{background:#15263be8;border-radius:6px;padding:5px 8px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8em}
+.wall-camera-feedback:empty,.wall-camera-toolbar:not(.wall-camera-compact) .wall-camera-feedback{display:none}
+.wall-agenda-next{display:block;color:#a8d7fc;border-radius:5px;background:#263f55;padding:5px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wall-camera-toolbar[hidden],.wall-camera-toolbar button[hidden]{display:none}
 .wall-button{color:inherit;background:#24374a;border:1px solid var(--wall-border,#35495b);border-radius:8px;min-height:36px;padding:4px 12px}
 .wall-button[aria-pressed=true]{background:#365571}
@@ -722,6 +851,39 @@ export const wallCSS = `
 .wall-store-identity small,.wall-offer-dates{color:#b1ccdf}
 .wall-offer-link{display:inline-flex;align-items:center;text-decoration:none}
 .wall-store-search{width:min(100%,360px);min-height:42px;padding:6px 12px;box-sizing:border-box;border:1px solid var(--wall-border);border-radius:8px;color:inherit;background:var(--wall-surface);font:inherit}
+.wall-shop-split{display:grid;grid-template-columns:minmax(0,3fr) minmax(240px,1fr);align-items:start;gap:12px}
+.wall-shop-main{min-width:0;display:grid;gap:9px}
+.wall-catalogues{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:7px}
+.wall-catalogues a{color:inherit;text-decoration:none;padding:7px}
+.wall-catalogues a:hover,.wall-catalogues a:focus-visible{border-color:#82b5df}
+.wall-catalogues .wall-store-identity img{width:45px;height:24px}
+.wall-catalogues strong,.wall-catalogues small{font-size:.77em}
+.wall-shop-filters:empty{display:none}
+.wall-detail .wall-offer-grid{grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px}
+.wall-detail .wall-offer-row{display:grid;align-content:start;grid-template-columns:minmax(0,1fr) minmax(46px,31%);grid-template-rows:auto auto 1fr auto;min-height:145px;background:linear-gradient(145deg,#21364a,#172435)}
+.wall-detail .wall-offer-product{grid-row:1;grid-column:1/-1}
+.wall-offer-brand{display:flex;align-items:center;gap:6px;color:#b1ccdf;font-size:.73em;margin-bottom:4px}
+.wall-offer-brand img{width:39px;height:19px}
+.wall-detail .wall-offer-row b{grid-column:1;grid-row:2;align-self:center}
+.wall-product-image{grid-column:2;grid-row:2/4;width:100%;height:62px;object-fit:contain}
+.wall-detail .wall-offer-row button{grid-column:1/-1;min-height:40px}
+.wall-basket{position:sticky;top:66px;display:grid;gap:10px;background:linear-gradient(150deg,#22384b,#172435)}
+.wall-basket h3{padding-bottom:8px;border-bottom:1px solid var(--wall-border)}
+.wall-basket-store{display:flex;align-items:center;gap:7px;margin:6px 0;color:#a8cdf0;font-size:.85em}
+.wall-basket-store img{width:34px;height:18px}
+.wall-basket-item{display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--wall-border);padding:4px 0}
+.wall-basket-item label{display:flex;align-items:center;gap:6px;min-width:0;flex:1;overflow-wrap:anywhere;cursor:pointer}
+.wall-basket-item label input{width:18px;height:18px;flex-shrink:0}
+.wall-basket-item input:checked+span{text-decoration:line-through}
+.wall-basket-item small{white-space:nowrap}
+.wall-basket-item button{min-width:36px;padding:0 6px}
+.wall-basket-add{display:flex;gap:5px}
+.wall-basket-add input,.wall-basket textarea{box-sizing:border-box;min-width:0;width:100%;font:inherit;background:#101e2c;color:inherit;border:1px solid var(--wall-border);border-radius:8px;padding:7px}
+.wall-basket-add button{white-space:nowrap;padding-inline:8px}
+.wall-basket-total{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;background:#283f55;border-radius:8px;padding:8px;font-size:.92em}
+.wall-basket-share textarea{margin-top:5px}
+.wall-basket-jump{margin:4px 0;align-self:start;min-height:32px}
+@media(max-width:850px){.wall-shop-split{grid-template-columns:1fr}.wall-basket{position:static}}
 .wall-offer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
 .wall-offer-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:11px;border:1px solid var(--wall-border);background:var(--wall-surface);border-radius:8px;min-width:0}
 .wall-offer-product{min-width:0;overflow-wrap:anywhere}
