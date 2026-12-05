@@ -547,6 +547,7 @@ async def reset_layouts(hass, connection, msg):
         await data["store"].async_save(config)
         data["config"] = config
         data["remote"].reset_layout_sessions()
+        data["playback"].clear()
         connection.send_result(msg["id"], config)
 
 
@@ -561,6 +562,8 @@ async def save_config(hass, connection, msg):
             connection.send_error(msg["id"], "conflict", "Configuration changed; reopen Studio")
             return
         try:
+            if len(json.dumps(msg["config"], allow_nan=False).encode()) > 512 * 1024:
+                raise ValueError("Configuration too large")
             config = migrate_config(dict(msg["config"], _revision=revision + 1, _layout_schema=2))
             config["_layout_generation"] = data["config"].get("_layout_generation", 0)
             validate_screen_config(config)
@@ -926,6 +929,16 @@ async def rewind_history(hass, connection, msg):
 async def media_gallery(hass, connection, msg):
     cfg = request_config(hass, connection, msg)
     if cfg is None:
+        return
+    required = {"resolve": ("kind", "file"), "thumbnail": ("kind", "file"),
+                "delete": ("kind", "file"), "lock": ("kind", "file"),
+                "unlock": ("kind", "file"), "rename": ("kind", "file", "label"),
+                "clip": ("kind", "file", "start", "end")}
+    if any(key not in msg for key in required.get(msg["action"], ())):
+        connection.send_error(msg["id"], "invalid_item", "Manglende medieoplysninger.")
+        return
+    if msg["action"] == "thumbnail" and msg.get("kind") != "recordings":
+        connection.send_error(msg["id"], "invalid_item", "Miniaturer kræver en optagelse.")
         return
     if msg.get("kind") == "rolling" and (msg["action"] not in ("resolve", "clip") or not REWIND_NAME.fullmatch(msg.get("file", ""))):
         connection.send_error(msg["id"], "invalid_item", "Ugyldigt arkivsegment.")
