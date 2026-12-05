@@ -111,7 +111,7 @@ export function designEditor(widget,onChange){
     section.addEventListener("change",refresh);
   }
   const fields=widget.kind==="wall-weather"?[
-    ...designFields,["weatherIconAnimated","Animer vejrikoner","check"],
+    ...designFields,["weatherDmi","Suppler med lokale DMI-observationer (sender HA-position til DMI)","check"],["weatherIconAnimated","Animer vejrikoner","check"],
     ["weatherBackground","Vejrbaggrund",["none","dynamic","animated"]],
     ["weatherIconColor","Vejrikon · farve","color"],
     ["weatherIconScale","Vejrikon · størrelse (%)",50,180],
