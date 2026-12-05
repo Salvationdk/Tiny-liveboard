@@ -73,9 +73,12 @@ def validate_layout(config):
             "margin": (0, 60), "gap": (0, 60),
             "headlineSize": (10, 120), "descriptionSize": (10, 120),
             "sourceSize": (10, 120), "timestampSize": (10, 120),
+            "weatherIntensity": (0, 100), "weatherSpeed": (0, 100),
         }
         choices = {"font": ("system", "sans", "serif", "mono"), "align": ("left", "center", "right"),
-                   "vertical": ("start", "center", "end")}
+                   "vertical": ("start", "center", "end"),
+                   "weatherIconPack": ("classic", "line", "color", "neon"),
+                   "weatherBackground": ("none", "dynamic", "animated")}
         for key, value in design.items():
             if key in colors:
                 valid = isinstance(value, str) and bool(re.fullmatch(
@@ -84,7 +87,7 @@ def validate_layout(config):
                 valid = number(value) and ranges[key][0] <= value <= ranges[key][1]
             elif key in choices:
                 valid = value in choices[key]
-            elif key in ("shadow", "dividers"):
+            elif key in ("shadow", "dividers", "weatherIconAnimated"):
                 valid = type(value) is bool
             else:
                 valid = False
