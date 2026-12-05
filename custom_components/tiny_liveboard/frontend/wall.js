@@ -597,14 +597,25 @@ function priceContent(root,board,widget,detail) {
     })),money));
     tank.append(price("Blyfri 95",fuelState?.state??fuel?.value,fuelUnit));
     if(fuelState)tank.append(el("small",fuelState.attributes?.friendly_name||widget.fuelEntity,"wall-muted"));
-    else if(fuel)tank.append(el("small","OK · "+fuel.name+" · "+number(fuel.distance)+" km","wall-muted"));
+    else if(fuel){
+      tank.append(el("small","OK · "+(fuel.name||"Station")+" · "+number(fuel.distance)+" km","wall-muted"));
+      const stamp=typeof fuel.updated==="string"&&/(Z|[+-]\d{2}:?\d{2})$/.test(fuel.updated)?Date.parse(fuel.updated):NaN;
+      const age=Date.now()-stamp;
+      tank.append(el("small",Number.isFinite(stamp)&&age>=0?"Pris opdateret "+dateText(stamp,zone,{day:"numeric",month:"short"})+" kl. "+timeText(stamp,zone)+(age>86400000?" · over 24 timer gammel":""):"Prisens opdateringstid ikke bekræftet","wall-muted"));
+      const history=(fuel.history||[]).filter(row=>n(row.value)!==null).sort((a,b)=>a.date.localeCompare(b.date));
+      const previous=history.filter(row=>row.date<dayKey(new Date(),zone)).pop();
+      if(previous&&n(fuel.value)!==null){
+        const difference=Number(fuel.value)-Number(previous.value);
+        tank.append(el("small",Math.abs(difference)<.005?"Uændret siden seneste registrerede dag":(difference>0?"+":"")+money(difference)+" kr./l siden "+previous.date,"wall-muted"));
+      }
+    }else tank.append(el("small","Ingen tilgængelig brændstofpris","wall-muted"));
     if(!powerState)energy.append(el("small","Energinet"+(electricity?.zone?" · "+electricity.zone:"")+" · Spotpris uden afgifter og tariffer","wall-muted"));
     if(detail){
       if(!powerState&&electricity?.quarters?.length)energy.append(el("h3","Spotpris pr. kvarter"),chart(electricity.quarters.map(row=>({value:row.value,label:timeText(row.date,zone)})),money));
       if(!powerState&&electricity?.history?.length)energy.append(el("h3","Seneste 30 dage"),chart(electricity.history.map(row=>({value:row.value,label:row.date.slice(5)})),money,"history"));
       if(!fuelState&&fuel?.history?.length){
         tank.append(el("h3","Seneste 30 dage"),chart(fuel.history.map(row=>({value:row.value,label:row.date.slice(5)})),money,"history"));
-        tank.append(el("h3","Månedligt gennemsnit"),chart(fuel.months.map(row=>({value:row.value,label:row.date})),money));
+        tank.append(el("h3","Månedligt gennemsnit"),chart((fuel.months||[]).map(row=>({value:row.value,label:row.date})),money));
       }
       if(!fuelState)tank.append(el("small",fuel?"Kilde: OK · Historik opsamles fra første visning.":"Ingen pris fundet for en OK-station i nærheden.","wall-muted"));
     }
