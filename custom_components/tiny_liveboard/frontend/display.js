@@ -1561,6 +1561,7 @@ const advancedLayout=details("Avanceret layout");
 advancedLayout.append(cl,gridLabel,dockNews);
 settings.append(advancedLayout);
 const undoStack=[],redoStack=[];
+let copiedDesign=null;
 const editorState=()=>({draft:cloneConfig(draft),config:capture(),profiles:cloneConfig(profiles),screens:screenAssignments.value,schedules:schedules.value});
 const snapshot=()=>{undoStack.push(editorState());if(undoStack.length>50)undoStack.shift();redoStack.length=0};
 const restore=(from,to)=>{
@@ -1810,6 +1811,29 @@ const drawLayerInspector=()=>{
     label.append(scale);geometry.append(label,note);
   }
   widgetList.append(geometry);
+  const designTools=details("Kopiér og nulstil design");
+  const copyStatus=document.createElement("small");
+  const paste=command("Indsæt design",()=>{
+    if(!copiedDesign||copiedDesign.kind!==(item.kind||"camera"))return;
+    change("design",cloneConfig(copiedDesign.value));redrawInspector();
+  });
+  paste.disabled=!copiedDesign||copiedDesign.kind!==(item.kind||"camera");
+  designTools.append(command("Kopiér design",()=>{
+    copiedDesign={kind:item.kind||"camera",value:cloneConfig(item.design||{})};
+    paste.disabled=false;copyStatus.textContent="Design kopieret";
+  }),paste,command("Nulstil design",()=>{change("design",{});redrawInspector()}),copyStatus);
+  widgetList.append(designTools);
+  const alignment=details("Justér element til layout");
+  for(const [label,axis,position] of [["Venstre","x",0],["Vandret center","x",.5],["Højre","x",1],["Top","y",0],["Lodret center","y",.5],["Bund","y",1]]){
+    const btn=command(label,()=>{
+      if(item.locked||bottomTicker)return;
+      snapshot();active.box[axis]=(100-active.box[axis==="x"?"w":"h"])*position;
+      if(active.index===undefined)custom.checked=true;
+      redraw();redrawInspector();queuePreview();
+    });
+    btn.disabled=!!item.locked||bottomTicker;alignment.append(btn);
+  }
+  widgetList.append(alignment);
   const design=designEditor(item,change,this._hass),timing=elementScheduleEditor(item,change,redrawInspector);
   design.open=false;timing.open=false;
   if(active.index===undefined){
