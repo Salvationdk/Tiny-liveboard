@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.52
+
+- Syv lokale vejrikonstile, Studio-forhåndsvisning og animerede vejrbaggrunde.
+- Valgfrie DMI-observationer, radarhistorik, zoom, tidslinje og boligmarkering.
+- Forenklet geografisk kortlag og valgfri historiske lynmarkeringer.
+- Radar er endnu ikke funktionstestet i Home Assistant; afhængigheder og DMI-download skal verificeres.
+
 ## 0.1.51
 
 - Retter sidepanelets registrering, så Home Assistant og frontend bruger samme custom-elementnavn.
