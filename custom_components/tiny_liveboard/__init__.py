@@ -338,8 +338,14 @@ async def async_setup_entry(hass, entry):
     if stored.get("_layout_schema") == 2 and "weather" not in stored:
         # A restart can occur before Home Assistant writes the updated config entry.
         legacy_config.pop("weather", None)
+    if stored.get("_layout_schema", 0) not in (0, 1, 2):
+        _LOGGER.error("Unsupported Tiny LiveBoard layout schema; refusing to overwrite stored configuration")
+        return False
     config = migrate_config(legacy_config)
     config["_layout_schema"] = 2
+    if stored and config != legacy_config:
+        migration_backup = Store(hass, 1, DOMAIN + ".pre_migration")
+        await migration_backup.async_save(stored)
     hass.data[DOMAIN] = {"lightning": Lightning(async_get_clientsession(hass)), "radar": RadarCache(hass, async_get_clientsession(hass)), "dmi": DMIClient(async_get_clientsession(hass)), "media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "offers": Offers(hass, entry), "prices": WallPrices(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
     data = hass.data[DOMAIN]
     data["rolling"] = RollingArchive(hass, data["media"])
@@ -381,6 +387,7 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, system_status)
         websocket_api.async_register_command(hass, motion_history)
         websocket_api.async_register_command(hass, save_config)
+        websocket_api.async_register_command(hass, import_config)
         websocket_api.async_register_command(hass, reset_layouts)
         websocket_api.async_register_command(hass, parse_card_config)
         websocket_api.async_register_command(hass, get_news)
@@ -545,7 +552,12 @@ async def reset_layouts(hass, connection, msg):
                               for name, profile in previous.get("profiles", {}).items()}
         config["_revision"] = revision + 1
         config["_layout_generation"] = previous.get("_layout_generation", 0) + 1
-        await data["store"].async_save(config)
+        try:
+            await data["store"].async_save(config)
+        except (OSError, ValueError, TypeError):
+            _LOGGER.warning("Tiny LiveBoard configuration could not be saved")
+            connection.send_error(msg["id"], "save_failed", "Konfigurationen kunne ikke gemmes.")
+            return
         data["config"] = config
         data["remote"].reset_layout_sessions()
         data["playback"].clear()
