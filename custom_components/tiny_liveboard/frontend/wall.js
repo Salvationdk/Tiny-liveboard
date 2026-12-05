@@ -558,6 +558,7 @@ function weatherDetail(root,board,widget,header) {
   paint();
   const timer=setInterval(()=>{
     if(!root.isConnected){clearInterval(timer);return}
+    if(document.hidden)return;
     if(!document.hidden)paint();
   },300000);
   root.closest("dialog")?.addEventListener("close",()=>clearInterval(timer),{once:true});
@@ -572,7 +573,11 @@ function priceContent(root,board,widget,detail) {
   const cached=board.publicPrices.get(key);
   const request=cached&&Date.now()-cached.time<300000?cached.request:
     board._hass.callWS({type:"tiny_liveboard/wall_prices",region,profile}).catch(()=>({}));
-  if(!cached||request!==cached.request)board.publicPrices.set(key,{time:Date.now(),request});
+  if(!cached||request!==cached.request){
+    board.publicPrices.delete(key);
+    while(board.publicPrices.size>=16)board.publicPrices.delete(board.publicPrices.keys().next().value);
+    board.publicPrices.set(key,{time:Date.now(),request});
+  }
   root.append(el("p","Henter priser…","wall-muted"));
   request.then(({electricity,fuel})=>{
     if(!root.isConnected)return;
@@ -1285,6 +1290,7 @@ function deviceContent(root,board,widget) {
   draw();
   const timer=setInterval(()=>{
     if(!root.isConnected){clearInterval(timer);return}
+    if(document.hidden)return;
     if(!document.hidden)draw();
   },2000);
   root.closest("dialog")?.addEventListener("close",()=>clearInterval(timer),{once:true});
