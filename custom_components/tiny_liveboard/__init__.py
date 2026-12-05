@@ -80,7 +80,8 @@ def validate_layout(config):
                    "weatherIconPack": ("classic", "line", "color", "neon"),
                    "weatherBackground": ("none", "dynamic", "animated"),
                    "weatherDetailPack": ("classic", "line", "color", "neon"),
-                   "weatherDetailBackground": ("none", "dynamic", "animated")}
+                   "weatherDetailBackground": ("none", "dynamic", "animated"),
+                   "weatherPerformance": ("auto", "eco", "static")}
         for key, value in design.items():
             if key in colors:
                 valid = isinstance(value, str) and bool(re.fullmatch(
