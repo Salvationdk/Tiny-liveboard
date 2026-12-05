@@ -124,7 +124,7 @@ export function designEditor(widget,onChange){
     ["weatherHideWind","Skjul nu & vind","check"],["weatherHideAir","Skjul atmosfære & sol","check"],
     ["weatherHideHours","Skjul timeprognose","check"],["weatherHideRain","Skjul nedbør","check"],
     ["weatherHideDaily","Skjul døgnprognose","check"],["weatherHideMoon","Skjul månefase","check"],
-    ["radarHide","Skjul radar","check"],["radarHideHome","Skjul boligmarkering","check"],
+    ["radarHide","Skjul radar","check"],["radarHideHome","Skjul boligmarkering","check"],["radarHideGrid","Skjul koordinatnet","check"],["radarHideCities","Skjul bynavne","check"],["radarLightning","Vis DMI-lyn","check"],
     ["radarAutoPlay","Radar · automatisk afspilning","check"],["radarAutoRefresh","Radar · automatisk opdatering","check"],
     ["radarOpacity","Radar · gennemsigtighed (%)",10,100],["radarSpeed","Radar · billedinterval (ms)",200,2000],["radarRefresh","Radar · opdateringsinterval (min.)",5,30]
   ]:widget.kind==="news"?[
