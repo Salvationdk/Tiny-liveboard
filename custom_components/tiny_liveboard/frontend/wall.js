@@ -172,11 +172,22 @@ export function themedWeatherIcon(key,widget,className=""){
   }else shape("path",{d:"M24 22 Q32 12 40 22 Q44 29 32 35 V40 M32 49 V50"});
   node.append(svg);return node;
 }
+const weatherVisibility=new WeakMap();
+function observeWeather(root){
+  if(weatherVisibility.has(root)||typeof IntersectionObserver==="undefined")return;
+  const observer=new IntersectionObserver(entries=>{
+    for(const entry of entries)entry.target.dataset.tlVisible=String(entry.isIntersecting);
+  },{threshold:0});
+  observer.observe(root);weatherVisibility.set(root,observer);
+}
 export function applyWeatherVisual(root,widget,key){
   const d=widget.design||{};
   root.dataset.tlWeather=d.weatherBackground||"none";
+  root.dataset.tlPerformance=d.weatherPerformance||"auto";
+  observeWeather(root);
   root.dataset.tlCondition=key||"unknown";
   root.style.setProperty("--tl-weather-motion",d.weatherBackground==="animated"?"running":"paused");
+  root.dataset.tlDocumentVisible=String(!document.hidden);
   root.style.setProperty("--tl-weather-intensity",String((d.weatherIntensity??65)/100));
   root.style.setProperty("--tl-weather-duration",(18-15*(d.weatherSpeed??50)/100)+"s");
 }
@@ -282,7 +293,7 @@ function solarDetails(sun, attrs, zone, now) {
     const fraction=Math.min(1,Math.max(0,(now-rise)/(set-rise)));
     if(now>=rise&&now<=set){
       const spot=el("span","☀","wall-solar-dot");
-      spot.style.left=(100*fraction)+"%";spot.style.bottom=(Math.sin(fraction*Math.PI)*88)+"%";arc.append(spot);
+      spot.style.left=(100*fraction)+"%";spot.style.bottom=(Math.sqrt(Math.max(0,1-(2*fraction-1)**2))*100)+"%";arc.append(spot);
     }
   }
   solar.append(arc);
@@ -1182,6 +1193,12 @@ export function paintWallTile(root,board,widget) {
 }
 
 export const wallCSS = `
+[data-tl-visible="false"]::before,[data-tl-visible="false"]::after,[data-tl-visible="false"] .tl-weather-icon-motion,
+[data-tl-performance="static"]::before,[data-tl-performance="static"]::after,[data-tl-performance="static"] .tl-weather-icon-motion{animation-play-state:paused!important}
+[data-tl-performance="eco"]::after{animation:none!important}
+[data-tl-performance="eco"] .tl-weather-icon-motion{animation:none!important}
+.wall-weather-hours-scroll .wall-chart{min-width: max(100%, 900px)}
+
 .wall-weather-metrics meter{display:block;width:100%;height:8px;accent-color:#75b9ec}
 [data-tl-weather="animated"]::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:var(--tl-weather-intensity,.65)}
 [data-tl-weather="animated"][data-tl-condition="rainy"]::after,[data-tl-weather="animated"][data-tl-condition="pouring"]::after,[data-tl-weather="animated"][data-tl-condition="lightning-rainy"]::after{background:repeating-linear-gradient(110deg,transparent 0 30px,#b6d9ef77 31px 32px,transparent 33px 52px);background-size:104px 104px}
