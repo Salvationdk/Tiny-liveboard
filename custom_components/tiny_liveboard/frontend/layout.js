@@ -89,7 +89,24 @@ export function designEditor(widget,onChange){
     if(value==="")delete design[key];else design[key]=value;
     onChange("design",design);
   };
-  const fields=widget.kind==="news"?[
+  if(widget.kind==="wall-weather"){
+    const themes=document.createElement("fieldset");
+    const legend=document.createElement("legend");legend.textContent="Vejrtema";themes.append(legend);
+    for(const [key,name,sample] of [["classic","Klassisk","☀ ☁ 🌧 ❄ ⚡ ☾"],["line","Kontur","☼ ☁ ♧ ❄ ϟ ☾"],["color","Farver","☀️ ☁️ 🌧️ ❄️ ⛈️ 🌙"],["neon","Neon","☼ ☁ 🌧 ❄ ⚡ ☾"]]){
+      const button=document.createElement("button");button.type="button";
+      const preview=document.createElement("span");preview.textContent=sample;preview.style.cssText="display:block;font-size:24px;padding:8px;color:"+(key==="neon"?"#8fdbff":"inherit");
+      if(key==="neon")preview.style.textShadow="0 0 7px #49b6fd";
+      button.append(preview,document.createTextNode(name));button.setAttribute("aria-pressed",String((widget.design?.weatherIconPack||"classic")===key));
+      button.onclick=()=>{update("weatherIconPack",key);for(const b of themes.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b===button))};themes.append(button);
+    }
+    section.append(themes);
+  }
+  const fields=widget.kind==="wall-weather"?[
+    ...designFields,["weatherIconAnimated","Animer vejrikoner","check"],
+    ["weatherBackground","Vejrbaggrund",["none","dynamic","animated"]],
+    ["weatherIntensity","Vejreffektens intensitet (%)",0,100],
+    ["weatherSpeed","Animationshastighed (%)",0,100]
+  ]:widget.kind==="news"?[
     ...designFields.filter(([key])=>key!=="radius"),
     ["clockBackground","Ur og dato · baggrund","color"],
     ...[["headline","Overskrift"],["description","Beskrivelse"],["source","Kilde"],["timestamp","Tidspunkt"]]
