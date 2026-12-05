@@ -29,6 +29,8 @@ from .news import SOURCES, NewsEngine, settings
 from .migration import migrate_config, migrate_device_patch
 from .media import MediaEngine, MediaError, configured_stream
 from .motion import MotionEngine
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from .dmi import DMIClient
 from .remote import RemoteStudio, register_commands, without_layout
 
 DOMAIN = "tiny_liveboard"
@@ -91,7 +93,7 @@ def validate_layout(config):
                 valid = number(value) and ranges[key][0] <= value <= ranges[key][1]
             elif key in choices:
                 valid = value in choices[key]
-            elif key in ("shadow", "dividers", "weatherIconAnimated", "weatherHideWind", "weatherHideAir", "weatherHideHours", "weatherHideRain", "weatherHideDaily", "weatherHideMoon"):
+            elif key in ("shadow", "dividers", "weatherIconAnimated", "weatherDmi", "weatherHideWind", "weatherHideAir", "weatherHideHours", "weatherHideRain", "weatherHideDaily", "weatherHideMoon"):
                 valid = type(value) is bool
             else:
                 valid = False
@@ -326,7 +328,7 @@ async def async_setup_entry(hass, entry):
         legacy_config.pop("weather", None)
     config = migrate_config(legacy_config)
     config["_layout_schema"] = 2
-    hass.data[DOMAIN] = {"media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "offers": Offers(hass, entry), "prices": WallPrices(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
+    hass.data[DOMAIN] = {"dmi": DMIClient(async_get_clientsession(hass)), "media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "offers": Offers(hass, entry), "prices": WallPrices(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
     data = hass.data[DOMAIN]
     data["rolling"] = RollingArchive(hass, data["media"])
     await data["rolling"].configure(config)
@@ -371,6 +373,7 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, get_news)
         websocket_api.async_register_command(hass, grocery_offers)
         websocket_api.async_register_command(hass, wall_prices)
+        websocket_api.async_register_command(hass, dmi_observations)
         websocket_api.async_register_command(hass, news_archive)
         websocket_api.async_register_command(hass, news_article)
         websocket_api.async_register_command(hass, calendar_events)
@@ -993,3 +996,14 @@ async def motion_history(hass, connection, msg):
         cameras = {cfg.get("camera"+str(slot)) or "camera.tiny_liveboard_direct_"+str(slot) for slot in (0,1) if cfg.get("capture"+str(slot)) == "yes" and not configured_stream(cfg, slot) and camera_readable(connection.user, cfg.get("camera"+str(slot)))}
         history = [item for item in history if item.get("camera") in cameras]
     connection.send_result(msg["id"], history)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/dmi_observations"})
+@websocket_api.async_response
+async def dmi_observations(hass, connection, msg):
+    data = hass.data.get(DOMAIN)
+    if not data:
+        connection.send_error(msg["id"], "not_loaded", "Tiny LiveBoard is not loaded")
+        return
+    result = await data["dmi"].observations(hass.config.latitude, hass.config.longitude)
+    connection.send_result(msg["id"], result)
