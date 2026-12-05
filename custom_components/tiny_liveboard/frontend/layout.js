@@ -85,6 +85,9 @@ export function details(label){
 
 export function designEditor(widget,onChange,hass){
   const section=details("Design");
+  const groups=new Map();
+  const group=name=>{if(!groups.has(name)){const panel=details(name);panel.open=false;panel.style.cssText="min-width:0;max-width:100%;box-sizing:border-box";groups.set(name,panel);section.append(panel)}return groups.get(name)};
+  const category=key=>key.startsWith("weatherSensor_")||key==="weatherDmi"?"Datakilder og sensorer":key.startsWith("radar")?"Radar og lyn":key.startsWith("weatherHide")||key.startsWith("weatherDetail")?"Detaljevisning":key.startsWith("weather")?"Vejrtema og animation":/^(headline|description|source|timestamp|clockBackground)/.test(key)?"Nyhedsvisning":"Generelt design";
   const update=(key,value)=>{
     const design={...widget.design};
     if(value==="")delete design[key];else design[key]=value;
@@ -101,13 +104,13 @@ export function designEditor(widget,onChange,hass){
       button.append(preview,document.createTextNode(name));button.setAttribute("aria-pressed",String((widget.design?.weatherIconPack||"classic")===key));
       button.onclick=()=>{update("weatherIconPack",key);for(const b of themes.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b===button))};themes.append(button);
     }
-    section.append(themes);
+    group("Vejrtema og animation").append(themes);
     const previewBox=document.createElement("div"),select=document.createElement("select"),demo=document.createElement("div");
     previewBox.style.cssText="display:grid;gap:8px";demo.style.cssText="min-height:110px;border-radius:12px;padding:12px;display:grid;place-content:center;text-align:center;font-size:28px";
     select.setAttribute("aria-label","Simuler vejrbaggrund");
     for(const [key,name] of [["sunny","Sol"],["cloudy","Skyer"],["rainy","Regn"],["snowy","Sne"],["lightning-rainy","Torden"],["fog","Tåge"],["clear-night","Nat"],["windy","Blæst"]])select.add(new Option(name,key));
     const refresh=()=>{const design={...widget.design,weatherBackground:widget.design?.weatherBackground||"animated"};applyWeatherVisual(demo,{design},select.value);demo.replaceChildren(themedWeatherIcon(select.value,{design}),document.createTextNode("18°"))};
-    select.onchange=refresh;previewBox.append(select,demo);section.append(previewBox);refresh();
+    select.onchange=refresh;previewBox.append(select,demo);group("Vejrtema og animation").append(previewBox);refresh();
     section.addEventListener("change",refresh);
   }
   const fields=widget.kind==="wall-weather"?[
@@ -170,7 +173,9 @@ export function designEditor(widget,onChange,hass){
       if(!input.reportValidity())return;
       update(key,type==="check"?input.checked:input.type==="number"&&input.value!==""?Number(input.value):input.value);
     };
-    label.append(input);section.append(label);
+    input.style.maxWidth="100%";input.style.minWidth="0";
+    label.style.minWidth="0";label.style.overflowWrap="anywhere";
+    label.append(input);group(category(key)).append(label);
   }
   return section;
 }
