@@ -1279,6 +1279,8 @@ function radarView(root,board,dialog,header,design={}) {
     try{const key=JSON.stringify([meta.projection,meta.bounds]);
       if(!lightningCache||lightningCache.key!==key||Date.now()-lightningCache.time>120000){const request=api("radar_lightning",{scan:frame.id});const entry={key,time:Date.now(),request};lightningCache=entry;request.catch(()=>{if(lightningCache===entry)lightningCache=null})}
       const data=await lightningCache.request;if(closed||token!==generation)return;
+      if(data.unavailable)status.textContent+=" · Lyn utilgængelige";else if(data.stale)status.textContent+=" · Ældre lyndata";
+      if(data.truncated)status.textContent+=" · Begrænset lyndækning";
       for(const p of data.observations||[]){const age=(Date.parse(frame.datetime)-Date.parse(p.observed))/60000;if(!Number.isFinite(age)||age<0||age>60)continue;shape("circle",{cx:p.x*1000,cy:p.y*1000,r:4,fill:age<10?"#fff":age<30?"#ffe05a":"#ff8b38",stroke:"#222","stroke-width":1})}
     }catch{if(!closed&&token===generation)status.textContent+=" · Lyn utilgængelige"}
   }
@@ -1289,9 +1291,10 @@ function radarView(root,board,dialog,header,design={}) {
   const cache=new Map(), profile=board.newsProfileName();
   const api=(type,extra={})=>board._hass.callWS({type:"tiny_liveboard/"+type,profile,...extra});
   const play=button("▶ Afspil",()=>{playing?stop():start()});
-  function stop(){playing=false;clearTimeout(timer);play.textContent="▶ Afspil"}
-  function start(){if(playing||frames.length<2||closed)return;playing=true;play.textContent="Ⅱ Pause";void tick()}
-  async function tick(){if(!playing||closed)return;await show((index+1)%frames.length);if(playing&&!closed)timer=setTimeout(tick,interval)}
+  let playbackToken=0;
+  function stop(){playing=false;playbackToken++;clearTimeout(timer);play.textContent="▶ Afspil"}
+  function start(){if(playing||frames.length<2||closed)return;playing=true;play.textContent="Ⅱ Pause";void tick(++playbackToken)}
+  async function tick(token){if(!playing||closed||token!==playbackToken||frames.length<2)return;await show((index+1)%frames.length);if(playing&&!closed&&token===playbackToken)timer=setTimeout(()=>tick(token),interval)}
   let panX=0,panY=0,drag=null;
   function transform(){layer.style.transform="translate("+panX+"px,"+panY+"px) scale("+zoom+")"}
   function scale(value){zoom=Math.max(1,Math.min(4,value));if(zoom===1){panX=0;panY=0}transform()}
