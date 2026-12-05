@@ -37,12 +37,19 @@ class RadarCatalog:
                 ) as response:
                     response.raise_for_status()
                     payload = await response.json(content_type=None)
+                if not isinstance(payload, dict) or not isinstance(payload.get("features"), list):
+                    raise ValueError("Invalid DMI radar catalog")
                 frames = {}
                 for feature in payload.get("features", []):
                     try:
                         scan = feature["id"]
                         stamp = datetime.fromisoformat(feature["properties"]["datetime"].replace("Z", "+00:00"))
                         if not SCAN_ID.fullmatch(scan) or not start <= stamp <= now:
+                            continue
+                        assets = feature.get("asset") or feature.get("assets") or {}
+                        resource = assets.get("data") or {}
+                        href = resource.get("href")
+                        if href and href != BASE + "/download/" + scan:
                             continue
                         frames[scan] = {"id": scan, "datetime": stamp.isoformat(),
                                         "scan_type": feature["properties"].get("scanType"),
