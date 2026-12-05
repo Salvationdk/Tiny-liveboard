@@ -313,8 +313,9 @@ render(){this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.o
 @media(pointer:coarse){.news-calendar button{min-height:44px}}
 ${studioCSS}
 ${wallCSS}
+.ha-widget{min-width:0;min-height:0;box-sizing:border-box}.ha-widget>.widget-content{min-width:0;min-height:0;max-width:100%;box-sizing:border-box;overscroll-behavior:contain}.ha-widget>.widget-title{max-width:100%;flex-shrink:0;overflow-wrap:anywhere}.ha-widget .widget-content :is(img,canvas,video){max-width:100%;box-sizing:border-box}.ha-widget .widget-content :is(button,input,select){max-width:100%;box-sizing:border-box}
 .ha-widget[data-kind="lovelace"] .widget-content{min-width:0;min-height:0;max-width:100%;overflow:auto;overscroll-behavior:contain}.ha-widget[data-kind="lovelace"] .widget-content>*{box-sizing:border-box;min-width:0;max-width:100%}.ha-widget .widget-title{min-width:0;overflow-wrap:anywhere}
-.tl-analog-clock{display:block;width:100%;height:auto;max-height:80%;min-height:0;flex-shrink:1}.widget-content:has(.tl-analog-clock){display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.tl-analog-clock{display:block;width:100%;height:auto;max-height:80%;min-height:0;flex-shrink:1}.widget-content.tl-clock-analog{display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
 .widget-agenda{min-width:0;max-width:100%;overflow:auto}.widget-agenda .agenda-row,.widget-agenda .agenda-summary{overflow-wrap:anywhere;min-width:0}.widget-agenda .agenda-summary{display:block;opacity:.8;font-size:.8em}
 .ticker:focus-within .news,.ticker:hover .news{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.ticker .news{animation:none!important;transform:none!important;max-width:100%;overflow-x:auto}}
@@ -488,6 +489,7 @@ refreshWidgetClock(body,widget){
   body.clockKey=key;
   const date=widget.clockDate===false?"":now.toLocaleDateString("da-DK",{timeZone:zone,dateStyle:widget.clockDateStyle||"long"});
   const time=now.toLocaleTimeString("da-DK",{timeZone:zone,hour:"2-digit",minute:"2-digit",...(widget.clockSeconds?{second:"2-digit"}:{}),hour12:widget.clockFormat==="12"});
+  body.classList.toggle("tl-clock-analog",widget.clockStyle==="analog");
   if(widget.clockStyle!=="analog"){body.textContent=[date,time].filter(Boolean).join(" · ");return}
   const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 100 100");svg.setAttribute("role","img");svg.setAttribute("aria-label",time);svg.classList.add("tl-analog-clock");
   const shape=(tag,attrs)=>{const node=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));svg.append(node);return node};
@@ -742,8 +744,8 @@ wallWidget(widget){
 }
 wallTileKey(widget){
   const minute=Math.floor(Date.now()/300000);
-  return [minute,this.newsProfileName(),this._hass.states[widget.entity]?.last_updated,
-    this._hass.states[widget.fuelEntity]?.last_updated].join("/");
+  const ids=new Set([widget.entity,widget.fuelEntity,widget.weatherWarning,widget.weatherSun,...Object.values(widget.offerSources||{}),...Object.entries(widget.design||{}).filter(([key])=>key.startsWith("weatherSensor_")).map(([,value])=>value)]);
+  return JSON.stringify([minute,this.newsProfileName(),[...ids].filter(Boolean).map(id=>[id,this._hass.states[id]?.last_updated])]);
 }
 showDashboardDialog(dialog){
   const stage=this.shadowRoot.querySelector(".stage");
@@ -1441,7 +1443,8 @@ refreshMotionNotice(){
 }
 refresh(){if(document.hidden&&!this.previewMode)return;this.syncSchedules();this.cameras?.forEach(c=>c.refresh?.());this.refreshMotionNotice();if(this.wallLayout)for(const id of ["c0","c1"]){
   const camera=this.shadowRoot.querySelector("#"+id);
-  camera.dataset.live=String(camera.querySelector(".camera-status").textContent.startsWith("LIVE"));
+  if(!camera)continue;
+  camera.dataset.live=String((camera.querySelector(".camera-status")?.textContent||"").startsWith("LIVE"));
   if(id!==this.mode){
     const video=activeVideo(camera);
     if(video&&!video.muted)video.muted=true;
