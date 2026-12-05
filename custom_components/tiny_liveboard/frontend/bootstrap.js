@@ -1,19 +1,19 @@
 // This small entry can report an unavailable editor even if its imports fail.
 try {
-  await import("./display.js?v=0.1.51");
+  await import("./display.js?v=0.1.52");
 } catch (error) {
   let diagnostics;
   try {
-    diagnostics = await import("./diagnostics.js?v=0.1.51");
+    diagnostics = await import("./diagnostics.js?v=0.1.52");
     diagnostics.debugEvent("client", "frontend_import", diagnostics.errorKind(error));
   } catch {}
-  if (!customElements.get("tiny-liveboard-panel-051")) {
-    customElements.define("tiny-liveboard-panel-051", class extends HTMLElement {
+  if (!customElements.get("tiny-liveboard-panel-052")) {
+    customElements.define("tiny-liveboard-panel-052", class extends HTMLElement {
       connectedCallback() {
         this.style.position = "relative";
-        this.textContent = "Tiny LiveBoard 0.1.51 kunne ikke indlæse frontend (" +
+        this.textContent = "Tiny LiveBoard 0.1.52 kunne ikke indlæse frontend (" +
           (error.name || "Error") + "). Genindlæs Home Assistant.";
-        diagnostics?.installDebugPanel(this, "0.1.51");
+        diagnostics?.installDebugPanel(this, "0.1.52");
       }
     });
   }
