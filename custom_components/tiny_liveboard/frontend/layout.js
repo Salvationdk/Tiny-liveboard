@@ -83,7 +83,7 @@ export function details(label){
   return el;
 }
 
-export function designEditor(widget,onChange){
+export function designEditor(widget,onChange,hass){
   const section=details("Design");
   const update=(key,value)=>{
     const design={...widget.design};
@@ -111,7 +111,7 @@ export function designEditor(widget,onChange){
     section.addEventListener("change",refresh);
   }
   const fields=widget.kind==="wall-weather"?[
-    ...designFields,["weatherSensor_temperature","Lokal sensor · temperatur","sensor"],["weatherSensor_humidity","Lokal sensor · luftfugtighed","sensor"],["weatherSensor_wind_speed","Lokal sensor · vindhastighed","sensor"],["weatherSensor_wind_bearing","Lokal sensor · vindretning","sensor"],["weatherSensor_wind_gust_speed","Lokal sensor · vindstød","sensor"],["weatherSensor_pressure","Lokal sensor · lufttryk","sensor"],["weatherSensor_uv_index","Lokal sensor · UV-indeks","sensor"],["weatherSensor_dew_point","Lokal sensor · dugpunkt","sensor"],["weatherDmi","Suppler med lokale DMI-observationer (sender HA-position til DMI)","check"],["weatherIconAnimated","Animer vejrikoner","check"],
+    ...designFields,["weatherSensor_temperature","Lokal sensor · temperatur","sensor"],["weatherSensor_humidity","Lokal sensor · luftfugtighed","sensor"],["weatherSensor_wind_speed","Lokal sensor · vindhastighed","sensor"],["weatherSensor_wind_bearing","Lokal sensor · vindretning","sensor"],["weatherSensor_wind_gust_speed","Lokal sensor · vindstød","sensor"],["weatherSensor_pressure","Lokal sensor · lufttryk","sensor"],["weatherSensor_uv_index","Lokal sensor · UV-indeks","sensor"],["weatherSensor_dew_point","Lokal sensor · dugpunkt","sensor"],["weatherSensor_precipitation_rate","Lokal sensor · nedbørsintensitet","sensor"],["weatherDmi","Suppler med lokale DMI-observationer (sender HA-position til DMI)","check"],["weatherIconAnimated","Animer vejrikoner","check"],
     ["weatherBackground","Vejrbaggrund",["none","dynamic","animated"]],
     ["weatherIconColor","Vejrikon · farve","color"],
     ["weatherIconScale","Vejrikon · størrelse (%)",50,180],
@@ -136,7 +136,7 @@ export function designEditor(widget,onChange){
   for(const [key,name,type,max] of fields){
     const label=document.createElement("label");
     label.textContent=name;
-    const input=document.createElement(Array.isArray(type)?"select":"input");
+    const input=document.createElement(Array.isArray(type)||type==="sensor"?"select":"input");
     if(Array.isArray(type)){
       input.add(new Option("Følg tema",""));
       for(const value of type)input.add(new Option(value,value));
@@ -144,7 +144,12 @@ export function designEditor(widget,onChange){
     }else if(type==="check"){
       input.type="checkbox";input.checked=!!widget.design?.[key];
     }else if(type==="sensor"){
-      input.type="text";input.placeholder="sensor.…";input.pattern="sensor\\.[a-z0-9_]+";input.value=widget.design?.[key]||"";
+      input.add(new Option("Automatisk · vejrintegration",""));
+      const selected=widget.design?.[key]||"";
+      const sensors=Object.entries(hass?.states||{}).filter(([id])=>id.startsWith("sensor.")).sort((a,b)=>String(a[1].attributes?.friendly_name||a[0]).localeCompare(String(b[1].attributes?.friendly_name||b[0]),"da"));
+      for(const [id,state] of sensors)input.add(new Option((state.attributes?.friendly_name||id)+" · "+id,id));
+      if(selected&&!sensors.some(([id])=>id===selected))input.add(new Option(selected+" (utilgængelig)",selected));
+      input.value=selected;
     }else if(type==="color"){
       input.placeholder="#223344 eller rgba(34,51,68,0.8)";
       input.value=widget.design?.[key]||"";
