@@ -1272,10 +1272,13 @@ function radarView(root,board,dialog,header,design={}) {
     if(!design.radarHideGrid)for(const line of meta.grid||[])shape("polyline",{points:line.filter(p=>p.every(Number.isFinite)).map(p=>p.map(v=>v*1000).join(",")).join(" "),fill:"none",stroke:"#a7c3d4","stroke-opacity":".3","stroke-width":"1","vector-effect":"non-scaling-stroke"});
     if(!design.radarHideCities)for(const city of meta.cities||[]){const [x,y]=city.point.map(v=>v*1000);if(x<0||x>1000||y<0||y>1000)continue;shape("circle",{cx:x,cy:y,r:3,fill:"#fff"});shape("text",{x:x+7,y:y-5,fill:"#fff","font-size":15,stroke:"#182b3a","stroke-width":3,"paint-order":"stroke"},city.name)}
   }
-  async function drawLightning(frame,token){
+  let lightningCache=null;
+  async function drawLightning(frame,token,meta){
     if(!design.radarLightning)return;
-    try{const data=await api("radar_lightning",{scan:frame.id});if(closed||token!==generation)return;
-      for(const p of data.observations||[]){const age=(Date.now()-Date.parse(p.observed))/60000;shape("circle",{cx:p.x*1000,cy:p.y*1000,r:4,fill:age<10?"#fff":age<30?"#ffe05a":"#ff8b38",stroke:"#222","stroke-width":1})}
+    try{const key=JSON.stringify([meta.projection,meta.bounds]);
+      if(!lightningCache||lightningCache.key!==key||Date.now()-lightningCache.time>120000){const request=api("radar_lightning",{scan:frame.id});const entry={key,time:Date.now(),request};lightningCache=entry;request.catch(()=>{if(lightningCache===entry)lightningCache=null})}
+      const data=await lightningCache.request;if(closed||token!==generation)return;
+      for(const p of data.observations||[]){const age=(Date.parse(frame.datetime)-Date.parse(p.observed))/60000;if(!Number.isFinite(age)||age<0||age>60)continue;shape("circle",{cx:p.x*1000,cy:p.y*1000,r:4,fill:age<10?"#fff":age<30?"#ffe05a":"#ff8b38",stroke:"#222","stroke-width":1})}
     }catch{if(!closed&&token===generation)status.textContent+=" · Lyn utilgængelige"}
   }
   const status=el("p","Henter DMI-radar…","wall-muted");
@@ -1286,7 +1289,7 @@ function radarView(root,board,dialog,header,design={}) {
   const api=(type,extra={})=>board._hass.callWS({type:"tiny_liveboard/"+type,profile,...extra});
   const play=button("▶ Afspil",()=>{playing?stop():start()});
   function stop(){playing=false;clearTimeout(timer);play.textContent="▶ Afspil"}
-  function start(){if(frames.length<2||closed)return;playing=true;play.textContent="Ⅱ Pause";void tick()}
+  function start(){if(playing||frames.length<2||closed)return;playing=true;play.textContent="Ⅱ Pause";void tick()}
   async function tick(){if(!playing||closed)return;await show((index+1)%frames.length);if(playing&&!closed)timer=setTimeout(tick,interval)}
   let panX=0,panY=0,drag=null;
   function transform(){layer.style.transform="translate("+panX+"px,"+panY+"px) scale("+zoom+")"}
@@ -1306,7 +1309,7 @@ function radarView(root,board,dialog,header,design={}) {
       if(typeof data.png!=="string"||!data.png)throw Error("Missing PNG");
       image.src="data:image/png;base64,"+data.png;
       drawMap(data.metadata||{});
-      void drawLightning(frame,token);
+      void drawLightning(frame,token,data.metadata||{});
       const home=data.metadata?.home;
       marker.hidden=!!design.radarHideHome||!home?.visible;
       if(home?.visible){marker.style.left=100*home.x+"%";marker.style.top=100*home.y+"%"}
@@ -1330,7 +1333,7 @@ function radarView(root,board,dialog,header,design={}) {
   panel.append(controls,viewport,slider,status,legend);
   root.append(panel);
   const refreshTimer=design.radarAutoRefresh?setInterval(()=>{if(!document.hidden&&!closed)void refresh()},60000*(Number(design.radarRefresh)||5)):null;
-  const cleanup=()=>{closed=true;stop();clearInterval(refreshTimer);generation++;cache.clear();image.removeAttribute("src")};
+  const cleanup=()=>{closed=true;stop();clearInterval(refreshTimer);generation++;cache.clear();lightningCache=null;image.removeAttribute("src")};
   dialog.addEventListener("close",cleanup,{once:true});
   void refresh();
   return cleanup;
