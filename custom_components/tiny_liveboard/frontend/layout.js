@@ -113,6 +113,9 @@ export function designEditor(widget,onChange){
   const fields=widget.kind==="wall-weather"?[
     ...designFields,["weatherIconAnimated","Animer vejrikoner","check"],
     ["weatherBackground","Vejrbaggrund",["none","dynamic","animated"]],
+    ["weatherIconColor","Vejrikon · farve","color"],
+    ["weatherIconScale","Vejrikon · størrelse (%)",50,180],
+    ["weatherIconSpeed","Vejrikon · animationshastighed (%)",0,100],
     ["weatherIntensity","Vejreffektens intensitet (%)",0,100],
     ["weatherSpeed","Animationshastighed (%)",0,100],
     ["weatherDetailPack","Fuldskærm · ikonstil",["classic","line","color","neon","soft3d","mono","glass"]],
