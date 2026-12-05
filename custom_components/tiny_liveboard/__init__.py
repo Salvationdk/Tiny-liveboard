@@ -378,6 +378,7 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, rewind_history)
         websocket_api.async_register_command(hass, share_contacts)
         websocket_api.async_register_command(hass, drive_status)
+        websocket_api.async_register_command(hass, system_status)
         websocket_api.async_register_command(hass, motion_history)
         websocket_api.async_register_command(hass, save_config)
         websocket_api.async_register_command(hass, reset_layouts)
@@ -1095,3 +1096,21 @@ async def radar_lightning(hass, connection, msg):
         connection.send_error(msg["id"], "lightning_unavailable", "DMI-lyndata er utilgængelige.")
         return
     connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/system_status"})
+@websocket_api.require_admin
+@active_response
+async def system_status(hass, connection, msg):
+    """Expose operational counts without credentials or camera URLs."""
+    data = hass.data[DOMAIN]
+    cfg = data["config"]
+    connection.send_result(msg["id"], {
+        "schema": cfg.get("_layout_schema", 2),
+        "revision": cfg.get("_revision", 0),
+        "profiles": len(cfg.get("profiles", {})),
+        "screens": len(cfg.get("screens", {})),
+        "widgets": len(cfg.get("widgets", [])),
+        "playback_grants": sum(grant[0] >= time.monotonic() for grant in data["playback"].values()),
+        "closing": bool(data.get("closing")),
+    })
