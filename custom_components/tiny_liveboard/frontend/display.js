@@ -287,6 +287,28 @@ render(){this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.o
 @media(pointer:coarse){.news-calendar button{min-height:44px}}
 ${studioCSS}
 ${wallCSS}
+
+/* Shared viewport constraints for dashboard dialogs and Studio. */
+dialog[open]{box-sizing:border-box;min-width:0;min-height:0;max-width:calc(100% - 16px);max-height:calc(100% - 16px);max-inline-size:calc(100dvw - 16px);max-block-size:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain}
+.stage dialog.wall-detail[open]{max-width:100%;max-height:100%;max-inline-size:100%;max-block-size:100%;box-sizing:border-box}
+dialog[open]>*{min-width:0;max-width:100%;box-sizing:border-box}
+dialog[open] header{position:sticky;top:0;z-index:5;flex-wrap:wrap;gap:6px;max-width:100%;box-sizing:border-box}
+dialog[open] header>*{min-width:0;max-width:100%}
+dialog[open] :is(h1,h2,h3,p,label,small,td,th){overflow-wrap:anywhere}
+dialog[open] :is(img,video,canvas,svg,iframe,input,select,textarea){max-width:100%;box-sizing:border-box}
+dialog[open] :is(img,video){object-fit:contain}
+dialog[open] .wall-view-body{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain}
+dialog[open] .tl-radar-full{position:absolute;inset:0;max-width:100%;max-height:100%;box-sizing:border-box}
+.editor{min-width:0;max-width:100%;max-height:100%;box-sizing:border-box;overflow:auto}
+.editor :is(input,select,textarea,fieldset){min-width:0;max-width:100%;box-sizing:border-box}
+@media(max-width:600px),(max-height:480px){
+ dialog[open]{padding:8px}
+ dialog[open] header h2{font-size:clamp(16px,3vw,22px);margin:0}
+ dialog[open] .wall-button{white-space:normal;max-width:100%}
+ dialog[open] .wall-weather-grid{grid-template-columns:minmax(0,1fr)}
+ dialog[open] .tl-radar-viewport{min-height:100px}
+ dialog[open] .tl-radar-layer img{max-height:45dvh}
+}
 </style><div class="board"><div class="stage"><div class="camera" id="c0"><video autoplay muted playsinline></video><div class="camera-status"></div><span class="camera-display-name"></span><div class="camera-metrics" hidden></div></div><div class="camera" id="c1"><video autoplay muted playsinline></video><div class="camera-status"></div><span class="camera-display-name"></span><div class="camera-metrics" hidden></div></div></div><div class="ticker"><b>NYHEDER</b><button id="news-calendar" title="Tiny Calendar" aria-label="Tiny Calendar">▦</button><div class="track"><div class="news"></div></div><div class="date"></div></div></div><div class="tools"><button id="full" aria-label="Fuldskærm">⛶</button><button id="schedule-override" type="button" hidden></button><button id="edit" type="button">⚙ Studio</button></div><output class="studio-opening" role="status"></output>`;const q=s=>this.shadowRoot.querySelector(s);q("#news-calendar").onclick=()=>this.newsArchive();[0,1].forEach(i=>q("#c"+i).onclick=()=>{if(this.cfg.elementSettings?.["c"+i]?.fullscreen!==false)this.focus("c"+i)});q(".ticker b").onclick=()=>this.showNews(this.newsItems||[]);this.updateToolbar();q("#edit").onclick=()=>this.openStudio();q("#schedule-override").onclick=()=>{
   this.scheduleOverride=this.scheduleOverride>Date.now()?0:Date.now()+900000;
   this.syncSchedules();this.layout();
