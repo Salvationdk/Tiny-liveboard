@@ -114,7 +114,12 @@ export function designEditor(widget,onChange){
     ...designFields,["weatherIconAnimated","Animer vejrikoner","check"],
     ["weatherBackground","Vejrbaggrund",["none","dynamic","animated"]],
     ["weatherIntensity","Vejreffektens intensitet (%)",0,100],
-    ["weatherSpeed","Animationshastighed (%)",0,100]
+    ["weatherSpeed","Animationshastighed (%)",0,100],
+    ["weatherDetailPack","Fuldskærm · ikonstil",["classic","line","color","neon"]],
+    ["weatherDetailBackground","Fuldskærm · baggrund",["none","dynamic","animated"]],
+    ["weatherHideWind","Skjul nu & vind","check"],["weatherHideAir","Skjul atmosfære & sol","check"],
+    ["weatherHideHours","Skjul timeprognose","check"],["weatherHideRain","Skjul nedbør","check"],
+    ["weatherHideDaily","Skjul døgnprognose","check"],["weatherHideMoon","Skjul månefase","check"]
   ]:widget.kind==="news"?[
     ...designFields.filter(([key])=>key!=="radius"),
     ["clockBackground","Ur og dato · baggrund","color"],
