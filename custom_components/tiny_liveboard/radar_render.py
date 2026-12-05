@@ -27,6 +27,8 @@ def render_scan(payload: bytes):
                 if not name.startswith("data"):
                     continue
                 group = dataset[name]
+                if not isinstance(group, h5py.Group) or "what" not in group or "data" not in group:
+                    continue
                 attrs = group["what"].attrs
                 quantity = attrs.get("quantity")
                 if isinstance(quantity, bytes):
