@@ -18,15 +18,18 @@ class RadarCatalog:
         self.lock = asyncio.Lock()
         self.cached = []
         self.updated = None
+        self.failed = None
 
     async def frames(self):
         async with self.lock:
             if self.updated is not None and time.monotonic() - self.updated < 300:
                 return self.cached
+            if self.failed is not None and time.monotonic() - self.failed < 60:
+                return self.stale_frames()
             now = datetime.now(timezone.utc)
             start = now - timedelta(hours=2)
             params = {"limit": 40, "sortorder": "datetime,DESC",
-                      "datetime": f"{start.isoformat()}/{now.isoformat()}"}
+                      "datetime": f"{start.isoformat(timespec='seconds').replace('+00:00', 'Z')}/{now.isoformat(timespec='seconds').replace('+00:00', 'Z')}"}
             try:
                 async with self.session.get(
                     BASE + "/collections/composite/items", params=params,
@@ -48,6 +51,13 @@ class RadarCatalog:
                         continue
                 self.cached = sorted(frames.values(), key=lambda row: row["datetime"])
                 self.updated = time.monotonic()
+                self.failed = None
             except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, TypeError, AttributeError):
-                return []
+                self.failed = time.monotonic()
+                return self.stale_frames()
             return self.cached
+
+    def stale_frames(self):
+        if self.updated is None or time.monotonic() - self.updated > 7200:
+            return []
+        return [dict(row, stale=True) for row in self.cached]
