@@ -1562,12 +1562,14 @@ advancedLayout.append(cl,gridLabel,dockNews);
 settings.append(advancedLayout);
 const undoStack=[],redoStack=[];
 let copiedDesign=null;
+const multiSelection=new Set();
 const editorState=()=>({draft:cloneConfig(draft),config:capture(),profiles:cloneConfig(profiles),screens:screenAssignments.value,schedules:schedules.value});
 const snapshot=()=>{undoStack.push(editorState());if(undoStack.length>50)undoStack.shift();redoStack.length=0};
 const restore=(from,to)=>{
   if(!from.length)return;
   to.push(editorState());
   const state=from.pop();
+  multiSelection.clear();
   applyProfile(state.config,false);
   draft=state.draft;
   redraw();
@@ -1739,9 +1741,25 @@ const drawLayerInspector=()=>{
     button.ondragstart=event=>event.dataTransfer.setData("text/plain",item.id);
     button.ondragover=event=>event.preventDefault();
     button.ondrop=event=>{event.preventDefault();reorder(event.dataTransfer.getData("text/plain"),sorted.findIndex(v=>v.id===item.id))};
-    row.append(handle,button);layerList.append(row);
+    const pick=document.createElement("input");pick.type="checkbox";pick.checked=multiSelection.has(item.id);pick.disabled=!!item.settings.locked||!item.visible||(item.settings.kind==="news"&&item.box.y+item.box.h>=99.9);pick.setAttribute("aria-label","Vælg "+item.name+" til samlet justering");pick.onchange=()=>{if(pick.checked)multiSelection.add(item.id);else multiSelection.delete(item.id);drawLayerInspector()};
+    row.append(pick,handle,button);layerList.append(row);
   }
-  if(!active){widgetList.textContent="Vælg et element på skærmen eller i lagene.";return}
+  const selected=entries().filter(v=>multiSelection.has(v.id)&&v.visible&&!v.settings.locked&&!(v.settings.kind==="news"&&v.box.y+v.box.h>=99.9));
+  if(selected.length){
+    const batch=details("Samlet justering · "+selected.length+" elementer");batch.open=true;
+    const run=(action)=>{const boxes=selected.map(v=>({...v.box}));if(!action(boxes)){widgetStatus.textContent="Elementerne kan ikke være inden for layoutet";return}snapshot();selected.forEach((v,i)=>{Object.assign(v.box,boxes[i]);if(v.index===undefined)custom.checked=true});displayedCameraBoxes=null;redraw();drawLayerInspector();queuePreview()};
+    for(const [label,axis,mode] of [["Venstre","x",0],["Vandret center","x",.5],["Højre","x",1],["Top","y",0],["Lodret center","y",.5],["Bund","y",1]]){
+      const btn=command(label,()=>run(boxes=>{const size=axis==="x"?"w":"h",anchor=boxes[0][axis]+boxes[0][size]*mode;for(const b of boxes)b[axis]=anchor-b[size]*mode;return boxes.every(b=>b[axis]>=0&&b[axis]+b[size]<=100)}));btn.disabled=selected.length<2;batch.append(btn)
+    }
+    for(const [label,size,axis] of [["Samme bredde","w","x"],["Samme højde","h","y"]]){
+      const btn=command(label,()=>run(boxes=>{const value=boxes[0][size];if(selected.some(v=>v.index===undefined&&value<10))return false;for(const b of boxes){b[size]=value;b[axis]=Math.min(b[axis],100-value)}return true}));btn.disabled=selected.length<2;batch.append(btn)
+    }
+    for(const [label,axis,size] of [["Fordel vandret","x","w"],["Fordel lodret","y","h"]]){
+      const btn=command(label,()=>run(boxes=>{const order=[...boxes].sort((a,b)=>a[axis]-b[axis]);const start=order[0][axis],end=Math.max(...order.map(b=>b[axis]+b[size])),gap=(end-start-order.reduce((sum,b)=>sum+b[size],0))/(order.length-1);if(gap<0)return false;let cursor=start;for(const b of order){b[axis]=cursor;cursor+=b[size]+gap}return true}));btn.disabled=selected.length<3;batch.append(btn)
+    }
+    batch.append(command("Ryd multivalg",()=>{multiSelection.clear();drawLayerInspector()}));widgetList.append(batch);
+  }
+  if(!active){widgetList.append(document.createTextNode("Vælg et element på skærmen eller i lagene."));return}
   const status=document.createElement("strong");status.className="studio-selected-name";status.textContent=active.name;widgetList.append(status);
   const index=sorted.findIndex(item=>item.id===active.id);
   for(const [label,to] of [["Helt frem",sorted.length-1],["Ét lag frem",index+1],["Ét lag tilbage",index-1],["Helt tilbage",0]]){
@@ -1865,7 +1883,7 @@ const drawLayerInspector=()=>{
     copy.z=Math.min(29,copy.z+1);
     widgets.push(copy);selection="w"+(widgets.length-1);drawWidgets();queuePreview();
   }),command("Fjern element",()=>{
-    snapshot();widgets.splice(active.index,1);selection="c0";drawWidgets();queuePreview();
+    snapshot();multiSelection.clear();widgets.splice(active.index,1);selection="c0";drawWidgets();queuePreview();
   }));
   const fields=details("Indhold");
   const type=document.createElement("select");type.setAttribute("aria-label","Elementtype");
