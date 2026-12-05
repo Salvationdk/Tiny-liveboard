@@ -36,7 +36,7 @@ export function radarView(root,board,dialog,header,design={}) {
   let playbackToken=0;
   function stop(){playing=false;playbackToken++;clearTimeout(timer);play.textContent="▶ Afspil"}
   function start(){if(playing||frames.length<2||closed)return;playing=true;play.textContent="Ⅱ Pause";void tick(++playbackToken)}
-  async function tick(token){if(!playing||closed||token!==playbackToken||frames.length<2)return;await show((index+1)%frames.length);if(playing&&!closed&&token===playbackToken)timer=setTimeout(()=>tick(token),interval)}
+  async function tick(token){if(!playing||closed||token!==playbackToken||frames.length<2)return;if(document.hidden){timer=setTimeout(()=>tick(token),1000);return}await show((index+1)%frames.length);if(playing&&!closed&&token===playbackToken)timer=setTimeout(()=>tick(token),interval)}
   let panX=0,panY=0,drag=null;
   function transform(){layer.style.transform="translate("+panX+"px,"+panY+"px) scale("+zoom+")"}
   function scale(value){zoom=Math.max(1,Math.min(4,value));if(zoom===1){panX=0;panY=0}transform()}
@@ -79,7 +79,8 @@ export function radarView(root,board,dialog,header,design={}) {
   panel.append(controls,viewport,slider,status,legend);
   root.append(panel);
   const refreshTimer=design.radarAutoRefresh?setInterval(()=>{if(!document.hidden&&!closed)void refresh()},60000*(Number(design.radarRefresh)||5)):null;
-  const cleanup=()=>{if(closed)return;dialog.removeEventListener("close",cleanup);closed=true;stop();clearInterval(refreshTimer);generation++;cache.clear();lightningCache=null;image.removeAttribute("src")};
+  const cleanup=()=>{if(closed)return;dialog.removeEventListener("close",cleanup);clearInterval(detachTimer);closed=true;stop();clearInterval(refreshTimer);generation++;cache.clear();lightningCache=null;image.removeAttribute("src")};
+  const detachTimer=setInterval(()=>{if(!dialog.isConnected||!dialog.open||!root.isConnected)cleanup()},5000);
   dialog.addEventListener("close",cleanup,{once:true});
   void refresh();
   return cleanup;
