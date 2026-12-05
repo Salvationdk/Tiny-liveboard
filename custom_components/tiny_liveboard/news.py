@@ -11,7 +11,7 @@ import logging
 import re
 import unicodedata
 from html.parser import HTMLParser
-from urllib.parse import urljoin, urlsplit, quote_plus
+from urllib.parse import urljoin, urlsplit, urlunsplit, parse_qsl, urlencode, quote_plus
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from defusedxml import ElementTree
@@ -201,6 +201,17 @@ class NewsEngine:
                         cache.pop(name, None)
             return self.combined(selected)
 
+    @staticmethod
+    def article_key(url):
+        """Remove only known tracking parameters for comparison, not navigation."""
+        try:
+            parts = urlsplit(url)
+            query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
+                     if not k.lower().startswith("utm_") and k.lower() not in ("fbclid", "gclid", "msclkid")]
+            return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), parts.path, urlencode(query), ""))
+        except (ValueError, TypeError):
+            return url
+
     def combined(self, selected, now=None):
         now = time.time() if now is None else now
         result = []
@@ -216,7 +227,7 @@ class NewsEngine:
                 if age > MAX_AGE or age < -300:
                     continue
                 key = re.sub(r"[^\w]+", " ", unicodedata.normalize("NFKC", item["title"]).casefold()).strip()
-                url = item.get("url", "").partition("#")[0]
+                url = self.article_key(item.get("url", ""))
                 if key in seen or (url and url in seen_urls):
                     continue
                 seen.add(key)
