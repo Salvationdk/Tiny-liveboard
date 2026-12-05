@@ -19,5 +19,16 @@ def project_home(metadata, latitude, longitude):
         raise ValueError("Invalid projected radar bounds")
     x, y = transform.transform(longitude, latitude, errcheck=True)
     u, v = (x-left)/(right-left), (top-y)/(top-bottom)
-    return {"bounds": [left, bottom, right, top],
+    def point(lon, lat):
+        px, py = transform.transform(lon, lat)
+        return [(px-left)/(right-left), (top-py)/(top-bottom)]
+    grid = [[point(lon, lat/10) for lat in range(500, 611, 2)] for lon in range(0, 25)]
+    grid += [[point(lon/10, lat) for lon in range(0, 241, 2)] for lat in range(50, 62)]
+    cities = [{"name": name, "point": point(lon, lat)} for name, lon, lat in (
+        ("København", 12.5683, 55.6761), ("Aarhus", 10.2039, 56.1629),
+        ("Odense", 10.4024, 55.4038), ("Aalborg", 9.9217, 57.0488),
+        ("Esbjerg", 8.4519, 55.4765), ("Kalundborg", 11.088, 55.68),
+        ("Hamborg", 9.9937, 53.5511), ("Malmö", 13.0038, 55.605),
+        ("Göteborg", 11.9746, 57.7089), ("Oslo", 10.7522, 59.9139))]
+    return {"grid": grid, "cities": cities, "bounds": [left, bottom, right, top],
             "home": {"x": u, "y": v, "visible": 0 <= u <= 1 and 0 <= v <= 1}}
