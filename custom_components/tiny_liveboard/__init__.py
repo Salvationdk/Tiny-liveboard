@@ -32,6 +32,7 @@ from .motion import MotionEngine
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .dmi import DMIClient
 from .radar_cache import RadarCache
+from .lightning import Lightning
 from .radar_projection import project_home
 from .radar import SCAN_ID
 from .remote import RemoteStudio, register_commands, without_layout
@@ -332,7 +333,7 @@ async def async_setup_entry(hass, entry):
         legacy_config.pop("weather", None)
     config = migrate_config(legacy_config)
     config["_layout_schema"] = 2
-    hass.data[DOMAIN] = {"radar": RadarCache(hass, async_get_clientsession(hass)), "dmi": DMIClient(async_get_clientsession(hass)), "media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "offers": Offers(hass, entry), "prices": WallPrices(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
+    hass.data[DOMAIN] = {"lightning": Lightning(async_get_clientsession(hass)), "radar": RadarCache(hass, async_get_clientsession(hass)), "dmi": DMIClient(async_get_clientsession(hass)), "media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "offers": Offers(hass, entry), "prices": WallPrices(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
     data = hass.data[DOMAIN]
     data["rolling"] = RollingArchive(hass, data["media"])
     await data["rolling"].configure(config)
@@ -380,6 +381,7 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, dmi_observations)
         websocket_api.async_register_command(hass, radar_frames)
         websocket_api.async_register_command(hass, radar_image)
+        websocket_api.async_register_command(hass, radar_lightning)
         websocket_api.async_register_command(hass, news_archive)
         websocket_api.async_register_command(hass, news_article)
         websocket_api.async_register_command(hass, calendar_events)
@@ -1052,3 +1054,19 @@ async def radar_image(hass, connection, msg):
         "id": msg["scan"], "png": encoded.decode("ascii"),
         "metadata": {**metadata, **projection},
     })
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "tiny_liveboard/radar_lightning",
+    vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)),
+})
+@active_response
+async def radar_lightning(hass, connection, msg):
+    if request_config(hass, connection, msg) is None:
+        return
+    try:
+        result = await hass.data[DOMAIN]["lightning"].observations()
+    except Exception:
+        connection.send_error(msg["id"], "lightning_unavailable", "DMI-lyndata er utilgængelige.")
+        return
+    connection.send_result(msg["id"], result)
