@@ -155,22 +155,24 @@ export function themedWeatherIcon(key,widget,className=""){
   node.dataset.pack=pack;node.setAttribute("aria-hidden","true");
   if(widget.design?.weatherIconAnimated)node.classList.add("tl-weather-icon-motion");
   if(pack==="classic"){node.textContent=weather(key)[0];return node}
+  if(key==="partlycloudy-night")key="partlycloudy-night";
   const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
   svg.setAttribute("viewBox","0 0 64 64");svg.setAttribute("width","1em");svg.setAttribute("height","1em");
   const color=["color","soft3d","mono","glass"].includes(pack), stroke=pack==="neon"?"#8fdbff":pack==="glass"?"#c2e4ff":"currentColor";
   const tint=value=>pack==="mono"?"currentColor":pack==="glass"?value+"66":value;
-  function shape(tag,attrs,fill="none",ink=stroke){const v=document.createElementNS(ns,tag);for(const [k,val] of Object.entries(attrs))v.setAttribute(k,val);v.setAttribute("fill",fill);v.setAttribute("stroke",ink);v.setAttribute("stroke-width",pack==="line"?"1.8":pack==="glass"?"1.4":"2.5");v.setAttribute("stroke-linecap","round");v.setAttribute("stroke-linejoin","round");svg.append(v)}
-  const sun=(cx,cy)=>{shape("circle",{cx,cy,r:10},color?tint("#ffc94d"):"none",color?tint("#ffc94d"):stroke);for(let i=0;i<8;i++){const a=i*Math.PI/4;shape("line",{x1:cx+14*Math.cos(a),y1:cy+14*Math.sin(a),x2:cx+18*Math.cos(a),y2:cy+18*Math.sin(a)},"none",color?tint("#ffc94d"):stroke)}};
-  const cloud=()=>shape("path",{d:"M15 42 C3 42 3 25 15 24 C17 9 39 9 43 23 C60 21 63 42 49 42 Z"},color?tint("#b9d5e8"):"none");
+  function shape(tag,attrs,fill="none",ink=stroke,motion=""){const v=document.createElementNS(ns,tag);for(const [k,val] of Object.entries(attrs))v.setAttribute(k,val);v.setAttribute("fill",fill);v.setAttribute("stroke",ink);v.setAttribute("stroke-width",pack==="line"?"1.8":pack==="glass"?"1.4":"2.5");v.setAttribute("stroke-linecap","round");v.setAttribute("stroke-linejoin","round");if(motion){v.classList.add("tl-wx-"+motion);v.style.animationDelay=(-svg.childElementCount*.23)+"s"}svg.append(v);return v}
+  const sun=(cx,cy)=>{shape("circle",{cx,cy,r:10},color?tint("#ffc94d"):"none",color?tint("#ffc94d"):stroke);for(let i=0;i<8;i++){const a=i*Math.PI/4;shape("line",{x1:cx+14*Math.cos(a),y1:cy+14*Math.sin(a),x2:cx+18*Math.cos(a),y2:cy+18*Math.sin(a)},"none",color?tint("#ffc94d"):stroke,"ray")}};
+  const cloud=()=>shape("path",{d:"M15 42 C3 42 3 25 15 24 C17 9 39 9 43 23 C60 21 63 42 49 42 Z"},color?tint("#b9d5e8"):"none",stroke,"cloud");
   if(key==="sunny"||key==="clear")sun(32,32);
   else if(key==="clear-night")shape("path",{d:"M43 9 A24 24 0 1 0 55 43 A23 23 0 0 1 43 9Z"},color?tint("#f5df9b"):"none");
-  else if(key==="fog"||key==="windy"||key==="windy-variant"){for(let i=0;i<3;i++)shape("path",{d:"M8 "+(20+i*12)+" H"+(48-i*5)+" q12 0 6 -7"});}
-  else if(WEATHER[key]){
-    if(key==="partlycloudy")sun(18,18);cloud();
-    if(/rainy|pouring/.test(key))for(let i=0;i<3;i++)shape("path",{d:"M"+(19+i*13)+" 47 l-4 9"},"none",color?tint("#63baff"):stroke);
-    if(/snow/.test(key))for(let i=0;i<3;i++)shape("path",{d:"M"+(18+i*14)+" 48 v10 m-4 -5 h8"},"none",color?tint("#dcefff"):stroke);
+  else if(key==="fog"||key==="windy"||key==="windy-variant"){for(let i=0;i<3;i++)shape("path",{d:"M8 "+(20+i*12)+" H"+(48-i*5)+" q12 0 6 -7"},"none",stroke,"wind");}
+  else if(WEATHER[key]||key==="partlycloudy-night"){
+    if(key==="partlycloudy")sun(18,18);
+    if(key==="partlycloudy-night")shape("path",{d:"M24 3 A14 14 0 1 0 35 23 A15 15 0 0 1 24 3Z"},color?tint("#f5df9b"):"none");cloud();
+    if(/rainy|pouring/.test(key))for(let i=0;i<3;i++)shape("path",{d:"M"+(19+i*13)+" 47 l-4 9"},"none",color?tint("#63baff"):stroke,"rain");
+    if(/snow/.test(key))for(let i=0;i<3;i++)shape("path",{d:"M"+(18+i*14)+" 48 v10 m-4 -5 h8"},"none",color?tint("#dcefff"):stroke,"snow");
     if(key==="hail")for(let i=0;i<3;i++)shape("circle",{cx:18+i*14,cy:52,r:3},color?tint("#dcefff"):"none");
-    if(/lightning/.test(key))shape("path",{d:"M34 38 L24 51 H33 L28 62 L45 46 H35 Z"},color?tint("#ffd34d"):"none");
+    if(/lightning/.test(key))shape("path",{d:"M34 38 L24 51 H33 L28 62 L45 46 H35 Z"},color?tint("#ffd34d"):"none",stroke,"bolt");
   }else shape("path",{d:"M24 22 Q32 12 40 22 Q44 29 32 35 V40 M32 49 V50"});
   node.append(svg);return node;
 }
@@ -1215,6 +1217,21 @@ export function paintWallTile(root,board,widget) {
 }
 
 export const wallCSS = `
+@media(prefers-reduced-motion:no-preference){
+.tl-weather-icon-motion:has(svg){animation:none}
+.tl-weather-icon-motion .tl-wx-ray{animation:tl-wx-glow 3s ease-in-out infinite}
+.tl-weather-icon-motion .tl-wx-cloud,.tl-weather-icon-motion .tl-wx-wind{animation:tl-wx-drift 4s ease-in-out infinite alternate}
+.tl-weather-icon-motion .tl-wx-rain{animation:tl-wx-fall 1.4s linear infinite}
+.tl-weather-icon-motion .tl-wx-snow{animation:tl-wx-snow 3s linear infinite}
+.tl-weather-icon-motion .tl-wx-bolt{animation:tl-wx-glow 3s ease-in-out infinite}
+[data-tl-visible="false"] .tl-weather-icon-motion *,[data-tl-document-visible="false"] .tl-weather-icon-motion *,[data-tl-performance="static"] .tl-weather-icon-motion *{animation-play-state:paused!important}
+[data-tl-performance="eco"] .tl-weather-icon-motion *{animation:none!important}
+}
+@keyframes tl-wx-glow{50%{opacity:.45}}
+@keyframes tl-wx-drift{to{transform:translateX(3px)}}
+@keyframes tl-wx-fall{0%{transform:translateY(-3px);opacity:0}40%{opacity:1}100%{transform:translateY(4px);opacity:0}}
+@keyframes tl-wx-snow{0%{transform:translate(-2px,-3px);opacity:0}40%{opacity:1}100%{transform:translate(3px,4px);opacity:0}}
+
 .tl-weather-icon[data-pack="soft3d"] svg{filter:drop-shadow(0 2px 2px #0006) drop-shadow(0 -1px 1px #fff5)}
 .tl-weather-icon[data-pack="glass"] svg{filter:drop-shadow(0 0 3px #a5d9ff88)}
 
