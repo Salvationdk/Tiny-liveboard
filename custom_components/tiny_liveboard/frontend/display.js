@@ -313,6 +313,9 @@ render(){this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.o
 @media(pointer:coarse){.news-calendar button{min-height:44px}}
 ${studioCSS}
 ${wallCSS}
+.ticker:focus-within .news,.ticker:hover .news{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.ticker .news{animation:none!important;transform:none!important;max-width:100%;overflow-x:auto}}
+.news-reader article{overflow-wrap:anywhere;line-height:1.55;max-width:100%}.news-reader .news-article-image{max-height:40vh;width:auto;max-width:100%;object-fit:contain}
 :host([data-tl-suspended]) .board,:host([data-tl-suspended]) .board *,:host([data-tl-suspended]) .board *::before,:host([data-tl-suspended]) .board *::after{animation-play-state:paused!important}
 .camera .camera-display-name,.board.wall-dashboard .camera .camera-display-name{left:4px;bottom:4px;max-width:calc(100% - 8px);box-sizing:border-box;font-size:clamp(9px,1vw,12px);line-height:1.2;padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.camera .camera-status{left:4px;top:4px;max-width:calc(100% - 8px);box-sizing:border-box;font-size:clamp(9px,1vw,12px);line-height:1.2;padding:2px 5px;overflow-wrap:anywhere}.wall-camera-quality{display:none!important}
 
@@ -507,7 +510,7 @@ renderNewsWidget(el,widget,items=widget.newsFeeds?.length?EMPTY_NEWS:this.newsIt
   else{
     track.style.animationName="widget-news-scroll";
     track.style.animationDirection=widget.newsDirection==="right"?"reverse":"normal";
-    track.style.animationDuration=Math.max(Number(widget.newsSpeed)||60,items.length*4)+"s";
+    const seconds=Math.max(10,Math.min(300,Number(widget.newsSpeed)||60));track.style.animationDuration=Math.max(seconds,items.length*4,track.scrollWidth/Math.max(15,Math.min(90,3600/seconds)))+"s";requestAnimationFrame(()=>{if(track.isConnected)track.style.animationDuration=Math.max(seconds,items.length*4,track.scrollWidth/Math.max(15,Math.min(90,3600/seconds)))+"s"});
   }
   const zone=this._hass.config?.time_zone||"UTC";
   const date=new Intl.DateTimeFormat("da-DK",{timeZone:zone,dateStyle:"short",timeStyle:"short"});
@@ -692,7 +695,7 @@ addWidgetFullscreen(el,widget,index){
   el.append(button);
 }
 
-updateTickerSpeed(){const news=this.shadowRoot?.querySelector(".news"),track=this.shadowRoot?.querySelector(".track");if(!news||!track)return;const seconds=Math.max(10,Math.min(300,Number(this.cfg.newsSpeed)||60));news.style.setProperty("--ticker-start",track.clientWidth+"px");news.style.animationDuration=Math.max(seconds,(news.scrollWidth+track.clientWidth)/90)+"s"}
+updateTickerSpeed(){const news=this.shadowRoot?.querySelector(".news"),track=this.shadowRoot?.querySelector(".track");if(!news||!track)return;const seconds=Math.max(10,Math.min(300,Number(this.cfg.newsSpeed)||60));news.style.setProperty("--ticker-start",track.clientWidth+"px");news.style.animationDuration=Math.max(seconds,(news.scrollWidth+track.clientWidth)/Math.max(15,Math.min(90,3600/seconds)))+"s"}
 newsBadge(item,showName=false,fallbackName=true){const source=item.publisher||item.source||"Nyheder",badge=document.createElement("span");badge.className="news-badge";badge.dataset.source=source;const domains={"DR":"dr.dk","TV 2":"tv2.dk","TV2 ØST":"tv2east.dk","P4 Sjælland":"dr.dk","Ekstra Bladet":"ekstrabladet.dk","B.T.":"bt.dk","Politiken":"politiken.dk","Berlingske":"berlingske.dk","Jyllands-Posten":"jyllands-posten.dk","Information":"information.dk","TV 2 Fyn":"tv2fyn.dk","TV 2 Nord":"tv2nord.dk","TV 2 Østjylland":"tv2ostjylland.dk","TV MIDTVEST":"tvmidtvest.dk","TV SYD":"tvsyd.dk","SN.dk":"sn.dk","Version2":"version2.dk","Ingeniøren":"ing.dk","Computerworld":"computerworld.dk","Recordere.dk":"recordere.dk","Videnskab.dk":"videnskab.dk","Politiet":"politi.dk","Via Ritzau":"via.ritzau.dk","BeredskabsInfo":"beredskabsinfo.dk","Danmarks Statistik":"dst.dk"};const domain=domains[source]||(source.startsWith("DR " )?"dr.dk":domains[item.source]);
 const fallback=document.createElement("span");
 fallback.textContent=source.slice(0,24);
