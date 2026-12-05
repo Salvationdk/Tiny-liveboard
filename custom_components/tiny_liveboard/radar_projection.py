@@ -1,17 +1,23 @@
 """Native radar projection helpers (run in executor)."""
 import math
+from functools import lru_cache
 from .radar_geography import OUTLINES
 
 
 def project_home(metadata, latitude, longitude):
+    return _project_cached(metadata["projection"], tuple(sorted((k, tuple(v)) for k, v in metadata["corners"].items())), latitude, longitude)
+
+
+@lru_cache(maxsize=8)
+def _project_cached(projection, corners_key, latitude, longitude):
     from pyproj import CRS, Transformer
 
     transform = Transformer.from_crs(
-        CRS.from_epsg(4326), CRS.from_user_input(metadata["projection"]),
+        CRS.from_epsg(4326), CRS.from_user_input(projection),
         always_xy=True,
     )
     corners = {key: transform.transform(*point, errcheck=True)
-               for key, point in metadata["corners"].items()}
+               for key, point in corners_key}
     left = min(point[0] for point in corners.values())
     right = max(point[0] for point in corners.values())
     bottom = min(point[1] for point in corners.values())
