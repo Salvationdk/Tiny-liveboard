@@ -226,6 +226,37 @@ export function applyWeatherVisual(root,widget,key){
   root.style.setProperty("--tl-weather-intensity",String((d.weatherIntensity??65)/100));
   root.style.setProperty("--tl-weather-duration",(18-15*(d.weatherSpeed??50)/100)+"s");
 }
+function requestDmi(board,widget){
+  if(!widget.design?.weatherDmi)return Promise.resolve({});
+  const cached=board.dmiWeather;
+  if(cached&&Date.now()-cached.time<600000)return cached.request;
+  const request=board._hass.callWS({type:"tiny_liveboard/dmi_observations"}).catch(()=>({}));
+  board.dmiWeather={time:Date.now(),request};
+  return request;
+}
+export function mergeDmiWeather(original,rows){
+  const attrs={...original},used=[];
+  const add=(key,param,convert,unitKey,defaultUnit)=>{
+    if(attrs[key]!=null&&attrs[key]!==""&&attrs[key]!=="unknown"&&attrs[key]!=="unavailable")return;
+    const row=rows?.[param];
+    if(!row||!Number.isFinite(row.value)||!Number.isFinite(Date.parse(row.observed))||Date.now()-Date.parse(row.observed)>7200000)return;
+    const value=convert(row.value,attrs[unitKey]||defaultUnit);
+    if(!Number.isFinite(value))return;
+    attrs[key]=value;
+    if(unitKey&&!attrs[unitKey])attrs[unitKey]=defaultUnit;
+    used.push({key,...row});
+  };
+  add("temperature","temp_dry",(v,u)=>u==="°F"?v*1.8+32:u==="K"?v+273.15:u==="°C"?v:NaN,"temperature_unit","°C");
+  add("humidity","humidity",v=>v);
+  add("wind_speed","wind_speed",(v,u)=>({"m/s":v,"km/h":v*3.6,"mph":v*2.23694,"kn":v*1.94384,"ft/s":v*3.28084}[u]),"wind_speed_unit","m/s");
+  add("wind_bearing","wind_dir",v=>v);
+  return {attrs,used};
+}
+function dmiAttribution(used,zone){
+  const label=el("small","Suppleret med DMI · "+used.map(row=>row.key+" "+timeText(row.observed,zone)).join(" · "),"wall-muted");
+  label.title=used.map(row=>row.key+": station "+row.station+" ("+row.distance_km+" km), "+row.observed).join("\n");
+  return label;
+}
 function weatherContent(root,board,widget) {
   const state=validState(board._hass,widget.entity);
   const attrs=state?.attributes||{}, zone=board._hass.config?.time_zone||"UTC";
@@ -240,6 +271,14 @@ function weatherContent(root,board,widget) {
   if(n(attrs.apparent_temperature)!==null)value.append(el("small","Føles som "+temp(attrs.apparent_temperature)));
   current.append(iconNode,value);summary.append(current);
   root.append(summary);
+  if(widget.design?.weatherDmi)requestDmi(board,widget).then(rows=>{
+    if(!summary.isConnected)return;
+    const merged=mergeDmiWeather(attrs,rows);
+    if(merged.used.some(row=>row.key==="temperature")){
+      value.firstChild.textContent=number(merged.attrs.temperature)+(merged.attrs.temperature_unit||"");
+      summary.append(dmiAttribution(merged.used.filter(row=>row.key==="temperature"),zone));
+    }
+  });
   if(!state){
     root.append(el("p","Tilføj Met.no i Home Assistant, eller vælg en vejrentitet i Studio.","wall-muted"));
     return;
@@ -365,8 +404,11 @@ function weatherDetail(root,board,widget,header) {
   const ids=Object.keys(board._hass.states).filter(id=>/^weather\.[a-z0-9_]+$/.test(id));
   const sources=[...new Set([widget.entity,...ids].filter(Boolean))].slice(0,6);
   let selected=sources.includes(widget.entity)?widget.entity:sources[0],generation=0;
-  function paint() {
-    const current=++generation, state=validState(board._hass,selected), attrs=state?.attributes||{},now=new Date();
+  async function paint() {
+    const current=++generation, entity=selected, state=validState(board._hass,entity), now=new Date();
+    const rows=entity===widget.entity&&design.weatherDmi?await requestDmi(board,widget):{};
+    if(current!==generation)return;
+    const {attrs,used}=mergeDmiWeather(state?.attributes||{},rows);
     const [icon,condition]=weather(state?.state);
     const unit=attrs.temperature_unit||"";
     const temp=value=>n(value)===null?"—":number(value)+unit;
@@ -425,6 +467,11 @@ function weatherDetail(root,board,widget,header) {
     root.append(main);
     if(!design.weatherHideDaily)root.append(el("h3","Op til 10 dages prognose"),daily);
     root.append(footer);
+    if(used.length)root.append(dmiAttribution(used,zone));
+    const measuredRain=rows?.precip_past1h;
+    if(measuredRain&&Number.isFinite(measuredRain.value)&&Date.now()-Date.parse(measuredRain.observed)<=7200000&&!design.weatherHideRain){
+      rain.append(el("small","DMI · Målt nedbør seneste time: "+number(measuredRain.value)+" mm · "+timeText(measuredRain.observed,zone),"wall-muted"));
+    }
     const relevant=()=>current===generation&&root.isConnected;
     requestForecast(board,selected,"daily").then(rows=>{
       if(!relevant())return;
