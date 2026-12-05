@@ -123,7 +123,10 @@ export function designEditor(widget,onChange){
     ["weatherPerformance","Ydelse",["auto","eco","static"]],
     ["weatherHideWind","Skjul nu & vind","check"],["weatherHideAir","Skjul atmosfære & sol","check"],
     ["weatherHideHours","Skjul timeprognose","check"],["weatherHideRain","Skjul nedbør","check"],
-    ["weatherHideDaily","Skjul døgnprognose","check"],["weatherHideMoon","Skjul månefase","check"]
+    ["weatherHideDaily","Skjul døgnprognose","check"],["weatherHideMoon","Skjul månefase","check"],
+    ["radarHide","Skjul radar","check"],["radarHideHome","Skjul boligmarkering","check"],
+    ["radarAutoPlay","Radar · automatisk afspilning","check"],["radarAutoRefresh","Radar · automatisk opdatering","check"],
+    ["radarOpacity","Radar · gennemsigtighed (%)",10,100],["radarSpeed","Radar · billedinterval (ms)",200,2000],["radarRefresh","Radar · opdateringsinterval (min.)",5,30]
   ]:widget.kind==="news"?[
     ...designFields.filter(([key])=>key!=="radius"),
     ["clockBackground","Ur og dato · baggrund","color"],
