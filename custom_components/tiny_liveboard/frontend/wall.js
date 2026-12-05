@@ -239,7 +239,7 @@ export function localWeather(original,hass,design={}){
   const factors={"m/s":1,"km/h":1/3.6,"mph":0.44704,"kn":0.514444,"ft/s":0.3048};
   const pressures={"hPa":1,"mbar":1,"Pa":0.01,"kPa":10,"inHg":33.863886,"mmHg":1.333224};
   const toC=(v,u)=>u==="°C"?v:u==="°F"?(v-32)/1.8:u==="K"?v-273.15:NaN;
-  for(const key of ["temperature","humidity","wind_speed","wind_bearing","wind_gust_speed","pressure","uv_index","dew_point"]){
+  for(const key of ["temperature","humidity","wind_speed","wind_bearing","wind_gust_speed","pressure","uv_index","dew_point","precipitation_rate"]){
     const id=design["weatherSensor_"+key],state=hass.states[id];
     if(!state||!state.state||["unknown","unavailable"].includes(state.state))continue;
     let v=Number(state.state);const u=state.attributes?.unit_of_measurement||"";
@@ -251,6 +251,8 @@ export function localWeather(original,hass,design={}){
       const target=attrs.wind_speed_unit||"m/s";v=v*factors[u]/factors[target];if(Number.isFinite(v)&&v>=0)attrs.wind_speed_unit=target;else continue;
     }else if(key==="pressure"){
       const target=attrs.pressure_unit||"hPa";v=v*pressures[u]/pressures[target];if(Number.isFinite(v)&&v>0)attrs.pressure_unit=target;else continue;
+    }else if(key==="precipitation_rate"){
+      v=v*({"mm/h":1,"in/h":25.4,"cm/h":10}[u]);if(!Number.isFinite(v)||v<0)continue;
     }else if(key==="humidity"&&(u!=="%"||v<0||v>100))continue;
     else if(key==="wind_bearing"&&(!["°","deg"].includes(u)||v<0||v>360))continue;
     else if(key==="uv_index"&&v<0)continue;
@@ -469,7 +471,7 @@ function weatherDetail(root,board,widget,header) {
     const air=weatherPanel("Atmosfære & sol","wall-weather-air"),airBody=el("div","","wall-weather-air-body");
     const metrics=el("dl","","wall-weather-metrics");
     for(const [label,value] of [
-      ["◒ Luftfugtighed",weatherMeasure(attrs.humidity,"%")],["◉ Lufttryk",weatherMeasure(attrs.pressure,attrs.pressure_unit)],
+      ["☂ Nedbør lige nu",weatherMeasure(attrs.precipitation_rate,"mm/h")],["◒ Luftfugtighed",weatherMeasure(attrs.humidity,"%")],["◉ Lufttryk",weatherMeasure(attrs.pressure,attrs.pressure_unit)],
       ["☀ UV-indeks",weatherMeasure(attrs.uv_index)],["☁ Skydække",weatherMeasure(attrs.cloud_coverage,"%")],
       ["◎ Sigtbarhed",weatherMeasure(attrs.visibility,attrs.visibility_unit)],["♧ Dugpunkt",weatherMeasure(attrs.dew_point,unit)]
     ])if(value){
