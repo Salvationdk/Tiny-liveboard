@@ -1263,7 +1263,21 @@ function radarView(root,board,dialog,header,design={}) {
   const viewport=el("div","","tl-radar-viewport"), layer=el("div","","tl-radar-layer");
   const image=el("img"); image.alt="DMI nedbørsradar";image.style.opacity=String((design.radarOpacity??100)/100);
   const marker=el("span","⌂","tl-radar-home"); marker.hidden=true;
-  layer.append(image,marker);viewport.append(layer);
+  const ns="http://www.w3.org/2000/svg";
+  const overlay=document.createElementNS(ns,"svg");overlay.setAttribute("viewBox","0 0 1000 1000");overlay.setAttribute("preserveAspectRatio","none");overlay.classList.add("tl-radar-overlay");overlay.setAttribute("aria-hidden","true");
+  layer.append(image,overlay,marker);viewport.append(layer);
+  function shape(tag,attrs,label=""){const node=document.createElementNS(ns,tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));if(label)node.textContent=label;overlay.append(node);return node}
+  function drawMap(meta){
+    overlay.replaceChildren();
+    if(!design.radarHideGrid)for(const line of meta.grid||[])shape("polyline",{points:line.filter(p=>p.every(Number.isFinite)).map(p=>p.map(v=>v*1000).join(",")).join(" "),fill:"none",stroke:"#a7c3d4","stroke-opacity":".3","stroke-width":"1","vector-effect":"non-scaling-stroke"});
+    if(!design.radarHideCities)for(const city of meta.cities||[]){const [x,y]=city.point.map(v=>v*1000);if(x<0||x>1000||y<0||y>1000)continue;shape("circle",{cx:x,cy:y,r:3,fill:"#fff"});shape("text",{x:x+7,y:y-5,fill:"#fff","font-size":15,stroke:"#182b3a","stroke-width":3,"paint-order":"stroke"},city.name)}
+  }
+  async function drawLightning(frame,token){
+    if(!design.radarLightning)return;
+    try{const data=await api("radar_lightning",{scan:frame.id});if(closed||token!==generation)return;
+      for(const p of data.observations||[]){const age=(Date.now()-Date.parse(p.observed))/60000;shape("circle",{cx:p.x*1000,cy:p.y*1000,r:4,fill:age<10?"#fff":age<30?"#ffe05a":"#ff8b38",stroke:"#222","stroke-width":1})}
+    }catch{if(!closed&&token===generation)status.textContent+=" · Lyn utilgængelige"}
+  }
   const status=el("p","Henter DMI-radar…","wall-muted");
   const slider=el("input");slider.type="range";slider.min="0";slider.max="0";slider.value="0";
   slider.setAttribute("aria-label","Radartidspunkt");
@@ -1291,6 +1305,8 @@ function radarView(root,board,dialog,header,design={}) {
       if(closed||token!==generation)return;
       if(typeof data.png!=="string"||!data.png)throw Error("Missing PNG");
       image.src="data:image/png;base64,"+data.png;
+      drawMap(data.metadata||{});
+      void drawLightning(frame,token);
       const home=data.metadata?.home;
       marker.hidden=!!design.radarHideHome||!home?.visible;
       if(home?.visible){marker.style.left=100*home.x+"%";marker.style.top=100*home.y+"%"}
@@ -1359,6 +1375,8 @@ export function paintWallTile(root,board,widget) {
 }
 
 export const wallCSS = `
+.tl-radar-overlay{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+
 .tl-radar{display:grid;gap:12px;padding:12px;color:inherit}.tl-radar-controls,.tl-radar-legend{display:flex;flex-wrap:wrap;gap:8px}.tl-radar-legend span{flex:1;text-align:center}.tl-radar-viewport{overflow:hidden;background:#182b3a;min-height:180px;display:grid;place-items:center}.tl-radar-layer{position:relative;width:fit-content;max-width:100%;transform-origin:center}.tl-radar-layer img{display:block;max-width:100%;max-height:60vh;object-fit:contain}.tl-radar-home{position:absolute;transform:translate(-50%,-50%);background:#fff;color:#111;border-radius:50%;padding:4px 8px;box-shadow:0 0 0 2px #111}.tl-radar input[type=range]{width:100%}.tl-radar-full{position:fixed;inset:0;z-index:10000;background:#101827;overflow:auto;align-content:start}.tl-radar-full .tl-radar-layer img{max-height:75vh}
 
 @media(prefers-reduced-motion:no-preference){
