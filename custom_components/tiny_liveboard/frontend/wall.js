@@ -131,7 +131,11 @@ function requestForecast(board, entity, type) {
     let unsubscribe, finished=false;
     const complete=rows=>{
       if(finished)return;
-      finished=true;clearTimeout(timer);resolve(Array.isArray(rows)?rows:[]);
+      finished=true;clearTimeout(timer);
+      const valid=Array.isArray(rows)?rows:[];
+      if(valid.length){board.wallForecastLast??=new Map();board.wallForecastLast.set(key,{time:Date.now(),rows:valid});if(board.wallForecastLast.size>12)board.wallForecastLast.delete(board.wallForecastLast.keys().next().value)}
+      const last=board.wallForecastLast?.get(key);
+      resolve(valid.length?valid:last&&Date.now()-last.time<3600000?last.rows:[]);
       if(unsubscribe)void Promise.resolve(unsubscribe()).catch(()=>{});
     };
     const timer=setTimeout(()=>complete([]),6500);
@@ -140,7 +144,8 @@ function requestForecast(board, entity, type) {
     conn.subscribeMessage(event=>complete(event.forecast),{type:"weather/subscribe_forecast",entity_id:entity,forecast_type:type},
       {resubscribe:false}).then(stop=>{unsubscribe=stop;if(finished)void Promise.resolve(stop()).catch(()=>{});},()=>complete([]));
   });
-  board.wallForecasts.set(key,{time:Date.now(),request});
+  const entry={time:Date.now(),request};board.wallForecasts.set(key,entry);
+  request.then(rows=>{if(!rows.length&&board.wallForecasts.get(key)===entry)entry.time=Date.now()-270000});
   return request;
 }
 
@@ -252,6 +257,15 @@ function windCompass(attrs) {
   return compass;
 }
 
+function moonDetails(now){
+  const cycle=29.530588853,reference=Date.UTC(2000,0,6,18,14);
+  const age=((+now-reference)/86400000%cycle+cycle)%cycle;
+  const phases=["Nymåne","Tiltagende segl","Første kvarter","Tiltagende måne","Fuldmåne","Aftagende måne","Sidste kvarter","Aftagende segl"];
+  const glyphs=["🌑","🌒","🌓","🌔","🌕","🌖","🌗","🌘"];
+  const index=Math.round(age/cycle*8)%8;
+  const lit=Math.round((1-Math.cos(2*Math.PI*age/cycle))*50);
+  return el("div",glyphs[index]+" "+phases[index]+" · "+lit+" % belyst (beregnet)","wall-muted");
+}
 function solarDetails(sun, attrs, zone, now) {
   const rise=Date.parse(attrs.sunrise||sun?.attributes?.next_rising);
   const set=Date.parse(attrs.sunset||sun?.attributes?.next_setting);
@@ -348,10 +362,11 @@ function weatherDetail(root,board,widget,header) {
     const sun=selected===widget.entity&&widget.weatherSun?validState(board._hass,widget.weatherSun):null;
     const solar=solarDetails(sun,attrs,zone,now);
     if(solar)airBody.append(solar);
+    airBody.append(moonDetails(now));
     if(!airBody.childElementCount)airBody.append(el("p","Kilden leverer ingen atmosfære- eller soldata.","wall-muted"));
     air.append(airBody);
-    const hours=weatherPanel("Time for time · næste 24 timer","wall-weather-hours");
-    const rain=weatherPanel("Nedbør · næste 24 timer","wall-weather-rain");
+    const hours=weatherPanel("Time for time · næste 48 timer","wall-weather-hours");
+    const rain=weatherPanel("Nedbør · næste 48 timer","wall-weather-rain");
     const daily=el("div","","wall-weather-week");
     const chartBody=el("div","Henter prognose…","wall-weather-hours-scroll");
     const rainBody=el("div","Henter prognose…");
@@ -359,12 +374,12 @@ function weatherDetail(root,board,widget,header) {
     main.append(wind,air,hours,rain);
     const footer=el("small",(attrs.friendly_name||selected)+(Number.isFinite(Date.parse(state.last_updated))?
       " · Opdateret "+dateText(state.last_updated,zone,{day:"numeric",month:"short"})+" kl. "+timeText(state.last_updated,zone):""),"wall-muted");
-    root.append(main,el("h3","7-dages prognose"),daily,footer);
+    root.append(main,el("h3","Op til 10 dages prognose"),daily,footer);
     const relevant=()=>current===generation&&root.isConnected;
     requestForecast(board,selected,"daily").then(rows=>{
       if(!relevant())return;
       const days=el("div","","wall-days");
-      const future=rows.filter(row=>Number.isFinite(Date.parse(row?.datetime))&&dayKey(new Date(row.datetime),zone)>=dayKey(now,zone)).slice(0,7);
+      const future=rows.filter(row=>Number.isFinite(Date.parse(row?.datetime))&&dayKey(new Date(row.datetime),zone)>=dayKey(now,zone)).slice(0,10);
       const today=future.find(row=>dayKey(new Date(row.datetime),zone)===dayKey(now,zone));
       if(today)extremes.textContent=[n(today.templow)!==null?"Min "+temp(today.templow):"",
         n(today.temperature)!==null?"Maks "+temp(today.temperature):""].filter(Boolean).join(" / ");
@@ -382,9 +397,9 @@ function weatherDetail(root,board,widget,header) {
       if(!relevant())return;
       const future=rows.filter(row=>{
         const date=Date.parse(row?.datetime);
-        return Number.isFinite(date)&&date>=+now-3600000&&date<+now+86400000;
+        return Number.isFinite(date)&&date>=+now-3600000&&date<+now+172800000;
       }).sort((a,b)=>Date.parse(a.datetime)-Date.parse(b.datetime));
-      const points=future.filter((_,index)=>future.length<=13||index%2===0).slice(0,13);
+      const points=future.slice(0,48);
       chartBody.replaceChildren(chart(points.map(row=>({
         value:row.temperature,label:timeText(row.datetime,zone),condition:row.condition,
         detail:n(row.precipitation_probability)===null?"":number(row.precipitation_probability,0)+" %",
