@@ -42,13 +42,13 @@ class RadarCache:
             for key, (created, _, _) in list(self.cache.items()):
                 if now - created >= TTL:
                     self._remove(key)
-            frames = await self.frames()
-            if not any(frame["id"] == scan for frame in frames):
-                raise ValueError("Radar scan outside current catalog")
             if scan in self.cache:
                 self.cache.move_to_end(scan)
                 _, png, metadata = self.cache[scan]
                 return png, metadata
+            frames = await self.frames()
+            if not any(frame["id"] == scan for frame in frames):
+                raise ValueError("Radar scan outside current catalog")
             payload = bytearray()
             async with self.session.get(
                 BASE + "/download/" + scan,
