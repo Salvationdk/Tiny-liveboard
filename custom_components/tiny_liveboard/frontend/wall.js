@@ -1257,10 +1257,11 @@ export function paintWallStatus(root, board, widget, force=false) {
 }
 
 
-function radarView(root,board,dialog,header) {
+function radarView(root,board,dialog,header,design={}) {
+  const interval=Math.max(200,Math.min(2000,Number(design.radarSpeed)||700));
   const panel=el("section","","tl-radar"), controls=el("div","","tl-radar-controls");
   const viewport=el("div","","tl-radar-viewport"), layer=el("div","","tl-radar-layer");
-  const image=el("img"); image.alt="DMI nedbørsradar";
+  const image=el("img"); image.alt="DMI nedbørsradar";image.style.opacity=String((design.radarOpacity??100)/100);
   const marker=el("span","⌂","tl-radar-home"); marker.hidden=true;
   layer.append(image,marker);viewport.append(layer);
   const status=el("p","Henter DMI-radar…","wall-muted");
@@ -1272,8 +1273,14 @@ function radarView(root,board,dialog,header) {
   const play=button("▶ Afspil",()=>{playing?stop():start()});
   function stop(){playing=false;clearTimeout(timer);play.textContent="▶ Afspil"}
   function start(){if(frames.length<2||closed)return;playing=true;play.textContent="Ⅱ Pause";void tick()}
-  async function tick(){if(!playing||closed)return;await show((index+1)%frames.length);if(playing&&!closed)timer=setTimeout(tick,700)}
-  function scale(value){zoom=Math.max(1,Math.min(4,value));layer.style.transform="scale("+zoom+")"}
+  async function tick(){if(!playing||closed)return;await show((index+1)%frames.length);if(playing&&!closed)timer=setTimeout(tick,interval)}
+  let panX=0,panY=0,drag=null;
+  function transform(){layer.style.transform="translate("+panX+"px,"+panY+"px) scale("+zoom+")"}
+  function scale(value){zoom=Math.max(1,Math.min(4,value));if(zoom===1){panX=0;panY=0}transform()}
+  viewport.style.touchAction="none";
+  viewport.onpointerdown=e=>{if(zoom===1)return;drag=[e.clientX-panX,e.clientY-panY];viewport.setPointerCapture(e.pointerId)};
+  viewport.onpointermove=e=>{if(!drag)return;const x=viewport.clientWidth*(zoom-1)/2,y=viewport.clientHeight*(zoom-1)/2;panX=Math.max(-x,Math.min(x,e.clientX-drag[0]));panY=Math.max(-y,Math.min(y,e.clientY-drag[1]));transform()};
+  viewport.onpointerup=viewport.onpointercancel=()=>{drag=null};
   async function show(i){
     if(closed||!frames[i])return;
     index=i;slider.value=String(i);const token=++generation, frame=frames[i];
@@ -1285,7 +1292,7 @@ function radarView(root,board,dialog,header) {
       if(typeof data.png!=="string"||!data.png)throw Error("Missing PNG");
       image.src="data:image/png;base64,"+data.png;
       const home=data.metadata?.home;
-      marker.hidden=!home?.visible;
+      marker.hidden=!!design.radarHideHome||!home?.visible;
       if(home?.visible){marker.style.left=100*home.x+"%";marker.style.top=100*home.y+"%"}
       status.textContent="DMI · "+new Date(frame.datetime).toLocaleString("da-DK")+" · Reflektivitet (dBZ)";
     }catch{if(!closed&&token===generation){status.textContent="Radarbilledet kunne ikke hentes.";image.removeAttribute("src");marker.hidden=true;stop()}}
@@ -1294,7 +1301,7 @@ function radarView(root,board,dialog,header) {
     stop();const token=++generation;
     try{const data=await api("radar_frames");if(closed||token!==generation)return;
       frames=Array.isArray(data.frames)?data.frames:[];slider.max=String(Math.max(0,frames.length-1));
-      if(frames.length)await show(frames.length-1);else{status.textContent="Ingen radarbilleder tilgængelige.";image.removeAttribute("src");marker.hidden=true}
+      if(frames.length){await show(frames.length-1);if(design.radarAutoPlay&&!closed&&!matchMedia('(prefers-reduced-motion: reduce)').matches)start();}else{status.textContent="Ingen radarbilleder tilgængelige.";image.removeAttribute("src");marker.hidden=true}
     }catch{if(!closed&&token===generation)status.textContent="DMI-radar er utilgængelig."}
   }
   slider.oninput=()=>{stop();void show(Number(slider.value))};
@@ -1306,7 +1313,8 @@ function radarView(root,board,dialog,header) {
   }
   panel.append(controls,viewport,slider,status,legend);
   root.append(panel);
-  const cleanup=()=>{closed=true;stop();generation++;cache.clear();image.removeAttribute("src")};
+  const refreshTimer=design.radarAutoRefresh?setInterval(()=>{if(!document.hidden&&!closed)void refresh()},60000*(Number(design.radarRefresh)||5)):null;
+  const cleanup=()=>{closed=true;stop();clearInterval(refreshTimer);generation++;cache.clear();image.removeAttribute("src")};
   dialog.addEventListener("close",cleanup,{once:true});
   void refresh();
   return cleanup;
@@ -1332,10 +1340,10 @@ export function openWallView(board, kind, widget={}, items=[]) {
     let cleanup=null;
     const toggle=button("Radar",()=>{
       const opening=radarRoot.hidden;radarRoot.hidden=!opening;weatherRoot.hidden=opening;toggle.textContent=opening?"Vejrudsigt":"Radar";
-      if(opening)cleanup=radarView(radarRoot,board,dialog,header);
+      if(opening)cleanup=radarView(radarRoot,board,dialog,header,widget.design||{});
       else{cleanup?.();cleanup=null;radarRoot.replaceChildren()}
     });
-    header.insertBefore(toggle,header.lastChild);
+    if(!widget.design?.radarHide)header.insertBefore(toggle,header.lastChild);
   }
   if(kind==="wall-prices")priceContent(root,board,widget,true);
   if(kind==="wall-offers")shopContent(root,board,widget,true);
