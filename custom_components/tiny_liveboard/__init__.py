@@ -77,9 +77,9 @@ def validate_layout(config):
         }
         choices = {"font": ("system", "sans", "serif", "mono"), "align": ("left", "center", "right"),
                    "vertical": ("start", "center", "end"),
-                   "weatherIconPack": ("classic", "line", "color", "neon"),
+                   "weatherIconPack": ("classic", "line", "color", "neon", "soft3d", "mono", "glass"),
                    "weatherBackground": ("none", "dynamic", "animated"),
-                   "weatherDetailPack": ("classic", "line", "color", "neon"),
+                   "weatherDetailPack": ("classic", "line", "color", "neon", "soft3d", "mono", "glass"),
                    "weatherDetailBackground": ("none", "dynamic", "animated"),
                    "weatherPerformance": ("auto", "eco", "static")}
         for key, value in design.items():
