@@ -253,7 +253,7 @@ ${wallCSS}
 .camera .camera-display-name,.board.wall-dashboard .camera .camera-display-name{left:4px;bottom:4px;max-width:calc(100% - 8px);box-sizing:border-box;font-size:clamp(9px,1vw,12px);line-height:1.2;padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.camera .camera-status{left:4px;top:4px;max-width:calc(100% - 8px);box-sizing:border-box;font-size:clamp(9px,1vw,12px);line-height:1.2;padding:2px 5px;overflow-wrap:anywhere}.wall-camera-quality{display:none!important}
 
 /* Shared viewport constraints for dashboard dialogs and Studio. */
-dialog[open]{box-sizing:border-box;min-width:0;min-height:0;max-width:calc(100% - 16px);max-height:calc(100% - 16px);max-inline-size:calc(100dvw - 16px);max-block-size:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain}
+dialog[open]{box-sizing:border-box;min-width:0;min-height:0;max-width:calc(100% - 16px);max-height:calc(100% - 16px);max-inline-size:calc(100vw - 16px);max-block-size:calc(100vh - 16px);max-inline-size:calc(100dvw - 16px);max-block-size:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain}
 .stage dialog.wall-detail[open]{max-width:100%;max-height:100%;max-inline-size:100%;max-block-size:100%;box-sizing:border-box}
 dialog[open]>*{min-width:0;max-width:100%;box-sizing:border-box}
 dialog[open] header{position:sticky;top:0;z-index:5;flex-wrap:wrap;gap:6px;max-width:100%;box-sizing:border-box}
@@ -272,7 +272,7 @@ dialog[open] .tl-radar-full{position:absolute;inset:0;max-width:100%;max-height:
  dialog[open] .wall-weather-grid{grid-template-columns:minmax(0,1fr)}
  dialog[open] .wall-weather-rain,dialog[open] .wall-weather-hours{grid-column:1/-1;grid-row:auto}
  dialog[open] .tl-radar-viewport{min-height:100px}
- dialog[open] .tl-radar-layer img{max-height:45dvh}
+ dialog[open] .tl-radar-layer img{max-height:45vh;max-height:45dvh}
 }
 
 /* Adapt to actual panel width, not the browser viewport. */
@@ -300,6 +300,15 @@ dialog[open] .wall-clip-buttons{display:flex;flex-wrap:wrap;gap:4px}
  .wall-detail .wall-rewind-player{width:100%;margin-inline:0}
  .wall-detail .wall-rewind-speeds{justify-content:flex-start}
 }
+:host([data-compact="true"]) .wall-detail .wall-weather-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+:host([data-compact="true"]) .wall-detail .wall-weather-rain,:host([data-compact="true"]) .wall-detail .wall-weather-hours{grid-column:1/-1;grid-row:auto}
+:host([data-compact="true"]) .wall-detail .wall-weather-week .wall-days{grid-template-columns:repeat(auto-fit,minmax(86px,1fr))}
+:host([data-compact="true"]) .wall-detail.media-gallery .media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+:host([data-compact="true"]) .wall-detail .wall-gallery-split{display:flex;flex-direction:column}
+:host([data-tiny="true"]) .wall-detail .wall-weather-grid,:host([data-tiny="true"]) .wall-detail .wall-price-grid,:host([data-tiny="true"]) .wall-detail .wall-agenda,:host([data-tiny="true"]) .wall-detail .wall-rewind-timeline{grid-template-columns:minmax(0,1fr)}
+:host([data-tiny="true"]) .wall-detail .wall-weather-rain,:host([data-tiny="true"]) .wall-detail .wall-weather-hours{grid-column:1/-1;grid-row:auto}
+:host([data-tiny="true"]) .wall-detail .wall-rewind-player{width:100%;margin-inline:0}
+:host([data-tiny="true"]) .wall-detail .wall-rewind-speeds{justify-content:flex-start}
 </style><div class="board"><div class="stage"><div class="camera" id="c0"><video autoplay muted playsinline></video><div class="camera-status"></div><span class="camera-display-name"></span><div class="camera-metrics" hidden></div></div><div class="camera" id="c1"><video autoplay muted playsinline></video><div class="camera-status"></div><span class="camera-display-name"></span><div class="camera-metrics" hidden></div></div></div><div class="ticker"><b>NYHEDER</b><button id="news-calendar" title="Tiny Calendar" aria-label="Tiny Calendar">▦</button><div class="track"><div class="news"></div></div><div class="date"></div></div></div><div class="tools"><button id="full" aria-label="Fuldskærm">⛶</button><button id="schedule-override" type="button" hidden></button><button id="edit" type="button">⚙ Studio</button></div><output class="studio-opening" role="status"></output>`;const q=s=>this.shadowRoot.querySelector(s);q("#news-calendar").onclick=()=>this.newsArchive();[0,1].forEach(i=>q("#c"+i).onclick=()=>{if(this.cfg.elementSettings?.["c"+i]?.fullscreen!==false)this.focus("c"+i)});q(".ticker b").onclick=()=>this.showNews(this.newsItems||[]);this.updateToolbar();q("#edit").onclick=()=>this.openStudio();q("#schedule-override").onclick=()=>{
   this.scheduleOverride=this.scheduleOverride>Date.now()?0:Date.now()+900000;
   this.syncSchedules();this.layout();
@@ -1124,6 +1133,8 @@ fitBoard(){
   this.layoutScale=boardScale(fittedWidth,fittedHeight,this.cfg.screenScale);
   this.style.setProperty("--tl-text-scale",String(this.layoutScale));
   board.dataset.narrow=String(fittedWidth<540);
+  this.dataset.compact=String(fittedWidth<=720);
+  this.dataset.tiny=String(fittedWidth<=440);
 }
 layout(){
   const q=selector=>this.shadowRoot.querySelector(selector),stage=q(".stage");
