@@ -22,6 +22,8 @@ def project_home(metadata, latitude, longitude):
     u, v = (x-left)/(right-left), (top-y)/(top-bottom)
     def point(lon, lat):
         px, py = transform.transform(lon, lat)
+        if not math.isfinite(px) or not math.isfinite(py):
+            return None
         return [(px-left)/(right-left), (top-py)/(top-bottom)]
     grid = [[point(lon, lat/10) for lat in range(500, 611, 2)] for lon in range(0, 25)]
     grid += [[point(lon/10, lat) for lon in range(0, 241, 2)] for lat in range(50, 62)]
@@ -31,7 +33,8 @@ def project_home(metadata, latitude, longitude):
         ("Esbjerg", 8.4519, 55.4765), ("Kalundborg", 11.088, 55.68),
         ("Hamborg", 9.9937, 53.5511), ("Malmö", 13.0038, 55.605),
         ("Göteborg", 11.9746, 57.7089), ("Oslo", 10.7522, 59.9139))]
-    return {"outlines": [[point(*p) for p in line] for line in OUTLINES], "grid": grid, "cities": cities, "bounds": [left, bottom, right, top],
+    outlines = [[point(*p) for p in line] for line in OUTLINES]
+    return {"outlines": [line for line in outlines if all(p is not None for p in line)], "grid": [line for line in grid if all(p is not None for p in line)], "cities": [city for city in cities if city["point"] is not None], "bounds": [left, bottom, right, top],
             "home": {"x": u, "y": v, "visible": 0 <= u <= 1 and 0 <= v <= 1}}
 
 
