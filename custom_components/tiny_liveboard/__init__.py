@@ -390,7 +390,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-050", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.50",
+        "name": "tiny-liveboard-panel-051", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.51",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(

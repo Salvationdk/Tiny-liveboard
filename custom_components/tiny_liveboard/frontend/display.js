@@ -1,14 +1,17 @@
-import {clipControls, rewindHistory} from "./rewind.js?v=0.1.50";
-import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.50";
-import {shareDialog} from "./share.js?v=0.1.50";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.50";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.50";
-import {cloneConfig} from "./compat.js?v=0.1.50";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.50";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.50";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.50";
-import {studioCSS} from "./studio.js?v=0.1.50";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.50";
+Warning: truncated output (original token count: 51250)
+Total output lines: 2406
+
+import {clipControls, rewindHistory} from "./rewind.js?v=0.1.51";
+import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.51";
+import {shareDialog} from "./share.js?v=0.1.51";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.51";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.51";
+import {cloneConfig} from "./compat.js?v=0.1.51";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.51";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.51";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.51";
+import {studioCSS} from "./studio.js?v=0.1.51";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.51";
 const EMPTY_NEWS=[];
 export function resolveProfile(base,name){const profile=name&&Object.hasOwn(base.profiles||{},name)?base.profiles[name]:null;return profile&&typeof profile==="object"&&!Array.isArray(profile)?{...base,...profile,profiles:base.profiles,_revision:base._revision}:base}
 export function scheduledProfile(base,screen,now=new Date(),zone="UTC"){
@@ -1125,91 +1128,7 @@ layout(){
   q(".board").classList.toggle("widget-focused",!!this.mode?.startsWith("widget:"));
   q(".board").classList.toggle("no-news-dock",this.cfg.dockNews==="no");
   const override=q("#schedule-override");
-  const scheduled=Object.values(this.cfg.elementSettings||{}).some(item=>item.schedule?.length)||(this.cfg.widgets||[]).some(item=>item.schedule?.length);
-  override.hidden=!scheduled;
-  override.textContent=this.scheduleOverride>Date.now()?"Gendan tidsstyring":"Vis planlagte i 15 min.";
-  const width=stage.clientWidth,height=stage.clientHeight;
-  const area=this.wallLayout=wallArea(this.cfg.widgets||[],widget=>this.scheduledVisible(widget));
-  q(".board").classList.toggle("wall-dashboard",!!area);
-  const edit=q("#edit"),editText=area?"⚙":"⚙ Studio";
-  if(edit.textContent!==editText)edit.textContent=editText;
-  edit.setAttribute("aria-label","Åbn Studio");
-  edit.title="Åbn Studio";
-  if(area){
-    stage.style.setProperty("--wall-toolbar-gutter",q(".tools").hidden?"0px":q(".tools").offsetWidth+12+"px");
-    stage.style.setProperty("--wall-detail-top",area.top+"%");
-    stage.style.setProperty("--wall-detail-height",area.bottom-area.top+"%");
-  }else stage.querySelector(".wall-detail")?.close();
-  const focusBox=area?{x:0,y:area.top,w:100,h:area.bottom-area.top}:{x:0,y:0,w:100,h:100};
-  const visible=["c0","c1"].filter(id=>this.mainVisible(id));
-  const nominal=defaultBoardBoxes(width,height,["c0","c1"]);
-  const boxes={...nominal,...this.cfg.layout};
-  const tickers=(this.cfg.widgets||[]).filter(widget=>widget.kind==="news"&&this.scheduledVisible(widget));
-  const fitted=area?Object.fromEntries(Object.entries(boxes).map(([id,box])=>[
-    id,{...box,h:Math.max(0,Math.min(box.h,area.bottom-box.y))}
-  ])):fitCameraStack(boxes,visible,tickers);
-  const focusedCamera=visible.includes(this.mode)?this.mode:null;
-  const secondary=focusedCamera==="c0"?"c1":"c0";
-  const secondarySlot=Number(secondary.slice(1));
-  const canInset=!!area&&!this.previewMode&&!!focusedCamera&&visible.includes(secondary)&&
-    this.cfg.elementSettings?.[secondary]?.fullscreen!==false&&
-    !!(this.cfg["camera"+secondarySlot]||this.cameraURL(secondarySlot));
-  const inset=canInset&&!this.hideCameraInset?cameraInsetBox(width,height,area,this.cameras?.[secondarySlot]?.ratio):null;
-  for(const id of ["c0","c1"]){
-    const el=q("#"+id);
-    const small=!!inset&&id===secondary;
-    const hidden=!visible.includes(id)||(this.mode!=="normal"&&this.mode!==id&&!small);
-    const focused=this.mode===id;
-    const box=focused?focusBox:small?inset:fitted[id];
-    el.classList.toggle("wall-camera-inset",small);
-    el.dataset.autoStack=String(!focused&&!area&&fitted!==boxes);
-    if(box) Object.assign(el.style,{left:box.x+"%",top:box.y+"%",width:box.w+"%",height:box.h+"%"});
-    el.hidden=hidden||!box?.h;
-    el.style.zIndex=String(small?30:Math.max(0,Math.min(29,Number(this.cfg.layers?.[id])||0)));
-    const settings=this.cfg.elementSettings?.[id]||{};
-    if(el.appliedDesign!==settings.design){
-      applyElementDesign(el,settings);
-      el.appliedDesign=settings.design;
-    }
-    el.classList.toggle("element-fade",!!settings.fade);
-    const name=el.querySelector(".camera-display-name");
-    name.textContent=settings.title||componentNames[id];
-    el.setAttribute("aria-label",name.textContent);
-    let swap=el.querySelector(".wall-camera-inset-swap");
-    if(small&&!swap){
-      swap=document.createElement("button");
-      swap.type="button";swap.className="wall-camera-inset-swap";swap.textContent="⛶";
-      swap.onclick=event=>{event.stopPropagation();this.focus(id)};
-      el.append(swap);
-    }
-    if(swap){
-      swap.hidden=!small;
-      const label="Gør "+name.textContent+" til stort billede";
-      swap.title=label;swap.setAttribute("aria-label",label);
-    }
-    let toolbar=el.querySelector(".wall-camera-toolbar");
-    if(area&&!toolbar){
-      toolbar=document.createElement("div");toolbar.className="wall-camera-toolbar";
-      const addControl=(label,action)=>{
-        const button=document.createElement("button");button.type="button";button.className="wall-button";
-        button.textContent=label;button.onclick=event=>{event.stopPropagation();action(button)};
-        toolbar.append(button);return button;
-      };
-      const quality=document.createElement("span");quality.className="wall-camera-quality";toolbar.append(quality);
-      const feedback=document.createElement("span");feedback.className="wall-camera-feedback";
-      feedback.setAttribute("role","status");toolbar.append(feedback);
-      addControl("Snapshot",()=>{
-        const capture=el.querySelector('[data-capture-action="snapshot"]');
-        if(!capture||capture.disabled)return;
-        feedback.textContent="Gemmer…";
-        capture.click();
-      }).dataset.action="snapshot";
-      addControl("Galleri",()=>this.mediaGallery(name.textContent)).dataset.action="gallery";
-      addControl("Dagens optagelser",()=>this.mediaGallery(name.textContent,true)).dataset.action="today";
-      addControl("Spol tilbage",()=>rewindHistory(this,Number(id.slice(1)),name.textContent,
-        this._hass.user?.is_admin||this.cfg.captureAllowRecord==="yes")).dataset.action="rewind";
-      const expand=addControl("⛶",()=>this.focus(id));
-      expand.dataset.action="expand";expand.setAttribute("aria-label","Udvid kamera");
+  const scheduled=Object.values(this.cfg.elementSettings||{}).some(item=>item.schedule?.length)||(this.cfg.widgets||[]).some(item=>item.schedu…1250 tokens truncated…");
       addControl("Lyd",button=>{
         const video=activeVideo(el);
         if(!video)return;
@@ -2381,7 +2300,7 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-customElements.define("tiny-liveboard-panel-047",class extends TinyLiveboardPanel {});
+if(!customElements.get("tiny-liveboard-panel-051"))customElements.define("tiny-liveboard-panel-051",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);
