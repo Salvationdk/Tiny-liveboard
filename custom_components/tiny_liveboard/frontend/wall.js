@@ -250,6 +250,9 @@ export function mergeDmiWeather(original,rows){
   add("humidity","humidity",v=>v);
   add("wind_speed","wind_speed",(v,u)=>({"m/s":v,"km/h":v*3.6,"mph":v*2.23694,"kn":v*1.94384,"ft/s":v*3.28084}[u]),"wind_speed_unit","m/s");
   add("wind_bearing","wind_dir",v=>v);
+  add("pressure","pressure_at_sea",(v,u)=>({"hPa":v,"mbar":v,"Pa":v*100,"kPa":v/10,"inHg":v/33.863886,"mmHg":v*.750062}[u]),"pressure_unit","hPa");
+  add("dew_point","temp_dew",(v,u)=>u==="°F"?v*1.8+32:u==="K"?v+273.15:u==="°C"?v:NaN,"temperature_unit","°C");
+  add("visibility","visibility",(v,u)=>({"m":v,"km":v/1000,"mi":v/1609.344}[u]),"visibility_unit","km");
   return {attrs,used};
 }
 function dmiAttribution(used,zone){
@@ -468,9 +471,15 @@ function weatherDetail(root,board,widget,header) {
     if(!design.weatherHideDaily)root.append(el("h3","Op til 10 dages prognose"),daily);
     root.append(footer);
     if(used.length)root.append(dmiAttribution(used,zone));
+    for(const [param,label,unit,panel] of [["wind_max","Maks. vind seneste 10 min","m/s",wind],["sun_last1h_glob","Solskin seneste time","min",air],["radia_glob","Solindstråling","W/m²",air],["precip_past10min","Nedbør seneste 10 min","mm",rain]]){
+      const row=rows?.[param];
+      if(!row||!Number.isFinite(row.value)||!Number.isFinite(Date.parse(row.observed))||Date.now()-Date.parse(row.observed)>7200000)continue;
+      const item=el("small","DMI · "+label+": "+(param.startsWith("precip")&&row.value===-.1?"< 0,1":number(row.value))+" "+unit+" · "+timeText(row.observed,zone),"wall-muted");
+      item.title="Station "+row.station+" · "+row.distance_km+" km · DMI CC BY 4.0";panel.append(item);
+    }
     const measuredRain=rows?.precip_past1h;
     if(measuredRain&&Number.isFinite(measuredRain.value)&&Date.now()-Date.parse(measuredRain.observed)<=7200000&&!design.weatherHideRain){
-      rain.append(el("small","DMI · Målt nedbør seneste time: "+number(measuredRain.value)+" mm · "+timeText(measuredRain.observed,zone),"wall-muted"));
+      rain.append(el("small","DMI · Målt nedbør seneste time: "+(measuredRain.value===-.1?"< 0,1":number(measuredRain.value))+" mm · "+timeText(measuredRain.observed,zone),"wall-muted"));
     }
     const relevant=()=>current===generation&&root.isConnected;
     requestForecast(board,selected,"daily").then(rows=>{
