@@ -579,7 +579,7 @@ function priceContent(root,board,widget,detail) {
 function shopLogo(key) {
   const logo=el("img","","wall-store-logo");
   logo.alt="";
-  logo.src=new URL("./store-logos/"+key+".png?v=0.1.51",import.meta.url).href;
+  logo.src=new URL("./store-logos/"+key+".png?v=0.1.52",import.meta.url).href;
   logo.onerror=()=>{logo.hidden=true};
   return logo;
 }
@@ -605,7 +605,7 @@ function mobileQR(label,text,description) {
     try{
       const value=text();
       if(!value)return;
-      const {renderQR}=await import("./qr.js?v=0.1.51");
+      const {renderQR}=await import("./qr.js?v=0.1.52");
       if(group.isConnected)result.append(renderQR(value,description),el("small",description));
     }catch(error){result.append(el("small",error instanceof RangeError?error.message:"QR-koden kunne ikke vises."))}
     finally{show.disabled=false}
@@ -1315,13 +1315,13 @@ function radarView(root,board,dialog,header,design={}) {
       marker.hidden=!!design.radarHideHome||!home?.visible;
       if(home?.visible){marker.style.left=100*home.x+"%";marker.style.top=100*home.y+"%"}
       status.textContent="DMI · "+new Date(frame.datetime).toLocaleString("da-DK")+" · Reflektivitet (dBZ)";
-    }catch{if(!closed&&token===generation){status.textContent="Radarbilledet kunne ikke hentes.";image.removeAttribute("src");marker.hidden=true;stop()}}
+    }catch{if(!closed&&token===generation){status.textContent="Radarbilledet kunne ikke hentes.";image.removeAttribute("src");overlay.replaceChildren();marker.hidden=true;stop()}}
   }
   async function refresh(){
     stop();const token=++generation;
     try{const data=await api("radar_frames");if(closed||token!==generation)return;
       frames=Array.isArray(data.frames)?data.frames:[];slider.max=String(Math.max(0,frames.length-1));
-      if(frames.length){await show(frames.length-1);if(design.radarAutoPlay&&!closed&&!matchMedia('(prefers-reduced-motion: reduce)').matches)start();}else{status.textContent="Ingen radarbilleder tilgængelige.";image.removeAttribute("src");marker.hidden=true}
+      if(frames.length){await show(frames.length-1);if(design.radarAutoPlay&&!closed&&!matchMedia('(prefers-reduced-motion: reduce)').matches)start();}else{status.textContent="Ingen radarbilleder tilgængelige.";image.removeAttribute("src");overlay.replaceChildren();marker.hidden=true}
     }catch{if(!closed&&token===generation)status.textContent="DMI-radar er utilgængelig."}
   }
   slider.oninput=()=>{stop();void show(Number(slider.value))};
@@ -1334,7 +1334,7 @@ function radarView(root,board,dialog,header,design={}) {
   panel.append(controls,viewport,slider,status,legend);
   root.append(panel);
   const refreshTimer=design.radarAutoRefresh?setInterval(()=>{if(!document.hidden&&!closed)void refresh()},60000*(Number(design.radarRefresh)||5)):null;
-  const cleanup=()=>{closed=true;stop();clearInterval(refreshTimer);generation++;cache.clear();lightningCache=null;image.removeAttribute("src")};
+  const cleanup=()=>{if(closed)return;dialog.removeEventListener("close",cleanup);closed=true;stop();clearInterval(refreshTimer);generation++;cache.clear();lightningCache=null;image.removeAttribute("src")};
   dialog.addEventListener("close",cleanup,{once:true});
   void refresh();
   return cleanup;
