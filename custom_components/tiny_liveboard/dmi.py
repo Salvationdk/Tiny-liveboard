@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 import aiohttp
 
 BASE = "https://opendataapi.dmi.dk/v2/metObs/collections/observation/items"
-PARAMETERS = ("temp_dry", "humidity", "wind_speed", "wind_dir", "precip_past1h")
+PARAMETERS = ("temp_dry", "humidity", "wind_speed", "wind_dir", "precip_past1h", "pressure_at_sea", "wind_max", "temp_dew", "visibility", "sun_last1h_glob", "precip_past10min", "radia_glob")
 CACHE_SECONDS = 600
 MAX_AGE = 7200
 
@@ -54,12 +54,13 @@ class DMIClient:
             cached = self.cache.get(key)
             if cached and time.monotonic()-cached[0] < CACHE_SECONDS:
                 return cached[1]
+            semaphore = asyncio.Semaphore(4)
             async def fetch(parameter):
                 params = {"parameterId": parameter, "period": "latest-hour",
                           "bbox": f"{lon-1.3},{lat-.7},{lon+1.3},{lat+.7}",
                           "limit": 1000, "sortorder": "observed,DESC"}
                 try:
-                    async with self.session.get(BASE, params=params, timeout=aiohttp.ClientTimeout(total=15)) as response:
+                    async with semaphore, self.session.get(BASE, params=params, timeout=aiohttp.ClientTimeout(total=15)) as response:
                         response.raise_for_status()
                         payload = await response.json(content_type=None)
                     return parameter, nearest_observation(payload.get("features", []), lat, lon, parameter, datetime.now(timezone.utc))
