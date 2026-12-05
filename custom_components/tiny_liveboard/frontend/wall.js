@@ -1256,6 +1256,62 @@ export function paintWallStatus(root, board, widget, force=false) {
   root.replaceChildren(label,clock,right);
 }
 
+
+function radarView(root,board,dialog,header) {
+  const panel=el("section","","tl-radar"), controls=el("div","","tl-radar-controls");
+  const viewport=el("div","","tl-radar-viewport"), layer=el("div","","tl-radar-layer");
+  const image=el("img"); image.alt="DMI nedbørsradar";
+  const marker=el("span","⌂","tl-radar-home"); marker.hidden=true;
+  layer.append(image,marker);viewport.append(layer);
+  const status=el("p","Henter DMI-radar…","wall-muted");
+  const slider=el("input");slider.type="range";slider.min="0";slider.max="0";slider.value="0";
+  slider.setAttribute("aria-label","Radartidspunkt");
+  let frames=[], index=0, generation=0, playing=false, timer=null, zoom=1, closed=false;
+  const cache=new Map(), profile=board.newsProfileName();
+  const api=(type,extra={})=>board._hass.callWS({type:"tiny_liveboard/"+type,profile,...extra});
+  const play=button("▶ Afspil",()=>{playing?stop():start()});
+  function stop(){playing=false;clearTimeout(timer);play.textContent="▶ Afspil"}
+  function start(){if(frames.length<2||closed)return;playing=true;play.textContent="Ⅱ Pause";void tick()}
+  async function tick(){if(!playing||closed)return;await show((index+1)%frames.length);if(playing&&!closed)timer=setTimeout(tick,700)}
+  function scale(value){zoom=Math.max(1,Math.min(4,value));layer.style.transform="scale("+zoom+")"}
+  async function show(i){
+    if(closed||!frames[i])return;
+    index=i;slider.value=String(i);const token=++generation, frame=frames[i];
+    status.textContent="Henter "+new Date(frame.datetime).toLocaleTimeString("da-DK")+"…";
+    try{
+      let data=cache.get(frame.id);
+      if(!data){data=await api("radar_image",{scan:frame.id});if(closed)return;cache.set(frame.id,data);while(cache.size>12)cache.delete(cache.keys().next().value)}
+      if(closed||token!==generation)return;
+      if(typeof data.png!=="string"||!data.png)throw Error("Missing PNG");
+      image.src="data:image/png;base64,"+data.png;
+      const home=data.metadata?.home;
+      marker.hidden=!home?.visible;
+      if(home?.visible){marker.style.left=100*home.x+"%";marker.style.top=100*home.y+"%"}
+      status.textContent="DMI · "+new Date(frame.datetime).toLocaleString("da-DK")+" · Reflektivitet (dBZ)";
+    }catch{if(!closed&&token===generation){status.textContent="Radarbilledet kunne ikke hentes.";image.removeAttribute("src");marker.hidden=true;stop()}}
+  }
+  async function refresh(){
+    stop();const token=++generation;
+    try{const data=await api("radar_frames");if(closed||token!==generation)return;
+      frames=Array.isArray(data.frames)?data.frames:[];slider.max=String(Math.max(0,frames.length-1));
+      if(frames.length)await show(frames.length-1);else{status.textContent="Ingen radarbilleder tilgængelige.";image.removeAttribute("src");marker.hidden=true}
+    }catch{if(!closed&&token===generation)status.textContent="DMI-radar er utilgængelig."}
+  }
+  slider.oninput=()=>{stop();void show(Number(slider.value))};
+  const full=button("⛶ Fuldskærm",()=>{panel.classList.toggle("tl-radar-full");full.textContent=panel.classList.contains("tl-radar-full")?"Afslut fuldskærm":"⛶ Fuldskærm"});
+  controls.append(play,button("−",()=>scale(zoom-.5)),button("+",()=>scale(zoom+.5)),button("Nulstil",()=>scale(1)),full,button("Opdater",()=>void refresh()));
+  const legend=el("div","","tl-radar-legend");
+  for(const [dbz,color] of [[5,"#5ab4ff"],[15,"#2d7df0"],[25,"#1ebe73"],[35,"#f5dc2d"],[45,"#f5781e"],[55,"#dc2332"],[65,"#aa2dd2"]]){
+    const item=el("span",String(dbz));item.style.borderBottom="5px solid "+color;legend.append(item)
+  }
+  panel.append(controls,viewport,slider,status,legend);
+  root.append(panel);
+  const cleanup=()=>{closed=true;stop();generation++;cache.clear();image.removeAttribute("src")};
+  dialog.addEventListener("close",cleanup,{once:true});
+  void refresh();
+  return cleanup;
+}
+
 export function openWallView(board, kind, widget={}, items=[]) {
   const titles={calendar:"Kalender","wall-weather":"Vejrudsigt","wall-prices":"Priser & statistik · el & benzin",
     "wall-offers":"Ugens tilbud",news:"Nyheder · seneste overskrifter",devices:"Hjem & enheder"};
@@ -1269,7 +1325,18 @@ export function openWallView(board, kind, widget={}, items=[]) {
   board.showDashboardDialog(dialog);
   if(kind==="calendar")agendaContent(root,board,dialog,header);
   if(kind==="devices")deviceContent(root,board,widget);
-  if(kind==="wall-weather"){dialog.classList.add("wall-weather-detail");weatherDetail(root,board,widget,header)}
+  if(kind==="wall-weather"){
+    dialog.classList.add("wall-weather-detail");
+    const weatherRoot=el("div"), radarRoot=el("div");radarRoot.hidden=true;root.append(weatherRoot,radarRoot);
+    weatherDetail(weatherRoot,board,widget,header);
+    let cleanup=null;
+    const toggle=button("Radar",()=>{
+      const opening=radarRoot.hidden;radarRoot.hidden=!opening;weatherRoot.hidden=opening;toggle.textContent=opening?"Vejrudsigt":"Radar";
+      if(opening)cleanup=radarView(radarRoot,board,dialog,header);
+      else{cleanup?.();cleanup=null;radarRoot.replaceChildren()}
+    });
+    header.insertBefore(toggle,header.lastChild);
+  }
   if(kind==="wall-prices")priceContent(root,board,widget,true);
   if(kind==="wall-offers")shopContent(root,board,widget,true);
   if(kind==="news")newsContent(root,board,items,widget,header);
@@ -1284,6 +1351,8 @@ export function paintWallTile(root,board,widget) {
 }
 
 export const wallCSS = `
+.tl-radar{display:grid;gap:12px;padding:12px;color:inherit}.tl-radar-controls,.tl-radar-legend{display:flex;flex-wrap:wrap;gap:8px}.tl-radar-legend span{flex:1;text-align:center}.tl-radar-viewport{overflow:hidden;background:#182b3a;min-height:180px;display:grid;place-items:center}.tl-radar-layer{position:relative;width:fit-content;max-width:100%;transform-origin:center}.tl-radar-layer img{display:block;max-width:100%;max-height:60vh;object-fit:contain}.tl-radar-home{position:absolute;transform:translate(-50%,-50%);background:#fff;color:#111;border-radius:50%;padding:4px 8px;box-shadow:0 0 0 2px #111}.tl-radar input[type=range]{width:100%}.tl-radar-full{position:fixed;inset:0;z-index:10000;background:#101827;overflow:auto;align-content:start}.tl-radar-full .tl-radar-layer img{max-height:75vh}
+
 @media(prefers-reduced-motion:no-preference){
 .tl-weather-icon-motion:has(svg){animation:none}
 .tl-weather-icon-motion .tl-wx-ray{animation:tl-wx-glow 3s ease-in-out infinite}
