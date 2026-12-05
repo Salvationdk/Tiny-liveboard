@@ -1269,6 +1269,7 @@ function radarView(root,board,dialog,header,design={}) {
   function shape(tag,attrs,label=""){const node=document.createElementNS(ns,tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));if(label)node.textContent=label;overlay.append(node);return node}
   function drawMap(meta){
     overlay.replaceChildren();
+    for(const line of meta.outlines||[])shape("polyline",{points:line.filter(p=>p.every(Number.isFinite)).map(p=>p.map(v=>v*1000).join(',')).join(' '),fill:'none',stroke:'#c4d5dc','stroke-width':1.5,'vector-effect':'non-scaling-stroke'});
     if(!design.radarHideGrid)for(const line of meta.grid||[])shape("polyline",{points:line.filter(p=>p.every(Number.isFinite)).map(p=>p.map(v=>v*1000).join(",")).join(" "),fill:"none",stroke:"#a7c3d4","stroke-opacity":".3","stroke-width":"1","vector-effect":"non-scaling-stroke"});
     if(!design.radarHideCities)for(const city of meta.cities||[]){const [x,y]=city.point.map(v=>v*1000);if(x<0||x>1000||y<0||y>1000)continue;shape("circle",{cx:x,cy:y,r:3,fill:"#fff"});shape("text",{x:x+7,y:y-5,fill:"#fff","font-size":15,stroke:"#182b3a","stroke-width":3,"paint-order":"stroke"},city.name)}
   }
