@@ -287,6 +287,7 @@ render(){this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.o
 @media(pointer:coarse){.news-calendar button{min-height:44px}}
 ${studioCSS}
 ${wallCSS}
+.camera .camera-display-name,.board.wall-dashboard .camera .camera-display-name{left:4px;bottom:4px;max-width:calc(100% - 8px);box-sizing:border-box;font-size:clamp(9px,1vw,12px);line-height:1.2;padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.camera .camera-status{left:4px;top:4px;max-width:calc(100% - 8px);box-sizing:border-box;font-size:clamp(9px,1vw,12px);line-height:1.2;padding:2px 5px;overflow-wrap:anywhere}.wall-camera-quality{display:none!important}
 
 /* Shared viewport constraints for dashboard dialogs and Studio. */
 dialog[open]{box-sizing:border-box;min-width:0;min-height:0;max-width:calc(100% - 16px);max-height:calc(100% - 16px);max-inline-size:calc(100dvw - 16px);max-block-size:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain}
@@ -1271,7 +1272,7 @@ layout(){
       const video=activeVideo(el);
       if(area&&!focused&&video&&!video.muted)video.muted=true;
       const quality=toolbar.querySelector(".wall-camera-quality");
-      quality.textContent=el.dataset.live==="true"&&video?.videoWidth&&video?.videoHeight?video.videoWidth+" × "+video.videoHeight:"";
+      quality.textContent="";
       quality.hidden=!quality.textContent;
       const audio=toolbar.querySelector('[data-action="audio"]');
       audio.hidden=!focused;
