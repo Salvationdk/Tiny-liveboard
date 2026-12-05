@@ -1,3 +1,4 @@
+import { themedWeatherIcon } from "./wall.js";
 export const componentNames={c0:"Forhave",c1:"Baghave"};
 const weekdays=["Søn","Man","Tir","Ons","Tor","Fre","Lør"];
 const timePattern=/^([01]\d|2[0-3]):[0-5]\d$/;
@@ -94,7 +95,8 @@ export function designEditor(widget,onChange){
     const legend=document.createElement("legend");legend.textContent="Vejrtema";themes.append(legend);
     for(const [key,name,sample] of [["classic","Klassisk","☀ ☁ 🌧 ❄ ⚡ ☾"],["line","Kontur","☼ ☁ ♧ ❄ ϟ ☾"],["color","Farver","☀️ ☁️ 🌧️ ❄️ ⛈️ 🌙"],["neon","Neon","☼ ☁ 🌧 ❄ ⚡ ☾"]]){
       const button=document.createElement("button");button.type="button";
-      const preview=document.createElement("span");preview.textContent=sample;preview.style.cssText="display:block;font-size:24px;padding:8px;color:"+(key==="neon"?"#8fdbff":"inherit");
+      const preview=document.createElement("span");preview.style.cssText="display:flex;flex-wrap:wrap;gap:4px;font-size:24px;padding:8px;color:"+(key==="neon"?"#8fdbff":"inherit");
+      for(const condition of ["sunny","cloudy","rainy","snowy","lightning","clear-night"])preview.append(themedWeatherIcon(condition,{design:{...widget.design,weatherIconPack:key}}));
       if(key==="neon")preview.style.textShadow="0 0 7px #49b6fd";
       button.append(preview,document.createTextNode(name));button.setAttribute("aria-pressed",String((widget.design?.weatherIconPack||"classic")===key));
       button.onclick=()=>{update("weatherIconPack",key);for(const b of themes.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b===button))};themes.append(button);
