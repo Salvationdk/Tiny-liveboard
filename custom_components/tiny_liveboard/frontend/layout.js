@@ -93,7 +93,7 @@ export function designEditor(widget,onChange){
   if(widget.kind==="wall-weather"){
     const themes=document.createElement("fieldset");
     const legend=document.createElement("legend");legend.textContent="Vejrtema";themes.append(legend);
-    for(const [key,name,sample] of [["classic","Klassisk","☀ ☁ 🌧 ❄ ⚡ ☾"],["line","Kontur","☼ ☁ ♧ ❄ ϟ ☾"],["color","Farver","☀️ ☁️ 🌧️ ❄️ ⛈️ 🌙"],["neon","Neon","☼ ☁ 🌧 ❄ ⚡ ☾"]]){
+    for(const [key,name,sample] of [["classic","Klassisk","☀ ☁ 🌧 ❄ ⚡ ☾"],["line","Kontur","☼ ☁ ♧ ❄ ϟ ☾"],["color","Farver","☀️ ☁️ 🌧️ ❄️ ⛈️ 🌙"],["neon","Neon",""],["soft3d","Soft 3D",""],["mono","Monochrome",""],["glass","Glass",""]]){
       const button=document.createElement("button");button.type="button";
       const preview=document.createElement("span");preview.style.cssText="display:flex;flex-wrap:wrap;gap:4px;font-size:24px;padding:8px;color:"+(key==="neon"?"#8fdbff":"inherit");
       for(const condition of ["sunny","cloudy","rainy","snowy","lightning","clear-night"])preview.append(themedWeatherIcon(condition,{design:{...widget.design,weatherIconPack:key}}));
@@ -115,7 +115,7 @@ export function designEditor(widget,onChange){
     ["weatherBackground","Vejrbaggrund",["none","dynamic","animated"]],
     ["weatherIntensity","Vejreffektens intensitet (%)",0,100],
     ["weatherSpeed","Animationshastighed (%)",0,100],
-    ["weatherDetailPack","Fuldskærm · ikonstil",["classic","line","color","neon"]],
+    ["weatherDetailPack","Fuldskærm · ikonstil",["classic","line","color","neon","soft3d","mono","glass"]],
     ["weatherDetailBackground","Fuldskærm · baggrund",["none","dynamic","animated"]],
     ["weatherPerformance","Ydelse",["auto","eco","static"]],
     ["weatherHideWind","Skjul nu & vind","check"],["weatherHideAir","Skjul atmosfære & sol","check"],
