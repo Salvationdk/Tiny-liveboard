@@ -2,7 +2,7 @@
 import asyncio
 import math
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 import aiohttp
 
@@ -19,7 +19,9 @@ class Lightning:
         async with self.lock:
             if self.cached and time.monotonic() - self.cached[0] < 120:
                 return self.cached[1]
-            async with self.session.get(URL, params={"period": "latest-hour",
+            now = datetime.now(timezone.utc)
+            start = now - timedelta(hours=3)
+            async with self.session.get(URL, params={"datetime": start.isoformat()+"/"+now.isoformat(),
                     "bbox": "0,50,24,61", "limit": 2000, "sortorder": "observed,DESC"},
                     timeout=aiohttp.ClientTimeout(total=15)) as response:
                 response.raise_for_status()
@@ -30,7 +32,7 @@ class Lightning:
                 try:
                     lon, lat = map(float, feature["geometry"]["coordinates"][:2])
                     observed = datetime.fromisoformat(feature["properties"]["observed"].replace("Z", "+00:00"))
-                    if not (math.isfinite(lon) and math.isfinite(lat) and 0 <= (now-observed).total_seconds() <= 3600):
+                    if not (math.isfinite(lon) and math.isfinite(lat) and 0 <= (now-observed).total_seconds() <= 10800):
                         continue
                     rows.append({"lon": lon, "lat": lat, "observed": observed.isoformat()})
                 except (KeyError, ValueError, TypeError, AttributeError):
