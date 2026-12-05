@@ -1,18 +1,11 @@
+import {cachedRequest} from "./request-cache.js?v=0.1.52";
 import {el,n,money,number,validState,dataRows,timeText,dateText,dayKey} from "./wall-utils.js?v=0.1.52";
 import {chart} from "./wall-chart.js?v=0.1.52";
 export function priceContent(root,board,widget,detail) {
   const region=widget.priceRegion||"auto",profile=board.newsProfileName();
   const zone=board._hass.config?.time_zone||"UTC";
   const key=profile+"/"+region;
-  board.publicPrices??=new Map();
-  const cached=board.publicPrices.get(key);
-  const request=cached&&Date.now()-cached.time<300000?cached.request:
-    board._hass.callWS({type:"tiny_liveboard/wall_prices",region,profile}).catch(()=>({}));
-  if(!cached||request!==cached.request){
-    board.publicPrices.delete(key);
-    while(board.publicPrices.size>=16)board.publicPrices.delete(board.publicPrices.keys().next().value);
-    board.publicPrices.set(key,{time:Date.now(),request});
-  }
+  const request=cachedRequest(board,"publicPrices",key,()=>board._hass.callWS({type:"tiny_liveboard/wall_prices",region,profile}),{limit:16,valid:v=>!!(v?.electricity||v?.fuel)});
   root.append(el("p","Henter priser…","wall-muted"));
   request.then(({electricity,fuel})=>{
     if(!root.isConnected)return;
