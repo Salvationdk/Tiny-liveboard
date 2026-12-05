@@ -62,10 +62,10 @@ def validate_layout(config):
                     or times[0] == times[1]):
                 raise ValueError("Invalid time interval")
         design = element.get("design", {})
-        if not isinstance(design, dict) or len(design) > 48:
+        if not isinstance(design, dict) or len(design) > 64:
             raise ValueError("Invalid element design")
         colors = {"background", "gradient", "textColor", "iconColor", "borderColor",
-                  "headlineColor", "descriptionColor", "sourceColor", "timestampColor", "clockBackground"}
+                  "headlineColor", "descriptionColor", "sourceColor", "timestampColor", "clockBackground", "weatherIconColor"}
         ranges = {
             "backgroundOpacity": (0, 100), "contentOpacity": (0, 100),
             "contentScale": (25, 300), "fontSize": (10, 120), "fontWeight": (100, 900), "iconSize": (10, 120),
@@ -73,6 +73,7 @@ def validate_layout(config):
             "margin": (0, 60), "gap": (0, 60),
             "headlineSize": (10, 120), "descriptionSize": (10, 120),
             "sourceSize": (10, 120), "timestampSize": (10, 120),
+            "weatherIconScale": (50, 180), "weatherIconSpeed": (0, 100),
             "weatherIntensity": (0, 100), "weatherSpeed": (0, 100),
         }
         choices = {"font": ("system", "sans", "serif", "mono"), "align": ("left", "center", "right"),
