@@ -62,7 +62,7 @@ def validate_layout(config):
                     or times[0] == times[1]):
                 raise ValueError("Invalid time interval")
         design = element.get("design", {})
-        if not isinstance(design, dict) or len(design) > 30:
+        if not isinstance(design, dict) or len(design) > 48:
             raise ValueError("Invalid element design")
         colors = {"background", "gradient", "textColor", "iconColor", "borderColor",
                   "headlineColor", "descriptionColor", "sourceColor", "timestampColor", "clockBackground"}
@@ -78,7 +78,9 @@ def validate_layout(config):
         choices = {"font": ("system", "sans", "serif", "mono"), "align": ("left", "center", "right"),
                    "vertical": ("start", "center", "end"),
                    "weatherIconPack": ("classic", "line", "color", "neon"),
-                   "weatherBackground": ("none", "dynamic", "animated")}
+                   "weatherBackground": ("none", "dynamic", "animated"),
+                   "weatherDetailPack": ("classic", "line", "color", "neon"),
+                   "weatherDetailBackground": ("none", "dynamic", "animated")}
         for key, value in design.items():
             if key in colors:
                 valid = isinstance(value, str) and bool(re.fullmatch(
@@ -87,7 +89,7 @@ def validate_layout(config):
                 valid = number(value) and ranges[key][0] <= value <= ranges[key][1]
             elif key in choices:
                 valid = value in choices[key]
-            elif key in ("shadow", "dividers", "weatherIconAnimated"):
+            elif key in ("shadow", "dividers", "weatherIconAnimated", "weatherHideWind", "weatherHideAir", "weatherHideHours", "weatherHideRain", "weatherHideDaily", "weatherHideMoon"):
                 valid = type(value) is bool
             else:
                 valid = False
