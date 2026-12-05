@@ -43,6 +43,15 @@ export class CameraEngine {
   this.video=element.querySelector("video");
   this.status=element.querySelector(".camera-status");
   this.monitor=frameMonitor();
+  this.hiddenSince=document.hidden?Date.now():null;
+  this.onVisibility=()=>{
+   if(this.closed)return;
+   if(document.hidden){this.hiddenSince=Date.now();return}
+   const elapsed=this.hiddenSince===null?0:Date.now()-this.hiddenSince;this.hiddenSince=null;
+   if(elapsed>30000&&(this.pc||this.mse||this.fallback||this.retryTimer)){clearTimeout(this.retryTimer);this.retryTimer=null;this.cleanup();this.failures=0;this.delay=3000;this.connect()}
+   else if(this.video.paused&&(this.pc||this.mse)){this.video.play().then(()=>{this.blocked=false}).catch(()=>{})}
+  };
+  document.addEventListener("visibilitychange",this.onVisibility);
   this.watch=setInterval(()=>{
    if(this.closed||document.hidden||this.pc?.connectionState==="disconnected"||(!this.pc&&!this.mse)||this.blocked)return;
    const now=Date.now(), frame=this.monitor(this.video,now);
@@ -135,7 +144,7 @@ export class CameraEngine {
   const fail=()=>{if(this.fallback===img&&!this.closed)this.waitForSource()};
   img.onload=()=>{
     if(this.fallback!==img)return;
-    clearTimeout(this.fallbackTimeout);
+    clearTimeout(this.fallbackTimeout);clearTimeout(this.fallbackRetry);
     if(img.naturalWidth&&img.naturalHeight){this.ratio=img.naturalWidth/img.naturalHeight;this.onResize()}
     this.status.textContent="MJPEG · frameopdatering kan ikke bekræftes";
     this.fallbackRetry=setTimeout(()=>{if(this.fallback===img){this.cleanup();this.failures=1;this.connect()}},180000);
@@ -156,8 +165,8 @@ export class CameraEngine {
   this.delay=Math.min(this.delay*2,120000);
  }
 
- cleanup(){const m=this.mse;this.mse=null;if(m){clearTimeout(m.timer);if(m.ws){m.ws.onopen=null;m.ws.onmessage=null;m.ws.onerror=null;m.ws.onclose=null;m.ws.close()}this.video.removeAttribute("src");this.video.load();if(m.url)URL.revokeObjectURL(m.url)}clearTimeout(this.fallbackTimeout);clearTimeout(this.fallbackRetry);if(this.fallback){this.fallback.onload=null;this.fallback.onerror=null;this.fallback.removeAttribute("src");this.fallback.remove();this.fallback=null;this.video.style.visibility=""}this.metrics=null;this.status.title="";clearTimeout(this.timeout);clearTimeout(this.disconnectTimer);this.monitor=frameMonitor();this.blocked=false;const ws=this.ws,pc=this.pc;this.ws=null;this.pc=null;if(ws){ws.onclose=null;ws.onerror=null;ws.onmessage=null;ws.onopen=null;ws.close()}if(pc){pc.onconnectionstatechange=null;pc.ontrack=null;pc.onicecandidate=null;pc.close()}this.video.srcObject=null}
- close(){this.closed=true;clearInterval(this.watch);clearInterval(this.statsTimer);clearTimeout(this.retryTimer);this.cleanup();this.video.onresize=null;this.video.onplaying=null}
+ cleanup(){const m=this.mse;this.mse=null;if(m){clearTimeout(m.timer);if(m.ws){m.ws.onopen=null;m.ws.onmessage=null;m.ws.onerror=null;m.ws.onclose=null;m.ws.close()}this.video.removeAttribute("src");this.video.load();if(m.url)URL.revokeObjectURL(m.url)}clearTimeout(this.fallbackTimeout);clearTimeout(this.fallbackRetry);if(this.fallback){this.fallback.onload=null;this.fallback.onerror=null;this.fallback.removeAttribute("src");this.fallback.remove();this.fallback=null;this.video.style.visibility=""}this.metrics=null;this.lastVideoFrame=0;this.status.title="";clearTimeout(this.timeout);clearTimeout(this.disconnectTimer);this.monitor=frameMonitor();this.blocked=false;const ws=this.ws,pc=this.pc;this.ws=null;this.pc=null;if(ws){ws.onclose=null;ws.onerror=null;ws.onmessage=null;ws.onopen=null;ws.close()}if(pc){pc.onconnectionstatechange=null;pc.ontrack=null;pc.onicecandidate=null;pc.close()}this.video.srcObject=null}
+ close(){this.closed=true;document.removeEventListener("visibilitychange",this.onVisibility);clearInterval(this.watch);clearInterval(this.statsTimer);clearTimeout(this.retryTimer);this.cleanup();this.video.onresize=null;this.video.onplaying=null}
 }
 
 export function streamURL(base,name){
