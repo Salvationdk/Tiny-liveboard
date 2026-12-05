@@ -1,3 +1,4 @@
+import {cachedRequest} from "./request-cache.js?v=0.1.52";
 import {el,button,n,money,dateText,dayKey,validState,dataRows} from "./wall-utils.js?v=0.1.52";
 export const STORES = {
   rema: "REMA 1000",
@@ -126,15 +127,8 @@ export function shopContent(root,board,widget,expanded,openOffers) {
   async function load(key) {
     if(pending.has(key))return;
     pending.add(key);
-    board.wallOffers??=new Map();
-    const profile=board.newsProfileName(),cacheKey=profile+"/"+key;
-    const previous=board.wallOffers.get(cacheKey);
-    const request=previous&&loadedDay===previous.day&&Date.now()-previous.time<300000?previous.request:
-      board._hass.callWS({type:"tiny_liveboard/offers",retailer:key,profile}).catch(()=>({items:[]}));
-    if(!previous||request!==previous.request){
-      if(board.wallOffers.size>=24)board.wallOffers.delete(board.wallOffers.keys().next().value);
-      board.wallOffers.set(cacheKey,{time:Date.now(),day:loadedDay,request});
-    }
+    const profile=board.newsProfileName(),cacheKey=JSON.stringify([profile,key,loadedDay]);
+    const request=cachedRequest(board,"wallOffers",cacheKey,()=>board._hass.callWS({type:"tiny_liveboard/offers",retailer:key,profile}),{limit:24,fallback:{items:[]},valid:v=>Array.isArray(v?.items)&&!v.status});
     const result=await request;
     pending.delete(key);
     results.set(key,Array.isArray(result?.items)?result.items:[]);
