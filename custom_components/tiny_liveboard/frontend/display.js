@@ -313,6 +313,7 @@ render(){this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.o
 @media(pointer:coarse){.news-calendar button{min-height:44px}}
 ${studioCSS}
 ${wallCSS}
+.ha-widget[data-kind="lovelace"] .widget-content{min-width:0;min-height:0;max-width:100%;overflow:auto;overscroll-behavior:contain}.ha-widget[data-kind="lovelace"] .widget-content>*{box-sizing:border-box;min-width:0;max-width:100%}.ha-widget .widget-title{min-width:0;overflow-wrap:anywhere}
 .tl-analog-clock{display:block;width:100%;height:auto;max-height:80%;min-height:0;flex-shrink:1}.widget-content:has(.tl-analog-clock){display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
 .widget-agenda{min-width:0;max-width:100%;overflow:auto}.widget-agenda .agenda-row,.widget-agenda .agenda-summary{overflow-wrap:anywhere;min-width:0}.widget-agenda .agenda-summary{display:block;opacity:.8;font-size:.8em}
 .ticker:focus-within .news,.ticker:hover .news{animation-play-state:paused}
@@ -1388,19 +1389,23 @@ layout(){
 }
 
 async mountLovelace(el,config){
+  if(el.lovelaceMounting||!el.isConnected)return;
+  el.lovelaceMounting=true;el.lovelaceAttempt=Date.now();el.lovelaceConfig=config;
   try{
     const card=await buildCard(this._hass,config);
     if(!el.isConnected)return;
     card.hass=this._hass;
     el.replaceChildren(card);
-    el.lovelaceCard=card;
+    el.lovelaceCard=card;el.lovelaceHass=this._hass;
+    card.style.maxWidth="100%";card.style.minWidth="0";
     this.debug("lovelace_mount",config?.type?.startsWith("custom:")?"custom_attached":"native_attached");
   }catch(error){
     if(el.isConnected)this.debug("lovelace_mount",errorKind(error));
     if(el.isConnected)el.textContent=config?.type?.startsWith("custom:")?
       "Custom Lovelace-kortet kunne ikke indlæses. Kontrollér kortets ressourcer og understøttelse af WebView 96.":
       "Lovelace-kortet kunne ikke indlæses. Kontrollér korttype og konfiguration.";
-  }
+    if(el.isConnected){const retry=document.createElement("button");retry.textContent="Prøv igen";retry.onclick=()=>this.mountLovelace(el,config);el.append(retry)}
+  }finally{el.lovelaceMounting=false}
 }
 async widgetHistory(el){if(this.previewMode||el.dataset.loading||Date.now()-Number(el.dataset.checked||0)<300000)return;el.dataset.loading="1";el.dataset.checked=String(Date.now());const chart=el.querySelector(".widget-history"),hours=Number(el.dataset.hours),end=new Date(),start=new Date(end.getTime()-hours*3600000);try{const result=await this._hass.callWS({type:"history/history_during_period",start_time:start.toISOString(),end_time:end.toISOString(),entity_ids:[el.dataset.entity],minimal_response:true,no_attributes:true});if(!el.isConnected)return;const rows=Array.isArray(result[el.dataset.entity])?result[el.dataset.entity]:[],points=rows.map(r=>({x:typeof r.lu==="number"?r.lu*1000:Date.parse(r.last_updated||r.last_changed),y:Number(r.s??r.state),raw:r.s??r.state})).filter(p=>p.raw!=null&&String(p.raw).trim()&&Number.isFinite(p.x)&&Number.isFinite(p.y)).sort((a,b)=>a.x-b.x);if(points.length<2){chart.textContent="Utilstrækkelig historik";return}const sample=points.filter((_,i)=>i%Math.max(1,Math.ceil(points.length/240))===0||i===points.length-1),lo=sample.reduce((a,p)=>Math.min(a,p.y),Infinity),hi=sample.reduce((a,p)=>Math.max(a,p.y),-Infinity),ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),line=document.createElementNS(ns,"polyline");svg.setAttribute("viewBox","0 0 240 64");svg.style.width="100%";line.setAttribute("points",sample.map(p=>Math.max(0,Math.min(240,(p.x-start.getTime())/(hours*3600000)*240))+","+(60-(hi===lo?28:(p.y-lo)/(hi-lo)*56))).join(" "));line.setAttribute("fill","none");line.setAttribute("stroke","#9cd5ff");line.setAttribute("stroke-width","2");svg.append(line);const caption=document.createElement("small");caption.textContent=hours+" t · "+lo.toFixed(1)+" – "+hi.toFixed(1);chart.replaceChildren(svg,caption)}catch{chart.textContent="Historik utilgængelig"}finally{delete el.dataset.loading}}
 refreshMotionNotice(){
@@ -1443,9 +1448,11 @@ refresh(){if(document.hidden&&!this.previewMode)return;this.syncSchedules();this
   }
 }if(this.mode==="c0"||this.mode==="c1")this.shadowRoot.querySelector("#"+this.mode+" .capture-tools")?.syncStatus?.();if(!this.shadowRoot?.querySelector(".date"))return;this.refreshNewsWidgets();this.refreshAgendaWidgets();const q=s=>this.shadowRoot.querySelector(s),d=new Date(),zone=this._hass.config?.time_zone||"UTC",hour=Number(d.toLocaleTimeString("en-GB",{hour:"2-digit",hourCycle:"h23",timeZone:zone}));q(".board").style.filter=(hour>=22||hour<7)?"brightness("+Math.max(20,Math.min(100,Number(this.cfg.nightBrightness)||100))+"%)":"";const compact=this.clientWidth<600;q(".date").textContent=d.toLocaleDateString("da-DK",compact?{day:"numeric",month:"short",timeZone:zone}:{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:zone})+"  "+d.toLocaleTimeString("da-DK",{hour:"2-digit",minute:"2-digit",timeZone:zone});for(const el of this.shadowRoot.querySelectorAll(".ha-widget")){const st=this._hass.states[el.dataset.entity];if(el.dataset.kind==="lovelace"){
   const content=el.querySelector(".widget-content"),card=content.lovelaceCard;
-  if(card)try{card.hass=this._hass}catch{
+  if(el.hidden)continue;
+  if(!card&&content.lovelaceConfig&&!content.lovelaceMounting&&Date.now()-Number(content.lovelaceAttempt||0)>60000){void this.mountLovelace(content,content.lovelaceConfig);continue}
+  if(card&&content.lovelaceHass!==this._hass)try{card.hass=this._hass;content.lovelaceHass=this._hass}catch{
     this.debug("lovelace_update","failed");
-    content.lovelaceCard=null;content.textContent="Lovelace-kortet kunne ikke opdateres på denne browser.";
+    content.lovelaceCard=null;content.lovelaceAttempt=Date.now();content.textContent="Lovelace-kortet kunne ikke opdateres på denne browser.";
   }
   continue;
 }if(WALL_KINDS.includes(el.dataset.kind)){
