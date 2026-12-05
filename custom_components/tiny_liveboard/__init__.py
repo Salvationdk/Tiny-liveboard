@@ -96,6 +96,8 @@ def validate_layout(config):
                     r"#[0-9a-fA-F]{3,8}|rgba?\([0-9.,% ]{1,36}\)", value))
             elif key in ranges:
                 valid = number(value) and ranges[key][0] <= value <= ranges[key][1]
+            elif key in ("weatherSensor_temperature", "weatherSensor_humidity", "weatherSensor_wind_speed", "weatherSensor_wind_bearing", "weatherSensor_wind_gust_speed", "weatherSensor_pressure", "weatherSensor_uv_index", "weatherSensor_dew_point"):
+                valid = isinstance(value, str) and (not value or bool(re.fullmatch(r"sensor\.[a-z0-9_]+", value))) and len(value) <= 255
             elif key in choices:
                 valid = value in choices[key]
             elif key in ("shadow", "dividers", "weatherIconAnimated", "weatherDmi", "weatherHideWind", "weatherHideAir", "weatherHideHours", "weatherHideRain", "weatherHideDaily", "weatherHideMoon", "radarHide", "radarHideHome", "radarAutoPlay", "radarAutoRefresh", "radarHideGrid", "radarHideCities", "radarLightning"):
