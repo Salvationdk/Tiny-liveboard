@@ -441,7 +441,7 @@ function priceContent(root,board,widget,detail) {
 function shopLogo(key) {
   const logo=el("img","","wall-store-logo");
   logo.alt="";
-  logo.src=new URL("./store-logos/"+key+".png?v=0.1.49",import.meta.url).href;
+  logo.src=new URL("./store-logos/"+key+".png?v=0.1.50",import.meta.url).href;
   logo.onerror=()=>{logo.hidden=true};
   return logo;
 }
@@ -467,98 +467,13 @@ function mobileQR(label,text,description) {
     try{
       const value=text();
       if(!value)return;
-      const {renderQR}=await import("./qr.js?v=0.1.49");
+      const {renderQR}=await import("./qr.js?v=0.1.50");
       if(group.isConnected)result.append(renderQR(value,description),el("small",description));
     }catch(error){result.append(el("small",error instanceof RangeError?error.message:"QR-koden kunne ikke vises."))}
     finally{show.disabled=false}
   });
   group.append(show,result);
-  return {group,show,reset:()=>result.replaceChildren()};
-}
-
-function shoppingPanel(board, changed) {
-  const panel=el("aside","","wall-panel wall-basket");
-  const heading=el("h3","Indkøbsliste");
-  const list=el("div","","wall-basket-items"),summary=el("div","","wall-basket-total");
-  const status=el("small","","wall-muted");status.setAttribute("role","status");
-  const form=el("form","","wall-basket-add"),input=el("input");
-  input.placeholder="Tilføj egen vare…";input.setAttribute("aria-label","Egen vare");input.required=true;input.maxLength=140;
-  const submit=button("+ Tilføj",null);submit.type="submit";form.append(input,submit);
-  const sharing=el("div","","wall-basket-share"),text=el("textarea");
-  text.readOnly=true;text.hidden=true;text.rows=5;text.setAttribute("aria-label","Indkøbslisten som tekst");
-  const listText=()=>items.map(item=>(item.checked?"✓ ":"□ ")+item.quantity+" × "+item.name+
-    (item.store?" · "+STORES[item.store]:"")).join("\n");
-  const qr=mobileQR("Vis QR-kode",listText,"Scan indkøbslisten med telefonen");
-  const mobile=button("Del / kopiér liste",async()=>{
-    text.value=listText();
-    if(typeof navigator.share==="function"){
-      try{await navigator.share({title:"Indkøbsliste",text:text.value});return}
-      catch(error){if(error.name==="AbortError")return}
-    }
-    try{await navigator.clipboard.writeText(text.value);status.textContent="Listen er kopieret."}
-    catch{text.hidden=false;text.focus();text.select()}
-  });
-  sharing.append(mobile,text,qr.group);
-  panel.append(heading,list,form,summary,sharing,status);
-  let items=[],busy=false,loaded=false;
-  async function send(action, fields={}) {
-    if(busy)return false;
-    busy=true;status.textContent="";
-    try{
-      const data=await board._hass.callWS({type:"tiny_liveboard/shopping",profile:board.newsProfileName(),action,...fields});
-      items=Array.isArray(data?.items)?data.items:[];
-      loaded=true;
-      board.wallShoppingCount=items.filter(item=>!item.checked).reduce((count,item)=>count+item.quantity,0);
-      board.shadowRoot?.querySelectorAll(".wall-basket-jump").forEach(control=>{
-        control.textContent="Indkøbsliste ("+board.wallShoppingCount+")";
-      });
-      paint();changed();
-      return true;
-    }catch(error){status.textContent=error?.message||"Indkøbslisten kunne ikke opdateres.";return false}
-    finally{busy=false}
-  }
-  let today=dayKey(new Date(),"Europe/Copenhagen");
-  function priceFor(item) {
-    return item.cents!=null&&item.valid_until>=today?item.cents*item.quantity:null;
-  }
-  function paint() {
-    heading.textContent="Indkøbsliste ("+items.reduce((sum,item)=>sum+item.quantity,0)+")";
-    list.replaceChildren();
-    for(const key of [...Object.keys(STORES),""]){
-      const group=items.filter(item=>item.store===key);
-      if(!group.length)continue;
-      const title=el("div","","wall-basket-store");
-      if(key)title.append(shopLogo(key));
-      title.append(el("strong",key?STORES[key]:"Egne varer"));list.append(title);
-      for(const item of group){
-        const row=el("div","","wall-basket-item"),check=el("input");
-        check.type="checkbox";check.checked=item.checked;
-        const label=el("label");
-        label.append(check,el("span",item.quantity+" × "+item.name));
-        check.onchange=async()=>{if(!await send("check",{item_id:item.id,checked:check.checked}))check.checked=item.checked};
-        const remove=button("×",()=>send("remove",{item_id:item.id}));
-        remove.setAttribute("aria-label","Fjern "+item.name);
-        const cents=priceFor(item);
-        row.append(label,el("small",cents===null?"—":money(cents/100)+" kr."),remove);
-        list.append(row);
-      }
-    }
-    if(!items.length)list.append(el("p",loaded?"Listen er tom.":"Henter listen…","wall-muted"));
-    const total=items.reduce((sum,item)=>sum+(priceFor(item)??0),0);
-    summary.replaceChildren(el("span","Kendte priser"),el("strong",money(total/100)+" kr."));
-    mobile.disabled=qr.show.disabled=!items.length;
-    qr.reset();
-  }
-  form.onsubmit=async event=>{
-    event.preventDefault();
-    if(await send("add",{name:input.value}))input.value="";
-    input.focus();
-  };
-  paint();
-  void send("list");
-  return {panel, refreshDate:day=>{if(day!==today){today=day;paint()}},
-    add:(key,entry)=>send("add",{store:key,name:entry.name.slice(0,140),cents:Math.round(Number(entry.price)*100),valid_until:entry.valid_until}),
-    quantity:(key,entry)=>items.find(item=>item.store===key&&item.name===entry.name&&item.cents===Math.round(Number(entry.price)*100))?.quantity||0};
+  return group;
 }
 
 function activeOffer(item,today) {
@@ -582,14 +497,12 @@ function shopContent(root,board,widget,expanded) {
   const search=el("input","","wall-store-search");
   search.type="search";search.placeholder="Søg efter en vare";search.setAttribute("aria-label","Søg efter en vare");
   const main=el("div","","wall-shop-main");
-  const list=expanded?shoppingPanel(board,paint):null;
   const markets=Object.keys(STORES);
   const zone="Europe/Copenhagen";
   let loadedDay=dayKey(new Date(),zone);
   function paint() {
     if(!root.isConnected)return;
     const today=dayKey(new Date(),zone);
-    list?.refreshDate(today);
     const available=new Map();
     const valid=items=>items.flatMap(item=>{
       const image=activeOffer(item,today);
@@ -636,15 +549,6 @@ function shopContent(root,board,widget,expanded) {
       visual.onerror=()=>{if(row.isConnected){failedImages.add(image);paint()}};
       visual.src=image;
       row.append(product,el("b",money(item.price)+" kr."),visual);
-      if(expanded){
-        const amount=list.quantity(key,item);
-        const add=button(amount?"Tilføj én mere ("+amount+")":"+ Tilføj til liste",async()=>{
-          if(!activeOffer(item,dayKey(new Date(),zone))||failedImages.has(image)){paint();return}
-          add.disabled=true;
-          if(!await list.add(key,item))add.disabled=false;
-        });
-        row.append(add);
-      }
       cards.append(row);
     }
     message.hidden=!!matching.length;
@@ -686,15 +590,10 @@ function shopContent(root,board,widget,expanded) {
     }
     search.oninput=()=>{query=search.value.trim().toLocaleLowerCase("da-DK");paint()};
     main.append(filters,cards,message,sourceStatus);
-    const split=el("div","","wall-shop-split");split.append(main,list.panel);
-    root.append(search,tabs,split);
+    root.append(search,tabs,main);
   }else{
     root.append(cards,message);
-    if(!board.previewMode){
-      const jump=button("Indkøbsliste"+(board.wallShoppingCount===undefined?"":" ("+board.wallShoppingCount+")"),
-        ()=>openWallView(board,"wall-offers",widget));
-      jump.classList.add("wall-basket-jump");root.append(jump);
-    }
+    if(!board.previewMode)root.append(button("Se alle tilbud",()=>openWallView(board,"wall-offers",widget)));
   }
   for(const key of markets)void load(key);
   // A card can be constructed before being attached to the dashboard.
@@ -713,221 +612,6 @@ function shopContent(root,board,widget,expanded) {
     },15000);
     root.closest("dialog")?.addEventListener("close",()=>clearInterval(timer),{once:true});
   }
-}
-
-const playerFeature = {pause:1, volume:4, source:2048, play:16384};
-const mealTemplates = [
-  ["Ovnbagt kylling med rodfrugter",55,["Hel kylling","Kartofler","Gulerødder"],/hel kylling|dansk kylling/i],
-  ["Kødsovs med pasta",30,["Hakket oksekød","Pasta","Hakkede tomater"],/hakket oksekød|hakket okse/i],
-  ["Fiskefrikadeller og rugbrød",20,["Fiskefrikadeller","Rugbrød","Remoulade"],/fiskefrikadeller/i],
-  ["Laks med kartofler og grønt",35,["Laks","Kartofler","Broccoli"],/lak[sx]efile[té]|lakseportion/i],
-  ["Kylling i karry med ris",35,["Kyllingebryst","Ris","Karry","Løg"],/kyllingebryst|kyllingefilet/i],
-  ["Ribbenssteg med rødkål",75,["Ribbenssteg","Rødkål","Kartofler"],/ribbenssteg/i],
-  ["Pasta med svampe og fløde",25,["Pasta","Champignon","Madlavningsfløde"],/champignon/i],
-];
-
-function householdContent(root, board, widget) {
-  const profile=board.newsProfileName(), zone=board._hass.config?.time_zone||"Europe/Copenhagen";
-  const request=(action,fields={})=>board._hass.callWS({type:"tiny_liveboard/household",profile,action,...fields});
-  const section=key=>el("section","","wall-panel wall-family-"+key);
-  const notices=section("notes"), cooking=section("meals"), radio=section("radio");
-  const notes=el("div","","wall-family-notices"), grid=el("div","","wall-meal-grid");
-  const feedback=el("p","","wall-muted");feedback.setAttribute("role","status");
-  const tabs=el("div","","wall-tabs"), form=el("form","","wall-meal-form");
-  const name=el("input"), minutes=el("input"), ingredients=el("textarea");
-  name.maxLength=100;name.required=true;minutes.type="number";minutes.min=0;minutes.max=600;minutes.required=true;
-  ingredients.maxLength=2400;ingredients.rows=4;
-  const labels=[["Ret",name],["Minutter",minutes],["Ingredienser, én pr. linje",ingredients]];
-  for(const [text,input] of labels){const label=el("label",text);label.append(input);form.append(label)}
-  const submit=el("button","Gem ret","wall-button");submit.type="submit";
-  form.append(submit,button("Annuller",()=>{form.hidden=true;editing=""}));form.hidden=true;
-  const today=()=>dayKey(new Date(),zone);
-  const monday=()=>offsetDay(today(),-((new Date(today()+"T12:00:00Z").getUTCDay()+6)%7));
-  let start=monday(), data={notes:[],meals:{}}, editing="", pending=false, offers={}, noticeMark="", mealMark="";
-  const days=()=>Array.from({length:7},(_,i)=>offsetDay(start,i));
-  async function change(action,fields={}, keepForm=false) {
-    if(pending)return false;
-    pending=true;
-    try {
-      data=await request(action,fields);
-      if(!root.isConnected)return false;
-      if(action!=="list")feedback.textContent="";
-      if(!keepForm){form.hidden=true;editing=""}
-      paint();
-      return true;
-    } catch (error) {
-      feedback.textContent=error?.message||"Ændringen kunne ikke gemmes.";
-      return false;
-    } finally {pending=false}
-  }
-  async function addNames(names) {
-    const distinct=[...new Set(names)];
-    if(!distinct.length||pending)return;
-    if(distinct.length>100){feedback.textContent="Vælg færre dage ad gangen. Listen kan rumme op til 100 varer.";return}
-    pending=true;
-    try {
-      await board._hass.callWS({type:"tiny_liveboard/shopping",profile,action:"add_many",names:distinct});
-      feedback.textContent="Ingredienser tilføjet til din indkøbsliste.";
-    } catch(error) {feedback.textContent=error?.message||"Indkøbslisten kunne ikke opdateres."}
-    finally{pending=false}
-  }
-  const noteForm=el("form"), note=el("input"), send=el("button","Opslå","wall-button");
-  note.placeholder="Skriv en besked";note.setAttribute("aria-label","Besked");note.required=true;note.maxLength=280;send.type="submit";
-  noteForm.append(note,send);
-  noteForm.onsubmit=async event=>{event.preventDefault();if(await change("note",{text:note.value},true))note.value=""};
-  const link=new URL(location.pathname,location.origin);link.searchParams.set("household","1");
-  if(profile)link.searchParams.set("profile",profile);
-  notices.append(el("h3","Familieopslag"),notes,noteForm,
-    mobileQR("Åbn tavlen på mobilen",()=>link.href,"Kræver login til Home Assistant").group);
-  const week=el("strong"), actions=el("div","","wall-meal-actions");
-  tabs.append(button("‹ Forrige uge",()=>{start=offsetDay(start,-7);form.hidden=true;editing="";paintMeals()}),week,
-    button("Næste uge ›",()=>{start=offsetDay(start,7);form.hidden=true;editing="";paintMeals()}));
-  actions.append(button("Autofyld fra tilbud",autoFill),button("Tilføj ugen til indkøbslisten",()=>addNames(
-    days().flatMap(day=>data.meals[day]?.ingredients||[]))));
-  cooking.append(el("h3","Ugens madplan"),tabs,actions,form,grid);
-  const views=el("nav","","wall-tabs wall-family-views");
-  const overview=button("Familie & lyd",()=>setView(false));
-  const meals=button("Madplan i fuld bredde",()=>setView(true));
-  function setView(full){
-    root.classList.toggle("wall-meal-full",full);
-    overview.setAttribute("aria-pressed",String(!full));meals.setAttribute("aria-pressed",String(full));
-    notices.hidden=radio.hidden=full;
-  }
-  views.append(overview,meals);
-  root.append(views,notices,cooking,radio,feedback);setView(false);
-  root.classList.add("wall-family");
-  const offerSource=(recipe, day)=>Object.entries(offers).flatMap(([key,items])=>items
-    .filter(item=>recipe[3].test(item.name)&&activeOffer(item,day)&&activeOffer(item,today())).map(item=>({key,item})))
-    .sort((a,b)=>a.item.price-b.item.price)[0];
-  async function autoFill() {
-    if(pending)return;
-    pending=true;feedback.textContent="Henter aktuelle tilbud…";
-    const targetDays=days(), supplied=board.cfg?.widgets?.find(item=>item.kind==="wall-offers")?.offerSources||{};
-    try {
-      offers=Object.fromEntries(await Promise.all(Object.keys(STORES).map(async key=>{
-        const state=validState(board._hass,supplied[key]);
-        const rows=dataRows(state,["offers","items"]);
-        if(rows.some(item=>activeOffer(item,today())))return [key,rows];
-        const result=await board._hass.callWS({type:"tiny_liveboard/offers",retailer:key,profile}).catch(()=>({items:[]}));
-        return [key,result?.items||[]];
-      })));
-      if(!root.isConnected)return;
-      const used=new Set(targetDays.map(day=>data.meals[day]?.title));
-      const proposed={};
-      for(const day of targetDays.filter(day=>day>=today()&&!data.meals[day])){
-        const recipe=mealTemplates.find(value=>!used.has(value[0])&&offerSource(value, day));
-        if(!recipe)continue;
-        const [title,minutes,ingredients]=recipe;
-        proposed[day]={title,minutes,ingredients};used.add(title);
-      }
-      pending=false;
-      if(!Object.keys(proposed).length){feedback.textContent="Der er ingen tomme dage med et matchende, gyldigt tilbud.";return}
-      if(await change("fill",{days:proposed},true))feedback.textContent="Madplanen er opdateret ud fra aktuelle tilbud.";
-    }catch{feedback.textContent="Tilbuddene kunne ikke hentes."}finally{pending=false}
-  }
-  function edit(day) {
-    const meal=data.meals[day];
-    editing=day;name.value=meal?.title||"";minutes.value=String(meal?.minutes||0);
-    ingredients.value=meal?.ingredients.join("\n")||"";form.hidden=false;name.focus();
-  }
-  form.onsubmit=event=>{
-    event.preventDefault();
-    if(editing)void change("meals",{days:{[editing]:{title:name.value,minutes:minutes.valueAsNumber,
-      ingredients:ingredients.value.split("\n").map(row=>row.trim().slice(0,140)).filter(Boolean).slice(0,20)}}});
-  };
-  function paintNotes(){
-    const marker=JSON.stringify(data.notes);
-    if(marker===noticeMark)return;noticeMark=marker;
-    notes.replaceChildren();
-    for(const entry of data.notes.slice().reverse()){
-      const card=el("article","","wall-family-note");
-      card.append(el("strong",entry.author),el("p",entry.text));
-      if(Number.isFinite(entry.created))card.append(el("time",timeText(entry.created*1000,zone)));
-      if(entry.can_remove)card.append(button("Fjern",()=>change("remove_note",{note_id:entry.id},true)));
-      notes.append(card);
-    }
-    if(!notes.children.length)notes.append(el("p","Ingen beskeder på tavlen.","wall-muted"));
-  }
-  function paintMeals() {
-    const marker=JSON.stringify([start,today(),days().map(day=>data.meals[day]),offers]);
-    if(marker===mealMark)return;mealMark=marker;
-    week.textContent="Uge "+weekNumber(start)+(start===monday()?" · Denne uge":"");
-    grid.replaceChildren();
-    for(const day of days()){
-      const meal=data.meals[day], card=el("article","","wall-panel wall-meal-day");
-      card.classList.toggle("today",day===today());
-      card.append(el("small",dateText(day+"T12:00:00Z","UTC",{weekday:"long",day:"numeric",month:"short"})));
-      if(meal){
-        card.append(el("strong",meal.title));
-        if(meal.minutes)card.append(el("small",meal.minutes+" min"));
-        const recipe=mealTemplates.find(value=>value[0]===meal.title), deal=recipe&&offerSource(recipe,day);
-        if(deal){
-          const image=el("img");image.src=activeOffer(deal.item,day);image.alt=deal.item.name;image.loading="lazy";
-          image.referrerPolicy="no-referrer";image.onerror=()=>image.remove();
-          card.append(image,el("small",STORES[deal.key]+" · "+deal.item.name+" · "+money(deal.item.price)+" kr."));
-        }
-        if(meal.ingredients.length)card.append(button("+ Ingredienser",()=>addNames(meal.ingredients)));
-        card.append(button("Skift ret",()=>edit(day)),button("Fjern ret",()=>change("meals",{days:{[day]:{title:"",minutes:0,ingredients:[]}}})));
-      }else card.append(button("+ Tilføj ret",()=>edit(day)));
-      grid.append(card);
-    }
-  }
-  function paint(){paintNotes();paintMeals()}
-  const playerIds=(widget.wallDevices||[]).filter(id=>id.startsWith("media_player."));
-  const player=el("select"), radioBody=el("div");
-  player.setAttribute("aria-label","Lydafspiller");
-  for(const id of playerIds)player.add(new Option(board._hass.states[id]?.attributes.friendly_name||id,id));
-  radio.append(el("h3","Netradio og TV-lyd"),radioBody);
-  const presets=el("div","","wall-meal-actions");
-  for(const id of widget.wallRadioPresets||[]){
-    const state=validState(board._hass,id);
-    if(!/^script\.[a-z0-9_]+$/.test(id)||!state)continue;
-    presets.append(button(state.attributes.friendly_name||id,async()=>{
-      try{await board._hass.callService("script","turn_on",{entity_id:id});feedback.textContent=""}
-      catch{feedback.textContent="Radiogenvejen kunne ikke startes."}
-    }));
-  }
-  if(presets.children.length)radio.append(presets);
-  if(playerIds.length)radio.insertBefore(player,radioBody);
-  let radioMark="";
-  function paintRadio() {
-    const id=player.value, state=validState(board._hass,id), attr=state?.attributes||{};
-    const marker=JSON.stringify([id,state?.state,attr.media_title,attr.source,attr.source_list,attr.volume_level,attr.supported_features]);
-    if(marker===radioMark)return;
-    radioMark=marker;radioBody.replaceChildren();
-    if(!state){radioBody.append(el("p",id?"Afspilleren er utilgængelig.":"Vælg en Home Assistant-afspiller i topbjælkens elementindstillinger.","wall-muted"));return}
-    const playing=state.state==="playing";
-    radioBody.append(el("p",(attr.media_title||attr.source||attr.friendly_name||id)+(playing?" · Afspiller":"")));
-    const service=async (action, fields={})=>{
-      try{await board._hass.callService("media_player",action,{entity_id:id,...fields});feedback.textContent=""}
-      catch{feedback.textContent="Afspilleren kunne ikke udføre handlingen."}
-    };
-    const features=Number(attr.supported_features)||0;
-    if(playing&&(features&playerFeature.pause))radioBody.append(button("Pause",()=>service("media_pause")));
-    if(!playing&&(features&playerFeature.play))radioBody.append(button("Afspil",()=>service("media_play")));
-    if((features&playerFeature.source)&&Array.isArray(attr.source_list)&&attr.source_list.length){
-      const source=el("select");source.setAttribute("aria-label","Lydkilde");
-      source.add(new Option("Vælg kilde",""));
-      for(const value of attr.source_list.filter(value=>typeof value==="string").slice(0,50))source.add(new Option(value,value));
-      source.value=attr.source||"";
-      source.onchange=()=>{if(source.value)void service("select_source",{source:source.value})};
-      radioBody.append(source);
-    }
-    if((features&playerFeature.volume)&&typeof attr.volume_level==="number"){
-      const volume=el("input");volume.type="range";volume.min=0;volume.max=100;volume.value=Math.round(attr.volume_level*100);
-      volume.setAttribute("aria-label","Lydstyrke");volume.onchange=()=>service("volume_set",{volume_level:Number(volume.value)/100});radioBody.append(volume);
-    }
-  }
-  player.onchange=paintRadio;paintRadio();
-  void change("list");
-  let updated=Date.now();
-  const timer=setInterval(()=>{
-    if(!root.isConnected){clearInterval(timer);return}
-    if(document.hidden)return;
-    paintRadio();
-    if(!pending&&Date.now()-updated>=20000){updated=Date.now();void change("list",{},true)}
-  },2000);
-  root.closest("dialog")?.addEventListener("close",()=>clearInterval(timer),{once:true});
 }
 
 function newsContent(root, board, items, widget, header) {
@@ -994,7 +678,7 @@ function newsContent(root, board, items, widget, header) {
     if(/^https?:\/\//i.test(original||"")){
       const link=el("a","Åbn hos nyhedskilden ↗","wall-button wall-offer-link");
       link.href=original;link.target="_blank";link.rel="noopener noreferrer";reader.append(link,
-        mobileQR("Læs på mobil · QR",()=>link.href,"Scan linket til nyhedskilden").group);
+        mobileQR("Læs på mobil · QR",()=>link.href,"Scan linket til nyhedskilden"));
     }
     if(item.url&&!item.article_complete){
       void board._hass.callWS({type:"tiny_liveboard/news_article",profile,url:item.url}).then(data=>{
@@ -1413,10 +1097,8 @@ export function paintWallStatus(root, board, widget, force=false) {
   const zone=board._hass.config?.time_zone||"UTC", state=validState(board._hass,widget.entity);
   const date=new Date(),day=dayKey(date,zone);
   const travel=validState(board._hass,widget.wallTravel), message=validState(board._hass,widget.wallMessage);
-  const audio=(widget.wallDevices||[]).map(id=>validState(board._hass,id))
-    .find(state=>state?.entity_id?.startsWith("media_player.")&&state.state==="playing");
   const next=board.agendaState?.items?.find(item=>!item.allDay&&item.when*1000>=+date&&item.when*1000<=+date+90*60000);
-  const marker=[Math.floor(date.getTime()/60000),zone,state?.state,state?.attributes?.temperature,next?.when,next?.title,navigator.onLine,board.previewMode,travel?.last_updated,message?.last_updated,audio?.last_updated,...(widget.wallDevices||[]).map(id=>board._hass.states[id]?.state)].join("/");
+  const marker=[Math.floor(date.getTime()/60000),zone,state?.state,state?.attributes?.temperature,next?.when,next?.title,navigator.onLine,board.previewMode,travel?.last_updated,message?.last_updated,...(widget.wallDevices||[]).map(id=>board._hass.states[id]?.state)].join("/");
   if(!force&&root.wallMarker===marker)return;
   root.wallMarker=marker;
   const label=el("span",(dateText(date,zone,{weekday:"long",day:"numeric",month:"short",year:"numeric"})+" · Uge "+weekNumber(day)).toUpperCase(),"wall-date");
@@ -1428,9 +1110,7 @@ export function paintWallStatus(root, board, widget, force=false) {
   if(travel)right.append(el("span",[travel.attributes.friendly_name||"Køretid",travel.state,travel.attributes.unit_of_measurement].filter(Boolean).join(" ").slice(0,90),"wall-status-chip travel"));
   if(message&&message.state.trim())right.append(el("span",message.state.slice(0,140),"wall-status-chip"));
   if(!message&&next)right.append(el("span","Næste · "+next.title+" · om "+Math.ceil((next.when*1000-date)/60000)+" min.","wall-status-chip"));
-  if(audio)right.append(el("span","♫ "+(audio.attributes.media_title||audio.attributes.source||audio.attributes.friendly_name||"Afspiller").slice(0,80),"wall-status-chip"));
   if(!navigator.onLine)right.append(el("small","Offline"));
-  if(!board.previewMode)right.append(button("Familie",()=>openWallView(board,"household",widget)));
   if(!board.previewMode&&widget.wallDevices?.length){
     const devices=button("Hjem & enheder",()=>openWallView(board,"devices",widget));
     devices.classList.add("wall-status-devices");right.append(devices);
@@ -1440,7 +1120,7 @@ export function paintWallStatus(root, board, widget, force=false) {
 
 export function openWallView(board, kind, widget={}, items=[]) {
   const titles={calendar:"Kalender","wall-weather":"Vejrudsigt","wall-prices":"Priser & statistik · el & benzin",
-    "wall-offers":"Ugens tilbud",news:"Nyheder · seneste overskrifter",devices:"Hjem & enheder",household:"Familie · madplan & lyd"};
+    "wall-offers":"Ugens tilbud",news:"Nyheder · seneste overskrifter",devices:"Hjem & enheder"};
   const dialog=el("dialog","","news-reader wall-detail");
   const header=el("header");
   const heading=el("h2",titles[kind]);heading.id="wall-detail-title";
@@ -1451,7 +1131,6 @@ export function openWallView(board, kind, widget={}, items=[]) {
   board.showDashboardDialog(dialog);
   if(kind==="calendar")agendaContent(root,board,dialog,header);
   if(kind==="devices")deviceContent(root,board,widget);
-  if(kind==="household")householdContent(root,board,widget);
   if(kind==="wall-weather"){dialog.classList.add("wall-weather-detail");weatherDetail(root,board,widget,header)}
   if(kind==="wall-prices")priceContent(root,board,widget,true);
   if(kind==="wall-offers")shopContent(root,board,widget,true);
@@ -1552,27 +1231,6 @@ export const wallCSS = `
 .wall-detail h2{font-size:1.28em}
 .wall-detail h3{font-size:1em}
 .wall-view-body{display:grid;gap:12px;padding:12px 0}
-.wall-family{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);align-items:start}
-.wall-family section{display:grid;gap:10px}.wall-family>p,.wall-family-views,.wall-meal-full .wall-family-meals{grid-column:1/-1}
-.wall-family section[hidden]{display:none}
-@media(min-width:950px){.wall-meal-full .wall-meal-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-
-.wall-family input,.wall-family select,.wall-family textarea{min-width:0;max-width:100%;border:1px solid var(--wall-border);background:var(--wall-bg);color:inherit;border-radius:6px;padding:6px;min-height:36px}
-.wall-family-notices,.wall-meal-form,.wall-family-radio>div{display:grid;gap:8px}
-.wall-family-notes>form,.wall-meal-actions{display:flex;flex-wrap:wrap;gap:6px}
-.wall-family-note{padding:9px;border-radius:7px;background:#fff0b5;color:#28231a;overflow-wrap:anywhere}
-.wall-family-note:nth-child(3n+2){background:#d6eeff}.wall-family-note:nth-child(3n){background:#d7f0d7}
-.wall-family-note p{margin:6px 0;white-space:pre-wrap}
-.wall-family-note .wall-button{color:white}
-.wall-meal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px}
-.wall-meal-day{display:grid;gap:6px;align-content:start;overflow-wrap:anywhere}
-.wall-meal-day.today{border-color:var(--tl-accent,#9ad1ff)}
-.wall-meal-day img{width:100%;height:72px;object-fit:contain}
-.wall-meal-form[hidden]{display:none}
-.wall-meal-form label{display:grid;gap:4px}
-@media(max-width:1000px){.wall-family{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
-@media(max-width:640px){.wall-family{grid-template-columns:minmax(0,1fr)}}
-
 .wall-panel,.wall-weather-summary,.wall-day{background:var(--wall-surface);border:1px solid var(--wall-border);border-radius:12px;padding:12px;min-width:0}
 .wall-weather-summary,.wall-price-grid,.wall-headlines,.wall-agenda{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .wall-current{display:flex;align-items:center;gap:10px}
@@ -1662,38 +1320,19 @@ export const wallCSS = `
 .wall-store-logo[hidden]{display:none}
 .wall-offer-link{display:inline-flex;align-items:center;text-decoration:none}
 .wall-store-search{width:min(100%,360px);min-height:42px;padding:6px 12px;box-sizing:border-box;border:1px solid var(--wall-border);border-radius:8px;color:inherit;background:var(--wall-surface);font:inherit}
-.wall-shop-split{display:grid;grid-template-columns:minmax(0,3fr) minmax(240px,1fr);align-items:start;gap:12px}
 .wall-shop-main{min-width:0;display:grid;gap:9px}
 .wall-shop-filters:empty{display:none}
 .wall-detail .wall-offer-grid{grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px}
-.wall-detail .wall-offer-row{display:grid;align-content:start;grid-template-columns:minmax(0,1fr) minmax(46px,31%);grid-template-rows:auto auto 1fr auto;min-height:145px;background:linear-gradient(145deg,#21364a,#172435)}
+.wall-detail .wall-offer-row{display:grid;align-content:start;grid-template-columns:minmax(0,1fr) minmax(46px,31%);grid-template-rows:auto 1fr;min-height:128px;background:linear-gradient(145deg,#21364a,#172435)}
 .wall-detail .wall-offer-product{grid-row:1;grid-column:1/-1}
 .wall-offer-brand{display:flex;align-items:center;gap:6px;color:#b1ccdf;font-size:.73em;margin-bottom:4px}
 .wall-offer-brand img{width:39px;height:19px}
 .wall-detail .wall-offer-row b{grid-column:1;grid-row:2;align-self:center}
-.wall-product-image{grid-column:2;grid-row:2/4;width:100%;height:62px;object-fit:contain}
-.wall-detail .wall-offer-row button{grid-column:1/-1;min-height:40px}
-.wall-basket{position:sticky;top:66px;display:grid;gap:10px;background:linear-gradient(150deg,#22384b,#172435)}
-.wall-basket h3{padding-bottom:8px;border-bottom:1px solid var(--wall-border)}
-.wall-basket-store{display:flex;align-items:center;gap:7px;margin:6px 0;color:#a8cdf0;font-size:.85em}
-.wall-basket-store img{width:34px;height:18px}
-.wall-basket-item{display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--wall-border);padding:4px 0}
-.wall-basket-item label{display:flex;align-items:center;gap:6px;min-width:0;flex:1;overflow-wrap:anywhere;cursor:pointer}
-.wall-basket-item label input{width:18px;height:18px;flex-shrink:0}
-.wall-basket-item input:checked+span{text-decoration:line-through}
-.wall-basket-item small{white-space:nowrap}
-.wall-basket-item button{min-width:36px;padding:0 6px}
-.wall-basket-add{display:flex;gap:5px}
-.wall-basket-add input,.wall-basket textarea{box-sizing:border-box;min-width:0;width:100%;font:inherit;background:#101e2c;color:inherit;border:1px solid var(--wall-border);border-radius:8px;padding:7px}
-.wall-basket-add button{white-space:nowrap;padding-inline:8px}
-.wall-basket-total{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;background:#283f55;border-radius:8px;padding:8px;font-size:.92em}
-.wall-basket-share textarea{margin-top:5px}
+.wall-product-image{grid-column:2;grid-row:2;width:100%;height:62px;object-fit:contain}
 .wall-qr{display:grid;justify-items:start;gap:5px;margin-top:5px}
 .wall-qr canvas{display:block;width:min(100%,210px);height:auto;image-rendering:pixelated;background:#fff;border-radius:4px}
 .wall-qr small{display:block;margin-top:3px}
 
-.wall-basket-jump{margin:4px 0;align-self:start;min-height:32px}
-@media(max-width:850px){.wall-shop-split{grid-template-columns:1fr}.wall-basket{position:static}}
 .wall-offer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
 .wall-offer-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:11px;border:1px solid var(--wall-border);background:var(--wall-surface);border-radius:8px;min-width:0}
 .wall-offer-product{min-width:0;overflow-wrap:anywhere}

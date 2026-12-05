@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.49`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.50`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -58,16 +58,13 @@ Kalenderen har dag-, firedages-, uge- og månedsvisning. Åbn nyheder fra bjælk
 
 For **Hjem & enheder** skal du vælge Home Assistant-entiteter i Studio under vægpanelets dato- og urelement. Panelet viser kun enheder på den valgte liste. TV-kilder og tænd/sluk afhænger af funktioner og tilladelser i Home Assistant. Tandhjulet i topbjælken åbner Studio.
 
-### Familie, madplan og lyd
+### Topbjælke og tema
 
-- Åbn **Familie** i topbjælken. Opslag og madplan deles mellem brugere med adgang til samme Tiny LiveBoard-profil. Et opslag kan fjernes af afsenderen eller en administrator. QR-koden åbner tavlen på mobilen og bruger Home Assistants login. Brugere på mobilen skal kunne nå den viste Home Assistant-adresse.
-- Gå til **Madplan i fuld bredde** for alle ugens syv dage. Opret eller skift en ret og dens ingredienser. **Autofyld fra tilbud** prøver et lille udvalg af retter for tomme dage, hvor mindst én matchende vare er på tilbud både nu og den dag, retten skal serveres. Gemte retter bevares. Ingredienser tilføjes til den aktuelle brugers indkøbsliste uden dobbeltlinjer eller samlede opskriftspriser.
-- Vælg afspillere under vægpanelets dato- og urelement i Studio. Lydpanelet bruger de funktioner, hver afspiller understøtter. [Radio Browser](https://www.home-assistant.io/integrations/radio_browser) kan levere stationer til kompatible afspillere. Gem stationer som Home Assistant-scripts, og vælg dem under **Radiogenveje fra Home Assistant**. TV-afspilning afhænger af afspillerens integration og scripts.
-- Vælg en valgfri køretidssensor og en beskedsensor eller `input_text` i samme element. Brug Home Assistant-automatiseringer til tidsstyrede beskeder om fx lys eller elpris. Når beskeden er tom, kan topbjælken vise næste aftale inden for 90 minutter, hvis kalenderkortet har data.
+- Vælg en valgfri køretidssensor og en beskedsensor eller `input_text` i vægpanelets dato- og urelement i Studio. Brug Home Assistant-automatiseringer til tidsstyrede beskeder om fx lys eller elpris. Når beskeden er tom, kan topbjælken vise næste aftale inden for 90 minutter, hvis kalenderkortet har data.
 - Kameraets bevægelsessensor kan vise en kort besked med **Se kamera** og **Afvis**. Under **Spol tilbage** kan du vælge hændelser med gemt video, bruge 1×, 2× eller 4× og vende tilbage til live. På en bred vægskærm kan det eksisterende andet kamerabillede følge med ind i afspilningen.
 - Vælg vægtema i Studio. **Auto · sol op/ned** bruger `sun.sun`, når den er tilgængelig. Vejrdetaljen har tre visuelle ikonudtryk og valgfri baggrund baseret på den valgte vejrentitets tilstand. Vejr, radar og varsler i referencebillederne har forskellige kilder. Varsler vises kun fra en tilknyttet entitet, og radaren kræver en separat kilde.
 
-Åbn **Ugens butikstilbud** for at søge på tværs af butikkerne og filtrere efter de kategorier, som kilderne leverer. Tilføj tilbud eller egne varer til **Indkøbslisten**, sæt flueben og fjern varer efter behov. Listen gemmes på din Home Assistant-bruger. Åbn Tiny LiveBoard med samme bruger på telefonen for at se den samme liste. Del eller kopiér teksten, eller scan den viste QR-kode. QR-koden oprettes i browseren og indeholder listens tekst. Summen omfatter kun priser, hvis gyldighed kan bekræftes. Gemte varer bliver på indkøbslisten, når en tilbudspris er udløbet.
+Åbn **Ugens butikstilbud** for at søge på tværs af butikkerne og filtrere efter de kategorier, som kilderne leverer.
 
 ### Flere butikker via Prej
 

@@ -2,6 +2,12 @@
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
+## 0.1.50 – enklere vægpanel
+
+- Fjern madplan, indkøbsliste, familieopslag, radiogenveje og panelet til netradio og TV-lyd. Fjern de tilhørende API-kald. Opdateringen sletter ingen eksisterende datafiler.
+- Vis varekort i fuld bredde med butik, søgning, kategorier og gyldighed. Bevar `Hjem & enheder` til enhedsbetjening og kameraets lydknap.
+- Lokalt bestod 39 Python-tests, 10 deltests og alle JavaScript-kontroller. En DOM-prøve med simuleret Home Assistant kontrollerede varekort, fuld tilbudsvisning og den forenklede topbjælke.
+
 ## 0.1.49 – vægpanelets nye referencevisninger
 
 - Implementeret. `household.py` lagrer opslag og retter pr. profil med autentificeret, autoriseret WebSocket-adgang. `shopping.py` kan tilføje flere ingredienser atomisk til brugerens egen liste. `wall.js` viser madplan, opslag, QR-indgang og lydstyring, og genbruger aktuelle butikstilbud og Home Assistants afspillere.
@@ -11,10 +17,9 @@ Udgangspunkt: `38e7d18`, version 0.1.18.
 
 ### Videre arbejde fra billederne
 
-1. Afprøv 0.1.49 på APPC med to rigtige kameraer, bevægelsessensorer, gemte segmenter, HA-afspillere og Prej. Kontrollér billed-i-billed under afspilning, QR fra en separat telefon og temaernes kontrast i dagslys.
+1. Afprøv på APPC med to rigtige kameraer, bevægelsessensorer, gemte segmenter og Prej. Kontrollér billed-i-billed under afspilning, QR til nyheder fra en separat telefon og temaernes kontrast i dagslys.
 2. Knyt PTZ til en kompatibel kameraintegration. Person- og bilmarkører med forhåndsbilleder kræver en detektionskilde, der sender klassifikation og billedreference. Behold almindelige bevægelsesmarkører, hvor kilden kun registrerer bevægelse.
 3. Vælg en radarkilde med en dokumenteret servicegaranti, før kort og tidslinje tilføjes. DMI dokumenterer radar-API og forventet tilgængelighed. Referencens landsdækkende tarifbeskeder og vejrvarsler afhænger af egentlige datakilder og Home Assistant-opsætningen.
-4. Opskriftsbilleder, flere opskrifter og madvarekategorier kan udbygges med en opskriftskilde med tilladelse til visning. Den aktuelle plan leverer lokale opskriftsforslag og viser produktbilleder fra matchende tilbud, hvor de kan indlæses.
 
 ## 0.1.48 – varetilbud fra Prej
 

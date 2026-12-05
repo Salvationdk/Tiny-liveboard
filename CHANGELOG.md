@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.50
+
+- Fjern madplan, indkøbsliste, familieopslag og panelet til netradio og TV-lyd.
+- Vis butikstilbud i fuld bredde. Tilbudsoversigten åbnes via **Se alle tilbud**.
+
 ## 0.1.49
 
 - Tilføj familiens fælles opslagstavle, en redigerbar ugemadplan med tilbudsbaserede forslag og overførsel af ingredienser til indkøbslisten.
