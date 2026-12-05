@@ -431,6 +431,10 @@ function contentInputs(widget,change,sources){
   }else if(widget.kind==="clock"){
     field("clockFormat","Tidsformat",[["24","24 timer"],["12","12 timer"]],"24");
     field("clockDate","Vis dato","checkbox",true);
+    field("clockStyle","Urtype",[["digital","Digital"],["analog","Analog"]],"digital");
+    field("clockSeconds","Vis sekunder","checkbox",false);
+    field("clockDateStyle","Datoformat",[["short","Kort"],["long","Lang"],["full","Med ugedag"]],"long");
+    field("clockZone","Tidszone",[["local","Home Assistant"],["Europe/Copenhagen","Danmark"],["Europe/London","London"],["America/New_York","New York"],["Asia/Tokyo","Tokyo"],["UTC","UTC"]],"local");
   }else if(widget.kind==="text"){
     field("text","Tekst","textarea","");
   }else if(widget.kind==="image"){
