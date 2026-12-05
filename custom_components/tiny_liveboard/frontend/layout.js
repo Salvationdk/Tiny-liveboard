@@ -1,4 +1,4 @@
-import { themedWeatherIcon } from "./wall.js";
+import { themedWeatherIcon, applyWeatherVisual } from "./wall.js";
 export const componentNames={c0:"Forhave",c1:"Baghave"};
 const weekdays=["Søn","Man","Tir","Ons","Tor","Fre","Lør"];
 const timePattern=/^([01]\d|2[0-3]):[0-5]\d$/;
@@ -102,6 +102,13 @@ export function designEditor(widget,onChange){
       button.onclick=()=>{update("weatherIconPack",key);for(const b of themes.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b===button))};themes.append(button);
     }
     section.append(themes);
+    const previewBox=document.createElement("div"),select=document.createElement("select"),demo=document.createElement("div");
+    previewBox.style.cssText="display:grid;gap:8px";demo.style.cssText="min-height:110px;border-radius:12px;padding:12px;display:grid;place-content:center;text-align:center;font-size:28px";
+    select.setAttribute("aria-label","Simuler vejrbaggrund");
+    for(const [key,name] of [["sunny","Sol"],["cloudy","Skyer"],["rainy","Regn"],["snowy","Sne"],["lightning-rainy","Torden"],["fog","Tåge"],["clear-night","Nat"],["windy","Blæst"]])select.add(new Option(name,key));
+    const refresh=()=>{const design={...widget.design,weatherBackground:widget.design?.weatherBackground||"animated"};applyWeatherVisual(demo,{design},select.value);demo.replaceChildren(themedWeatherIcon(select.value,{design}),document.createTextNode("18°"))};
+    select.onchange=refresh;previewBox.append(select,demo);section.append(previewBox);refresh();
+    section.addEventListener("change",refresh);
   }
   const fields=widget.kind==="wall-weather"?[
     ...designFields,["weatherIconAnimated","Animer vejrikoner","check"],
