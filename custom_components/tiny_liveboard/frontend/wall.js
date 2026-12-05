@@ -1314,7 +1314,7 @@ function radarView(root,board,dialog,header,design={}) {
       const home=data.metadata?.home;
       marker.hidden=!!design.radarHideHome||!home?.visible;
       if(home?.visible){marker.style.left=100*home.x+"%";marker.style.top=100*home.y+"%"}
-      status.textContent="DMI · "+new Date(frame.datetime).toLocaleString("da-DK")+" · Reflektivitet (dBZ)";
+      status.textContent="DMI · "+new Date(frame.datetime).toLocaleString("da-DK")+" · Reflektivitet (dBZ)"+(frame.stale?" · Forældede data (DMI utilgængelig)":"");
     }catch{if(!closed&&token===generation){status.textContent="Radarbilledet kunne ikke hentes.";image.removeAttribute("src");overlay.replaceChildren();marker.hidden=true;stop()}}
   }
   async function refresh(){
