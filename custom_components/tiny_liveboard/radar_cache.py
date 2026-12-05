@@ -51,9 +51,8 @@ class RadarCache:
                 return png, metadata
             payload = bytearray()
             async with self.session.get(
-                BASE + "/collections/composite/items/" + scan,
+                BASE + "/download/" + scan,
                 headers={"Accept": "application/x-hdf5"},
-                params={"f": "HDF5"},
                 timeout=aiohttp.ClientTimeout(total=45),
                 allow_redirects=False,
             ) as response:
