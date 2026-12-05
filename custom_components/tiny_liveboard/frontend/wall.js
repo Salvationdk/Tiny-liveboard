@@ -1718,7 +1718,14 @@ export const wallCSS = `
 .wall-rewind .wall-rewind-live{background:#a82d32;color:#fff}
 .wall-rewind-open .wall-camera-inset{z-index:33!important;pointer-events:none}
 .wall-rewind-open .wall-camera-inset-swap{visibility:hidden}
-@media(min-width:950px){.wall-rewind-with-inset .wall-rewind-player{margin-left:0;width:69%}}
+@media(min-width:950px){.wall-rewind-with-inset .wall-rewind-player{margin-left:0;width:69%}
+.wall-rewind-open[data-rewind-pip] .wall-camera-inset{top:12%!important;bottom:auto!important;max-height:24%;max-width:26%}
+.wall-rewind-open[data-rewind-pip="right"] .wall-camera-inset{left:auto!important;right:2%!important}
+.wall-rewind-open[data-rewind-pip="left"] .wall-camera-inset{left:2%!important;right:auto!important}
+.wall-rewind-open[data-rewind-pip="left"] .wall-rewind-with-inset .wall-rewind-player{margin-left:auto;margin-right:0}
+.wall-rewind-open[data-rewind-pip="hidden"] .wall-camera-inset{visibility:hidden!important}
+.wall-rewind-open .wall-rewind-timeline{position:relative;z-index:35}
+@media(max-height:480px){.wall-rewind-open[data-rewind-pip] .wall-camera-inset{max-height:18%}}}
 @media(max-width:949px){.wall-rewind-open .wall-camera-inset{z-index:30!important}}
 .wall-rewind-timeline select,.wall-clip-controls input{min-width:0;max-width:100%;min-height:36px;background:#1a293a;color:inherit;border:1px solid #587492;border-radius:6px;padding:4px}
 .wall-clip-controls{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
