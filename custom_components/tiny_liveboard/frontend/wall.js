@@ -1,3 +1,5 @@
+import {chart} from "./wall-chart.js?v=0.1.52";
+import {priceContent} from "./price-view.js?v=0.1.52";
 import {radarView} from "./radar-view.js?v=0.1.52";
 import {weather,currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual} from "./weather-visual.js?v=0.1.52";
 export {currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual};
@@ -38,48 +40,6 @@ export function wallArea(widgets,visible=()=>true) {
     widget.w>=95&&visible(widget));
   const top=header.y+header.h, bottom=Math.max(top,footer?.y??100);
   return {top,bottom,footer};
-}
-
-function chart(items,format,kind="bar",widget=null) {
-  const valid=items.filter(item=>n(item.value)!==null);
-  if(!valid.length)return el("p","Ingen data fra kilden","wall-muted");
-  const min=Math.min(...valid.map(i=>n(i.value))), max=Math.max(...valid.map(i=>n(i.value)));
-  const list=el("div","","wall-chart wall-chart-"+kind);
-  for(const [index,item] of items.entries()){
-    const column=el("div","","wall-chart-column");
-    const amount=n(item.value);
-    const height=amount===null?0:kind==="precipitation"?92*Math.max(0,amount)/(max||1):12+80*(amount-min)/(max-min||1);
-    const columnBar=el("div","","wall-plot");
-    const marker=el("i");marker.style.setProperty("--point",height+"%");
-    if(amount===null)marker.hidden=true;
-    if(amount!==null&&max>min&&(amount-min)/(max-min)>.72)marker.classList.add("peak");
-    columnBar.append(marker);
-    column.title=item.label+" · "+format(amount);
-    column.append(widget&&item.condition?themedWeatherIcon(item.condition,widget,"wall-chart-icon"):el("small",item.icon||""),el("b",kind==="weather"?format(amount):""),columnBar);
-    if(item.detail)column.append(el("small",item.detail));
-    column.append(el("small",items.length>14&&index%4!==0?"":item.label));
-    list.append(column);
-  }
-  if(kind==="weather"||kind==="history"){
-    const ns="http://www.w3.org/2000/svg";
-    const line=document.createElementNS(ns,"svg");
-    line.setAttribute("viewBox","0 0 1000 100");line.setAttribute("preserveAspectRatio","none");
-    line.setAttribute("aria-hidden","true");line.classList.add("wall-chart-line");
-    let run=[];
-    const append=()=>{
-      if(run.length<2){run=[];return}
-      const path=document.createElementNS(ns,"polyline");
-      path.setAttribute("points",run.join(" "));path.setAttribute("vector-effect","non-scaling-stroke");line.append(path);run=[];
-    };
-    items.forEach((item,index)=>{
-      const amount=n(item.value);
-      if(amount===null){append();return}
-      run.push(((index+.5)*1000/items.length)+","+(88-80*(amount-min)/(max-min||1)));
-    });
-    append();
-    list.append(line);
-  }
-  return list;
 }
 
 function requestForecast(board, entity, type) {
@@ -446,70 +406,6 @@ function weatherDetail(root,board,widget,header) {
   root.closest("dialog")?.addEventListener("close",()=>clearInterval(timer),{once:true});
 }
 
-
-function priceContent(root,board,widget,detail) {
-  const region=widget.priceRegion||"auto",profile=board.newsProfileName();
-  const zone=board._hass.config?.time_zone||"UTC";
-  const key=profile+"/"+region;
-  board.publicPrices??=new Map();
-  const cached=board.publicPrices.get(key);
-  const request=cached&&Date.now()-cached.time<300000?cached.request:
-    board._hass.callWS({type:"tiny_liveboard/wall_prices",region,profile}).catch(()=>({}));
-  if(!cached||request!==cached.request){
-    board.publicPrices.delete(key);
-    while(board.publicPrices.size>=16)board.publicPrices.delete(board.publicPrices.keys().next().value);
-    board.publicPrices.set(key,{time:Date.now(),request});
-  }
-  root.append(el("p","Henter priser…","wall-muted"));
-  request.then(({electricity,fuel})=>{
-    if(!root.isConnected)return;
-    const grid=el("div","","wall-price-grid");
-    const energy=el("section","","wall-panel"),tank=el("section","","wall-panel");
-    const powerState=validState(board._hass,widget.entity),fuelState=validState(board._hass,widget.fuelEntity);
-    const powerUnit=powerState?.attributes?.unit_of_measurement||"kr./kWh";
-    const fuelUnit=fuelState?.attributes?.unit_of_measurement||"kr./l";
-    const price=(name,value,unit)=>el("strong",name+" · "+money(value)+(n(value)===null?"":" "+unit),"wall-price-value");
-    const powerRows=powerState?dataRows(powerState,["raw_today","today","prices"]).map(entry=>({
-      value:entry?.value??entry?.price??entry,date:entry?.start??entry?.datetime??entry?.time
-    })):electricity?.today||[];
-    energy.append(price("El",powerState?.state??electricity?.value,powerUnit));
-    if(detail&&electricity?.average!=null&&!powerState)energy.append(el("p","Dagens gennemsnit · "+money(electricity.average)+" kr./kWh","wall-muted"));
-    const remaining=powerRows.filter(row=>row.date&&Number.isFinite(Date.parse(row.date))&&Date.parse(row.date)>=Date.now()&&n(row.value)!==null);
-    const cheapest=remaining.reduce((best,row)=>!best||Number(row.value)<Number(best.value)?row:best,null);
-    if(cheapest)energy.append(el("small","Billigste kommende periode · "+timeText(cheapest.date,zone)+" · "+money(cheapest.value)+" "+powerUnit,"wall-muted"));
-    if(powerState)energy.append(el("small",powerState.attributes?.friendly_name||widget.entity,"wall-muted"));
-    if(detail)energy.append(el("h3","Prisudvikling i dag"));
-    if(powerRows.length||detail)energy.append(chart(powerRows.slice(0,100).map(row=>({
-      value:row.value,label:row.date?timeText(row.date,zone):""
-    })),money));
-    tank.append(price("Blyfri 95",fuelState?.state??fuel?.value,fuelUnit));
-    if(fuelState)tank.append(el("small",fuelState.attributes?.friendly_name||widget.fuelEntity,"wall-muted"));
-    else if(fuel){
-      tank.append(el("small","OK · "+(fuel.name||"Station")+" · "+number(fuel.distance)+" km","wall-muted"));
-      const stamp=typeof fuel.updated==="string"&&/(Z|[+-]\d{2}:?\d{2})$/.test(fuel.updated)?Date.parse(fuel.updated):NaN;
-      const age=Date.now()-stamp;
-      tank.append(el("small",Number.isFinite(stamp)&&age>=0?"Pris opdateret "+dateText(stamp,zone,{day:"numeric",month:"short"})+" kl. "+timeText(stamp,zone)+(age>86400000?" · over 24 timer gammel":""):"Prisens opdateringstid ikke bekræftet","wall-muted"));
-      const history=(fuel.history||[]).filter(row=>n(row.value)!==null).sort((a,b)=>a.date.localeCompare(b.date));
-      const previous=history.filter(row=>row.date<dayKey(new Date(),zone)).pop();
-      if(previous&&n(fuel.value)!==null){
-        const difference=Number(fuel.value)-Number(previous.value);
-        tank.append(el("small",Math.abs(difference)<.005?"Uændret siden seneste registrerede dag":(difference>0?"+":"")+money(difference)+" kr./l siden "+previous.date,"wall-muted"));
-      }
-    }else tank.append(el("small","Ingen tilgængelig brændstofpris","wall-muted"));
-    if(!powerState)energy.append(el("small","Energinet"+(electricity?.zone?" · "+electricity.zone:"")+" · Spotpris uden afgifter og tariffer","wall-muted"));
-    if(detail){
-      if(!powerState&&electricity?.quarters?.length)energy.append(el("h3","Spotpris pr. kvarter"),chart(electricity.quarters.map(row=>({value:row.value,label:timeText(row.date,zone)})),money));
-      if(!powerState&&electricity?.history?.length)energy.append(el("h3","Seneste 30 dage"),chart(electricity.history.map(row=>({value:row.value,label:row.date.slice(5)})),money,"history"));
-      if(!fuelState&&fuel?.history?.length){
-        tank.append(el("h3","Seneste 30 dage"),chart(fuel.history.map(row=>({value:row.value,label:row.date.slice(5)})),money,"history"));
-        tank.append(el("h3","Månedligt gennemsnit"),chart((fuel.months||[]).map(row=>({value:row.value,label:row.date})),money));
-      }
-      if(!fuelState)tank.append(el("small",fuel?"Kilde: OK · Historik opsamles fra første visning.":"Ingen pris fundet for en OK-station i nærheden.","wall-muted"));
-    }
-    grid.append(energy,tank);
-    root.replaceChildren(grid);
-  });
-}
 
 function shopLogo(key) {
   const logo=el("img","","wall-store-logo");
