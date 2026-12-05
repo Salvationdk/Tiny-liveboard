@@ -79,6 +79,7 @@ def validate_layout(config):
             "headlineSize": (10, 120), "descriptionSize": (10, 120),
             "sourceSize": (10, 120), "timestampSize": (10, 120),
             "weatherIconScale": (50, 180), "weatherIconSpeed": (0, 100),
+            "radarOpacity": (10, 100), "radarSpeed": (200, 2000), "radarRefresh": (5, 30),
             "weatherIntensity": (0, 100), "weatherSpeed": (0, 100),
         }
         choices = {"font": ("system", "sans", "serif", "mono"), "align": ("left", "center", "right"),
@@ -96,7 +97,7 @@ def validate_layout(config):
                 valid = number(value) and ranges[key][0] <= value <= ranges[key][1]
             elif key in choices:
                 valid = value in choices[key]
-            elif key in ("shadow", "dividers", "weatherIconAnimated", "weatherDmi", "weatherHideWind", "weatherHideAir", "weatherHideHours", "weatherHideRain", "weatherHideDaily", "weatherHideMoon"):
+            elif key in ("shadow", "dividers", "weatherIconAnimated", "weatherDmi", "weatherHideWind", "weatherHideAir", "weatherHideHours", "weatherHideRain", "weatherHideDaily", "weatherHideMoon", "radarHide", "radarHideHome", "radarAutoPlay", "radarAutoRefresh"):
                 valid = type(value) is bool
             else:
                 valid = False
