@@ -158,13 +158,19 @@ export function currentWeatherIconKey(key,hass){
 export function themedWeatherIcon(key,widget,className=""){
   const pack=widget.design?.weatherIconPack||"classic";
   const node=el("span","",className+" tl-weather-icon");
+  const d=widget.design||{};
+  const scale=Math.min(180,Math.max(50,Number(d.weatherIconScale??100)))/100;
+  const speed=Math.min(100,Math.max(0,Number(d.weatherIconSpeed??50)));
+  node.style.setProperty("--tl-icon-scale",String(scale));
+  node.style.setProperty("--tl-icon-duration",(6-5*speed/100)+"s");
+  if(d.weatherIconColor)node.style.color=d.weatherIconColor;
   node.dataset.pack=pack;node.setAttribute("aria-hidden","true");
-  if(widget.design?.weatherIconAnimated)node.classList.add("tl-weather-icon-motion");
+  if(widget.design?.weatherIconAnimated&&speed>0&&d.weatherPerformance!=="static"&&d.weatherPerformance!=="eco")node.classList.add("tl-weather-icon-motion");
   if(pack==="classic"){node.textContent=key==="partlycloudy-night"?"☁️🌙":weather(key)[0];return node}
   const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
   svg.setAttribute("viewBox","0 0 64 64");svg.setAttribute("width","1em");svg.setAttribute("height","1em");
-  const color=["color","soft3d","mono","glass"].includes(pack), stroke=pack==="neon"?"#8fdbff":pack==="glass"?"#c2e4ff":"currentColor";
-  const tint=value=>pack==="mono"?"currentColor":pack==="glass"?value+"66":value;
+  const color=["color","soft3d","mono","glass"].includes(pack), stroke=d.weatherIconColor|| (pack==="neon"?"#8fdbff":pack==="glass"?"#c2e4ff":"currentColor");
+  const tint=value=>d.weatherIconColor|| (pack==="mono"?"currentColor":pack==="glass"?value+"66":value);
   function shape(tag,attrs,fill="none",ink=stroke,motion=""){const v=document.createElementNS(ns,tag);for(const [k,val] of Object.entries(attrs))v.setAttribute(k,val);v.setAttribute("fill",fill);v.setAttribute("stroke",ink);v.setAttribute("stroke-width",pack==="line"?"1.8":pack==="glass"?"1.4":"2.5");v.setAttribute("stroke-linecap","round");v.setAttribute("stroke-linejoin","round");if(motion){v.classList.add("tl-wx-"+motion);v.style.animationDelay=(-svg.childElementCount*.23)+"s"}svg.append(v);return v}
   const sun=(cx,cy)=>{shape("circle",{cx,cy,r:10},color?tint("#ffc94d"):"none",color?tint("#ffc94d"):stroke);for(let i=0;i<8;i++){const a=i*Math.PI/4;shape("line",{x1:cx+14*Math.cos(a),y1:cy+14*Math.sin(a),x2:cx+18*Math.cos(a),y2:cy+18*Math.sin(a)},"none",color?tint("#ffc94d"):stroke,"ray")}};
   const cloud=()=>shape("path",{d:"M15 42 C3 42 3 25 15 24 C17 9 39 9 43 23 C60 21 63 42 49 42 Z"},color?tint("#b9d5e8"):"none",stroke,"cloud");
@@ -1259,7 +1265,8 @@ export const wallCSS = `
 }
 @keyframes tl-weather-particles{to{background-position:104px 208px,71px 134px}}
 
-.tl-weather-icon svg{display:inline-block;vertical-align:middle}
+.tl-weather-icon svg{display:inline-block;vertical-align:middle;width:calc(1em * var(--tl-icon-scale,1));height:calc(1em * var(--tl-icon-scale,1))}
+.tl-weather-icon-motion svg .tl-wx-ray,.tl-weather-icon-motion svg .tl-wx-cloud,.tl-weather-icon-motion svg .tl-wx-wind,.tl-weather-icon-motion svg .tl-wx-rain,.tl-weather-icon-motion svg .tl-wx-snow,.tl-weather-icon-motion svg .tl-wx-star,.tl-weather-icon-motion svg .tl-wx-bolt{animation-duration:var(--tl-icon-duration,3s)}
 .tl-weather-icon[data-pack="neon"]{color:#8fdbff;filter:drop-shadow(0 0 5px #49b6fd)}
 [data-tl-weather="dynamic"],[data-tl-weather="animated"]{isolation:isolate;position:relative;overflow:hidden}
 [data-tl-weather="dynamic"]::before,[data-tl-weather="animated"]::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:var(--tl-weather-intensity,.65);background:var(--tl-weather-sky,linear-gradient(135deg,#34465b,#758da3))}
