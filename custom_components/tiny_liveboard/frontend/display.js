@@ -1810,7 +1810,7 @@ const drawLayerInspector=()=>{
     label.append(scale);geometry.append(label,note);
   }
   widgetList.append(geometry);
-  const design=designEditor(item,change),timing=elementScheduleEditor(item,change,redrawInspector);
+  const design=designEditor(item,change,this._hass),timing=elementScheduleEditor(item,change,redrawInspector);
   design.open=false;timing.open=false;
   if(active.index===undefined){
     const entity=inputs["camera"+active.id.slice(1)]?.value;
