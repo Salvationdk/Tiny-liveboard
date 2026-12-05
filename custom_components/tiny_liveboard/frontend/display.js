@@ -1666,12 +1666,16 @@ const canvasItem=item=>{
     const b={...item.box},rect=layout.getBoundingClientRect(),x=event.clientX,y=event.clientY,resize=event.target===handle;
     const previousCustom=custom.checked,min=item.index===undefined?10:3;
     let started=false;
+    const guides=[];
+    const clearGuides=()=>{for(const guide of guides)guide.remove();guides.length=0};
+    const guide=(axis,value)=>{const line=document.createElement("div");line.style.cssText="position:absolute;pointer-events:none;z-index:1000;background:#62e8ff;box-shadow:0 0 4px #07111e;"+(axis==="x"?"top:0;bottom:0;width:1px;left:":"left:0;right:0;height:1px;top:")+value+"%";layout.append(line);guides.push(line)};
     el.onpointermove=move=>{
       if(!started){
         if(Math.hypot(move.clientX-x,move.clientY-y)<3)return;
         snapshot();started=true;if(item.index===undefined)custom.checked=true;
       }
-      const step=move.shiftKey?5:Number(grid.value);
+      clearGuides();
+      const step=move.shiftKey?5:(Number(grid.value)||1);
       const dx=(move.clientX-x)*100/Math.max(1,rect.width),dy=(move.clientY-y)*100/Math.max(1,rect.height);
       const snap=value=>Math.round(value/step)*step;
       if(resize){
@@ -1698,10 +1702,11 @@ const canvasItem=item=>{
         }
         item.box.x=Math.max(0,Math.min(100-b.w,left));
         item.box.y=Math.max(0,Math.min(100-b.h,top));
+        if(!move.altKey){for(const axis of ["x","y"]){const size=axis==="x"?"w":"h",edges=[item.box[axis],item.box[axis]+item.box[size]/2,item.box[axis]+item.box[size]];const matches=new Set();for(const other of entries()){if(other.id===item.id||!other.visible)continue;for(const edge of [other.box[axis],other.box[axis]+other.box[size]/2,other.box[axis]+other.box[size]])if(edges.some(v=>Math.abs(v-edge)<.05))matches.add(edge)}for(const edge of matches)guide(axis,edge)}}
       }
       displayedCameraBoxes=null;redraw();queuePreview();
     };
-    const finish=()=>{el.onpointermove=null;drawLayerInspector();queuePreview()};
+    const finish=()=>{clearGuides();el.onpointermove=null;redraw();drawLayerInspector();queuePreview()};
     el.onpointerup=finish;
     el.onpointercancel=()=>{if(started){Object.assign(item.box,b);custom.checked=previousCustom}finish()};
     if(selected)widgetStatus.textContent=item.name+" valgt";
@@ -2097,7 +2102,10 @@ openTargetLog.onclick=async()=>{
   }
 };
 naming.hidden=true;naming.append(nameLabel,primaryLabel,nameSave);
-previewControls.append(targetLabel,updateTargets,remoteButton,cancelButton);
+const simulatedSize=document.createElement("select");simulatedSize.setAttribute("aria-label","Simuler skærmformat");
+for(const [v,label] of [["","Faktisk skærm"],["1920x1080","16:9 · TV"],["1280x800","16:10 · Tablet"],["800x1280","10:16 · Tablet stående"],["390x844","Telefon stående"],["844x390","Telefon liggende"]])simulatedSize.add(new Option(label,v));
+simulatedSize.onchange=()=>queuePreview();
+previewControls.append(targetLabel,simulatedSize,updateTargets,remoteButton,cancelButton);
 dimensions.className="studio-preview-dimensions";
 let targets=[],initialTargets=true,previewFrame=0,previewSignature="",sentSignature="",remoteEdit=null,remoteOriginal=null;
 const pickedTarget=()=>targets.find(row=>row.device===target.value);
@@ -2107,8 +2115,9 @@ const queuePreview=()=>{
     previewFrame=0;
     if(!e.isConnected||!live.isConnected)return;
     const remote=pickedTarget();
-    const width=remote?.metrics.viewport.width||this.clientWidth;
-    const height=remote?.metrics.viewport.height||this.clientHeight;
+    const simulated=!remoteEdit&&simulatedSize.value?simulatedSize.value.split("x").map(Number):[];
+    const width=simulated[0]||remote?.metrics.viewport.width||this.clientWidth;
+    const height=simulated[1]||remote?.metrics.viewport.height||this.clientHeight;
     if(!width||!height)return;
     const cfg=capture(), current=JSON.stringify(cfg),signature=JSON.stringify([cfg,width,height,remote?.profile]);
     cleanSignature??=current;
@@ -2151,6 +2160,7 @@ live.afterLayout=(width,height,boxes)=>{
 const updateSelection=()=>{
   const row=pickedTarget(), editing=!!remoteEdit;
   target.disabled=editing;
+  simulatedSize.disabled=editing;
   updateTargets.disabled=editing;
   openTargetLog.disabled=!row?.online||openingTargetLog;
   remoteButton.hidden=editing;
