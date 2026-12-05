@@ -21,7 +21,7 @@ class Lightning:
                 return self.cached[1]
             now = datetime.now(timezone.utc)
             start = now - timedelta(hours=3)
-            async with self.session.get(URL, params={"datetime": start.isoformat()+"/"+now.isoformat(),
+            async with self.session.get(URL, params={"datetime": start.isoformat(timespec="seconds").replace("+00:00", "Z")+"/"+now.isoformat(timespec="seconds").replace("+00:00", "Z"),
                     "bbox": "0,50,24,61", "limit": 2000, "sortorder": "observed,DESC"},
                     timeout=aiohttp.ClientTimeout(total=15)) as response:
                 response.raise_for_status()
