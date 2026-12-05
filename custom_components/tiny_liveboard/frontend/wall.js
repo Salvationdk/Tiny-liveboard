@@ -587,7 +587,11 @@ function priceContent(root,board,widget,detail) {
     })):electricity?.today||[];
     energy.append(price("El",powerState?.state??electricity?.value,powerUnit));
     if(detail&&electricity?.average!=null&&!powerState)energy.append(el("p","Dagens gennemsnit · "+money(electricity.average)+" kr./kWh","wall-muted"));
-    if(detail)energy.append(el("h3","Time for time i dag"));
+    const remaining=powerRows.filter(row=>row.date&&Number.isFinite(Date.parse(row.date))&&Date.parse(row.date)>=Date.now()&&n(row.value)!==null);
+    const cheapest=remaining.reduce((best,row)=>!best||Number(row.value)<Number(best.value)?row:best,null);
+    if(cheapest)energy.append(el("small","Billigste kommende periode · "+timeText(cheapest.date,zone)+" · "+money(cheapest.value)+" "+powerUnit,"wall-muted"));
+    if(powerState)energy.append(el("small",powerState.attributes?.friendly_name||widget.entity,"wall-muted"));
+    if(detail)energy.append(el("h3","Prisudvikling i dag"));
     if(powerRows.length||detail)energy.append(chart(powerRows.slice(0,100).map(row=>({
       value:row.value,label:row.date?timeText(row.date,zone):""
     })),money));
@@ -596,6 +600,7 @@ function priceContent(root,board,widget,detail) {
     else if(fuel)tank.append(el("small","OK · "+fuel.name+" · "+number(fuel.distance)+" km","wall-muted"));
     if(!powerState)energy.append(el("small","Energinet"+(electricity?.zone?" · "+electricity.zone:"")+" · Spotpris uden afgifter og tariffer","wall-muted"));
     if(detail){
+      if(!powerState&&electricity?.quarters?.length)energy.append(el("h3","Spotpris pr. kvarter"),chart(electricity.quarters.map(row=>({value:row.value,label:timeText(row.date,zone)})),money));
       if(!powerState&&electricity?.history?.length)energy.append(el("h3","Seneste 30 dage"),chart(electricity.history.map(row=>({value:row.value,label:row.date.slice(5)})),money,"history"));
       if(!fuelState&&fuel?.history?.length){
         tank.append(el("h3","Seneste 30 dage"),chart(fuel.history.map(row=>({value:row.value,label:row.date.slice(5)})),money,"history"));
