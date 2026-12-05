@@ -117,6 +117,7 @@ export function designEditor(widget,onChange){
     ["weatherSpeed","Animationshastighed (%)",0,100],
     ["weatherDetailPack","Fuldskærm · ikonstil",["classic","line","color","neon"]],
     ["weatherDetailBackground","Fuldskærm · baggrund",["none","dynamic","animated"]],
+    ["weatherPerformance","Ydelse",["auto","eco","static"]],
     ["weatherHideWind","Skjul nu & vind","check"],["weatherHideAir","Skjul atmosfære & sol","check"],
     ["weatherHideHours","Skjul timeprognose","check"],["weatherHideRain","Skjul nedbør","check"],
     ["weatherHideDaily","Skjul døgnprognose","check"],["weatherHideMoon","Skjul månefase","check"]
