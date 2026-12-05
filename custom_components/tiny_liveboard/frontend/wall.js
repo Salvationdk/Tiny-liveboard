@@ -78,7 +78,7 @@ export function wallArea(widgets,visible=()=>true) {
   return {top,bottom,footer};
 }
 
-function chart(items,format,kind="bar") {
+function chart(items,format,kind="bar",widget=null) {
   const valid=items.filter(item=>n(item.value)!==null);
   if(!valid.length)return el("p","Ingen data fra kilden","wall-muted");
   const min=Math.min(...valid.map(i=>n(i.value))), max=Math.max(...valid.map(i=>n(i.value)));
@@ -93,7 +93,7 @@ function chart(items,format,kind="bar") {
     if(amount!==null&&max>min&&(amount-min)/(max-min)>.72)marker.classList.add("peak");
     columnBar.append(marker);
     column.title=item.label+" · "+format(amount);
-    column.append(el("small",item.icon||""),el("b",kind==="weather"?format(amount):""),columnBar);
+    column.append(widget&&item.condition?themedWeatherIcon(item.condition,widget,"wall-chart-icon"):el("small",item.icon||""),el("b",kind==="weather"?format(amount):""),columnBar);
     if(item.detail)column.append(el("small",item.detail));
     column.append(el("small",items.length>14&&index%4!==0?"":item.label));
     list.append(column);
@@ -144,7 +144,7 @@ function requestForecast(board, entity, type) {
   return request;
 }
 
-function themedWeatherIcon(key,widget,className){
+export function themedWeatherIcon(key,widget,className=""){
   const pack=widget.design?.weatherIconPack||"classic";
   const node=el("span","",className+" tl-weather-icon");
   node.dataset.pack=pack;node.setAttribute("aria-hidden","true");
@@ -376,20 +376,16 @@ function weatherDetail(root,board,widget,header) {
       }).sort((a,b)=>Date.parse(a.datetime)-Date.parse(b.datetime));
       const points=future.filter((_,index)=>future.length<=13||index%2===0).slice(0,13);
       chartBody.replaceChildren(chart(points.map(row=>({
-        value:row.temperature,label:timeText(row.datetime,zone),icon:weather(row.condition)[0],
+        value:row.temperature,label:timeText(row.datetime,zone),condition:row.condition,
         detail:n(row.precipitation_probability)===null?"":number(row.precipitation_probability,0)+" %",
-      })),temp,"weather"));
-      const wet=future.filter(row=>n(row.precipitation)!==null||n(row.precipitation_probability)!==null);
-      if(!wet.length){rainBody.textContent="Kilden har ingen timedata om nedbør.";return}
-      const top=wet.slice().sort((a,b)=>(n(b.precipitation_probability)??-1)-(n(a.precipitation_probability)??-1)||
-        (n(b.precipitation)??-1)-(n(a.precipitation)??-1))[0];
-      const chance=n(top.precipitation_probability);
-      rainBody.replaceChildren(el("strong",chance===null?"Nedbør pr. time":number(chance,0)+" %","wall-rain-number"),
-        el("p",chance===null?"Prognose fra vejrkilden": "Højeste sandsynlighed · kl. "+timeText(top.datetime,zone),"wall-muted"));
-      const first=wet.filter((_,index)=>wet.length<=10||index%3===0).slice(0,10);
-      rainBody.append(chart(first.map(row=>({
-        value:chance===null?row.precipitation:row.precipitation_probability,label:timeText(row.datetime,zone),
-      })),value=>weatherMeasure(value,chance===null?attrs.precipitation_unit:"%"),"precipitation"));
+      })),temp,"weather",widget));
+      rainBody.replaceChildren();
+      for(const [key,label,unit] of [["precipitation_probability","Sandsynlighed","%"],["precipitation","Nedbørsmængde",attrs.precipitation_unit||""]]){
+        const wet=future.filter(row=>n(row[key])!==null);
+        if(!wet.length)continue;
+        rainBody.append(el("h4",label),chart(wet.map(row=>({value:row[key],label:timeText(row.datetime,zone)})),value=>weatherMeasure(value,unit),"precipitation"));
+      }
+      if(!rainBody.childElementCount)rainBody.textContent="Kilden har ingen timedata om nedbør.";
     });
   }
   for(const id of sources){
