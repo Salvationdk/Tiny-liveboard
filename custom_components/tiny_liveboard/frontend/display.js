@@ -313,6 +313,7 @@ render(){this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.o
 @media(pointer:coarse){.news-calendar button{min-height:44px}}
 ${studioCSS}
 ${wallCSS}
+.tl-analog-clock{display:block;width:100%;height:auto;max-height:80%;min-height:0;flex-shrink:1}.widget-content:has(.tl-analog-clock){display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
 .widget-agenda{min-width:0;max-width:100%;overflow:auto}.widget-agenda .agenda-row,.widget-agenda .agenda-summary{overflow-wrap:anywhere;min-width:0}.widget-agenda .agenda-summary{display:block;opacity:.8;font-size:.8em}
 .ticker:focus-within .news,.ticker:hover .news{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.ticker .news{animation:none!important;transform:none!important;max-width:100%;overflow-x:auto}}
@@ -480,13 +481,24 @@ renderContentWidget(el,widget){
 }
 
 refreshWidgetClock(body,widget){
-  const now=new Date(), zone=this._hass.config?.time_zone||"UTC";
-  const key=[Math.floor(now.getTime()/60000),zone,widget.clockFormat,widget.clockDate].join("/");
+  const now=new Date(),zone=widget.clockZone&&widget.clockZone!=="local"?widget.clockZone:this._hass.config?.time_zone||"UTC";
+  const key=[Math.floor(now.getTime()/(widget.clockSeconds?1000:60000)),zone,widget.clockFormat,widget.clockDate,widget.clockStyle,widget.clockDateStyle,widget.clockSeconds].join("/");
   if(body.clockKey===key)return;
   body.clockKey=key;
-  const text=(widget.clockDate===false?"":now.toLocaleDateString("da-DK",{timeZone:zone,day:"numeric",month:"long"})+" · ")+
-    now.toLocaleTimeString("da-DK",{timeZone:zone,hour:"2-digit",minute:"2-digit",hour12:widget.clockFormat==="12"});
-  if(body.textContent!==text)body.textContent=text;
+  const date=widget.clockDate===false?"":now.toLocaleDateString("da-DK",{timeZone:zone,dateStyle:widget.clockDateStyle||"long"});
+  const time=now.toLocaleTimeString("da-DK",{timeZone:zone,hour:"2-digit",minute:"2-digit",...(widget.clockSeconds?{second:"2-digit"}:{}),hour12:widget.clockFormat==="12"});
+  if(widget.clockStyle!=="analog"){body.textContent=[date,time].filter(Boolean).join(" · ");return}
+  const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 100 100");svg.setAttribute("role","img");svg.setAttribute("aria-label",time);svg.classList.add("tl-analog-clock");
+  const shape=(tag,attrs)=>{const node=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));svg.append(node);return node};
+  shape("circle",{cx:50,cy:50,r:46,fill:"none",stroke:"currentColor","stroke-width":2});
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;shape("line",{x1:50+39*Math.sin(a),y1:50-39*Math.cos(a),x2:50+44*Math.sin(a),y2:50-44*Math.cos(a),stroke:"currentColor","stroke-width":2})}
+  const parts=new Intl.DateTimeFormat("en-GB",{timeZone:zone,hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(now),get=k=>Number(parts.find(p=>p.type===k)?.value);
+  const h=get("hour"),m=get("minute"),s=get("second");
+  for(const [angle,length,width] of [[(h%12+m/60)*30,24,4],[m*6,35,2.5],...(widget.clockSeconds?[[s*6,40,1]]:[])]){
+    shape("line",{x1:50,y1:50,x2:50,y2:50-length,transform:"rotate("+angle+" 50 50)",stroke:"currentColor","stroke-width":width,"stroke-linecap":"round"});
+  }
+  shape("circle",{cx:50,cy:50,r:3,fill:"currentColor"});
+  body.replaceChildren(svg);if(date){const label=document.createElement("small");label.textContent=date;body.append(label)}
 }
 
 refreshNewsClock(box,widget){
