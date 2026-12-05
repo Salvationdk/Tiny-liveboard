@@ -33,7 +33,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .dmi import DMIClient
 from .radar_cache import RadarCache
 from .lightning import Lightning
-from .radar_projection import project_home
+from .radar_projection import project_home, project_lightning
 from .radar import SCAN_ID
 from .remote import RemoteStudio, register_commands, without_layout
 
@@ -98,7 +98,7 @@ def validate_layout(config):
                 valid = number(value) and ranges[key][0] <= value <= ranges[key][1]
             elif key in choices:
                 valid = value in choices[key]
-            elif key in ("shadow", "dividers", "weatherIconAnimated", "weatherDmi", "weatherHideWind", "weatherHideAir", "weatherHideHours", "weatherHideRain", "weatherHideDaily", "weatherHideMoon", "radarHide", "radarHideHome", "radarAutoPlay", "radarAutoRefresh"):
+            elif key in ("shadow", "dividers", "weatherIconAnimated", "weatherDmi", "weatherHideWind", "weatherHideAir", "weatherHideHours", "weatherHideRain", "weatherHideDaily", "weatherHideMoon", "radarHide", "radarHideHome", "radarAutoPlay", "radarAutoRefresh", "radarHideGrid", "radarHideCities", "radarLightning"):
                 valid = type(value) is bool
             else:
                 valid = False
@@ -1058,6 +1058,7 @@ async def radar_image(hass, connection, msg):
 
 @websocket_api.websocket_command({
     vol.Required("type"): "tiny_liveboard/radar_lightning",
+    vol.Required("scan"): vol.Match(SCAN_ID.pattern + "$"),
     vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)),
 })
 @active_response
@@ -1066,6 +1067,10 @@ async def radar_lightning(hass, connection, msg):
         return
     try:
         result = await hass.data[DOMAIN]["lightning"].observations()
+        _, metadata = await hass.data[DOMAIN]["radar"].image(msg["scan"])
+        projection = await hass.async_add_executor_job(project_home, metadata, hass.config.latitude, hass.config.longitude)
+        points = await hass.async_add_executor_job(project_lightning, {**metadata, **projection}, result["observations"])
+        result = {**result, "observations": points}
     except Exception:
         connection.send_error(msg["id"], "lightning_unavailable", "DMI-lyndata er utilgængelige.")
         return
