@@ -1,5 +1,6 @@
 """Native radar projection helpers (run in executor)."""
 import math
+from .radar_geography import OUTLINES
 
 
 def project_home(metadata, latitude, longitude):
@@ -30,7 +31,7 @@ def project_home(metadata, latitude, longitude):
         ("Esbjerg", 8.4519, 55.4765), ("Kalundborg", 11.088, 55.68),
         ("Hamborg", 9.9937, 53.5511), ("Malmö", 13.0038, 55.605),
         ("Göteborg", 11.9746, 57.7089), ("Oslo", 10.7522, 59.9139))]
-    return {"grid": grid, "cities": cities, "bounds": [left, bottom, right, top],
+    return {"outlines": [[point(*p) for p in line] for line in OUTLINES], "grid": grid, "cities": cities, "bounds": [left, bottom, right, top],
             "home": {"x": u, "y": v, "visible": 0 <= u <= 1 and 0 <= v <= 1}}
 
 
