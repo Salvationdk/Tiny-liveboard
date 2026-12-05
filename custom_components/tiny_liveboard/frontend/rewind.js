@@ -148,7 +148,23 @@ export function rewindHistory(board, slot, title, mayClip) {
   const stage = board.wallLayout ? dialog.parentElement : null;
   stage?.classList.add("wall-rewind-open");
   dialog.classList.toggle("wall-rewind-with-inset", !!stage?.querySelector(".wall-camera-inset:not([hidden])"));
-  dialog.addEventListener("close", () => stage?.classList.remove("wall-rewind-open"), {once: true});
+  const inset = stage?.querySelector(".wall-camera-inset:not([hidden])");
+  if (inset) {
+    let mode = 0;
+    const modes = ["right", "left", "hidden"];
+    const toggle = control("PiP: højre", () => {
+      mode = (mode + 1) % modes.length;
+      stage.dataset.rewindPip = modes[mode];
+      dialog.classList.toggle("wall-rewind-with-inset", mode !== 2);
+      toggle.textContent = ["PiP: højre", "PiP: venstre", "PiP: skjult"][mode];
+    });
+    stage.dataset.rewindPip = modes[mode];
+    header.insertBefore(toggle, live);
+  }
+  dialog.addEventListener("close", () => {
+    stage?.classList.remove("wall-rewind-open");
+    if(stage) delete stage.dataset.rewindPip;
+  }, {once: true});
 
   const request = (type, options = {}) => board._hass.callWS({
     type: "tiny_liveboard/" + type, profile: board.activeProfile || "", ...options,
