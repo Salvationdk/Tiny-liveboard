@@ -32,3 +32,16 @@ def project_home(metadata, latitude, longitude):
         ("Göteborg", 11.9746, 57.7089), ("Oslo", 10.7522, 59.9139))]
     return {"grid": grid, "cities": cities, "bounds": [left, bottom, right, top],
             "home": {"x": u, "y": v, "visible": 0 <= u <= 1 and 0 <= v <= 1}}
+
+
+def project_lightning(metadata, observations):
+    from pyproj import Transformer
+    transform = Transformer.from_crs("EPSG:4326", metadata["projection"], always_xy=True)
+    left, bottom, right, top = metadata["bounds"]
+    result = []
+    for row in observations:
+        x, y = transform.transform(row["lon"], row["lat"])
+        u, v = (x-left)/(right-left), (top-y)/(top-bottom)
+        if 0 <= u <= 1 and 0 <= v <= 1:
+            result.append({"x": u, "y": v, "observed": row["observed"]})
+    return result
