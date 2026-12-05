@@ -149,13 +149,18 @@ function requestForecast(board, entity, type) {
   return request;
 }
 
+export function currentWeatherIconKey(key,hass){
+  if(hass?.states?.["sun.sun"]?.state!=="below_horizon")return key;
+  if(key==="sunny"||key==="clear")return "clear-night";
+  if(key==="partlycloudy")return "partlycloudy-night";
+  return key;
+}
 export function themedWeatherIcon(key,widget,className=""){
   const pack=widget.design?.weatherIconPack||"classic";
   const node=el("span","",className+" tl-weather-icon");
   node.dataset.pack=pack;node.setAttribute("aria-hidden","true");
   if(widget.design?.weatherIconAnimated)node.classList.add("tl-weather-icon-motion");
-  if(pack==="classic"){node.textContent=weather(key)[0];return node}
-  if(key==="partlycloudy-night")key="partlycloudy-night";
+  if(pack==="classic"){node.textContent=key==="partlycloudy-night"?"☁️🌙":weather(key)[0];return node}
   const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
   svg.setAttribute("viewBox","0 0 64 64");svg.setAttribute("width","1em");svg.setAttribute("height","1em");
   const color=["color","soft3d","mono","glass"].includes(pack), stroke=pack==="neon"?"#8fdbff":pack==="glass"?"#c2e4ff":"currentColor";
@@ -164,7 +169,7 @@ export function themedWeatherIcon(key,widget,className=""){
   const sun=(cx,cy)=>{shape("circle",{cx,cy,r:10},color?tint("#ffc94d"):"none",color?tint("#ffc94d"):stroke);for(let i=0;i<8;i++){const a=i*Math.PI/4;shape("line",{x1:cx+14*Math.cos(a),y1:cy+14*Math.sin(a),x2:cx+18*Math.cos(a),y2:cy+18*Math.sin(a)},"none",color?tint("#ffc94d"):stroke,"ray")}};
   const cloud=()=>shape("path",{d:"M15 42 C3 42 3 25 15 24 C17 9 39 9 43 23 C60 21 63 42 49 42 Z"},color?tint("#b9d5e8"):"none",stroke,"cloud");
   if(key==="sunny"||key==="clear")sun(32,32);
-  else if(key==="clear-night")shape("path",{d:"M43 9 A24 24 0 1 0 55 43 A23 23 0 0 1 43 9Z"},color?tint("#f5df9b"):"none");
+  else if(key==="clear-night"){shape("path",{d:"M39 9 A22 22 0 1 0 49 43 A23 23 0 0 1 39 9Z"},color?tint("#f5df9b"):"none");for(const [x,y] of [[49,10],[55,25]])shape("path",{d:`M${x} ${y-3} v6 m-3 -3 h6`},"none",stroke,"star");}
   else if(key==="fog"||key==="windy"||key==="windy-variant"){for(let i=0;i<3;i++)shape("path",{d:"M8 "+(20+i*12)+" H"+(48-i*5)+" q12 0 6 -7"},"none",stroke,"wind");}
   else if(WEATHER[key]||key==="partlycloudy-night"){
     if(key==="partlycloudy")sun(18,18);
@@ -223,8 +228,8 @@ function weatherContent(root,board,widget) {
   const temp=value=>n(value)===null?"—":number(value)+unit;
   const summary=el("div","","wall-weather-summary");
   const current=el("div","","wall-current");
-  applyWeatherVisual(root,widget,state?.state);
-  const iconNode=themedWeatherIcon(state?.state,widget,"wall-weather-icon");
+  applyWeatherVisual(root,widget,currentWeatherIconKey(state?.state,board._hass));
+  const iconNode=themedWeatherIcon(currentWeatherIconKey(state?.state,board._hass),widget,"wall-weather-icon");
   const value=el("div");value.append(el("strong",temp(attrs.temperature)),el("span",condition));
   if(n(attrs.apparent_temperature)!==null)value.append(el("small","Føles som "+temp(attrs.apparent_temperature)));
   current.append(iconNode,value);summary.append(current);
@@ -360,7 +365,7 @@ function weatherDetail(root,board,widget,header) {
     const unit=attrs.temperature_unit||"";
     const temp=value=>n(value)===null?"—":number(value)+unit;
     root.dataset.condition=state?.state||"";
-    applyWeatherVisual(root,widget,state?.state);
+    applyWeatherVisual(root,widget,currentWeatherIconKey(state?.state,board._hass));
     root.replaceChildren();
     for(const control of names.children)control.setAttribute("aria-pressed",String(control.dataset.entity===selected));
     if(!state){
@@ -380,7 +385,7 @@ function weatherDetail(root,board,widget,header) {
     if(n(attrs.apparent_temperature)!==null)reading.append(el("small","Føles som "+temp(attrs.apparent_temperature),"wall-muted"));
     const extremes=el("small","","wall-muted");
     reading.append(extremes);
-    measured.append(themedWeatherIcon(state?.state,widget,"wall-weather-icon"),reading);
+    measured.append(themedWeatherIcon(currentWeatherIconKey(state?.state,board._hass),widget,"wall-weather-icon"),reading);
     windBody.append(measured,windCompass(attrs));wind.append(windBody);
 
     const air=weatherPanel("Atmosfære & sol","wall-weather-air"),airBody=el("div","","wall-weather-air-body");
@@ -1223,7 +1228,7 @@ export const wallCSS = `
 .tl-weather-icon-motion .tl-wx-cloud,.tl-weather-icon-motion .tl-wx-wind{animation:tl-wx-drift 4s ease-in-out infinite alternate}
 .tl-weather-icon-motion .tl-wx-rain{animation:tl-wx-fall 1.4s linear infinite}
 .tl-weather-icon-motion .tl-wx-snow{animation:tl-wx-snow 3s linear infinite}
-.tl-weather-icon-motion .tl-wx-bolt{animation:tl-wx-glow 3s ease-in-out infinite}
+.tl-weather-icon-motion .tl-wx-star,.tl-weather-icon-motion .tl-wx-bolt{animation:tl-wx-glow 3s ease-in-out infinite}
 [data-tl-visible="false"] .tl-weather-icon-motion *,[data-tl-document-visible="false"] .tl-weather-icon-motion *,[data-tl-performance="static"] .tl-weather-icon-motion *{animation-play-state:paused!important}
 [data-tl-performance="eco"] .tl-weather-icon-motion *{animation:none!important}
 }
