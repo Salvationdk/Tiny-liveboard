@@ -1,3 +1,4 @@
+import {cachedRequest} from "./request-cache.js?v=0.1.52";
 import {newsContent} from "./news-view.js?v=0.1.52";
 import {agendaContent} from "./agenda-view.js?v=0.1.52";
 import {STORES,offerPeriod,shopContent as renderOffers} from "./offers-view.js?v=0.1.52";
@@ -69,11 +70,7 @@ function requestForecast(board, entity, type) {
 
 function requestDmi(board,widget){
   if(!widget.design?.weatherDmi)return Promise.resolve({});
-  const cached=board.dmiWeather;
-  if(cached&&Date.now()-cached.time<600000)return cached.request;
-  const request=board._hass.callWS({type:"tiny_liveboard/dmi_observations"}).catch(()=>({}));
-  board.dmiWeather={time:Date.now(),request};
-  return request;
+  return cachedRequest(board,"dmiRequests","observations",()=>board._hass.callWS({type:"tiny_liveboard/dmi_observations"}),{ttl:600000,limit:1,valid:v=>!!v&&Object.keys(v).length>0});
 }
 export function localWeather(original,hass,design={}){
   const attrs={...original},used=[];
