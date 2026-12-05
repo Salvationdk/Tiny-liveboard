@@ -144,6 +144,36 @@ function requestForecast(board, entity, type) {
   return request;
 }
 
+function themedWeatherIcon(key,widget,className){
+  const pack=widget.design?.weatherIconPack||"classic";
+  const node=el("span","",className+" tl-weather-icon");
+  node.dataset.pack=pack;node.setAttribute("aria-hidden","true");
+  if(widget.design?.weatherIconAnimated)node.classList.add("tl-weather-icon-motion");
+  if(pack==="classic"){node.textContent=weather(key)[0];return node}
+  const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+  svg.setAttribute("viewBox","0 0 64 64");svg.setAttribute("width","1em");svg.setAttribute("height","1em");
+  const color=pack==="color", stroke=pack==="neon"?"#8fdbff":"currentColor";
+  function shape(tag,attrs,fill="none",ink=stroke){const v=document.createElementNS(ns,tag);for(const [k,val] of Object.entries(attrs))v.setAttribute(k,val);v.setAttribute("fill",fill);v.setAttribute("stroke",ink);v.setAttribute("stroke-width","2.5");v.setAttribute("stroke-linecap","round");v.setAttribute("stroke-linejoin","round");svg.append(v)}
+  const sun=(cx,cy)=>{shape("circle",{cx,cy,r:10},color?"#ffc94d":"none",color?"#ffc94d":stroke);for(let i=0;i<8;i++){const a=i*Math.PI/4;shape("line",{x1:cx+14*Math.cos(a),y1:cy+14*Math.sin(a),x2:cx+18*Math.cos(a),y2:cy+18*Math.sin(a)},"none",color?"#ffc94d":stroke)}};
+  const cloud=()=>shape("path",{d:"M15 42 C3 42 3 25 15 24 C17 9 39 9 43 23 C60 21 63 42 49 42 Z"},color?"#b9d5e8":"none");
+  if(key==="sunny"||key==="clear")sun(32,32);
+  else if(key==="clear-night")shape("path",{d:"M43 9 A24 24 0 1 0 55 43 A23 23 0 0 1 43 9Z"},color?"#f5df9b":"none");
+  else if(key==="fog"||key==="windy"||key==="windy-variant"){for(let i=0;i<3;i++)shape("path",{d:"M8 "+(20+i*12)+" H"+(48-i*5)+" q12 0 6 -7"});}
+  else if(WEATHER[key]){
+    if(key==="partlycloudy")sun(18,18);cloud();
+    if(/rainy|pouring/.test(key))for(let i=0;i<3;i++)shape("path",{d:"M"+(19+i*13)+" 47 l-4 9"},"none",color?"#63baff":stroke);
+    if(/snow|hail/.test(key))for(let i=0;i<3;i++)shape("path",{d:"M"+(18+i*14)+" 48 v10 m-4 -5 h8"},"none",color?"#dcefff":stroke);
+    if(/lightning/.test(key))shape("path",{d:"M34 38 L24 51 H33 L28 62 L45 46 H35 Z"},color?"#ffd34d":"none");
+  }else shape("path",{d:"M24 22 Q32 12 40 22 Q44 29 32 35 V40 M32 49 V50"});
+  node.append(svg);return node;
+}
+function applyWeatherVisual(root,widget,key){
+  const d=widget.design||{};
+  root.dataset.tlWeather=d.weatherBackground||"none";
+  root.dataset.tlCondition=key||"unknown";
+  root.style.setProperty("--tl-weather-intensity",String((d.weatherIntensity??65)/100));
+  root.style.setProperty("--tl-weather-duration",(18-15*(d.weatherSpeed??50)/100)+"s");
+}
 function weatherContent(root,board,widget) {
   const state=validState(board._hass,widget.entity);
   const attrs=state?.attributes||{}, zone=board._hass.config?.time_zone||"UTC";
@@ -152,7 +182,8 @@ function weatherContent(root,board,widget) {
   const temp=value=>n(value)===null?"—":number(value)+unit;
   const summary=el("div","","wall-weather-summary");
   const current=el("div","","wall-current");
-  const iconNode=el("span",icon,"wall-weather-icon");iconNode.setAttribute("aria-hidden","true");
+  applyWeatherVisual(root,widget,state?.state);
+  const iconNode=themedWeatherIcon(state?.state,widget,"wall-weather-icon");
   const value=el("div");value.append(el("strong",temp(attrs.temperature)),el("span",condition));
   if(n(attrs.apparent_temperature)!==null)value.append(el("small","Føles som "+temp(attrs.apparent_temperature)));
   current.append(iconNode,value);summary.append(current);
@@ -171,7 +202,7 @@ function weatherContent(root,board,widget) {
       const [glyph,label]=weather(row.condition);
       const li=el("div","","wall-day");
       li.append(el("b",dateText(row.datetime,zone,{weekday:"short"})),
-        el("span",glyph,"wall-day-icon"),el("strong",temp(row.temperature)));
+        themedWeatherIcon(row.condition,widget,"wall-day-icon"),el("strong",temp(row.temperature)));
       li.title=label;
       if(n(row.precipitation_probability)!==null)li.append(el("small",number(row.precipitation_probability,0)+" % regn"));
       days.append(li);
@@ -267,33 +298,13 @@ function weatherDetail(root,board,widget,header) {
   const ids=Object.keys(board._hass.states).filter(id=>/^weather\.[a-z0-9_]+$/.test(id));
   const sources=[...new Set([widget.entity,...ids].filter(Boolean))].slice(0,6);
   let selected=sources.includes(widget.entity)?widget.entity:sources[0],generation=0;
-  let iconStyle="flat", backdrop=false;
-  try{
-    const visual=JSON.parse(localStorage.getItem("tiny-liveboard-weather-visual")||"{}");
-    if(["flat","soft","neon"].includes(visual?.iconStyle))iconStyle=visual.iconStyle;
-    backdrop=visual?.backdrop===true;
-  }catch{}
-  const visualControls=el("div","","wall-tabs wall-weather-visual");
-  function paintVisual(){
-    root.dataset.iconStyle=iconStyle;root.dataset.backdrop=String(backdrop);
-    for(const choice of visualControls.children)choice.setAttribute("aria-pressed",String(
-      choice.dataset.style==="backdrop"?backdrop:choice.dataset.style===iconStyle));
-  }
-  for(const [key,label] of [["flat","Flad"],["soft","Dybde"],["neon","Neon"],["backdrop","Vejrbaggrund"]]){
-    const choice=button(label,()=>{
-      if(key==="backdrop")backdrop=!backdrop;else iconStyle=key;
-      paintVisual();
-      try{localStorage.setItem("tiny-liveboard-weather-visual",JSON.stringify({iconStyle,backdrop}))}catch{}
-    });
-    choice.dataset.style=key;visualControls.append(choice);
-  }
-  header.insertBefore(visualControls,header.lastChild);paintVisual();
   function paint() {
     const current=++generation, state=validState(board._hass,selected), attrs=state?.attributes||{},now=new Date();
     const [icon,condition]=weather(state?.state);
     const unit=attrs.temperature_unit||"";
     const temp=value=>n(value)===null?"—":number(value)+unit;
     root.dataset.condition=state?.state||"";
+    applyWeatherVisual(root,widget,state?.state);
     root.replaceChildren();
     for(const control of names.children)control.setAttribute("aria-pressed",String(control.dataset.entity===selected));
     if(!state){
@@ -313,7 +324,7 @@ function weatherDetail(root,board,widget,header) {
     if(n(attrs.apparent_temperature)!==null)reading.append(el("small","Føles som "+temp(attrs.apparent_temperature),"wall-muted"));
     const extremes=el("small","","wall-muted");
     reading.append(extremes);
-    measured.append(el("span",icon,"wall-weather-icon"),reading);
+    measured.append(themedWeatherIcon(state?.state,widget,"wall-weather-icon"),reading);
     windBody.append(measured,windCompass(attrs));wind.append(windBody);
 
     const air=weatherPanel("Atmosfære & sol","wall-weather-air"),airBody=el("div","","wall-weather-air-body");
@@ -350,7 +361,7 @@ function weatherDetail(root,board,widget,header) {
       for(const row of future){
         const [glyph,label]=weather(row.condition),day=el("div","","wall-day");
         day.title=label;
-        day.append(el("b",dateText(row.datetime,zone,{weekday:"long"})),el("span",glyph,"wall-day-icon"),
+        day.append(el("b",dateText(row.datetime,zone,{weekday:"long"})),themedWeatherIcon(row.condition,widget,"wall-day-icon"),
           el("strong",temp(row.temperature)+(n(row.templow)!==null?" / "+temp(row.templow):"")));
         if(n(row.precipitation_probability)!==null)day.append(el("small",number(row.precipitation_probability,0)+" % nedbør","wall-muted"));
         days.append(day);
@@ -1146,6 +1157,23 @@ export function paintWallTile(root,board,widget) {
 }
 
 export const wallCSS = `
+.tl-weather-icon svg{display:inline-block;vertical-align:middle}
+.tl-weather-icon[data-pack="neon"]{color:#8fdbff;filter:drop-shadow(0 0 5px #49b6fd)}
+[data-tl-weather="dynamic"],[data-tl-weather="animated"]{isolation:isolate;position:relative;overflow:hidden}
+[data-tl-weather="dynamic"]::before,[data-tl-weather="animated"]::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:var(--tl-weather-intensity,.65);background:var(--tl-weather-sky,linear-gradient(135deg,#34465b,#758da3))}
+[data-tl-condition="sunny"],[data-tl-condition="clear"]{--tl-weather-sky:radial-gradient(circle at 80% 15%,#ffe4a0,transparent 35%),linear-gradient(135deg,#1d69a3,#83c5e8)}
+[data-tl-condition="clear-night"]{--tl-weather-sky:radial-gradient(circle at 80% 15%,#dce7ff,transparent 12%),linear-gradient(135deg,#080e29,#263d66)}
+[data-tl-condition="rainy"],[data-tl-condition="pouring"],[data-tl-condition="lightning-rainy"]{--tl-weather-sky:repeating-linear-gradient(110deg,transparent 0 24px,#b6d9ef55 25px 27px,transparent 28px 45px),linear-gradient(135deg,#172c45,#526b82)}
+[data-tl-condition="snowy"],[data-tl-condition="snowy-rainy"],[data-tl-condition="hail"]{--tl-weather-sky:radial-gradient(circle,#fff9 1px,transparent 3px) 0 0/25px 25px,linear-gradient(135deg,#506d8a,#a8c0d3)}
+[data-tl-condition="fog"]{--tl-weather-sky:repeating-linear-gradient(0deg,#aebdc6aa 0 14px,#64768155 35px 50px)}
+[data-tl-condition="lightning"]{--tl-weather-sky:linear-gradient(125deg,#15182c,#575c80)}
+@media(prefers-reduced-motion:no-preference){
+[data-tl-weather="animated"]::before{background-size:140% 140%;animation:tl-weather-sky var(--tl-weather-duration,10s) linear infinite alternate}
+.tl-weather-icon-motion{animation:tl-weather-icon 3s ease-in-out infinite}
+}
+@keyframes tl-weather-sky{from{background-position:0 0}to{background-position:100% 100%}}
+@keyframes tl-weather-icon{50%{transform:translateY(-.08em)}}
+
 .board.wall-dashboard{
   --wall-bg:var(--tl-bg,#101827);--wall-surface:var(--tl-surface,#1a293a);--wall-border:#54738c;--wall-text:var(--tl-text,#f2f6fa);--wall-muted:#a8b8c8;
   color:var(--wall-text);background:var(--tl-image,none) center/cover,radial-gradient(ellipse at 48% 5%,var(--wall-surface) 0%,var(--wall-bg) 85%);
