@@ -172,13 +172,33 @@ export function themedWeatherIcon(key,widget,className=""){
   }else shape("path",{d:"M24 22 Q32 12 40 22 Q44 29 32 35 V40 M32 49 V50"});
   node.append(svg);return node;
 }
-const weatherVisibility=new WeakMap();
+const weatherRoots=new Set();
+let weatherObserver,weatherCleanup;
+function syncWeatherVisibility(){
+  for(const root of weatherRoots){
+    if(!root.isConnected){weatherObserver?.unobserve(root);weatherRoots.delete(root);continue}
+    root.dataset.tlDocumentVisible=String(!document.hidden);
+  }
+  if(!weatherRoots.size&&weatherCleanup){
+    weatherCleanup.disconnect();weatherCleanup=null;
+    weatherObserver?.disconnect();weatherObserver=null;
+    document.removeEventListener("visibilitychange",syncWeatherVisibility);
+  }
+}
 function observeWeather(root){
-  if(weatherVisibility.has(root)||typeof IntersectionObserver==="undefined")return;
-  const observer=new IntersectionObserver(entries=>{
-    for(const entry of entries)entry.target.dataset.tlVisible=String(entry.isIntersecting);
-  },{threshold:0});
-  observer.observe(root);weatherVisibility.set(root,observer);
+  if(weatherRoots.has(root))return;
+  weatherRoots.add(root);
+  if(!weatherCleanup){
+    document.addEventListener("visibilitychange",syncWeatherVisibility);
+    weatherCleanup=new MutationObserver(syncWeatherVisibility);
+    weatherCleanup.observe(document.documentElement,{childList:true,subtree:true});
+  }
+  if(typeof IntersectionObserver!=="undefined"){
+    weatherObserver??=new IntersectionObserver(entries=>{
+      for(const entry of entries)entry.target.dataset.tlVisible=String(entry.isIntersecting);
+    });
+    weatherObserver.observe(root);
+  }
 }
 export function applyWeatherVisual(root,widget,key){
   const d=widget.design||{};
@@ -1193,6 +1213,7 @@ export function paintWallTile(root,board,widget) {
 }
 
 export const wallCSS = `
+[data-tl-document-visible="false"]::before,[data-tl-document-visible="false"]::after,[data-tl-document-visible="false"] .tl-weather-icon-motion,
 [data-tl-visible="false"]::before,[data-tl-visible="false"]::after,[data-tl-visible="false"] .tl-weather-icon-motion,
 [data-tl-performance="static"]::before,[data-tl-performance="static"]::after,[data-tl-performance="static"] .tl-weather-icon-motion{animation-play-state:paused!important}
 [data-tl-performance="eco"]::after{animation:none!important}
