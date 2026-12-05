@@ -675,7 +675,7 @@ function activeOffer(item,today) {
 }
 
 function shopContent(root,board,widget,expanded) {
-  let query="",category="",selection="all";
+  let query="",category="",selection="all",sortMode="default",limit=48;
   const results=new Map(),failedImages=new Set(),pending=new Set(),statuses=new Map();
   const tabs=el("div","","wall-store-tabs"),cards=el("div","","wall-offer-grid"),message=el("p","","wall-muted");
   const sourceStatus=el("p","","wall-muted");sourceStatus.setAttribute("role","status");
@@ -690,10 +690,16 @@ function shopContent(root,board,widget,expanded) {
     if(!root.isConnected)return;
     const today=dayKey(new Date(),zone);
     const available=new Map();
-    const valid=items=>items.flatMap(item=>{
-      const image=activeOffer(item,today);
-      return image&&!failedImages.has(image)?[{item,image}]:[];
-    });
+    const valid=items=>{
+      const seen=new Set();
+      return items.flatMap(item=>{
+        const image=activeOffer(item,today);
+        if(!image||failedImages.has(image))return [];
+        const key=JSON.stringify([item.name.trim().toLocaleLowerCase("da-DK"),Number(item.price),item.valid_from,item.valid_until,item.description||""]);
+        if(seen.has(key))return [];
+        seen.add(key);return [{item,image}];
+      });
+    };
     for(const key of markets){
       const state=validState(board._hass,widget.offerSources?.[key]);
       const supplied=valid(dataRows(state,["offers","items"]));
@@ -722,8 +728,10 @@ function shopContent(root,board,widget,expanded) {
     }
     const matching=rows.filter(({item})=>(!category||item.category===category)&&
       [item.name,item.description].some(text=>typeof text==="string"&&text.toLocaleLowerCase("da-DK").includes(query)));
+    if(sortMode==="price")matching.sort((a,b)=>Number(a.item.price)-Number(b.item.price));
+    if(sortMode==="expiry")matching.sort((a,b)=>a.item.valid_until.localeCompare(b.item.valid_until));
     cards.replaceChildren();
-    for(const {key,item,image} of matching.slice(0,expanded?48:3)){
+    for(const {key,item,image} of matching.slice(0,expanded?limit:3)){
       const row=el("article","","wall-offer-row"),product=el("div","","wall-offer-product");
       const brand=el("div","","wall-offer-brand");brand.append(shopLogo(key),el("span",STORES[key]));product.append(brand);
       product.append(el("strong",item.name));
@@ -737,6 +745,7 @@ function shopContent(root,board,widget,expanded) {
       row.append(product,el("b",money(item.price)+" kr."),visual);
       cards.append(row);
     }
+    if(expanded&&matching.length>limit)cards.append(button("Vis flere tilbud ("+(matching.length-limit)+")",()=>{limit+=48;paint()}));
     message.hidden=!!matching.length;
     message.textContent=pending.size?"Henter tilbud…":query&&available.size?"Ingen varer matcher søgningen.":
       "Ingen gyldige tilbud med billede lige nu.";
@@ -774,9 +783,10 @@ function shopContent(root,board,widget,expanded) {
       const choose=button("",()=>select(key));
       choose.append(shopLogo(key),el("span",STORES[key]));choose.dataset.shop=key;tabs.append(choose);
     }
-    search.oninput=()=>{query=search.value.trim().toLocaleLowerCase("da-DK");paint()};
+    search.oninput=()=>{query=search.value.trim().toLocaleLowerCase("da-DK");limit=48;paint()};
+    const sort=el("select");sort.setAttribute("aria-label","Sortér tilbud");for(const [value,label] of [["default","Butiksrækkefølge"],["price","Laveste pris"],["expiry","Udløber først"]])sort.add(new Option(label,value));sort.onchange=()=>{sortMode=sort.value;limit=48;paint()};
     main.append(filters,cards,message,sourceStatus);
-    root.append(search,tabs,main);
+    root.append(search,sort,tabs,main);
   }else{
     root.append(cards,message);
     if(!board.previewMode)root.append(button("Se alle tilbud",()=>openWallView(board,"wall-offers",widget)));
@@ -788,6 +798,7 @@ function shopContent(root,board,widget,expanded) {
     let updated=Date.now();
     const timer=setInterval(()=>{
       if(!root.isConnected){clearInterval(timer);return}
+      if(document.hidden)return;
       const now=Date.now(),today=dayKey(new Date(now),zone);
       if(loadedDay!==today||now-updated>=300000){
         loadedDay=today;updated=now;
