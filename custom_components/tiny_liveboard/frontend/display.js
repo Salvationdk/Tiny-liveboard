@@ -298,7 +298,7 @@ dialog[open] header>*{min-width:0;max-width:100%}
 dialog[open] :is(h1,h2,h3,p,label,small,td,th){overflow-wrap:anywhere}
 dialog[open] :is(img,video,canvas,svg,iframe,input,select,textarea){max-width:100%;box-sizing:border-box}
 dialog[open] :is(img,video){object-fit:contain}
-dialog[open] .wall-view-body{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain}
+dialog[open] .wall-view-body{min-width:0;min-height:0;overflow:visible}
 dialog[open] .tl-radar-full{position:absolute;inset:0;max-width:100%;max-height:100%;box-sizing:border-box}
 .editor{min-width:0;max-width:100%;max-height:100%;box-sizing:border-box;overflow:auto}
 .editor :is(input,select,textarea,fieldset){min-width:0;max-width:100%;box-sizing:border-box}
@@ -307,8 +307,35 @@ dialog[open] .tl-radar-full{position:absolute;inset:0;max-width:100%;max-height:
  dialog[open] header h2{font-size:clamp(16px,3vw,22px);margin:0}
  dialog[open] .wall-button{white-space:normal;max-width:100%}
  dialog[open] .wall-weather-grid{grid-template-columns:minmax(0,1fr)}
+ dialog[open] .wall-weather-rain,dialog[open] .wall-weather-hours{grid-column:1/-1;grid-row:auto}
  dialog[open] .tl-radar-viewport{min-height:100px}
  dialog[open] .tl-radar-layer img{max-height:45dvh}
+}
+
+/* Adapt to actual panel width, not the browser viewport. */
+.stage{container-type:inline-size}
+dialog[open]{overflow-x:hidden}
+dialog[open] [hidden]{display:none!important}
+dialog[open] header>h2{flex:1 1 160px;min-width:0}
+dialog[open] header button{flex-shrink:0;white-space:normal}
+dialog[open] .wall-view-body>div{min-width:0;max-width:100%}
+dialog[open] .wall-weather-grid>*{min-width:0}
+dialog[open] .wall-rewind-timeline>*{min-width:0;max-width:100%}
+dialog[open] .wall-rewind-timeline output{overflow-wrap:anywhere}
+dialog[open] .wall-gallery-split>*{min-width:0;max-width:100%}
+dialog[open] .wall-clip-buttons{display:flex;flex-wrap:wrap;gap:4px}
+@container(max-width:720px){
+ .wall-detail .wall-weather-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .wall-detail .wall-weather-rain,.wall-detail .wall-weather-hours{grid-column:1/-1;grid-row:auto}
+ .wall-detail .wall-weather-week .wall-days{grid-template-columns:repeat(auto-fit,minmax(86px,1fr))}
+ .wall-detail.media-gallery .media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .wall-detail .wall-gallery-split{display:flex;flex-direction:column}
+}
+@container(max-width:440px){
+ .wall-detail .wall-weather-grid,.wall-detail .wall-price-grid,.wall-detail .wall-agenda,.wall-detail .wall-rewind-timeline{grid-template-columns:minmax(0,1fr)}
+ .wall-detail .wall-weather-rain,.wall-detail .wall-weather-hours{grid-column:1/-1;grid-row:auto}
+ .wall-detail .wall-rewind-player{width:100%;margin-inline:0}
+ .wall-detail .wall-rewind-speeds{justify-content:flex-start}
 }
 </style><div class="board"><div class="stage"><div class="camera" id="c0"><video autoplay muted playsinline></video><div class="camera-status"></div><span class="camera-display-name"></span><div class="camera-metrics" hidden></div></div><div class="camera" id="c1"><video autoplay muted playsinline></video><div class="camera-status"></div><span class="camera-display-name"></span><div class="camera-metrics" hidden></div></div></div><div class="ticker"><b>NYHEDER</b><button id="news-calendar" title="Tiny Calendar" aria-label="Tiny Calendar">▦</button><div class="track"><div class="news"></div></div><div class="date"></div></div></div><div class="tools"><button id="full" aria-label="Fuldskærm">⛶</button><button id="schedule-override" type="button" hidden></button><button id="edit" type="button">⚙ Studio</button></div><output class="studio-opening" role="status"></output>`;const q=s=>this.shadowRoot.querySelector(s);q("#news-calendar").onclick=()=>this.newsArchive();[0,1].forEach(i=>q("#c"+i).onclick=()=>{if(this.cfg.elementSettings?.["c"+i]?.fullscreen!==false)this.focus("c"+i)});q(".ticker b").onclick=()=>this.showNews(this.newsItems||[]);this.updateToolbar();q("#edit").onclick=()=>this.openStudio();q("#schedule-override").onclick=()=>{
   this.scheduleOverride=this.scheduleOverride>Date.now()?0:Date.now()+900000;
