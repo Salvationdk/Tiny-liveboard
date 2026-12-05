@@ -42,7 +42,12 @@ def aggregate_spot(rows, now, zone):
         day = stamp.astimezone(DENMARK).date().isoformat()
         quarters[stamp] = amount
         hours[stamp.replace(minute=0, second=0, microsecond=0)].append(amount)
-        days[day].append(amount)
+
+    for stamp, amount in quarters.items():
+        days[stamp.astimezone(DENMARK).date().isoformat()].append(amount)
+    hours.clear()
+    for stamp, amount in quarters.items():
+        hours[stamp.replace(minute=0, second=0, microsecond=0)].append(amount)
     current = now.replace(minute=now.minute // 15 * 15, second=0, microsecond=0)
     today = now.astimezone(DENMARK).date().isoformat()
     def avg(values):
@@ -50,6 +55,8 @@ def aggregate_spot(rows, now, zone):
     return {
         "value": quarters.get(current),
         "average": avg(days.get(today)),
+        "quarters": [{"date": stamp.isoformat(), "value": amount} for stamp, amount in sorted(quarters.items()) if stamp.astimezone(DENMARK).date().isoformat() == today],
+        "updated": now.isoformat(),
         "today": [{"date": date.isoformat(), "value": avg(values)} for date, values in sorted(hours.items())
                   if date.astimezone(DENMARK).date().isoformat() == today],
         "history": [{"date": day, "value": avg(values)} for day, values in sorted(days.items()) if day < today][-30:],
