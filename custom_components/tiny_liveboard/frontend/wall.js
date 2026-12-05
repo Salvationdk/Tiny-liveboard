@@ -168,6 +168,7 @@ export function themedWeatherIcon(key,widget,className=""){
   if(widget.design?.weatherIconAnimated&&speed>0&&d.weatherPerformance!=="static"&&d.weatherPerformance!=="eco")node.classList.add("tl-weather-icon-motion");
   if(pack==="classic"){node.textContent=key==="partlycloudy-night"?"☁️🌙":weather(key)[0];return node}
   const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+  node.classList.add("tl-weather-svg");
   svg.setAttribute("viewBox","0 0 64 64");svg.setAttribute("width","1em");svg.setAttribute("height","1em");
   const color=["color","soft3d","mono","glass"].includes(pack), stroke=d.weatherIconColor|| (pack==="neon"?"#8fdbff":pack==="glass"?"#c2e4ff":"currentColor");
   const tint=value=>d.weatherIconColor|| (pack==="mono"?"currentColor":pack==="glass"?value+"66":value);
@@ -188,7 +189,7 @@ export function themedWeatherIcon(key,widget,className=""){
   node.append(svg);return node;
 }
 const weatherRoots=new Set();
-let weatherObserver,weatherCleanup;
+let weatherObserver,weatherCleanup,weatherSweep;
 function syncWeatherVisibility(){
   for(const root of weatherRoots){
     if(!root.isConnected){weatherObserver?.unobserve(root);weatherRoots.delete(root);continue}
@@ -196,6 +197,7 @@ function syncWeatherVisibility(){
   }
   if(!weatherRoots.size&&weatherCleanup){
     weatherCleanup.disconnect();weatherCleanup=null;
+    clearInterval(weatherSweep);weatherSweep=null;
     weatherObserver?.disconnect();weatherObserver=null;
     document.removeEventListener("visibilitychange",syncWeatherVisibility);
   }
@@ -207,6 +209,7 @@ function observeWeather(root){
     document.addEventListener("visibilitychange",syncWeatherVisibility);
     weatherCleanup=new MutationObserver(syncWeatherVisibility);
     weatherCleanup.observe(document.documentElement,{childList:true,subtree:true});
+    weatherSweep=setInterval(syncWeatherVisibility,15000);
   }
   if(typeof IntersectionObserver!=="undefined"){
     weatherObserver??=new IntersectionObserver(entries=>{
@@ -1411,12 +1414,15 @@ export function paintWallTile(root,board,widget) {
 }
 
 export const wallCSS = `
+.tl-weather-icon{max-width:100%;min-width:0;flex-shrink:1}.tl-weather-icon svg{max-width:100%;max-height:100%}
+@media(prefers-reduced-motion:reduce){[data-tl-weather]::before,[data-tl-weather]::after,[data-tl-weather] .tl-weather-icon-motion,[data-tl-weather] .tl-weather-icon-motion *{animation:none!important}}
+
 .tl-radar-overlay{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
 
 .tl-radar{display:grid;gap:12px;padding:12px;color:inherit}.tl-radar-controls,.tl-radar-legend{display:flex;flex-wrap:wrap;gap:8px}.tl-radar-legend span{flex:1;text-align:center}.tl-radar-viewport{overflow:hidden;background:#182b3a;min-height:180px;display:grid;place-items:center}.tl-radar-layer{position:relative;width:fit-content;max-width:100%;transform-origin:center}.tl-radar-layer img{display:block;max-width:100%;max-height:60vh;object-fit:contain}.tl-radar-home{position:absolute;transform:translate(-50%,-50%);background:#fff;color:#111;border-radius:50%;padding:4px 8px;box-shadow:0 0 0 2px #111}.tl-radar input[type=range]{width:100%}.tl-radar-full{position:fixed;inset:0;z-index:10000;background:#101827;overflow:auto;align-content:start}.tl-radar-full .tl-radar-layer img{max-height:75vh}
 
 @media(prefers-reduced-motion:no-preference){
-.tl-weather-icon-motion:has(svg){animation:none}
+.tl-weather-icon-motion.tl-weather-svg{animation:none}
 .tl-weather-icon-motion .tl-wx-ray{animation:tl-wx-glow 3s ease-in-out infinite}
 .tl-weather-icon-motion .tl-wx-cloud,.tl-weather-icon-motion .tl-wx-wind{animation:tl-wx-drift 4s ease-in-out infinite alternate}
 .tl-weather-icon-motion .tl-wx-rain{animation:tl-wx-fall 1.4s linear infinite}
@@ -1433,6 +1439,7 @@ export const wallCSS = `
 .tl-weather-icon[data-pack="soft3d"] svg{filter:drop-shadow(0 2px 2px #0006) drop-shadow(0 -1px 1px #fff5)}
 .tl-weather-icon[data-pack="glass"] svg{filter:drop-shadow(0 0 3px #a5d9ff88)}
 
+[data-tl-document-visible="false"]::before,[data-tl-document-visible="false"]::after,[data-tl-document-visible="false"] .tl-weather-icon-motion,
 [data-tl-document-visible="false"]::before,[data-tl-document-visible="false"]::after,[data-tl-document-visible="false"] .tl-weather-icon-motion,
 [data-tl-visible="false"]::before,[data-tl-visible="false"]::after,[data-tl-visible="false"] .tl-weather-icon-motion,
 [data-tl-performance="static"]::before,[data-tl-performance="static"]::after,[data-tl-performance="static"] .tl-weather-icon-motion{animation-play-state:paused!important}
