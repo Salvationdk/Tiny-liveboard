@@ -441,7 +441,7 @@ function priceContent(root,board,widget,detail) {
 function shopLogo(key) {
   const logo=el("img","","wall-store-logo");
   logo.alt="";
-  logo.src=new URL("./store-logos/"+key+".png?v=0.1.50",import.meta.url).href;
+  logo.src=new URL("./store-logos/"+key+".png?v=0.1.51",import.meta.url).href;
   logo.onerror=()=>{logo.hidden=true};
   return logo;
 }
@@ -467,7 +467,7 @@ function mobileQR(label,text,description) {
     try{
       const value=text();
       if(!value)return;
-      const {renderQR}=await import("./qr.js?v=0.1.50");
+      const {renderQR}=await import("./qr.js?v=0.1.51");
       if(group.isConnected)result.append(renderQR(value,description),el("small",description));
     }catch(error){result.append(el("small",error instanceof RangeError?error.message:"QR-koden kunne ikke vises."))}
     finally{show.disabled=false}

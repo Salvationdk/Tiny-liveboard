@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.51
+
+- Retter sidepanelets registrering, så Home Assistant og frontend bruger samme custom-elementnavn.
+- Tilføjer en regressionstest for versions- og panelbindingen.
+
 ## 0.1.50
 
 - Fjern madplan, indkøbsliste, familieopslag og panelet til netradio og TV-lyd.
