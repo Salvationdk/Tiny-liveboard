@@ -112,7 +112,16 @@ export function rewindHistory(board, slot, title, mayClip) {
   scale.className = "wall-rewind-scale";
   status.setAttribute("role", "status");
   const refresh = control("Opdatér arkiv", () => load());
-  timeline.append(scale, coverage, events, seek, position, speeds, list, eventList, refresh, status);
+  const navigation = node("div"); navigation.className = "wall-rewind-range";
+  let hours = HOURS, archive = null, eventTimes = [], windowEnd = null;
+  const zoom = node("select"); zoom.setAttribute("aria-label","Tidslinjens længde");
+  for(const h of [1,6,12,24]) zoom.add(new Option(h+" timer",String(h)));
+  zoom.value=String(HOURS);
+  zoom.onchange=()=>{hours=Number(zoom.value);windowEnd=null;if(archive)renderArchive(archive,true)};
+  const previous=control("‹ Forrige bevægelse",()=>jumpEvent(-1)), next=control("Næste bevægelse ›",()=>jumpEvent(1));
+  const earlier=control("‹ Tidligere",()=>shiftWindow(-1)), later=control("Senere ›",()=>shiftWindow(1));
+  navigation.append(zoom,earlier,later,previous,next);
+  timeline.append(navigation, scale, coverage, events, seek, position, speeds, list, eventList, refresh, status);
   const range = node("div"), marks = node("output");
   range.className = "wall-rewind-range";
   let from = null, until = null;
@@ -272,7 +281,30 @@ export function rewindHistory(board, slot, title, mayClip) {
     if (item) { status.textContent = ""; void play(item); }
   };
 
-  async function load() {
+  function jumpEvent(direction){
+    const stamp=Number(seek.value);
+    const target=direction<0?eventTimes.filter(t=>t<stamp-1).pop():eventTimes.find(t=>t>stamp+1);
+    if(target==null)return;
+    if(target<Number(seek.min)||target>Number(seek.max)){windowEnd=Math.min(Number(archive.now),target+hours*1800);renderArchive(archive,true)}
+    seekTo(target);
+  }
+  function shiftWindow(direction){
+    if(!archive)return;
+    const now=Number(archive.now);
+    windowEnd=Math.max(now-HOURS*3600+hours*3600,Math.min(now,Number(seek.max)+direction*hours*3600));
+    renderArchive(archive,true);
+  }
+  function renderArchive(response,preserve=false){
+      const old=Number(seek.value);
+      const latest=Math.floor(response.now);
+      const now=Math.min(latest,Math.max(latest-HOURS*3600+hours*3600,windowEnd??latest)), first=now-hours*3600;
+      rows = Array.isArray(response.items) ? response.items.slice().sort((a,b)=>a.modified-b.modified) : [];
+      eventTimes=(Array.isArray(response.markers)?response.markers:[]).map(e=>e.time).filter(t=>Number.isFinite(t)&&covering(t)).sort((a,b)=>a-b);
+      previous.disabled=next.disabled=!eventTimes.length;
+      earlier.disabled=first<=latest-HOURS*3600;later.disabled=now>=latest;
+      scale.replaceChildren();
+      for(let i=0;i<=4;i++)scale.append(node("span",i===4&&now===latest?"Nu":clock.format(new Date((first+i*hours*900)*1000))));
+
     if (pending) return;
     pending = refresh.disabled = true;
     try {
@@ -293,7 +325,7 @@ export function rewindHistory(board, slot, title, mayClip) {
       for (const {time: stamp} of markers.slice().reverse()) {
         const label = "Bevægelse · " + time(stamp);
         eventList.add(new Option(label, stamp));
-        const column = Math.floor(100 * (stamp - first) / (HOURS * 3600));
+        const column = Math.floor(100 * (stamp - first) / (hours * 3600));
         if (columns.has(column)) continue;
         columns.add(column);
         const marker = control("●", () => seekTo(stamp));
@@ -312,21 +344,32 @@ export function rewindHistory(board, slot, title, mayClip) {
       for (const period of periods) {
         const bar = node("i");
         const from = Math.max(first, period.start), to = Math.min(now, period.end);
-        bar.style.left = 100 * (from - first) / (HOURS * 3600) + "%";
-        bar.style.width = 100 * Math.max(0, to - from) / (HOURS * 3600) + "%";
+        if(to<=from)continue;
+        bar.style.left = 100 * (from - first) / (hours * 3600) + "%";
+        bar.style.width = 100 * Math.max(0, to - from) / (hours * 3600) + "%";
         coverage.append(bar);
       }
       seek.min = String(first);
       seek.max = String(now);
       seek.disabled = list.disabled = !rows.length;
       list.replaceChildren(new Option("Vælg tidspunkt", ""), ...rows.slice().reverse().map(row => new Option(time(row.modified), row.file)));
-      if (selected) list.value = selected;
+      if(preserve||selected){seek.value=String(Math.max(first,Math.min(now,old)));if(selected)list.value=selected;}
       else {
-        seek.value = String(rows.length ? Math.floor(rows[rows.length - 1].modified) : now);
+        seek.value = String(rows.length ? Math.max(first,Math.min(now,Math.floor(rows[rows.length - 1].modified))) : now);
         position.textContent = rows.length ? "Vælg et tidspunkt med video." : "Arkivet er tomt.";
       }
       if (mayClip && from === null && until === null && markFrom.disabled !== seek.disabled) updateMarks();
       status.textContent = [response.status, rows.length ? "Ældste optagelse " + time(rows[0].modified) : "Ingen færdige optagelser endnu"].filter(Boolean).join(" · ");
+  }
+  async function load(){
+    if(pending)return;
+    pending=refresh.disabled=true;
+    try{
+      const response=await request("rewind",{slot});
+      if(!dialog.open)return;
+      const preserve=!!archive;
+      archive=response;
+      if(!scrubbing)renderArchive(response,preserve);
     } catch (error) {
       if (dialog.open) status.textContent = error?.message || "Arkivet kunne ikke hentes.";
     } finally {
