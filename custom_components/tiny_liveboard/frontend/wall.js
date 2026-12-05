@@ -1,11 +1,8 @@
 import {cachedRequest} from "./request-cache.js?v=0.1.52";
-import {newsContent} from "./news-view.js?v=0.1.52";
-import {agendaContent} from "./agenda-view.js?v=0.1.52";
 import {STORES,offerPeriod,shopContent as renderOffers} from "./offers-view.js?v=0.1.52";
 export {STORES,offerPeriod};
 import {chart} from "./wall-chart.js?v=0.1.52";
 import {priceContent} from "./price-view.js?v=0.1.52";
-import {radarView} from "./radar-view.js?v=0.1.52";
 import {weather,currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual} from "./weather-visual.js?v=0.1.52";
 export {currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual};
 import {n,number,money,validState,el,button,dayKey,offsetDay,weekNumber,timeText,dateText,dataRows} from "./wall-utils.js?v=0.1.52";
@@ -492,23 +489,25 @@ export function openWallView(board, kind, widget={}, items=[]) {
   const root=el("div","","wall-view-body");dialog.append(header,root);
   if(!board.wallLayout)dialog.classList.add("wall-modal");
   board.showDashboardDialog(dialog);
-  if(kind==="calendar")agendaContent(root,board,dialog,header);
+  const loadDetail=(loader,render)=>{root.replaceChildren(el("p","Indlæser…","wall-muted"));loader().then(module=>{if(!dialog.open||!root.isConnected)return;root.replaceChildren();render(module)}).catch(()=>{if(dialog.open&&root.isConnected)root.replaceChildren(el("p","Visningen kunne ikke indlæses.","wall-muted"),button("Prøv igen",()=>loadDetail(loader,render)))})};
+  if(kind==="calendar")loadDetail(()=>import("./agenda-view.js?v=0.1.52"),m=>m.agendaContent(root,board,dialog,header));
   if(kind==="devices")deviceContent(root,board,widget);
   if(kind==="wall-weather"){
     dialog.classList.add("wall-weather-detail");
     const weatherRoot=el("div"), radarRoot=el("div");radarRoot.hidden=true;root.append(weatherRoot,radarRoot);
     weatherDetail(weatherRoot,board,widget,header);
-    let cleanup=null;
-    const toggle=button("Radar",()=>{
+    let cleanup=null,radarGeneration=0;
+    const toggle=button("Radar",async()=>{
       const opening=radarRoot.hidden;radarRoot.hidden=!opening;weatherRoot.hidden=opening;toggle.textContent=opening?"Vejrudsigt":"Radar";
-      if(opening)cleanup=radarView(radarRoot,board,dialog,header,widget.design||{});
+      const token=++radarGeneration;
+      if(opening){radarRoot.replaceChildren(el("p","Indlæser radar…","wall-muted"));try{const {radarView}=await import("./radar-view.js?v=0.1.52");if(token!==radarGeneration||!dialog.open||radarRoot.hidden)return;radarRoot.replaceChildren();cleanup=radarView(radarRoot,board,dialog,header,widget.design||{})}catch{if(token===radarGeneration&&dialog.open)radarRoot.replaceChildren(el("p","Radar kunne ikke indlæses. Skift tilbage og prøv igen.","wall-muted"))}}
       else{cleanup?.();cleanup=null;radarRoot.replaceChildren()}
     });
     if(!widget.design?.radarHide)header.insertBefore(toggle,header.lastChild);
   }
   if(kind==="wall-prices")priceContent(root,board,widget,true);
   if(kind==="wall-offers")shopContent(root,board,widget,true);
-  if(kind==="news")newsContent(root,board,items,widget,header);
+  if(kind==="news")loadDetail(()=>import("./news-view.js?v=0.1.52"),m=>m.newsContent(root,board,items,widget,header));
 }
 
 export function paintWallTile(root,board,widget) {
