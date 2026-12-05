@@ -169,6 +169,30 @@ export function rewindHistory(board, slot, title, mayClip) {
     });
     stage.dataset.rewindPip = modes[mode];
     header.insertBefore(toggle, live);
+    const grip=node("button","↔ Flyt PiP");grip.type="button";grip.className="wall-pip-grip";grip.setAttribute("aria-label","Træk for at flytte kamerabilledet");
+    inset.append(grip);
+    let drag=null;
+    grip.onpointerdown=e=>{
+      if(mode===2)return;
+      e.preventDefault();e.stopPropagation();
+      const box=inset.getBoundingClientRect();
+      drag={x:e.clientX-box.left,y:e.clientY-box.top};
+      grip.setPointerCapture(e.pointerId);
+    };
+    grip.onpointermove=e=>{
+      if(!drag)return;
+      const bounds=stage.getBoundingClientRect(),box=inset.getBoundingClientRect(),bar=timeline.getBoundingClientRect(),head=header.getBoundingClientRect();
+      const top=Math.max(0,head.bottom-bounds.top),bottom=Math.min(bounds.height,bar.top-bounds.top);
+      if(bottom-top<box.height)return;
+      const x=Math.max(0,Math.min(bounds.width-box.width,e.clientX-bounds.left-drag.x));
+      const y=Math.max(top,Math.min(bottom-box.height,e.clientY-bounds.top-drag.y));
+      stage.dataset.rewindPip="custom";
+      inset.style.setProperty("--rewind-pip-x",100*x/bounds.width+"%");
+      inset.style.setProperty("--rewind-pip-y",100*y/bounds.height+"%");
+      toggle.textContent="PiP: flyttet";
+    };
+    grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=()=>{drag=null};
+    dialog.addEventListener("close",()=>{grip.remove();inset.style.removeProperty("--rewind-pip-x");inset.style.removeProperty("--rewind-pip-y")},{once:true});
   }
   dialog.addEventListener("close", () => {
     stage?.classList.remove("wall-rewind-open");
@@ -269,8 +293,26 @@ export function rewindHistory(board, slot, title, mayClip) {
     }
     return null;
   };
-  seek.oninput = () => { scrubbing = true; position.textContent = time(Number(seek.value)); };
-  seek.onchange = () => seekTo(Number(seek.value));
+  const preview=node("figure"), previewImage=node("img"), previewLabel=node("figcaption");
+  preview.className="wall-rewind-preview";preview.hidden=true;previewImage.alt="Miniature af optagelsen";preview.append(previewImage,previewLabel);timeline.insertBefore(preview,position);
+  let previewTimer=null, previewToken=0;
+  function hidePreview(){clearTimeout(previewTimer);previewToken++;preview.hidden=true;previewImage.removeAttribute("src")}
+  function schedulePreview(stamp){
+    hidePreview();
+    const item=covering(stamp);if(!item)return;
+    const token=previewToken;
+    previewTimer=setTimeout(async()=>{
+      try{
+        const result=await request("media_gallery",{action:"thumbnail",kind:item.kind,file:item.file});
+        if(token!==previewToken||!dialog.open||!scrubbing||!result.image)return;
+        previewImage.src=result.image;previewLabel.textContent="Miniature af optagelsen · "+time(item.modified);preview.hidden=false;
+      }catch{}
+    },250);
+  }
+  dialog.addEventListener("close",hidePreview,{once:true});
+  seek.oninput = () => { scrubbing = true; position.textContent = time(Number(seek.value)); schedulePreview(Number(seek.value)); };
+  seek.onchange = () => {hidePreview();seekTo(Number(seek.value));};
+  seek.onpointercancel=()=>{scrubbing=false;hidePreview()};
   eventList.onchange = () => {
     if (eventList.value) seekTo(Number(eventList.value));
     eventList.value = "";
