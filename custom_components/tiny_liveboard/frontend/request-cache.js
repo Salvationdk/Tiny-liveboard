@@ -1,7 +1,7 @@
 // Per-dashboard bounded promise cache. Pending requests are shared.
 export function cachedRequest(board,slot,key,load,{ttl=300000,limit=16,retry=30000,fallback={},valid=()=>true}={}){
-  const cache=board[slot]??(board[slot]=new Map());
-  const trim=()=>{while(cache.size>limit){const victim=[...cache].find(([k,v])=>k!==key&&!v.pending);if(!victim)break;cache.delete(victim[0])}};
+  const cache=board[slot] instanceof Map?board[slot]:(board[slot]=new Map());
+  const trim=()=>{while(cache.size>limit){const victim=[...cache].find(([k,v])=>k!==key&&!v.pending)||[...cache].find(([,v])=>!v.pending);if(!victim)break;cache.delete(victim[0])}};
   const now=Date.now(),old=cache.get(key);
   if(old&&(old.pending||now<old.expires)){cache.delete(key);cache.set(key,old);return old.request}
   const entry={pending:true,expires:0,request:null};
