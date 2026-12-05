@@ -310,6 +310,8 @@ function activeWeatherNotice(hass, widget, entity, now) {
 }
 
 function weatherDetail(root,board,widget,header) {
+  const design=widget.design||{};
+  widget={...widget,design:{...design,weatherIconPack:design.weatherDetailPack||design.weatherIconPack,weatherBackground:design.weatherDetailBackground||design.weatherBackground}};
   const zone=board._hass.config?.time_zone||"UTC";
   const names=el("div","","wall-tabs wall-weather-tabs");
   names.setAttribute("aria-label","Vælg vejrsted");
@@ -362,7 +364,7 @@ function weatherDetail(root,board,widget,header) {
     const sun=selected===widget.entity&&widget.weatherSun?validState(board._hass,widget.weatherSun):null;
     const solar=solarDetails(sun,attrs,zone,now);
     if(solar)airBody.append(solar);
-    airBody.append(moonDetails(now));
+    if(!design.weatherHideMoon)airBody.append(moonDetails(now));
     if(!airBody.childElementCount)airBody.append(el("p","Kilden leverer ingen atmosfære- eller soldata.","wall-muted"));
     air.append(airBody);
     const hours=weatherPanel("Time for time · næste 48 timer","wall-weather-hours");
@@ -371,10 +373,12 @@ function weatherDetail(root,board,widget,header) {
     const chartBody=el("div","Henter prognose…","wall-weather-hours-scroll");
     const rainBody=el("div","Henter prognose…");
     hours.append(chartBody);rain.append(rainBody);
-    main.append(wind,air,hours,rain);
+    for(const [panel,hide] of [[wind,design.weatherHideWind],[air,design.weatherHideAir],[hours,design.weatherHideHours],[rain,design.weatherHideRain]])if(!hide)main.append(panel);
     const footer=el("small",(attrs.friendly_name||selected)+(Number.isFinite(Date.parse(state.last_updated))?
       " · Opdateret "+dateText(state.last_updated,zone,{day:"numeric",month:"short"})+" kl. "+timeText(state.last_updated,zone):""),"wall-muted");
-    root.append(main,el("h3","Op til 10 dages prognose"),daily,footer);
+    root.append(main);
+    if(!design.weatherHideDaily)root.append(el("h3","Op til 10 dages prognose"),daily);
+    root.append(footer);
     const relevant=()=>current===generation&&root.isConnected;
     requestForecast(board,selected,"daily").then(rows=>{
       if(!relevant())return;
