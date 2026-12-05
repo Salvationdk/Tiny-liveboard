@@ -313,6 +313,7 @@ render(){this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.o
 @media(pointer:coarse){.news-calendar button{min-height:44px}}
 ${studioCSS}
 ${wallCSS}
+.widget-agenda{min-width:0;max-width:100%;overflow:auto}.widget-agenda .agenda-row,.widget-agenda .agenda-summary{overflow-wrap:anywhere;min-width:0}.widget-agenda .agenda-summary{display:block;opacity:.8;font-size:.8em}
 .ticker:focus-within .news,.ticker:hover .news{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.ticker .news{animation:none!important;transform:none!important;max-width:100%;overflow-x:auto}}
 .news-reader article{overflow-wrap:anywhere;line-height:1.55;max-width:100%}.news-reader .news-article-image{max-height:40vh;width:auto;max-width:100%;object-fit:contain}
@@ -650,7 +651,14 @@ refreshAgendaWidgets(){
     if(node.agendaVersion===agendaVersion&&node.childNodes.length)continue;
     node.agendaVersion=agendaVersion;
     node.replaceChildren();
-    const upcoming=(state.items||[]).filter(item=>item.until*1000>now);
+    const today=new Intl.DateTimeFormat("sv-SE",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(now));
+    const upcoming=(state.items||[]).filter(item=>item.until*1000>now).sort((a,b)=>a.when-b.when);
+    const todayItems=upcoming.filter(item=>item.startDay<=today&&(item.endDay||item.startDay)>=today);
+    if(state.items){
+      const summary=document.createElement("small");summary.className="agenda-summary";
+      summary.textContent="I dag · "+todayItems.length+" "+(todayItems.length===1?"kommende eller igangværende aftale":"kommende eller igangværende aftaler");
+      node.append(summary);
+    }
     if(this.wallLayout){
       const next=upcoming.find(item=>!item.allDay&&item.when*1000>=now);
       if(next){
@@ -664,9 +672,12 @@ refreshAgendaWidgets(){
     }
     for(const item of upcoming.slice(0,this.wallLayout?4:12)){
       const row=document.createElement("div");
-      row.textContent=(item.allDay?item.startDay||"":Number.isFinite(item.when)?new Date(item.when*1000).toLocaleString("da-DK",{timeZone:zone,dateStyle:"short",timeStyle:"short"}):"")+" · "+item.title;
+      const ongoing=!item.allDay&&item.when*1000<=now;
+      const timing=item.allDay?(item.startDay<=today?"Hele dagen":item.startDay+" · Hele dagen"):ongoing?"I gang":Number.isFinite(item.when)?new Date(item.when*1000).toLocaleString("da-DK",{timeZone:zone,...(item.startDay===today?{timeStyle:"short"}:{dateStyle:"short",timeStyle:"short"})}):"";
+      row.textContent=timing+" · "+item.title;row.title=item.title;row.className="agenda-row";
       node.append(row);
     }
+    if(state.error&&state.items){const note=document.createElement("small");note.textContent="Kalenderdata kan være ufuldstændige eller forældede";node.append(note)}
     if(!node.childNodes.length)node.textContent=state.error?"Kalenderdata er utilgængelige":state.items?"Ingen begivenheder de næste syv dage":"Henter kalender…";
   }
   if(state.pending||now-state.attempt<300000)return;
