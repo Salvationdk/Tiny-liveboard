@@ -167,10 +167,11 @@ export function themedWeatherIcon(key,widget,className=""){
   }else shape("path",{d:"M24 22 Q32 12 40 22 Q44 29 32 35 V40 M32 49 V50"});
   node.append(svg);return node;
 }
-function applyWeatherVisual(root,widget,key){
+export function applyWeatherVisual(root,widget,key){
   const d=widget.design||{};
   root.dataset.tlWeather=d.weatherBackground||"none";
   root.dataset.tlCondition=key||"unknown";
+  root.style.setProperty("--tl-weather-motion",d.weatherBackground==="animated"?"running":"paused");
   root.style.setProperty("--tl-weather-intensity",String((d.weatherIntensity??65)/100));
   root.style.setProperty("--tl-weather-duration",(18-15*(d.weatherSpeed??50)/100)+"s");
 }
@@ -276,6 +277,10 @@ function solarDetails(sun, attrs, zone, now) {
     const time=el("div");time.append(el("small",label),el("strong",dateLabel(value)));times.append(time);
   }
   solar.append(times);
+  if(Number.isFinite(rise)&&Number.isFinite(set)&&rise<set&&dayKey(new Date(rise),zone)===dayKey(new Date(set),zone)){
+    const minutes=Math.round((set-rise)/60000);
+    solar.append(el("small","Dagslængde "+Math.floor(minutes/60)+" t "+minutes%60+" min","wall-muted"));
+  }
   return solar;
 }
 
@@ -333,7 +338,12 @@ function weatherDetail(root,board,widget,header) {
       ["◒ Luftfugtighed",weatherMeasure(attrs.humidity,"%")],["◉ Lufttryk",weatherMeasure(attrs.pressure,attrs.pressure_unit)],
       ["☀ UV-indeks",weatherMeasure(attrs.uv_index)],["☁ Skydække",weatherMeasure(attrs.cloud_coverage,"%")],
       ["◎ Sigtbarhed",weatherMeasure(attrs.visibility,attrs.visibility_unit)],["♧ Dugpunkt",weatherMeasure(attrs.dew_point,unit)]
-    ])if(value)metrics.append(el("dt",label),el("dd",value));
+    ])if(value){
+      const term=el("dt",label),reading=el("dd",value);
+      const ratio=label.includes("Luftfugtighed")?n(attrs.humidity):label.includes("Skydække")?n(attrs.cloud_coverage):label.includes("UV-indeks")&&n(attrs.uv_index)!==null?100*n(attrs.uv_index)/11:null;
+      if(ratio!==null){const meter=document.createElement("meter");meter.min=0;meter.max=100;meter.value=Math.max(0,Math.min(100,ratio));meter.setAttribute("aria-label",label);reading.append(meter)}
+      metrics.append(term,reading);
+    }
     if(metrics.childElementCount)airBody.append(metrics);
     const sun=selected===widget.entity&&widget.weatherSun?validState(board._hass,widget.weatherSun):null;
     const solar=solarDetails(sun,attrs,zone,now);
@@ -1153,6 +1163,18 @@ export function paintWallTile(root,board,widget) {
 }
 
 export const wallCSS = `
+.wall-weather-metrics meter{display:block;width:100%;height:8px;accent-color:#75b9ec}
+[data-tl-weather="animated"]::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:var(--tl-weather-intensity,.65)}
+[data-tl-weather="animated"][data-tl-condition="rainy"]::after,[data-tl-weather="animated"][data-tl-condition="pouring"]::after,[data-tl-weather="animated"][data-tl-condition="lightning-rainy"]::after{background:repeating-linear-gradient(110deg,transparent 0 30px,#b6d9ef77 31px 32px,transparent 33px 52px);background-size:104px 104px}
+[data-tl-weather="animated"][data-tl-condition="snowy"]::after,[data-tl-weather="animated"][data-tl-condition="snowy-rainy"]::after{background:radial-gradient(circle,#fff 1px,transparent 2px) 0 0/37px 43px,radial-gradient(circle,#fff8 2px,transparent 3px) 12px 9px/71px 67px}
+[data-tl-weather="animated"][data-tl-condition="cloudy"]::after,[data-tl-weather="animated"][data-tl-condition="partlycloudy"]::after,[data-tl-weather="animated"][data-tl-condition="fog"]::after,[data-tl-weather="animated"][data-tl-condition="windy"]::after,[data-tl-weather="animated"][data-tl-condition="windy-variant"]::after{background:radial-gradient(ellipse at 30% 35%,#dce8f099,transparent 55%),radial-gradient(ellipse at 80% 65%,#c4d2df88,transparent 60%);background-size:150% 100%}
+[data-tl-weather="animated"][data-tl-condition="clear-night"]::after{background:radial-gradient(circle,#fff9 1px,transparent 2px) 0 0/43px 53px}
+@media(prefers-reduced-motion:no-preference){
+[data-tl-weather="animated"]::after{animation:tl-weather-particles var(--tl-weather-duration,10s) linear infinite;animation-play-state:var(--tl-weather-motion,running)}
+[data-tl-weather="animated"]::before{animation-play-state:var(--tl-weather-motion,running)}
+}
+@keyframes tl-weather-particles{to{background-position:104px 208px,71px 134px}}
+
 .tl-weather-icon svg{display:inline-block;vertical-align:middle}
 .tl-weather-icon[data-pack="neon"]{color:#8fdbff;filter:drop-shadow(0 0 5px #49b6fd)}
 [data-tl-weather="dynamic"],[data-tl-weather="animated"]{isolation:isolate;position:relative;overflow:hidden}
