@@ -377,6 +377,7 @@ async def async_setup_entry(hass, entry):
     await data["motion"].configure(data["config"])
     if not hass.data.get(DOMAIN + "_registered"):
         await hass.http.async_register_static_paths([StaticPathConfig("/tiny_liveboard", str(Path(__file__).parent / "frontend"), False)])
+        frontend.add_extra_js_url(hass, "/tiny_liveboard/appc-route.js?v=1")
         hass.http.register_view(PlaybackView(hass))
         websocket_api.async_register_command(hass, get_config)
         websocket_api.async_register_command(hass, camera_media)
