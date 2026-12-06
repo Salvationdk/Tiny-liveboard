@@ -1,5 +1,5 @@
-import {cachedRequest} from "./request-cache.js?v=0.1.52";
-import {el,button,n,money,dateText,dayKey,validState,dataRows} from "./wall-utils.js?v=0.1.52";
+import {cachedRequest} from "./request-cache.js?v=0.1.53";
+import {el,button,n,money,dateText,dayKey,validState,dataRows} from "./wall-utils.js?v=0.1.53";
 export const STORES = {
   rema: "REMA 1000",
   netto: "Netto",
@@ -11,7 +11,7 @@ export const STORES = {
 function shopLogo(key) {
   const logo=el("img","","wall-store-logo");
   logo.alt="";
-  logo.src=new URL("./store-logos/"+key+".png?v=0.1.52",import.meta.url).href;
+  logo.src=new URL("./store-logos/"+key+".png?v=0.1.53",import.meta.url).href;
   logo.onerror=()=>{logo.hidden=true};
   return logo;
 }
