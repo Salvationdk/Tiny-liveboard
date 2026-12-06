@@ -1,7 +1,7 @@
 import {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.53";
 export {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale};
 import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.53";
-import {clipControls, rewindHistory} from "./rewind.js?v=0.1.53";
+import {clipControls, rewindHistory} from "./rewind.js?v=0.1.53.1";
 import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.53";
 import {shareDialog} from "./share.js?v=0.1.53";
 import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.53";
