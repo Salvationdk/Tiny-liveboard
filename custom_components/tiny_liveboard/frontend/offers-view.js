@@ -128,9 +128,11 @@ export function shopContent(root,board,widget,expanded,openOffers) {
     if(pending.has(key))return;
     pending.add(key);
     const profile=board.newsProfileName(),cacheKey=JSON.stringify([profile,key,loadedDay]);
-    const request=cachedRequest(board,"wallOffers",cacheKey,()=>board._hass.callWS({type:"tiny_liveboard/offers",retailer:key,profile}),{limit:24,fallback:{items:[]},valid:v=>Array.isArray(v?.items)&&!v.status});
+    const request=cachedRequest(board,"wallOffers",cacheKey,()=>board._hass.callWS({type:"tiny_liveboard/offers",retailer:key,profile}),{limit:24,fallback:{items:[],status:"unavailable"},valid:v=>Array.isArray(v?.items)&&!v.status});
     const result=await request;
     pending.delete(key);
+    if(!root.isConnected)return;
+    if(cacheKey!==JSON.stringify([board.newsProfileName(),key,loadedDay])){void load(key);return}
     results.set(key,Array.isArray(result?.items)?result.items:[]);
     if(result?.status)statuses.set(key,result.status);
     else statuses.delete(key);
