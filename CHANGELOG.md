@@ -1,3 +1,15 @@
+## Unreleased – 0.1.53 candidate
+
+- Responsive dashboard and detail views, camera timeline controls and movable PiP.
+- Weather sensor overrides, radar and lightning lifecycle improvements.
+- Studio alignment, multi-selection, screen profiles and simulated viewport sizes.
+- News, calendar, energy, fuel, offers, clock and Lovelace improvements.
+- Extracted frontend modules, bounded request caches and lazy-loaded detail views.
+- Individual profile backup, admin diagnostics, migration protection and media validation.
+- Local static checks: `python scripts/check_local.py` (Python and Node.js required).
+
+Validation pending: local syntax checks, Home Assistant runtime, DMI endpoints, APPC WebView, permissions and backup restoration. No GitHub Actions run. Not a verified release.
+
 # Changelog
 
 ## 0.1.52
