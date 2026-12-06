@@ -629,16 +629,16 @@ class MediaEngine:
             with self.file_lock:
                 self.finalizing.difference_update((path.name, pre.name))
 
-    async def thumbnail(self, name):
+    async def thumbnail(self, name, kind="recordings"):
         if self.thumbnail_slots.locked():
             raise ValueError("Thumbnail worker busy")
         async with self.thumbnail_slots:
-            return await self._thumbnail(name)
+            return await self._thumbnail(name, kind)
 
-    async def _thumbnail(self, name):
+    async def _thumbnail(self, name, kind):
         if not re.fullmatch(r"[a-zA-Z0-9_]+\.mp4", name):
             raise ValueError("Invalid recording")
-        source = await self.hass.async_add_executor_job(self.playback_file, "recordings", name)
+        source = await self.hass.async_add_executor_job(self.playback_file, kind, name)
         ffmpeg = await self.hass.async_add_executor_job(shutil.which,"ffmpeg")
         if not ffmpeg:
             raise ValueError("FFmpeg unavailable")
