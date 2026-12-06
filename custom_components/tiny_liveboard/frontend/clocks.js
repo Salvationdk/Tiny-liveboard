@@ -23,7 +23,7 @@ export function refreshWidgetClock(body,widget,hass){
 export function refreshNewsClock(box,widget,hass){
   const now=new Date(),timeZone=hass.config?.time_zone||"UTC";
   const key=[Math.floor(now.getTime()/60000),timeZone,widget.clockFormat].join("/");
-  if(box.clockKey===key)return;
+  if(box.clockKey===key||!box.firstElementChild||!box.lastElementChild)return;
   box.clockKey=key;
   box.firstElementChild.textContent=now.toLocaleTimeString("da-DK",{timeZone,hour:"2-digit",minute:"2-digit",hour12:widget.clockFormat==="12"});
   box.lastElementChild.textContent=now.toLocaleDateString("da-DK",{timeZone,day:"numeric",month:"short",year:"numeric"});
