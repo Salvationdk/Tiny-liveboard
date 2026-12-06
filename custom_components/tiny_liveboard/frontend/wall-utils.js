@@ -2,7 +2,7 @@ const n = value => (typeof value === "number" || (typeof value === "string" && v
 const number = (value, fraction = 1) => n(value) === null ? "—" : new Intl.NumberFormat("da-DK", {maximumFractionDigits:fraction}).format(value);
 const money = value => n(value) === null ? "—" : new Intl.NumberFormat("da-DK",{minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
 const validState = (hass,id) => {
-  const state=hass.states[id];
+  const state=hass?.states?.[id];
   return state && !["unknown","unavailable"].includes(state.state) ? state : null;
 };
 function el(tag, value = "", className) {
