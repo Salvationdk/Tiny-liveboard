@@ -49,7 +49,7 @@ class Lightning:
                         continue
                     seen.add(key)
                     rows.append({"lon": lon, "lat": lat, "observed": observed.isoformat()})
-                except (KeyError, ValueError, TypeError, AttributeError):
+                except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
                     continue
             result = {"observations": rows, "source": "DMI", "truncated": len(payload.get("features", [])) >= 2000}
             result["updated"] = now.isoformat()
