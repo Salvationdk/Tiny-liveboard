@@ -1,4 +1,4 @@
-import {el,button} from "./wall-utils.js?v=0.1.52";
+import {el,button} from "./wall-utils.js?v=0.1.53";
 export function radarView(root,board,dialog,header,design={}) {
   const interval=Math.max(200,Math.min(2000,Number(design.radarSpeed)||700));
   const panel=el("section","","tl-radar"), controls=el("div","","tl-radar-controls");
