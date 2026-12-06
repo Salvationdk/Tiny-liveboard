@@ -272,16 +272,16 @@ function weatherDetail(root,board,widget,header) {
   async function paint() {
     const current=++generation, entity=selected, state=validState(board._hass,entity), now=new Date();
     const rows=entity===widget.entity&&design.weatherDmi?await requestDmi(board,widget):{};
-    if(current!==generation)return;
-    const local=localWeather(state?.attributes||{},board._hass,widget.design);
+    if(current!==generation||!root.isConnected)return;
+    const local=localWeather(state?.attributes||{},board._hass,entity===widget.entity?widget.design:{});
     const {attrs,used}=mergeDmiWeather(local.attrs,rows);
-    if(local.used.length)root.append(el("small","Lokale sensorer · "+local.used.join(", "),"wall-muted"));
     const [icon,condition]=weather(state?.state);
     const unit=attrs.temperature_unit||"";
     const temp=value=>n(value)===null?"—":number(value)+unit;
     root.dataset.condition=state?.state||"";
     applyWeatherVisual(root,widget,currentWeatherIconKey(state?.state,board._hass));
     root.replaceChildren();
+    if(local.used.length)root.append(el("small","Lokale sensorer · "+local.used.join(", "),"wall-muted"));
     for(const control of names.children)control.setAttribute("aria-pressed",String(control.dataset.entity===selected));
     if(!state){
       root.append(el("p",selected?"Vejret er midlertidigt utilgængeligt for dette sted.":"Tilføj en vejrentitet i Home Assistant, fx Met.no.","wall-panel"));
