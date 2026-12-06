@@ -1,11 +1,11 @@
-import {cachedRequest} from "./request-cache.js?v=0.1.52";
-import {STORES,offerPeriod,shopContent as renderOffers} from "./offers-view.js?v=0.1.52";
+import {cachedRequest} from "./request-cache.js?v=0.1.53";
+import {STORES,offerPeriod,shopContent as renderOffers} from "./offers-view.js?v=0.1.53";
 export {STORES,offerPeriod};
-import {chart} from "./wall-chart.js?v=0.1.52";
-import {priceContent} from "./price-view.js?v=0.1.52";
-import {weather,currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual} from "./weather-visual.js?v=0.1.52";
+import {chart} from "./wall-chart.js?v=0.1.53";
+import {priceContent} from "./price-view.js?v=0.1.53";
+import {weather,currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual} from "./weather-visual.js?v=0.1.53";
 export {currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual};
-import {n,number,money,validState,el,button,dayKey,offsetDay,weekNumber,timeText,dateText,dataRows} from "./wall-utils.js?v=0.1.52";
+import {n,number,money,validState,el,button,dayKey,offsetDay,weekNumber,timeText,dateText,dataRows} from "./wall-utils.js?v=0.1.53";
 export const WALL_KINDS = ["wall-status", "wall-weather", "wall-prices", "wall-offers"];
 export function wallPreset(config, weatherEntity) {
   const news=(config.widgets||[]).find(widget=>widget.kind==="news")||{};
@@ -490,7 +490,7 @@ export function openWallView(board, kind, widget={}, items=[]) {
   if(!board.wallLayout)dialog.classList.add("wall-modal");
   board.showDashboardDialog(dialog);
   const loadDetail=(loader,render)=>{root.replaceChildren(el("p","Indlæser…","wall-muted"));loader().then(module=>{if(!dialog.open||!root.isConnected)return;root.replaceChildren();render(module)}).catch(()=>{if(dialog.open&&root.isConnected)root.replaceChildren(el("p","Visningen kunne ikke indlæses.","wall-muted"),button("Prøv igen",()=>loadDetail(loader,render)))})};
-  if(kind==="calendar")loadDetail(()=>import("./agenda-view.js?v=0.1.52"),m=>m.agendaContent(root,board,dialog,header));
+  if(kind==="calendar")loadDetail(()=>import("./agenda-view.js?v=0.1.53"),m=>m.agendaContent(root,board,dialog,header));
   if(kind==="devices")deviceContent(root,board,widget);
   if(kind==="wall-weather"){
     dialog.classList.add("wall-weather-detail");
@@ -500,14 +500,14 @@ export function openWallView(board, kind, widget={}, items=[]) {
     const toggle=button("Radar",async()=>{
       const opening=radarRoot.hidden;radarRoot.hidden=!opening;weatherRoot.hidden=opening;toggle.textContent=opening?"Vejrudsigt":"Radar";
       const token=++radarGeneration;
-      if(opening){radarRoot.replaceChildren(el("p","Indlæser radar…","wall-muted"));try{const {radarView}=await import("./radar-view.js?v=0.1.52");if(token!==radarGeneration||!dialog.open||radarRoot.hidden)return;radarRoot.replaceChildren();cleanup=radarView(radarRoot,board,dialog,header,widget.design||{})}catch{if(token===radarGeneration&&dialog.open)radarRoot.replaceChildren(el("p","Radar kunne ikke indlæses. Skift tilbage og prøv igen.","wall-muted"))}}
+      if(opening){radarRoot.replaceChildren(el("p","Indlæser radar…","wall-muted"));try{const {radarView}=await import("./radar-view.js?v=0.1.53");if(token!==radarGeneration||!dialog.open||radarRoot.hidden)return;radarRoot.replaceChildren();cleanup=radarView(radarRoot,board,dialog,header,widget.design||{})}catch{if(token===radarGeneration&&dialog.open)radarRoot.replaceChildren(el("p","Radar kunne ikke indlæses. Skift tilbage og prøv igen.","wall-muted"))}}
       else{cleanup?.();cleanup=null;radarRoot.replaceChildren()}
     });
     if(!widget.design?.radarHide)header.insertBefore(toggle,header.lastChild);
   }
   if(kind==="wall-prices")priceContent(root,board,widget,true);
   if(kind==="wall-offers")shopContent(root,board,widget,true);
-  if(kind==="news")loadDetail(()=>import("./news-view.js?v=0.1.52"),m=>m.newsContent(root,board,items,widget,header));
+  if(kind==="news")loadDetail(()=>import("./news-view.js?v=0.1.53"),m=>m.newsContent(root,board,items,widget,header));
 }
 
 export function paintWallTile(root,board,widget) {
