@@ -347,17 +347,6 @@ export function rewindHistory(board, slot, title, mayClip) {
       scale.replaceChildren();
       for(let i=0;i<=4;i++)scale.append(node("span",i===4&&now===latest?"Nu":clock.format(new Date((first+i*hours*900)*1000))));
 
-    if (pending) return;
-    pending = refresh.disabled = true;
-    try {
-      const response = await request("rewind", {slot});
-      if (!dialog.open) return;
-      const now = Math.floor(response.now), first = now - HOURS * 3600;
-      rows = Array.isArray(response.items) ? response.items : [];
-      scale.replaceChildren();
-      for (let hour = 0; hour <= HOURS; hour += 6) {
-        scale.append(node("span", hour === HOURS ? "Nu" : clock.format(new Date((first + hour * 3600) * 1000))));
-      }
       coverage.replaceChildren();
       events.replaceChildren();
       eventList.replaceChildren(new Option("Vælg bevægelseshændelse", ""));
