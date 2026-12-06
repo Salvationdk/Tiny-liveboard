@@ -377,7 +377,7 @@ async def async_setup_entry(hass, entry):
     await data["motion"].configure(data["config"])
     if not hass.data.get(DOMAIN + "_registered"):
         await hass.http.async_register_static_paths([StaticPathConfig("/tiny_liveboard", str(Path(__file__).parent / "frontend"), False)])
-        frontend.add_extra_js_url(hass, "/tiny_liveboard/appc-route.js?v=1")
+        frontend.add_extra_js_url(hass, "/tiny_liveboard/appc-route.js?v=2")
         hass.http.register_view(PlaybackView(hass))
         websocket_api.async_register_command(hass, get_config)
         websocket_api.async_register_command(hass, camera_media)
@@ -424,7 +424,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-053", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.53",
+        "name": "tiny-liveboard-panel-053", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.53.2",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
