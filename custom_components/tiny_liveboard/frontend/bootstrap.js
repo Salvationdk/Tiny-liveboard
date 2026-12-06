@@ -1,6 +1,6 @@
 // This small entry can report an unavailable editor even if its imports fail.
 try {
-  await import("./display.js?v=0.1.53");
+  await import("./display.js?v=0.1.53.1");
 } catch (error) {
   let diagnostics;
   try {
