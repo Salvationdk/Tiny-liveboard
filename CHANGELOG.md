@@ -1,4 +1,4 @@
-## Unreleased – 0.1.53 candidate
+## 0.1.53 – installation candidate
 
 - Responsive dashboard and detail views, camera timeline controls and movable PiP.
 - Weather sensor overrides, radar and lightning lifecycle improvements.
