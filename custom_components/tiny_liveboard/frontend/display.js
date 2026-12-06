@@ -1,17 +1,17 @@
-import {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.52";
+import {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.53";
 export {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale};
-import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.52";
-import {clipControls, rewindHistory} from "./rewind.js?v=0.1.52";
-import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.52";
-import {shareDialog} from "./share.js?v=0.1.52";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.52";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.52";
-import {cloneConfig} from "./compat.js?v=0.1.52";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.52";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.52";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.52";
-import {studioCSS} from "./studio.js?v=0.1.52";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.52";
+import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.53";
+import {clipControls, rewindHistory} from "./rewind.js?v=0.1.53";
+import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.53";
+import {shareDialog} from "./share.js?v=0.1.53";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.53";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.53";
+import {cloneConfig} from "./compat.js?v=0.1.53";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.53";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.53";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.53";
+import {studioCSS} from "./studio.js?v=0.1.53";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.53";
 const EMPTY_NEWS=[];
 const hasOwn=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
 class TinyLiveboard extends HTMLElement {
@@ -2484,7 +2484,7 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-if(!customElements.get("tiny-liveboard-panel-052"))customElements.define("tiny-liveboard-panel-052",class extends TinyLiveboardPanel {});
+if(!customElements.get("tiny-liveboard-panel-053"))customElements.define("tiny-liveboard-panel-053",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);
