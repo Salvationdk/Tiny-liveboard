@@ -309,6 +309,24 @@ dialog[open] .wall-clip-buttons{display:flex;flex-wrap:wrap;gap:4px}
 :host([data-tiny="true"]) .wall-detail .wall-weather-rain,:host([data-tiny="true"]) .wall-detail .wall-weather-hours{grid-column:1/-1;grid-row:auto}
 :host([data-tiny="true"]) .wall-detail .wall-rewind-player{width:100%;margin-inline:0}
 :host([data-tiny="true"]) .wall-detail .wall-rewind-speeds{justify-content:flex-start}
+
+/* Final bounds for compact panels and independently scrolling data regions. */
+dialog[open] .wall-panel,dialog[open] .wall-shop-main,dialog[open] .wall-agenda-scroll,dialog[open] .wall-weather-hours-scroll{min-width:0;max-width:100%;box-sizing:border-box}
+dialog[open] .wall-weather-hours-scroll,dialog[open] .wall-agenda-scroll{overflow:auto;overscroll-behavior:contain}
+dialog[open] .wall-tabs,dialog[open] .wall-agenda-tools,dialog[open] .wall-rewind-speeds,dialog[open] .tl-radar-controls{flex-wrap:wrap;min-width:0}
+dialog[open] .wall-button,dialog[open] button{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+dialog[open] .wall-rewind-player video{max-width:100%;min-height:0}
+dialog[open] .wall-offer-row>*{min-width:0}
+dialog[open] .wall-offer-row b{white-space:normal}
+dialog[open] .wall-chart-column small{text-overflow:ellipsis}
+.editor button{max-width:100%;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+.board .ha-widget{min-width:0;min-height:0;box-sizing:border-box}
+.board .ha-widget .widget-title{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.board .wall-camera-inset .camera-display-name{max-width:calc(100% - 8px);font-size:clamp(9px,1vw,12px);padding:2px 5px}
+:host([data-tiny="true"]) .wall-detail .wall-weather-summary,:host([data-tiny="true"]) .wall-detail .wall-headlines{grid-template-columns:minmax(0,1fr)}
+:host([data-tiny="true"]) .wall-detail.media-gallery .media-grid{grid-template-columns:minmax(0,1fr)}
+:host([data-compact="true"]) .wall-rewind-open .wall-camera-inset{visibility:hidden!important}
+@media(max-height:480px){dialog[open] header{position:relative}dialog[open] .wall-rewind-player video{max-height:42vh}}
 </style><div class="board"><div class="stage"><div class="camera" id="c0"><video autoplay muted playsinline></video><div class="camera-status"></div><span class="camera-display-name"></span><div class="camera-metrics" hidden></div></div><div class="camera" id="c1"><video autoplay muted playsinline></video><div class="camera-status"></div><span class="camera-display-name"></span><div class="camera-metrics" hidden></div></div></div><div class="ticker"><b>NYHEDER</b><button id="news-calendar" title="Tiny Calendar" aria-label="Tiny Calendar">▦</button><div class="track"><div class="news"></div></div><div class="date"></div></div></div><div class="tools"><button id="full" aria-label="Fuldskærm">⛶</button><button id="schedule-override" type="button" hidden></button><button id="edit" type="button">⚙ Studio</button></div><output class="studio-opening" role="status"></output>`;const q=s=>this.shadowRoot.querySelector(s);q("#news-calendar").onclick=()=>this.newsArchive();[0,1].forEach(i=>q("#c"+i).onclick=()=>{if(this.cfg.elementSettings?.["c"+i]?.fullscreen!==false)this.focus("c"+i)});q(".ticker b").onclick=()=>this.showNews(this.newsItems||[]);this.updateToolbar();q("#edit").onclick=()=>this.openStudio();q("#schedule-override").onclick=()=>{
   this.scheduleOverride=this.scheduleOverride>Date.now()?0:Date.now()+900000;
   this.syncSchedules();this.layout();
