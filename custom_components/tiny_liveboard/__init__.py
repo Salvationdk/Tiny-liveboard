@@ -950,10 +950,10 @@ async def media_gallery(hass, connection, msg):
     if any(key not in msg for key in required.get(msg["action"], ())):
         connection.send_error(msg["id"], "invalid_item", "Manglende medieoplysninger.")
         return
-    if msg["action"] == "thumbnail" and msg.get("kind") != "recordings":
+    if msg["action"] == "thumbnail" and msg.get("kind") not in ("recordings", "rolling"):
         connection.send_error(msg["id"], "invalid_item", "Miniaturer kræver en optagelse.")
         return
-    if msg.get("kind") == "rolling" and (msg["action"] not in ("resolve", "clip") or not REWIND_NAME.fullmatch(msg.get("file", ""))):
+    if msg.get("kind") == "rolling" and (msg["action"] not in ("resolve", "clip", "thumbnail") or not REWIND_NAME.fullmatch(msg.get("file", ""))):
         connection.send_error(msg["id"], "invalid_item", "Ugyldigt arkivsegment.")
         return
     if msg["action"] == "clip" and (
@@ -995,7 +995,7 @@ async def media_gallery(hass, connection, msg):
             permitted = [item for item in result["items"] if allowed_file(item["file"])]
             result = {"items": permitted[:500], "bytes": sum(item["size"] for item in permitted)}
         elif msg["action"] == "thumbnail":
-            result = await engine.thumbnail(msg["file"])
+            result = await engine.thumbnail(msg["file"], msg["kind"])
         elif msg["action"] == "clip":
             result = await engine.save_clip(msg["kind"], msg["file"], msg["start"], msg["end"])
         elif msg["action"] in ("lock", "unlock"):
