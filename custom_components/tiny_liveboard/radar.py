@@ -40,7 +40,7 @@ class RadarCatalog:
                 if not isinstance(payload, dict) or not isinstance(payload.get("features"), list):
                     raise ValueError("Invalid DMI radar catalog")
                 frames = {}
-                for feature in payload.get("features", []):
+                for feature in payload.get("features", [])[:40]:
                     try:
                         scan = feature["id"]
                         stamp = datetime.fromisoformat(feature["properties"]["datetime"].replace("Z", "+00:00"))
@@ -56,6 +56,9 @@ class RadarCatalog:
                                         "source": "DMI", "format": "HDF5"}
                     except (KeyError, TypeError, ValueError, AttributeError):
                         continue
+                if not frames and self.cached and self.stale_frames():
+                    self.failed = time.monotonic()
+                    return self.stale_frames()
                 self.cached = sorted(frames.values(), key=lambda row: row["datetime"])
                 self.updated = time.monotonic()
                 self.failed = None
