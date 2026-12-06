@@ -584,7 +584,12 @@ async def save_config(hass, connection, msg):
             connection.send_error(msg["id"], "invalid_config", str(err))
             return
         previous = data["config"]
-        await data["store"].async_save(config)
+        try:
+            await data["store"].async_save(config)
+        except (OSError, ValueError, TypeError):
+            _LOGGER.warning("Tiny LiveBoard configuration could not be saved")
+            connection.send_error(msg["id"], "save_failed", "Konfigurationen kunne ikke gemmes.")
+            return
         data["config"] = config
         data["remote"].expire()
         data["playback"].clear()
