@@ -8,10 +8,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: pip install pytest defusedxml
-      - run: python -m compileall -q custom_components
-      - run: pytest -q
-      - run: node --input-type=module --check < custom_components/tiny_liveboard/frontend/display.js
-      - run: node tests/camera.test.mjs
-      - run: node tests/weather.test.mjs
-      - run: node --input-type=module --check < custom_components/tiny_liveboard/frontend/weather.js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install pytest defusedxml h5py==3.15.1 pyproj==3.7.2 aiohttp pyyaml voluptuous pillow
+      - run: python scripts/check_local.py
+      - run: python scripts/test-local.py
