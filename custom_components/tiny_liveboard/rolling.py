@@ -97,6 +97,24 @@ class RollingArchive:
             items.append({"kind": "rolling", "file": path.name, "modified": stamp, "size": size, "duration": duration})
         return items[-1500:]
 
+    def storage_forecast(self, entities, quota):
+        """Estimate continuous recording from finalized segments in the last hour."""
+        now = time.time()
+        rows = self._entries()
+        total = sum(row[2] for row in rows)
+        free = shutil.disk_usage(self.folder if self.folder.is_dir() else self.media.root if self.media.root.is_dir() else self.media.root.parent).free
+        budget = min(quota, max(0, total + free - RESERVE))
+        cameras = []
+        for entity in entities:
+            samples = [row for row in self.listing(entity) if row["modified"] >= now - 3600]
+            seconds = sum(row["duration"] for row in samples)
+            rate = sum(row["size"] for row in samples) / seconds if seconds >= 60 else None
+            cameras.append({"entity": entity, "sample_seconds": seconds, "bytes_per_second": rate})
+        combined = sum(row["bytes_per_second"] for row in cameras) if cameras and all(row["bytes_per_second"] is not None for row in cameras) else None
+        return {"cameras": cameras, "used_bytes": total, "free_bytes": free, "quota_bytes": quota,
+                "budget_bytes": budget, "daily_bytes": combined * 86400 if combined else None,
+                "estimated_hours": min(24, budget / combined / 3600) if combined else None}
+
     async def save_range(self, entity, start, end):
         if not 1 <= end - start <= 300:
             raise MediaError("Vælg mellem 1 sekund og 5 minutter på tidslinjen.")

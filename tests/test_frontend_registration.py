@@ -20,3 +20,13 @@ def test_registered_panel_matches_frontend_custom_element():
     assert f'customElements.define("{panel}"' in bootstrap
     assert f"bootstrap.js?v={version}" in init
     assert re.search(rf'display\.js\?v={re.escape(version)}', bootstrap)
+
+
+def test_release_cache_versions_are_consistent():
+    base = ROOT / 'custom_components/tiny_liveboard'
+    version = json.loads((base / 'manifest.json').read_text())['version']
+    for path in [base / '__init__.py', *(base / 'frontend').glob('*.js')]:
+        source = path.read_text()
+        for cache_version in re.findall(r'\.js\?v=([\d.]+)', source):
+            assert cache_version == version, path
+    assert f'frontendVersion = "{version}"' in (base / 'frontend/remote.js').read_text()

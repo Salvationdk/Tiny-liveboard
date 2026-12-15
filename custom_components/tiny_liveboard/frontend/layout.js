@@ -1,4 +1,4 @@
-import { themedWeatherIcon, applyWeatherVisual } from "./wall.js";
+import { themedWeatherIcon, applyWeatherVisual } from "./weather-visual.js?v=0.1.54";
 export const componentNames={c0:"Forhave",c1:"Baghave"};
 const weekdays=["Søn","Man","Tir","Ons","Tor","Fre","Lør"];
 const timePattern=/^([01]\d|2[0-3]):[0-5]\d$/;
@@ -88,10 +88,13 @@ export function designEditor(widget,onChange,hass){
   const groups=new Map();
   const group=name=>{if(!groups.has(name)){const panel=details(name);panel.open=false;panel.style.cssText="min-width:0;max-width:100%;box-sizing:border-box";groups.set(name,panel);section.append(panel)}return groups.get(name)};
   const category=key=>key.startsWith("weatherSensor_")||key==="weatherDmi"?"Datakilder og sensorer":key.startsWith("radar")?"Radar og lyn":key.startsWith("weatherHide")||key.startsWith("weatherDetail")?"Detaljevisning":key.startsWith("weather")?"Vejrtema og animation":/^(headline|description|source|timestamp|clockBackground)/.test(key)?"Nyhedsvisning":"Generelt design";
+  let currentDesign={...widget.design};
+  let refreshPreview=()=>{};
   const update=(key,value)=>{
-    const design={...widget.design};
+    const design={...currentDesign};
     if(value==="")delete design[key];else design[key]=value;
-    onChange("design",design);
+    currentDesign=design;
+    onChange("design",design);refreshPreview();
   };
   if(widget.kind==="wall-weather"){
     const themes=document.createElement("fieldset");
@@ -109,9 +112,9 @@ export function designEditor(widget,onChange,hass){
     previewBox.style.cssText="display:grid;gap:8px";demo.style.cssText="min-height:110px;border-radius:12px;padding:12px;display:grid;place-content:center;text-align:center;font-size:28px";
     select.setAttribute("aria-label","Simuler vejrbaggrund");
     for(const [key,name] of [["sunny","Sol"],["cloudy","Skyer"],["rainy","Regn"],["snowy","Sne"],["lightning-rainy","Torden"],["fog","Tåge"],["clear-night","Nat"],["windy","Blæst"]])select.add(new Option(name,key));
-    const refresh=()=>{const design={...widget.design,weatherBackground:widget.design?.weatherBackground||"animated"};applyWeatherVisual(demo,{design},select.value);demo.replaceChildren(themedWeatherIcon(select.value,{design}),document.createTextNode("18°"))};
-    select.onchange=refresh;previewBox.append(select,demo);group("Vejrtema og animation").append(previewBox);refresh();
-    section.addEventListener("change",refresh);
+    const refresh=()=>{const design={...currentDesign,weatherBackground:currentDesign.weatherBackground??"animated"};applyWeatherVisual(demo,{design},select.value);demo.replaceChildren(themedWeatherIcon(select.value,{design}),document.createTextNode("18°"))};
+    refreshPreview=refresh;select.onchange=refresh;previewBox.append(select,demo);group("Vejrtema og animation").append(previewBox);refresh();
+
   }
   const fields=widget.kind==="wall-weather"?[
     ...designFields,["weatherSensor_temperature","Lokal sensor · temperatur","sensor"],["weatherSensor_humidity","Lokal sensor · luftfugtighed","sensor"],["weatherSensor_wind_speed","Lokal sensor · vindhastighed","sensor"],["weatherSensor_wind_bearing","Lokal sensor · vindretning","sensor"],["weatherSensor_wind_gust_speed","Lokal sensor · vindstød","sensor"],["weatherSensor_pressure","Lokal sensor · lufttryk","sensor"],["weatherSensor_uv_index","Lokal sensor · UV-indeks","sensor"],["weatherSensor_dew_point","Lokal sensor · dugpunkt","sensor"],["weatherSensor_precipitation_rate","Lokal sensor · nedbørsintensitet","sensor"],["weatherDmi","Suppler med lokale DMI-observationer (sender HA-position til DMI)","check"],["weatherIconAnimated","Animer vejrikoner","check"],

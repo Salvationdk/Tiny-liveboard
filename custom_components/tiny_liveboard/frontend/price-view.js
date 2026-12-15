@@ -1,17 +1,31 @@
-import {cachedRequest} from "./request-cache.js?v=0.1.53";
-import {el,n,money,number,validState,dataRows,timeText,dateText,dayKey} from "./wall-utils.js?v=0.1.53";
-import {chart} from "./wall-chart.js?v=0.1.53";
+import {cachedRequest} from "./request-cache.js?v=0.1.54";
+import {el,n,money,number,validState,dataRows,timeText,dateText,dayKey} from "./wall-utils.js?v=0.1.54";
+import {chart} from "./wall-chart.js?v=0.1.54";
+export function priceContext(board,widget,now=Date.now()) {
+  return JSON.stringify([board._hass.user?.id||"",board.newsProfileName(),widget.priceRegion||"auto",Math.floor(now/900000)]);
+}
 export function priceContent(root,board,widget,detail) {
-  const region=widget.priceRegion||"auto",profile=board.newsProfileName();
+  const region=widget.priceRegion||"auto",profile=board.newsProfileName(),user=board._hass.user?.id;
   const zone=board._hass.config?.time_zone||"UTC";
-  const key=profile+"/"+region;
-  const request=cachedRequest(board,"publicPrices",key,()=>board._hass.callWS({type:"tiny_liveboard/wall_prices",region,profile}),{limit:16,valid:v=>!!(v?.electricity||v?.fuel)});
-  root.append(el("p","Henter priser…","wall-muted"));
-  request.then(({electricity,fuel})=>{
-    if(!root.isConnected)return;
+  root.priceCleanup?.();
+  let generation=0,closed=false,timer,mounted;
+  const cleanup=()=>{closed=true;clearInterval(timer)};
+  root.priceCleanup=cleanup;
+  const present=()=>root.isConnected&&mounted?.parentNode===root;
+  const sameContext=()=>profile===board.newsProfileName()&&user===board._hass.user?.id;
+  function refresh(){
+  if(closed)return;
+  const current=++generation;
+  if(!sameContext()){mounted=el("p","Profilen er ændret. Åbn prisvisningen igen.","wall-muted");root.replaceChildren(mounted);cleanup();return}
+  const key=priceContext(board,widget);
+  const request=cachedRequest(board,"publicPrices",key,()=>board._hass.callWS({type:"tiny_liveboard/wall_prices",region,profile}),{limit:16,valid:v=>!!(v?.electricity?.value!=null&&v?.fuel)});
+  request.then(result=>{
+    if(closed||current!==generation||!present()||!sameContext())return;
+    const {electricity,fuel}=result||{};
     const grid=el("div","","wall-price-grid");
     const energy=el("section","","wall-panel"),tank=el("section","","wall-panel");
-    const powerState=validState(board._hass,widget.entity),fuelState=validState(board._hass,widget.fuelEntity);
+    const numericState=id=>{const state=validState(board._hass,id);return n(state?.state)!==null?state:null};
+    const powerState=numericState(widget.entity),fuelState=numericState(widget.fuelEntity);
     const powerUnit=powerState?.attributes?.unit_of_measurement||"kr./kWh";
     const fuelUnit=fuelState?.attributes?.unit_of_measurement||"kr./l";
     const price=(name,value,unit)=>el("strong",name+" · "+money(value)+(n(value)===null?"":" "+unit),"wall-price-value");
@@ -20,13 +34,14 @@ export function priceContent(root,board,widget,detail) {
     })):electricity?.today||[];
     energy.append(price("El",powerState?.state??electricity?.value,powerUnit));
     if(detail&&electricity?.average!=null&&!powerState)energy.append(el("p","Dagens gennemsnit · "+money(electricity.average)+" kr./kWh","wall-muted"));
-    const remaining=powerRows.filter(row=>row.date&&Number.isFinite(Date.parse(row.date))&&Date.parse(row.date)>=Date.now()&&n(row.value)!==null);
+    const upcomingRows=!powerState&&Array.isArray(electricity?.quarters)?electricity.quarters:powerRows;
+    const remaining=upcomingRows.filter(row=>row.date&&Number.isFinite(Date.parse(row.date))&&Date.parse(row.date)>=Date.now()&&n(row.value)!==null);
     const cheapest=remaining.reduce((best,row)=>!best||Number(row.value)<Number(best.value)?row:best,null);
     if(cheapest)energy.append(el("small","Billigste kommende periode · "+timeText(cheapest.date,zone)+" · "+money(cheapest.value)+" "+powerUnit,"wall-muted"));
     if(powerState)energy.append(el("small",powerState.attributes?.friendly_name||widget.entity,"wall-muted"));
     if(detail)energy.append(el("h3","Prisudvikling i dag"));
     if(powerRows.length||detail)energy.append(chart(powerRows.slice(0,100).map(row=>({
-      value:row.value,label:row.date?timeText(row.date,zone):""
+      value:row.value,label:row.date&&Number.isFinite(Date.parse(row.date))?timeText(row.date,zone):""
     })),money));
     tank.append(price("Blyfri 95",fuelState?.state??fuel?.value,fuelUnit));
     if(fuelState)tank.append(el("small",fuelState.attributes?.friendly_name||widget.fuelEntity,"wall-muted"));
@@ -53,7 +68,17 @@ export function priceContent(root,board,widget,detail) {
       if(!fuelState)tank.append(el("small",fuel?"Kilde: OK · Historik opsamles fra første visning.":"Ingen pris fundet for en OK-station i nærheden.","wall-muted"));
     }
     grid.append(energy,tank);
-    root.replaceChildren(grid);
+    mounted=grid;root.replaceChildren(mounted);
   });
+  }
+  mounted=el("p","Henter priser…","wall-muted");root.replaceChildren(mounted);
+  refresh();
+  if(detail){
+    timer=setInterval(()=>{
+      if(!present()){cleanup();return}
+      if(!document.hidden)refresh();
+    },60000);
+    root.closest("dialog")?.addEventListener("close",cleanup,{once:true});
+  }
 }
 

@@ -112,3 +112,88 @@ def test_default_weather_layout_keeps_room_for_camera():
     assert camera["h"] == 98
     legacy = {"widgets": [{"kind": "weather", "x": 5, "y": 5, "w": 25, "h": 25, "z": 5}]}
     assert validate(migrate(legacy))["widgets"][0]["card"]["type"] == "markdown"
+
+
+def test_default_profile_screen_assignment_and_schedule():
+    config = {"profiles": {"Night": {}}, "screens": {"wall": ""}, "schedules": [
+        {"screen": "wall", "profile": "Night", "days": [1], "start": "22:00", "end": "07:00"}]}
+    assert validate(config) == config
+    config["screens"]["wall"] = "missing"
+    with unittest.TestCase().assertRaises(ValueError):
+        validate(config)
+
+
+def test_default_profile_screen_visibility_respects_access():
+    from types import SimpleNamespace
+    names = {"profile_config", "allowed_profile", "view_config"}
+    scope = {"camera_readable": lambda user, entity: False}
+    exec(compile(ast.Module(body=[n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names], type_ignores=[]), str(source), "exec"), scope)
+    config = {"accessUsers": "allowed", "profiles": {"Night": {"accessUsers": "allowed"}},
+              "screens": {"wall": ""}, "schedules": [{"screen": "wall", "profile": "Night"}]}
+    assert scope["view_config"](config, SimpleNamespace(id="allowed", is_admin=False))["screens"] == {"wall": ""}
+    assert scope["view_config"](config, SimpleNamespace(id="other", is_admin=False))["screens"] == {}
+
+def test_lovelace_reference_validation_preserves_existing_layout():
+    ref={"type":"tiny-liveboard-reference","dashboard":"dashboard-home","view":"home","viewTitle":"Home","section":0,"index":1,"cardType":"tile","entity":"light.a","title":""}
+    widget={"kind":"lovelace","x":5,"y":5,"w":25,"h":20,"z":1,"card":ref}
+    config={"widgets":[widget,{**widget,"card":{"type":"iframe","url":"/lovelace/home"}}]}
+    assert validate(deepcopy(config)) == config
+    for key,value in [("dashboard","https://external.test"),("index",True),("section",-2),("view",""),("cardType",None)]:
+        broken=deepcopy(config); broken["widgets"][0]["card"][key]=value
+        with unittest.TestCase().assertRaises(ValueError): validate(broken)
+
+
+def test_standard_profile_schedule_and_heartbeat():
+    import asyncio
+    from types import SimpleNamespace
+    cfg={"profiles":{"Night":{}},"screens":{"wall":""},"schedules":[{"screen":"wall","profile":"","days":[1],"start":"08:00","end":"20:00"}]}
+    assert validate(cfg)==cfg
+    names={"screen_heartbeat","profile_config","allowed_profile","view_config"}
+    import time
+    scope={"time":time,"DOMAIN":"tiny_liveboard","camera_readable":lambda *_:False}
+    nodes=[n for n in tree.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name in names]
+    for n in nodes:n.decorator_list=[]
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(source),'exec'),scope)
+    user=SimpleNamespace(id='a',is_admin=False)
+    assert scope['view_config'](cfg,user)['schedules']==cfg['schedules']
+    results=[];errors=[]
+    conn=SimpleNamespace(user=user,send_result=lambda *args:results.append(args),send_error=lambda *args:errors.append(args))
+    data={'config':cfg,'screens_live':{}}
+    hass=SimpleNamespace(data={'tiny_liveboard':data})
+    msg={'id':1,'screen':'wall','profile':'','visible':True,'revision':0}
+    asyncio.run(scope['screen_heartbeat'](hass,conn,msg))
+    assert results and not errors and data['screens_live']['wall']['profile']==''
+    cfg['accessUsers']='other'
+    asyncio.run(scope['screen_heartbeat'](hass,conn,msg))
+    assert errors
+
+
+def test_future_backup_schema_rejected_before_migration():
+    import asyncio,json
+    from types import SimpleNamespace
+    node=next(n for n in tree.body if isinstance(n,ast.AsyncFunctionDef) and n.name=='import_config')
+    node.decorator_list=[]
+    calls=[]; errors=[]
+    ns={'json':json,'migrate_config':lambda cfg:calls.append(cfg),'validate_screen_config':validate}
+    exec(compile(ast.Module(body=[node],type_ignores=[]),str(source),'exec'),ns)
+    conn=SimpleNamespace(send_error=lambda *args:errors.append(args),send_result=lambda *args:None)
+    asyncio.run(ns['import_config'](None,conn,{'id':1,'config':{'_layout_schema':999}}))
+    assert errors and not calls
+
+
+def test_backup_preview_roundtrip_preserves_layout_and_does_not_save():
+    import asyncio, json, runpy
+    from types import SimpleNamespace
+    node=next(n for n in tree.body if isinstance(n,ast.AsyncFunctionDef) and n.name=='import_config')
+    node.decorator_list=[]
+    migrate=runpy.run_path(str(source.with_name('migration.py')))['migrate_config']
+    ns={'json':json,'migrate_config':migrate,'validate_screen_config':validate}
+    exec(compile(ast.Module(body=[node],type_ignores=[]),str(source),'exec'),ns)
+    results=[]; errors=[]
+    conn=SimpleNamespace(send_error=lambda *args:errors.append(args),send_result=lambda *args:results.append(args))
+    cfg={'_layout_schema':2,'profiles':{'Night':{}},'screens':{'wall':'Night'},'schedules':[{'screen':'wall','profile':'','days':[1],'start':'08:00','end':'20:00'}], 'widgets':[{'kind':'text','x':5,'y':5,'w':20,'h':20,'z':1,'text':'Keep'}]}
+    original=deepcopy(cfg)
+    asyncio.run(ns['import_config'](None,conn,{'id':1,'config':cfg}))
+    assert not errors and results
+    assert cfg==original and results[0][1]['widgets']==original['widgets']
+    assert results[0][1]['schedules']==original['schedules']

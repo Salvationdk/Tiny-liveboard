@@ -1,3 +1,41 @@
+## 0.1.54 – installationskandidat (2026-12-15)
+
+- Stabilisering og opdatering af profil-/layouttests.
+- Kamera: separate personsensorer, hændelsesfiltre, 24-timers historik med kapacitetsgrænser, faktisk arkivdækning, lagerprognose, PiP og kameratekst, kliplås.
+- Studio: mobilbetjening, standardprofil, gemmekvitteringer, Lovelace-referencer og native originalvisning via iframe.
+- Vejr: syv ikonpakker, designudkast, DMI-friskhed, parameter-cache, radar og lyn, begrænset cache og færre samtidige kald.
+- Forside: nyhedsdeduplikering, kalender, priser, tilbud, profilisolering, ur og enhedskald.
+- Performance/sikkerhed: begrænset request-cache, kameraressourcefrigivelse, privat atomisk lagring, backupskema-validering, medielink-revalidering og DMI redirect-kontrol.
+- Release: manifest og frontend 0.1.54, panel-054, cacheparametre ensrettet; CI-workflow benytter begge lokale testprogrammer. Historiske versionsnumre og lagringsskemaer bevares.
+
+Se RELEASE-0.1.54.md for teststatus, installation og rollback.
+
+## RUN-015 – T008.7 local validation
+
+RUN-015 / T008.7: baseline 63 Python + 10 subtests + 36 Node; efter rettelser 73 Python + 10 subtests + 36 Node, 26 JS-syntakskontroller, 0 statiske fejl. Medielinks revaliderer udstederens aktuelle profil-, kamera- og afspilningsrettigheder; DMI redirect deaktiveret. Reel syntetisk FFmpeg-kliptest bestået. Browser blokeret; HA-runtime, fysisk APPc, ekstern data, backuprestore og fuld sikkerhedsgodkendelse afventer. Ingen GitHub-ændringer eller installation. Manifest 0.1.53/cache 0.1.53.10. Næste T008.8 klargøring med åbne miljø-gates.
+
+## RUN-014 – T008.6 (local candidate)
+
+T008.6 / RUN-013–014: bounded request cache, hidden direct-camera retries, native camera unmount/reconnect on visibility (simulated), standard profile heartbeat/schedules/editor/backup validation, private atomic stores, future schema rejection. Backup preview roundtrip preserves widgets and schedules without writing. Cache 0.1.53.10; manifest unchanged. Local runners exit 0: 63 Python tests, 10 subtests, 36 Node tests, 26 JS syntax checks, 0 static errors. No HA runtime, real backup restoration, permission revocation of existing bearer playback grants, external endpoints or physical APPc performance measured. Security review partial; no GitHub changes or installation.
+
+## 0.1.53 – T008.5 information cards (local candidate)
+
+- News deduplication ranks confirmed breaking/latest items; failed sources are shown and offline breaking labels cleared.
+- Calendar ordering/range checks before truncation, explicit incomplete-result indicators.
+- Independent price caches, quarter boundary and Danish DST handling, resilient station/history parsing, fresh price rendering.
+- Offer lifecycle and profile isolation, direct-source error reporting, device action revalidation, resilient clocks.
+- No layout migration; cache revision 0.1.53.8. Local regression checks: 60 Python tests, 10 subtests, 32 Node tests; 26 JS syntax checks. Browser navigation blocked; environment tests pending.
+
+## RUN-010 – T008.3 Lovelace references (local candidate)
+- Studio offers an opt-in live reference to a card in a saved HA dashboard, alongside the existing copy option. The current user's `lovelace/config` is read on mount and approximately every 60 seconds during visible dashboard refresh. Unchanged configurations do not remount; an unavailable or ambiguous reference shows an error rather than a stale copy.
+- References locate top-level or section cards by view path/index, section/index and type/entity/title guards. HA does not supply stable IDs for every card; moving, renaming or duplicating a card may require selecting it again. Identical replacement at the same locator cannot be distinguished.
+- The original-view option uses the existing HA iframe card, preserving HA's native layout rather than converting it to a stack. Actual iframe access, authentication, and WebView rendering require environment testing; no native view renderer was added.
+- Existing copied cards and layout coordinates are unchanged. Cache 0.1.53.6. Local checks: 47 Python tests, 10 subtests, 22 Node tests, 26 JS syntax checks; both runners exit 0. HA/APPc and visual equivalence not tested.
+
+## 0.1.53 – T008.3 lokal kandidat
+
+T008.3: standardprofil accepteres i skærmtilknytning, adgangsfilter respekteres; lokale gemmekvitteringer bruger indsendt snapshot; parallel gemning afvises; advarsel ved lukning med ikke-gemte ændringer; fælles indstillinger markeres særskilt; mobil CSS og robust Lovelace-kortudtræk. Cache 0.1.53.5. Lokal kontrol: 46 Python-tests, 10 deltests, 20 Node-tests, 26 JS-moduler, 0 statiske fejl. HA, fysisk APPc, faktisk browserlayout, gemmeflow og live-reference til originalkort ikke verificeret. Ingen GitHub-ændringer eller installation. Status: delvist gennemført, klar til miljøtest; komplet Lovelace-layout/live-reference og praktisk mobilkontrol åbne.
+
 ## 0.1.53 – installation candidate
 
 - Responsive dashboard and detail views, camera timeline controls and movable PiP.
@@ -213,3 +251,11 @@ Validation pending: local syntax checks, Home Assistant runtime, DMI endpoints, 
 ## 0.1.19
 
 - Added Home Assistant calendar events in Tiny Calendar, bounded archive storage and used publisher publication dates.
+
+## Lokal udviklingskandidat – RUN-008
+
+Studio: Beregn lagerprognose for gemte datakilder viser målt gennemsnitlig bitrate fra afsluttede segmenter i seneste time, døgnbehov og forventet historik under kvote og diskreserve. Minimum 60 sekunders video pr. aktivt kamera; manglende data giver ingen samlet prognose. Historik gemmer op til 4096 hændelser pr. kamera/type i seneste 24 timer, samlet højst 16384. Ældre hændelser udgår. Lokale tests bestået (44 Python, 10 deltests, 17 Node, 26 JS-syntakskontroller); fysisk HA/APPc afventer.
+
+
+## T008.4 – RUN-011
+RUN-011 / T008.4: DMI-validering og parameter-cache (600 sek. gyldig, 60 sek. manglende), friskhed og vindstødsenheder; Studio-designudkast og forhåndsvisning; radarcache med 16 MiB estimerede billedstrenge/12 frames, deduplikering, debounce og refresh-lås; fjernet global DOM-observer; cache 0.1.53.7. 53 Python-tests, 10 deltests, 25 Node-tests, 26 JS-moduler, 0 statiske fejl; begge runners exit 0. HDF5-rendering med syntetisk fil bestået; DMI HTTP-forsøg blokeret af DNS. HA-runtime, APPc, fysisk visuel kontrol, faktiske DMI/radar/lyn-data og performance-måling afventer. Ingen GitHub-ændringer, release eller installation. T008.4 KLAR TIL TEST; næste T008.5. Tidsforbrug ikke målt.

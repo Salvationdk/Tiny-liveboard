@@ -1,4 +1,4 @@
-import {timeoutSignal} from "./compat.js?v=0.1.53";
+import {timeoutSignal} from "./compat.js?v=0.1.54";
 export function cameraMetrics(report,previous=null){const rows=[...report.values()],v=rows.find(x=>x.type==="inbound-rtp"&&(x.kind==="video"||x.mediaType==="video"));if(!v)return null;const codec=rows.find(x=>x.id===v.codecId),dt=previous&&v.id===previous.id?(v.timestamp-previous.timestamp)/1000:0;return {id:v.id,timestamp:v.timestamp,bytes:v.bytesReceived,bitrate:dt>0&&v.bytesReceived>=previous.bytes?Math.round((v.bytesReceived-previous.bytes)*8/dt):null,fps:v.framesPerSecond??null,width:v.frameWidth??null,height:v.frameHeight??null,codec:codec?.mimeType??null,packetsLost:v.packetsLost??null,jitterMs:Number.isFinite(v.jitter)?Math.round(v.jitter*1000):null}}
 export function fallbackURL(value){const u=new URL(value);if(!["ws:","wss:"].includes(u.protocol)||u.username||u.password||!u.pathname.endsWith("/api/ws")||!u.searchParams.get("src"))throw Error("Invalid stream URL");u.protocol=u.protocol==="wss:"?"https:":"http:";u.pathname=u.pathname.replace(/\/ws$/,"/stream.mjpeg");return u.href}
 // The number of presented frames changes even when nothing moves in the scene.
@@ -49,6 +49,7 @@ export class CameraEngine {
    if(document.hidden){this.hiddenSince=Date.now();return}
    const elapsed=this.hiddenSince===null?0:Date.now()-this.hiddenSince;this.hiddenSince=null;
    if(elapsed>30000&&(this.pc||this.mse||this.fallback||this.retryTimer)){clearTimeout(this.retryTimer);this.retryTimer=null;this.cleanup();this.failures=0;this.delay=3000;this.connect()}
+   else if(!this.pc&&!this.mse&&!this.fallback&&!this.retryTimer){this.connect()}
    else if(this.video.paused&&(this.pc||this.mse)){this.video.play().then(()=>{this.blocked=false}).catch(()=>{})}
   };
   document.addEventListener("visibilitychange",this.onVisibility);
@@ -85,7 +86,7 @@ export class CameraEngine {
  }
 
  connect(){
-  if(this.closed||this.pc||this.retryTimer||this.fallback||this.mse)return;
+  if(this.closed||document.hidden||this.pc||this.retryTimer||this.fallback||this.mse)return;
   if(!this.url){this.status.textContent="Konfigurer go2rtc i Studio";return}
   let url;try{url=new URL(this.url);if(!["ws:","wss:"].includes(url.protocol)||url.username||url.password)throw Error();if(location.protocol==="https:"&&url.protocol!=="wss:")throw Error()}catch{this.status.textContent="Ugyldig WebSocket-adresse eller manglende TLS";return}
   this.status.textContent="Forbinder…";
@@ -107,7 +108,7 @@ export class CameraEngine {
  async sampleStats(){const pc=this.pc;if(!pc||this.closed||this.statsPending)return;this.statsPending=true;try{const report=await pc.getStats();if(this.pc!==pc||this.closed)return;this.metrics=cameraMetrics(report,this.metrics);const m=this.metrics;if(m)this.status.title=[m.width&&m.height?m.width+"×"+m.height:null,m.fps!=null?m.fps+" FPS":null,m.bitrate!=null?Math.round(m.bitrate/1000)+" kbit/s":null,m.codec,m.packetsLost!=null?"Tabte pakker: "+m.packetsLost:null,m.jitterMs!=null?"Jitter: "+m.jitterMs+" ms":null].filter(Boolean).join(" · ")}catch{}finally{this.statsPending=false}}
  retry(pc,reason="WebRTC afbrudt"){if(this.closed||this.pc!==pc||this.retryTimer)return;this.cleanup();this.status.textContent="go2rtc: "+reason+" · prøver igen";this.retryTimer=setTimeout(()=>{this.retryTimer=null;if(++this.failures>=2)this.startMSE();else this.connect()},this.delay);this.delay=Math.min(this.delay*2,60000)}
  startMSE(){
-  if(this.closed)return;
+  if(this.closed||document.hidden)return;
   if(typeof MediaSource==="undefined"){this.startFallback();return}
   const codecs=["avc1.640029","avc1.4D4029","avc1.42E01E","hvc1.1.6.L153.B0"].filter(c=>MediaSource.isTypeSupported('video/mp4; codecs="'+c+'"'));
   if(!codecs.length){this.startFallback();return}
@@ -130,7 +131,7 @@ export class CameraEngine {
   }catch{fail()}
  }
  startFallback(){
-  if(this.closed)return;
+  if(this.closed||document.hidden)return;
   let url;
   try{url=fallbackURL(this.url)}catch{this.waitForSource();return}
   const img=document.createElement("img");

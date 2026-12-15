@@ -53,7 +53,7 @@ export const studioCSS = `
 .studio-canvas-surface::after{position:absolute;inset:0;border:1px dashed #fff9;z-index:35;content:"";pointer-events:none}
 .studio-preview-dimensions{display:block;font-size:12px;min-height:16px;overflow-wrap:anywhere}
 .studio-footer{position:static;padding:4px 8px;border-top:1px solid #ffffff24;display:grid;gap:2px}
-.studio-actions,.studio-history{display:flex;align-items:center;gap:4px;flex-wrap:nowrap}
+.studio-actions,.studio-history{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
 .studio-actions .studio-save{margin-inline-start:auto;background:var(--tl-accent);color:#101820;font-weight:700}
 .studio-actions button:first-child{background:#233d56;color:#eef6ff}
 .studio-actions .studio-save:first-child{background:var(--tl-accent);color:#101820}
@@ -73,7 +73,12 @@ export const studioCSS = `
   .studio-navigation-row{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
 }
 @media(max-width:660px){
-  .studio-card-grid{max-height:125px}
+  .studio-card-grid{max-height:180px}
+  .studio-preview-controls{grid-template-columns:minmax(0,1fr) auto;grid-auto-flow:row}
+  .studio-card-actions>*{flex:1 1 130px;overflow-wrap:anywhere}
+  .studio-section input,.studio-section select,.studio-section textarea{font-size:16px}
+  .studio-actions .studio-save{flex:1 1 auto}
+  .studio-layer-row button{min-width:0;white-space:normal}
   .studio-body{display:block;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
   .studio-panel-stack,.studio-canvas{overflow:visible}
   .studio-canvas{border:0}

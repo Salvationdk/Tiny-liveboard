@@ -2,6 +2,8 @@
 
 Tiny LiveBoard is a Home Assistant integration for a responsive wall display. The sidebar panel and optional Lovelace card use the same saved configuration and renderer. Studio is available to administrators from the unprofiled sidebar panel.
 
+**0.1.54 installationskandidat:** Se [release- og installationsvejledning](RELEASE-0.1.54.md). Ikke miljøverificeret.
+
 ## Installation og opdatering
 
 1. Tilføj dette repository i HACS som en brugerdefineret integration, og installér den ønskede version. Ved manuel installation kopieres hele `custom_components/tiny_liveboard` til Home Assistants `config/custom_components`.
@@ -13,7 +15,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.53`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.54`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -31,7 +33,7 @@ Højde angives i pixels fra 240 til 2400. `profile` er valgfri. Brug én aktiv v
 
 Du kan stadig bygge et kort fra en skabelon eller indsætte YAML eller JSON under **Layout → Tilføj element → Lovelace-kort**.
 
-Kortet gemmes som en kopi. **Kopiér visning som kortstak** medtager visningens faste kort. Dashboardets originale layout, navigation, adgangsregler for visninger og automatisk byggede kort følger ikke med. Kopiér kun kort til profiler, hvor den gengivne konfiguration må være synlig. **Vis original som webside** giver en valgfri iframe til en eksisterende visning. Det kræver, at Home Assistant og visningen tillader indlejring. Individuelle kort har ingen vedvarende reference til deres original. HA's kortmotor står for rendering og betjening. Tiny LiveBoard kan vises som kort på andre dashboards. At indlejre det i sig selv giver en fejlbesked. Kort fra et automatisk opbygget dashboard kan kræve YAML fra kodeeditoren. Understøttelse af tredjepartskort afhænger af deres registrerede Lovelace-ressourcer og målskærmens browser. Kort, der kræver en bestemt Lovelace-visning eller funktioner, som WebView 96 mangler, kan have begrænset funktionalitet. For andre HA-elementer vælger du først typen, f.eks. **Tænd / sluk**, og søger på venligt navn eller entitets-ID.
+Kortet gemmes som en kopi. **Kopiér visning som kortstak** medtager visningens faste kort. Dashboardets originale layout, navigation, adgangsregler for visninger og automatisk byggede kort følger ikke med. Kopiér kun kort til profiler, hvor den gengivne konfiguration må være synlig. **Vis original som webside** giver en valgfri iframe til en eksisterende visning. Det kræver, at Home Assistant og visningen tillader indlejring. Individuelle kort kan alternativt tilføjes som levende reference; flytning eller omdøbning kan kræve genvalg. HA's kortmotor står for rendering og betjening. Tiny LiveBoard kan vises som kort på andre dashboards. At indlejre det i sig selv giver en fejlbesked. Kort fra et automatisk opbygget dashboard kan kræve YAML fra kodeeditoren. Understøttelse af tredjepartskort afhænger af deres registrerede Lovelace-ressourcer og målskærmens browser. Kort, der kræver en bestemt Lovelace-visning eller funktioner, som WebView 96 mangler, kan have begrænset funktionalitet. For andre HA-elementer vælger du først typen, f.eks. **Tænd / sluk**, og søger på venligt navn eller entitets-ID.
 
 ## Vægpanel til APPC og andre landskabsskærme
 
@@ -206,3 +208,36 @@ python scripts/test-local.py
 | F–G | Lad den fysiske skærm køre et døgn. Genindlæs integrationen og browseren under testen. Kontroller CPU, diskplads og antal videoforbindelser før og efter. | Dashboardet genoptager drift, og antal forbindelser stiger ikke for hver genindlæsning. |
 
 Ved fejlsøgning skal du kontrollere **Indstillinger → System → Logfiler** og Studio → Diagnostik. Tjek HA-brugerens entitetsadgang, skærm-ID og profilnavn, hvis et dashboard mangler indhold. Ved videofejl kontrolleres stream fra samme klient, TLS, FFmpeg og plads på konfigurationsdisken.
+
+### T008.2 – Personhændelser og arkiv (lokal kandidat)
+
+I Studio → Datakilder → Kameraer → Optagelse, lager og adgang → Rullende arkiv vælges valgfri personsensor pr. kamera. Brug kun en HA-binærsensor, der specifikt detekterer personer. Gem fælles datakilder. Tidslinjen kan filtrere Alle hændelser, Bevægelse og Personer; kun hændelser med gemt video kan vælges. En overgang fra off til on registreres; en allerede aktiv eller utilgængelig sensor ved opstart registreres ikke som ny person. Hændelseshistorikken er begrænset til 200 poster samlet. Arkivet viser beregnet videodækning og størrelse af færdige segmenter pr. kamera; lagerkvoten er stadig fælles. Fysisk HA/APPc og fuld døgnoptagelse er ikke testet.
+
+## Lokal udviklingskandidat – RUN-008
+
+Studio: Beregn lagerprognose for gemte datakilder viser målt gennemsnitlig bitrate fra afsluttede segmenter i seneste time, døgnbehov og forventet historik under kvote og diskreserve. Minimum 60 sekunders video pr. aktivt kamera; manglende data giver ingen samlet prognose. Historik gemmer op til 4096 hændelser pr. kamera/type i seneste 24 timer, samlet højst 16384. Ældre hændelser udgår. Lokale tests bestået (44 Python, 10 deltests, 17 Node, 26 JS-syntakskontroller); fysisk HA/APPc afventer.
+
+
+## T008.3 – Studio
+T008.3: standardprofil accepteres i skærmtilknytning, adgangsfilter respekteres; lokale gemmekvitteringer bruger indsendt snapshot; parallel gemning afvises; advarsel ved lukning med ikke-gemte ændringer; fælles indstillinger markeres særskilt; mobil CSS og robust Lovelace-kortudtræk. Cache 0.1.53.5. Lokal kontrol: 46 Python-tests, 10 deltests, 20 Node-tests, 26 JS-moduler, 0 statiske fejl. HA, fysisk APPc, faktisk browserlayout, gemmeflow og live-reference til originalkort ikke verificeret. Ingen GitHub-ændringer eller installation. Status: delvist gennemført, klar til miljøtest; komplet Lovelace-layout/live-reference og praktisk mobilkontrol åbne.
+
+
+### Levende Lovelace-referencer
+I Studio kan du vælge **Levende reference i stedet for kopi**, før du tilføjer et kort. Referencen henter originalens aktuelle konfiguration med den aktuelle HA-brugers adgang. Flyttede, omdøbte eller tvetydige kort kan kræve genvalg. Brug **Tilføj originalvisning (bevar HA-layout)** for at vise hele HA-visningen via den eksisterende iframe-funktion; det kræver, at HA og browseren tillader indlejring. Kortstakke og kopier er fortsat tilgængelige. Fysisk rendering afventer test.
+
+
+## T008.4 – RUN-011
+RUN-011 / T008.4: DMI-validering og parameter-cache (600 sek. gyldig, 60 sek. manglende), friskhed og vindstødsenheder; Studio-designudkast og forhåndsvisning; radarcache med 16 MiB estimerede billedstrenge/12 frames, deduplikering, debounce og refresh-lås; fjernet global DOM-observer; cache 0.1.53.7. 53 Python-tests, 10 deltests, 25 Node-tests, 26 JS-moduler, 0 statiske fejl; begge runners exit 0. HDF5-rendering med syntetisk fil bestået; DMI HTTP-forsøg blokeret af DNS. HA-runtime, APPc, fysisk visuel kontrol, faktiske DMI/radar/lyn-data og performance-måling afventer. Ingen GitHub-ændringer, release eller installation. T008.4 KLAR TIL TEST; næste T008.5. Tidsforbrug ikke målt.
+
+
+### T008.5 – informationskort (lokal kandidat 0.1.53)
+
+- Priskortet viser billigste kommende kvarter fra Energinets kvartersdata. En gyldig valgt HA-prissensor har fortsat forrang. Spotpriser er ekskl. tariffer og afgifter. Prisdetaljen opdateres hvert minut, når den er synlig. En ændret skærmprofil kræver genåbning af en allerede åben pris- eller tilbudsvisning.
+- Tilbud vises fortsat kun for aktuelle varer med pris, gyldighed og produktbillede. Fejl hos direkte kilder eller Prej vises særskilt fra tomme tilbud.
+- Kalenderen viser de første 300 gyldige kronologiske aftaler i perioden plus helligdage, med besked hvis flere aftaler eller utilgængelige kilder gør svaret ufuldstændigt.
+- Nyheder med bekræftet breaking/aktuel udgivelsesdato prioriteres før dubletter. Tidligere breaking-markering fjernes ved mistet nyhedsforbindelse. Hjem & enheder genkontrollerer tilstand og understøttede funktioner før en handling; HA's egne tilladelser er fortsat gældende.
+- Lokal kontrol: `python scripts/check_local.py` og `python scripts/test-local.py`. Valgfri browserprøve: `python scripts/test-information-browser.py` (kræver Playwright og lokal Chromium; simuleret HA). Browserprøven kunne ikke afvikles i RUN-012 pga. browserpolitik. Faktiske datakilder, HA, APPc og Google Kalender skal fortsat valideres.
+
+
+### T008.6: backup and rollback
+Export configuration and create a full Home Assistant backup before upgrading. Keep backup private; it may contain stream credentials. Import is a preview until saved. Unknown layout schema versions are rejected. Restore matching integration files and HA backup if rollback is needed; actual restoration has not been tested. Native camera display is unmounted while hidden and reconnects when visible; recording on the server is unaffected.

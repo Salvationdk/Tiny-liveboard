@@ -1,6 +1,6 @@
-import {STORES, WALL_KINDS} from "./wall.js?v=0.1.53";
-import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.53";
-import {cloneConfig} from "./compat.js?v=0.1.53";
+import {STORES, WALL_KINDS} from "./wall.js?v=0.1.54";
+import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.54";
+import {cloneConfig} from "./compat.js?v=0.1.54";
 
 export const widgetKinds = [
   ["lovelace", "Lovelace-kort"], ["news","Nyhedsbjælke"],
@@ -138,9 +138,43 @@ export function entityPicker(hass, selected, onChange, {
   return label;
 }
 
-function cardsInView(view) {
-  return [...(view.cards || []), ...(view.sections || []).flatMap(section => section.cards || [])]
-    .filter(card => typeof card?.type === "string");
+export function cardsInView(view) {
+  const cards = value => Array.isArray(value) ? value : [];
+  return [...cards(view?.cards), ...cards(view?.sections).flatMap(section => cards(section?.cards))]
+    .filter(card => card && typeof card === "object" && typeof card.type === "string" && card.type.trim());
+}
+
+// A reference stores a locator, not a second copy of the HA configuration.
+export function cardEntries(view) {
+  const rows = [];
+  const add = (cards, section) => {
+    if (!Array.isArray(cards)) return;
+    cards.forEach((card, index) => {
+      if (card && typeof card.type === "string" && card.type.trim()) rows.push({card, section, index});
+    });
+  };
+  add(view?.cards, -1);
+  if (Array.isArray(view?.sections)) view.sections.forEach((section, index) => add(section?.cards, index));
+  return rows;
+}
+
+export function cardReference(dashboard, view, viewIndex, entry) {
+  return {type:"tiny-liveboard-reference", dashboard, view: view.path || String(viewIndex),
+    viewTitle: view.title || "", section:entry.section, index:entry.index,
+    cardType:entry.card.type, entity:entry.card.entity || "", title:entry.card.title || ""};
+}
+
+export async function resolveCardReference(hass, ref) {
+  const config = await hass.callWS({type:"lovelace/config", ...(ref.dashboard ? {url_path:ref.dashboard} : {})});
+  const views = Array.isArray(config?.views) ? config.views : [];
+  const matches = views.filter((view,i) => view && (view.path || String(i)) === ref.view && (view.title || "") === ref.viewTitle);
+  if (matches.length !== 1) throw Error("Originalvisningen blev flyttet eller omdøbt. Vælg den igen i Studio.");
+  const entries = cardEntries(matches[0]);
+  const same = entries.filter(({card}) => card.type === ref.cardType && (card.entity || "") === ref.entity && (card.title || "") === ref.title);
+  const found = same.find(e => e.section === ref.section && e.index === ref.index);
+  // Without stable HA card IDs, never guess between indistinguishable cards.
+  if (!found || same.length !== 1) throw Error("Originalkortet blev flyttet, ændret eller er tvetydigt. Vælg det igen i Studio.");
+  return cloneConfig(found.card);
 }
 
 export function existingCards(hass, onCard, placement) {
@@ -165,10 +199,13 @@ export function existingCards(hass, onCard, placement) {
   const useView = document.createElement("button");
   useView.textContent = "Tilføj visning som kortstak";
   const reference = document.createElement("button");
-  reference.textContent = "Vis original som webside";
+  reference.textContent = "Tilføj originalvisning (bevar HA-layout)";
   const status = document.createElement("output");
   status.setAttribute("role", "status");
   let loadedViews = [], choices = [], originalUrl = "", started = false;
+  const live = document.createElement("input"); live.type = "checkbox";
+  const liveLabel = document.createElement("label"); liveLabel.append(live, " Levende reference i stedet for kopi");
+  const selectedCard = card => live.checked ? cardReference(dashboard.value, loadedViews[views.value], Number(views.value), cardEntries(loadedViews[views.value]).find(e=>e.card===card)) : cloneConfig(card);
   const drawCards = () => {
     const query = search.value.trim().toLocaleLowerCase("da-DK");
     grid.replaceChildren();
@@ -193,7 +230,7 @@ export function existingCards(hass, onCard, placement) {
         grip.draggable = true;
         grip.title = "Træk kortet ind på layoutet";
         grip.ondragstart = event => {
-          placement.begin(card);
+          placement.begin(selectedCard(card));
           event.dataTransfer.effectAllowed = "copy";
           event.dataTransfer.setData("text/plain","Tiny LiveBoard-kort");
         };
@@ -201,13 +238,13 @@ export function existingCards(hass, onCard, placement) {
         grip.onpointerdown = event => {
           if(event.pointerType!=="touch"&&event.pointerType!=="pen")return;
           grip.setPointerCapture(event.pointerId);
-          placement.begin(card);
+          placement.begin(selectedCard(card));
         };
         grip.onpointerup = event => {
           if(event.pointerType!=="touch"&&event.pointerType!=="pen")return;
           placement.clear();
           const point = placement.point(event.clientX,event.clientY);
-          if(point)onCard(cloneConfig(card),point);
+          if(point)onCard(selectedCard(card),point);
         };
         grip.onpointercancel = placement.clear;
       }
@@ -215,7 +252,7 @@ export function existingCards(hass, onCard, placement) {
       add.type = "button";
       add.textContent = "Tilføj";
       add.setAttribute("aria-label","Tilføj "+name);
-      add.onclick = ()=>onCard(cloneConfig(card));
+      add.onclick = ()=>onCard(selectedCard(card));
       tile.append(grip,add);grid.append(tile);
     }
     status.textContent = choices.length
@@ -243,10 +280,11 @@ export function existingCards(hass, onCard, placement) {
     try {
       const url_path = dashboard.value;
       const config = await hass.callWS({type: "lovelace/config", ...(url_path ? {url_path} : {})});
-      loadedViews = Array.isArray(config.views) ? config.views : [];
+      loadedViews = Array.isArray(config?.views) ? config.views : [];
       debugEvent("studio", "lovelace_views", loadedViews.length ? "loaded" : "empty", {views: loadedViews.length});
       views.replaceChildren();
-      appendOptions(views, loadedViews.map((view, i) => [String(i), view.title || "Visning " + (i + 1)]), "0");
+      const options = loadedViews.flatMap((view, i) => view && typeof view === "object" && !Array.isArray(view) ? [[String(i), view.title || "Visning " + (i + 1)]] : []);
+      appendOptions(views, options, options[0]?.[0] || "");
       drawView();
       if (!loadedViews.length) status.textContent = "Ingen gemte visninger fundet. Vælg et andet panel eller indsæt kortets YAML.";
     } catch (error) {
@@ -279,7 +317,7 @@ export function existingCards(hass, onCard, placement) {
   const controls = document.createElement("div"), actions = document.createElement("div");
   controls.className = "studio-card-controls";
   actions.className = "studio-card-actions";
-  controls.append(dashboard,views,search);
+  controls.append(dashboard,views,search,liveLabel);
   actions.append(load,useView,reference);
   field.append(controls,grid,status,actions);
   return field;
@@ -558,6 +596,7 @@ function containsCard(value, matches) {
 }
 
 export async function buildCard(hass, config) {
+  if (config?.type === "tiny-liveboard-reference") config = await resolveCardReference(hass, config);
   if (!config?.type) throw Error("Missing card type");
   if (containsCard(config, type => type === "custom:tiny-liveboard-card")) throw Error("Recursive LiveBoard card");
   const helpers = await getCardHelpers(hass);

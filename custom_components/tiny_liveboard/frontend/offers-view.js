@@ -1,5 +1,5 @@
-import {cachedRequest} from "./request-cache.js?v=0.1.53";
-import {el,button,n,money,dateText,dayKey,validState,dataRows} from "./wall-utils.js?v=0.1.53";
+import {cachedRequest} from "./request-cache.js?v=0.1.54";
+import {el,button,n,money,dateText,dayKey,validState,dataRows} from "./wall-utils.js?v=0.1.54";
 export const STORES = {
   rema: "REMA 1000",
   netto: "Netto",
@@ -11,7 +11,7 @@ export const STORES = {
 function shopLogo(key) {
   const logo=el("img","","wall-store-logo");
   logo.alt="";
-  logo.src=new URL("./store-logos/"+key+".png?v=0.1.53",import.meta.url).href;
+  logo.src=new URL("./store-logos/"+key+".png?v=0.1.54",import.meta.url).href;
   logo.onerror=()=>{logo.hidden=true};
   return logo;
 }
@@ -29,7 +29,7 @@ export function offerPeriod(item) {
     (first.getUTCFullYear()===last.getUTCFullYear()?dateText(first,"Europe/Copenhagen",{day:"numeric",month:"short"}):full(first))+" – "+full(last);
 }
 
-function activeOffer(item,today) {
+export function activeOffer(item,today) {
   if(typeof item?.name!=="string"||!item.name.trim()||typeof item.image!=="string"||
     !["string","number"].includes(typeof item.price)||String(item.price).trim()===""||
     n(item.price)===null||Number(item.price)<0||Number(item.price)>100000||
@@ -52,9 +52,18 @@ export function shopContent(root,board,widget,expanded,openOffers) {
   const main=el("div","","wall-shop-main");
   const markets=Object.keys(STORES);
   const zone="Europe/Copenhagen";
-  let loadedDay=dayKey(new Date(),zone);
+  root.offerCleanup?.();
+  let loadedDay=dayKey(new Date(),zone),closed=false,timer;
+  const cleanup=()=>{closed=true;clearInterval(timer)};
+  root.offerCleanup=cleanup;
+  const profile=board.newsProfileName(),user=board._hass.user?.id;
+  const sameContext=()=>profile===board.newsProfileName()&&user===board._hass.user?.id;
   function paint() {
-    if(!root.isConnected)return;
+    if(closed||!root.isConnected||!cards.isConnected)return;
+    if(!sameContext()){
+      cards.replaceChildren();tabs.hidden=search.hidden=true;filters.replaceChildren();sourceStatus.hidden=true;
+      message.hidden=false;message.textContent="Profilen er ændret. Åbn tilbudsvisningen igen.";return;
+    }
     const today=dayKey(new Date(),zone);
     const available=new Map();
     const valid=items=>{
@@ -121,20 +130,22 @@ export function shopContent(root,board,widget,expanded,openOffers) {
     sourceStatus.textContent=issues.map(status=>({
       prej_auth:"Prej-nøglen blev afvist. Kontrollér nøglen i integrationens indstillinger.",
       prej_quota:"Prej har nået sin forespørgselsgrænse. Der prøves automatisk igen.",
-      prej_unavailable:"Nogle tilbud fra Prej er midlertidigt utilgængelige."
-    })[status]).join(" ");
+      prej_unavailable:"Nogle tilbud fra Prej er midlertidigt utilgængelige.",
+      unavailable:"En eller flere tilbudskilder er midlertidigt utilgængelige."
+    })[status]||"En tilbudskilde er utilgængelig.").join(" ");
   }
   async function load(key) {
-    if(pending.has(key))return;
+    if(closed||!sameContext()||pending.has(key))return;
     pending.add(key);
-    const profile=board.newsProfileName(),cacheKey=JSON.stringify([profile,key,loadedDay]);
-    const request=cachedRequest(board,"wallOffers",cacheKey,()=>board._hass.callWS({type:"tiny_liveboard/offers",retailer:key,profile}),{limit:24,fallback:{items:[],status:"unavailable"},valid:v=>Array.isArray(v?.items)&&!v.status});
+    const cacheKey=JSON.stringify([user||"",profile,key,loadedDay]);
+    const request=cachedRequest(board,"wallOffers",cacheKey,()=>board._hass.callWS({type:"tiny_liveboard/offers",retailer:key,profile}),{limit:24,fallback:{items:[],status:"unavailable"},valid:v=>Array.isArray(v?.items)&&!v.status&&!v.unavailable});
     const result=await request;
     pending.delete(key);
-    if(!root.isConnected)return;
-    if(cacheKey!==JSON.stringify([board.newsProfileName(),key,loadedDay])){void load(key);return}
+    if(closed||!root.isConnected||!cards.isConnected)return;
+    if(!sameContext()){paint();return}
+    if(cacheKey!==JSON.stringify([user||"",profile,key,loadedDay])){void load(key);return}
     results.set(key,Array.isArray(result?.items)?result.items:[]);
-    if(result?.status)statuses.set(key,result.status);
+    if(result?.status||result?.unavailable)statuses.set(key,result.status||"unavailable");
     else statuses.delete(key);
     paint();
   }
@@ -150,7 +161,7 @@ export function shopContent(root,board,widget,expanded,openOffers) {
     main.append(filters,cards,message,sourceStatus);
     root.append(search,sort,tabs,main);
   }else{
-    root.append(cards,message);
+    root.append(cards,message,sourceStatus);
     if(!board.previewMode)root.append(button("Se alle tilbud",()=>openOffers?.()));
   }
   for(const key of markets)void load(key);
@@ -158,9 +169,10 @@ export function shopContent(root,board,widget,expanded,openOffers) {
   queueMicrotask(paint);
   if(expanded||!board.previewMode){
     let updated=Date.now();
-    const timer=setInterval(()=>{
-      if(!root.isConnected){clearInterval(timer);return}
+    timer=setInterval(()=>{
+      if(!root.isConnected||!cards.isConnected){cleanup();return}
       if(document.hidden)return;
+      if(!sameContext()){paint();clearInterval(timer);return}
       const now=Date.now(),today=dayKey(new Date(now),zone);
       if(loadedDay!==today||now-updated>=300000){
         loadedDay=today;updated=now;
@@ -169,7 +181,7 @@ export function shopContent(root,board,widget,expanded,openOffers) {
         paint();
       }
     },15000);
-    root.closest("dialog")?.addEventListener("close",()=>clearInterval(timer),{once:true});
+    root.closest("dialog")?.addEventListener("close",cleanup,{once:true});
   }
 }
 

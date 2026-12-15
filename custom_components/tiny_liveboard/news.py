@@ -190,6 +190,7 @@ class NewsEngine:
                 if self.urls.get(name) != url:
                     self.items.pop(name, None)
                     self.updated.pop(name, None)
+                    self.status.pop(name, None)
                     self.urls[name] = url
             await asyncio.gather(*(self.fetch(name, selected[name]) for name in selected
                                    if now - self.updated.get(name, -TTL) >= (TTL if self.status.get(name, {}).get("ok", True) else FAILURE_TTL)))
@@ -226,16 +227,22 @@ class NewsEngine:
                 age = now - (item["published"] if item["published"] is not None else item["received"])
                 if age > MAX_AGE or age < -300:
                     continue
-                key = re.sub(r"[^\w]+", " ", unicodedata.normalize("NFKC", item["title"]).casefold()).strip()
-                url = self.article_key(item.get("url", ""))
-                if key in seen or (url and url in seen_urls):
-                    continue
-                seen.add(key)
-                if url:
-                    seen_urls.add(url)
                 public = {key: value for key, value in item.items() if key != "_metadata"}
                 result.append(dict(public, breaking=bool(self.status.get(source, {}).get("ok", True) and item["breaking"] and item["published"] is not None and 0 <= age <= BREAKING_TTL)))
-        return sorted(result, key=lambda item: (not item["breaking"], -(item["published"] if item["published"] is not None else item["received"])))[:60]
+        ranked = sorted(result, key=lambda item: (not item["breaking"], -(item["published"] if item["published"] is not None else item["received"])))
+        unique = []
+        for item in ranked:
+            key = re.sub(r"[^\w]+", " ", unicodedata.normalize("NFKC", item["title"]).casefold()).strip()
+            url = self.article_key(item.get("url", ""))
+            if key in seen or (url and url in seen_urls):
+                continue
+            seen.add(key)
+            if url:
+                seen_urls.add(url)
+            unique.append(item)
+            if len(unique) >= 60:
+                break
+        return unique
 
     async def metadata(self, item, selected):
         if "_metadata" in item:

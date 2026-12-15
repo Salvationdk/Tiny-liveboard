@@ -7,7 +7,7 @@ export function scheduledProfile(base,screen,now=new Date(),zone="UTC"){
  const day=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(get("weekday")),minute=Number(get("hour"))*60+Number(get("minute"));
  const parse=v=>typeof v==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v)?Number(v.slice(0,2))*60+Number(v.slice(3)):NaN;
  for(const rule of Array.isArray(base.schedules)?base.schedules:[]){
- if(!rule||rule.screen!==screen||!hasOwn(base.profiles||{},rule.profile)||!Array.isArray(rule.days))continue;
+ if(!rule||rule.screen!==screen||(rule.profile!==""&&!hasOwn(base.profiles||{},rule.profile))||!Array.isArray(rule.days))continue;
  const a=parse(rule.start),b=parse(rule.end);if(!Number.isFinite(a)||!Number.isFinite(b)||a===b)continue;
  if(a<b?rule.days.includes(day)&&minute>=a&&minute<b:(rule.days.includes(day)&&minute>=a)||(rule.days.includes((day+6)%7)&&minute<b))return rule.profile;
  }return fallback;

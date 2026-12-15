@@ -1,3 +1,21 @@
+## RUN-016 – T008.8
+
+0.1.54 installationskandidat. Ensartede versionsreferencer, udvidet CI og releasevejledning. Lokale tests: 74 Python, 10 deltests, 36 Node, 26 JS-moduler, 0 statiske fejl. HA/HACS/APPc og miljø-gates afventer. Ingen publicering eller installation.
+
+## RUN-015 – T008.7 local validation
+
+RUN-015 / T008.7: baseline 63 Python + 10 subtests + 36 Node; efter rettelser 73 Python + 10 subtests + 36 Node, 26 JS-syntakskontroller, 0 statiske fejl. Medielinks revaliderer udstederens aktuelle profil-, kamera- og afspilningsrettigheder; DMI redirect deaktiveret. Reel syntetisk FFmpeg-kliptest bestået. Browser blokeret; HA-runtime, fysisk APPc, ekstern data, backuprestore og fuld sikkerhedsgodkendelse afventer. Ingen GitHub-ændringer eller installation. Manifest 0.1.53/cache 0.1.53.10. Næste T008.8 klargøring med åbne miljø-gates.
+
+## RUN-014 – T008.6 (local candidate)
+
+T008.6 / RUN-013–014: bounded request cache, hidden direct-camera retries, native camera unmount/reconnect on visibility (simulated), standard profile heartbeat/schedules/editor/backup validation, private atomic stores, future schema rejection. Backup preview roundtrip preserves widgets and schedules without writing. Cache 0.1.53.10; manifest unchanged. Local runners exit 0: 63 Python tests, 10 subtests, 36 Node tests, 26 JS syntax checks, 0 static errors. No HA runtime, real backup restoration, permission revocation of existing bearer playback grants, external endpoints or physical APPc performance measured. Security review partial; no GitHub changes or installation.
+
+## RUN-010 – T008.3 Lovelace references (local candidate)
+- Studio offers an opt-in live reference to a card in a saved HA dashboard, alongside the existing copy option. The current user's `lovelace/config` is read on mount and approximately every 60 seconds during visible dashboard refresh. Unchanged configurations do not remount; an unavailable or ambiguous reference shows an error rather than a stale copy.
+- References locate top-level or section cards by view path/index, section/index and type/entity/title guards. HA does not supply stable IDs for every card; moving, renaming or duplicating a card may require selecting it again. Identical replacement at the same locator cannot be distinguished.
+- The original-view option uses the existing HA iframe card, preserving HA's native layout rather than converting it to a stack. Actual iframe access, authentication, and WebView rendering require environment testing; no native view renderer was added.
+- Existing copied cards and layout coordinates are unchanged. Cache 0.1.53.6. Local checks: 47 Python tests, 10 subtests, 22 Node tests, 26 JS syntax checks; both runners exit 0. HA/APPc and visual equivalence not tested.
+
 # Udviklingsstatus
 
 Udgangspunkt: `38e7d18`, version 0.1.18.
@@ -305,3 +323,19 @@ Næste opgave: kør accepttesten i README på den faktiske vægskærm og med den
 - Kontrolleret på lokal HA Core 2026.11.3 / Python 3.14.10. To samtidige browsersessioner under samme HA-bruger benyttede Core's faktiske WebSocket-API. Linux Chromium 96.0.4663.0 var målskærm og Chromium 158.0.8127.0 telefon. Testede registrering, navngivning og primær skærm, træk, størrelse, tema, tekst, fortryd, annullering, netafbrydelse på begge sider og genforbindelse. Gemte ændringer overlevede genindlæsning af både integration og browser. Horisontale mål blev afprøvet ved 1024 × 768, 1280 × 800, 1366 × 768 og 1920 × 1080. Kameraet var et testelement, som bevarede sin instans under liveændringer.
 - Den nye versionsspecifikke indgang viser en fejl, hvis frontendmodulerne ikke kan indlæses. Studio åbnede direkte i den lokale Chromium 96-test. Fysisk Android 9/WebView 96, faktiske kamerastreams og drift på brugerens APPC-installation afventer praktisk kontrol.
 - Den afsluttende flerklienttest verificerede desuden ændrede mål under en aktiv session, flytning af en eksisterende widget uden genskabelse af DOM-elementet og afvisning af en anden editor. En ændring af den centrale konfigurations revision lukkede live-sessionen korrekt. 37 Python-tests og 10 Node-tests bestod, sammen med syntaks, Ruff E9/F, JSON/YAML, cacheversioner og alle 20 WebSocket-referencer.
+
+## Lokal udviklingskandidat – RUN-008
+
+Studio: Beregn lagerprognose for gemte datakilder viser målt gennemsnitlig bitrate fra afsluttede segmenter i seneste time, døgnbehov og forventet historik under kvote og diskreserve. Minimum 60 sekunders video pr. aktivt kamera; manglende data giver ingen samlet prognose. Historik gemmer op til 4096 hændelser pr. kamera/type i seneste 24 timer, samlet højst 16384. Ældre hændelser udgår. Lokale tests bestået (44 Python, 10 deltests, 17 Node, 26 JS-syntakskontroller); fysisk HA/APPc afventer.
+
+
+## T008.3 – Studio
+T008.3: standardprofil accepteres i skærmtilknytning, adgangsfilter respekteres; lokale gemmekvitteringer bruger indsendt snapshot; parallel gemning afvises; advarsel ved lukning med ikke-gemte ændringer; fælles indstillinger markeres særskilt; mobil CSS og robust Lovelace-kortudtræk. Cache 0.1.53.5. Lokal kontrol: 46 Python-tests, 10 deltests, 20 Node-tests, 26 JS-moduler, 0 statiske fejl. HA, fysisk APPc, faktisk browserlayout, gemmeflow og live-reference til originalkort ikke verificeret. Ingen GitHub-ændringer eller installation. Status: delvist gennemført, klar til miljøtest; komplet Lovelace-layout/live-reference og praktisk mobilkontrol åbne.
+
+
+## T008.4 – RUN-011
+RUN-011 / T008.4: DMI-validering og parameter-cache (600 sek. gyldig, 60 sek. manglende), friskhed og vindstødsenheder; Studio-designudkast og forhåndsvisning; radarcache med 16 MiB estimerede billedstrenge/12 frames, deduplikering, debounce og refresh-lås; fjernet global DOM-observer; cache 0.1.53.7. 53 Python-tests, 10 deltests, 25 Node-tests, 26 JS-moduler, 0 statiske fejl; begge runners exit 0. HDF5-rendering med syntetisk fil bestået; DMI HTTP-forsøg blokeret af DNS. HA-runtime, APPc, fysisk visuel kontrol, faktiske DMI/radar/lyn-data og performance-måling afventer. Ingen GitHub-ændringer, release eller installation. T008.4 KLAR TIL TEST; næste T008.5. Tidsforbrug ikke målt.
+
+
+## RUN-012 – 2026-12-15 / T008.5
+RUN-012 / T008.5: Nyheder prioriterer bekræftet breaking og aktualitet før deduplikering; offline-status fjerner tidligere breaking-markering; læser viser kildefejl. Kalender sorterer og afgrænser før 300-aftalersgrænsen og markerer delvise svar; defekte kilder isoleres. Prisdata valideres, UTC-kvarter og nærmeste station beregnes korrekt, fetch-caches er separate og datoafhængige; frontend vælger kommende kvarter, opdaterer detaljer og afviser forældede svar. Tilbudskort markerer direkte kildefejl og adskiller bruger/profil; gamle render-timere opryddes. Enhedskald genvaliderer aktuelle tilstande og capabilities. Ur tolererer ugyldig ældre tidszone/datoformat med UTC/lang dato som fallback. Frontend-cache 0.1.53.8. Layoutformater, preset, placeringer, styling og manifest 0.1.53 er uændrede. Faktisk lokal test: 60 Python-tests, 10 deltests, 32 Node-tests, 26 JS-moduler, 0 statiske fejl; begge runners exit 0. Pris-/tilbudsrace testet i simuleret DOM; ingen rigtig HA-service aktiveret. Første nye urtest fejlede pga. antaget kolon frem for tilladt dansk punktum; testforventningen rettet. Chromium 144 startede, men lokal navigering blev blokeret (ERR_BLOCKED_BY_ADMINISTRATOR), så browser-scenarierne blev ikke afviklet. HA-runtime, APPc, faktisk visuel kontrol, eksterne nyheds-/pris-/tilbudskilder, Google Kalender og fysiske enhedskald afventer. Ingen GitHub-ændringer, release eller installation. T008.5 KLAR TIL TEST; næste lokale T008.6. Tidsforbrug ikke målt.

@@ -186,3 +186,100 @@ def test_prej_shares_quota_cooldown_and_recovers_after_key_change():
                                               "on_offer": "1", "sort": "newest"}
 
     asyncio.run(run())
+
+
+def test_spot_ignores_invalid_rows_and_uses_utc_during_repeated_hour():
+    api = load_functions("prices.py", {"finite", "aggregate_spot"}, {
+        "datetime": datetime, "timezone": timezone, "defaultdict": defaultdict,
+        "DENMARK": ZoneInfo("Europe/Copenhagen"), "math": math,
+    })
+    row = lambda stamp, price: {"TimeUTC": stamp, "PriceArea": "DK2", "DayAheadPriceDKK": price}
+    rows = [None, [], {}, row("invalid", 100), row("2026-10-25T00:16:00", 99999),
+            row("2026-10-25T00:15:00", -100), row("2026-10-25T01:15:00", 200),
+            row("2026-10-25T01:15:00", 300), row("2026-10-25T01:30:00", float("nan"))]
+    local = ZoneInfo("Europe/Copenhagen")
+    first = api["aggregate_spot"](rows, datetime(2026, 10, 25, 2, 15, tzinfo=local, fold=0), "DK2")
+    second = api["aggregate_spot"](rows, datetime(2026, 10, 25, 2, 15, tzinfo=local, fold=1), "DK2")
+    assert first["value"] == -.1 and second["value"] == .3
+    assert abs(first["average"] - .1) < 1e-12
+    assert len(first["quarters"]) == len(first["today"]) == 2
+    assert api["aggregate_spot"](None, datetime.now(timezone.utc), "DK2")["value"] is None
+
+
+def test_fuel_skips_bad_stations_and_compares_unrounded_distance():
+    api = load_functions("prices.py", {"finite", "closest_station"}, {"math": math})
+    station = lambda latitude, ident: {"coordinates": {"latitude": latitude, "longitude": 11.1},
+                                      "facility_number": ident, "prices": [None, {"product_name": "Blyfri 95", "price": 13.79}]}
+    rows = [None, "bad", {"coordinates": []}, {"coordinates": {"latitude": 500, "longitude": 11.1}, "prices": []},
+            station(55.6803, "farther"), station(55.6801, "closer")]
+    assert api["closest_station"](rows, 55.68, 11.1)["id"] == "closer"
+    assert api["closest_station"](None, 55.68, 11.1) is None
+    assert api["closest_station"](rows, 500, 11.1) is None
+    assert api["closest_station"](rows, float("nan"), 11.1) is None
+
+
+def test_price_cache_is_independent_per_source_and_invalidates_request_parameters():
+    import asyncio
+    import time
+    from types import SimpleNamespace
+    api = load_functions("prices.py", {"WallPrices"}, {
+        "asyncio": asyncio, "time": time, "Store": lambda *a, **k: None,
+    })
+    async def run():
+        engine = api["WallPrices"](SimpleNamespace())
+        started = set()
+        release = asyncio.Event()
+        calls = []
+        async def fetch(url, params):
+            calls.append((url, params))
+            started.add(url)
+            if started == {"fuel", "energy"}:
+                release.set()
+            await asyncio.wait_for(release.wait(), 1)
+            return {"url": url, "params": params}
+        engine.fetch = fetch
+        results = await asyncio.gather(engine.cached("ok", 300, "fuel"),
+                                       engine.cached("DK2", 1800, "energy", {"start": "today"}),
+                                       engine.cached("DK2", 1800, "energy", {"start": "today"}))
+        assert len(calls) == 2 and results[1] == results[2]
+        assert (await engine.cached("DK2", 1800, "energy", {"start": "tomorrow"}))["params"] == {"start": "tomorrow"}
+        assert len(calls) == 3
+        assert set(engine.cache) == {"ok", "DK2"}
+    asyncio.run(run())
+
+
+def test_fuel_history_ignores_corrupt_entries_and_keeps_real_station_identity():
+    import asyncio
+    import json
+    import time
+    from types import SimpleNamespace
+    zone = ZoneInfo("Europe/Copenhagen")
+    today = datetime.now(zone).date()
+    earlier = (today - timedelta(days=2)).isoformat()
+    invalid_day = (today - timedelta(days=1)).isoformat()
+    future = (today + timedelta(days=1)).isoformat()
+    class Store:
+        def __init__(self, *args, **kwargs):
+            self.saved = None
+        async def async_load(self):
+            return {"5": {"bad": 1, earlier: 13.5, invalid_day: "invalid", future: 99}}
+        async def async_save(self, value):
+            self.saved = value
+    api = load_functions("prices.py", {"WallPrices", "finite", "closest_station", "aggregate_spot", "longitude_zone"}, {
+        "asyncio": asyncio, "time": time, "Store": Store, "datetime": datetime, "timedelta": timedelta,
+        "timezone": timezone, "DENMARK": zone, "json": json, "math": math, "defaultdict": defaultdict,
+        "FUEL": "fuel", "ENERGY": "energy",
+    })
+    async def run():
+        engine = api["WallPrices"](SimpleNamespace(config=SimpleNamespace(latitude=55.68, longitude=11.1)))
+        async def fetch(url, params):
+            return {"items": [{"coordinates": {"latitude": 55.68, "longitude": 11.1}, "facility_number": 5,
+                               "prices": [{"product_name": "Blyfri 95", "price": 13.79}]}]} if url == "fuel" else {"records": []}
+        engine.fetch = fetch
+        result = await engine.get("DK2")
+        day = today.isoformat()
+        assert result["fuel"]["id"] == "5"
+        assert result["fuel"]["history"] == [{"date": earlier, "value": 13.5}, {"date": day, "value": 13.79}]
+        assert engine.store.saved == {"5": {earlier: 13.5, day: 13.79}}
+        assert result["electricity"]["value"] is None
+    asyncio.run(run())

@@ -1,11 +1,11 @@
-import {cachedRequest} from "./request-cache.js?v=0.1.53";
-import {STORES,offerPeriod,shopContent as renderOffers} from "./offers-view.js?v=0.1.53";
+import {cachedRequest} from "./request-cache.js?v=0.1.54";
+import {STORES,offerPeriod,shopContent as renderOffers} from "./offers-view.js?v=0.1.54";
 export {STORES,offerPeriod};
-import {chart} from "./wall-chart.js?v=0.1.53";
-import {priceContent} from "./price-view.js?v=0.1.53";
-import {weather,currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual} from "./weather-visual.js?v=0.1.53";
+import {chart} from "./wall-chart.js?v=0.1.54";
+import {priceContent} from "./price-view.js?v=0.1.54";
+import {weather,currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual} from "./weather-visual.js?v=0.1.54";
 export {currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual};
-import {n,number,money,validState,el,button,dayKey,offsetDay,weekNumber,timeText,dateText,dataRows} from "./wall-utils.js?v=0.1.53";
+import {n,number,money,validState,el,button,dayKey,offsetDay,weekNumber,timeText,dateText,dataRows} from "./wall-utils.js?v=0.1.54";
 export const WALL_KINDS = ["wall-status", "wall-weather", "wall-prices", "wall-offers"];
 export function wallPreset(config, weatherEntity) {
   const news=(config.widgets||[]).find(widget=>widget.kind==="news")||{};
@@ -65,9 +65,13 @@ function requestForecast(board, entity, type) {
   return request;
 }
 
+export function freshDmi(row, now=Date.now()){
+  const age=now-Date.parse(row?.observed);
+  return !!row&&Number.isFinite(row.value)&&Number.isFinite(age)&&age>=0&&age<=7200000;
+}
 function requestDmi(board,widget){
   if(!widget.design?.weatherDmi)return Promise.resolve({});
-  return cachedRequest(board,"dmiRequests","observations",()=>board._hass.callWS({type:"tiny_liveboard/dmi_observations"}),{ttl:600000,limit:1,valid:v=>!!v&&Object.keys(v).length>0});
+  return cachedRequest(board,"dmiRequests","observations",()=>board._hass.callWS({type:"tiny_liveboard/dmi_observations"}),{ttl:60000,limit:1,valid:v=>!!v&&Object.keys(v).length>0});
 }
 export function localWeather(original,hass,design={}){
   const attrs={...original},used=[];
@@ -100,7 +104,7 @@ export function mergeDmiWeather(original,rows){
   const add=(key,param,convert,unitKey,defaultUnit)=>{
     if(attrs[key]!=null&&attrs[key]!==""&&attrs[key]!=="unknown"&&attrs[key]!=="unavailable")return;
     const row=rows?.[param];
-    if(!row||!Number.isFinite(row.value)||!Number.isFinite(Date.parse(row.observed))||Date.now()-Date.parse(row.observed)>7200000)return;
+    if(!freshDmi(row))return;
     const value=convert(row.value,attrs[unitKey]||defaultUnit);
     if(!Number.isFinite(value))return;
     attrs[key]=value;
@@ -108,9 +112,10 @@ export function mergeDmiWeather(original,rows){
     used.push({key,...row});
   };
   add("temperature","temp_dry",(v,u)=>u==="°F"?v*1.8+32:u==="K"?v+273.15:u==="°C"?v:NaN,"temperature_unit","°C");
-  add("humidity","humidity",v=>v);
+  add("humidity","humidity",v=>v>=0&&v<=100?v:NaN);
   add("wind_speed","wind_speed",(v,u)=>({"m/s":v,"km/h":v*3.6,"mph":v*2.23694,"kn":v*1.94384,"ft/s":v*3.28084}[u]),"wind_speed_unit","m/s");
-  add("wind_bearing","wind_dir",v=>v);
+  add("wind_bearing","wind_dir",v=>v>=0&&v<=360?v:NaN);
+  add("wind_gust_speed","wind_max",(v,u)=>v>=0?({"m/s":v,"km/h":v*3.6,"mph":v*2.23694,"kn":v*1.94384,"ft/s":v*3.28084}[u]):NaN,"wind_speed_unit","m/s");
   add("pressure","pressure_at_sea",(v,u)=>({"hPa":v,"mbar":v,"Pa":v*100,"kPa":v/10,"inHg":v/33.863886,"mmHg":v*.750062}[u]),"pressure_unit","hPa");
   add("dew_point","temp_dew",(v,u)=>u==="°F"?v*1.8+32:u==="K"?v+273.15:u==="°C"?v:NaN,"temperature_unit","°C");
   add("visibility","visibility",(v,u)=>({"m":v,"km":v/1000,"mi":v/1609.344}[u]),"visibility_unit","km");
@@ -337,12 +342,12 @@ function weatherDetail(root,board,widget,header) {
     if(used.length)root.append(dmiAttribution(used,zone));
     for(const [param,label,unit,panel] of [["wind_max","Maks. vind seneste 10 min","m/s",wind],["sun_last1h_glob","Solskin seneste time","min",air],["radia_glob","Solindstråling","W/m²",air],["precip_past10min","Nedbør seneste 10 min","mm",rain]]){
       const row=rows?.[param];
-      if(!row||!Number.isFinite(row.value)||!Number.isFinite(Date.parse(row.observed))||Date.now()-Date.parse(row.observed)>7200000)continue;
+      if(!freshDmi(row))continue;
       const item=el("small","DMI · "+label+": "+(param.startsWith("precip")&&row.value===-.1?"< 0,1":number(row.value))+" "+unit+" · "+timeText(row.observed,zone),"wall-muted");
       item.title="Station "+row.station+" · "+row.distance_km+" km · DMI CC BY 4.0";panel.append(item);
     }
     const measuredRain=rows?.precip_past1h;
-    if(measuredRain&&Number.isFinite(measuredRain.value)&&Date.now()-Date.parse(measuredRain.observed)<=7200000&&!design.weatherHideRain){
+    if(freshDmi(measuredRain)&&!design.weatherHideRain){
       rain.append(el("small","DMI · Målt nedbør seneste time: "+(measuredRain.value===-.1?"< 0,1":number(measuredRain.value))+" mm · "+timeText(measuredRain.observed,zone),"wall-muted"));
     }
     const relevant=()=>current===generation&&root.isConnected;
@@ -401,12 +406,24 @@ function shopContent(root,board,widget,expanded){return renderOffers(root,board,
 const DEVICE_STATE={on:"Tændt",off:"Slukket",standby:"Standby",playing:"Afspiller",paused:"Sat på pause",idle:"Klar"};
 const MEDIA_POWER_ON=128,MEDIA_POWER_OFF=256,MEDIA_SOURCE=2048;
 
+export function deviceAction(hass,id,service,args={}) {
+  const domain=typeof id==="string"?id.split(".")[0]:"";
+  if(!["switch","light","input_boolean","media_player"].includes(domain))return false;
+  const state=hass.states?.[id];
+  if(!state||["unavailable","unknown"].includes(state.state))return false;
+  const features=Number(state.attributes?.supported_features)||0;
+  if(service==="select_source")return domain==="media_player"&&!!(features&MEDIA_SOURCE)&&Array.isArray(state.attributes?.source_list)&&state.attributes.source_list.includes(args.source);
+  if(!["turn_on","turn_off"].includes(service))return false;
+  const off=["off","standby"].includes(state.state);
+  if((service==="turn_on")!==off)return false;
+  return domain!=="media_player"||!!(features&(off?MEDIA_POWER_ON:MEDIA_POWER_OFF));
+}
 function deviceContent(root,board,widget) {
   const grid=el("div","","wall-device-grid"),notice=el("p","","wall-muted");
   notice.setAttribute("role","status");root.append(grid,notice);
   const pending=new Set(),tiles=new Map();
   function draw() {
-    for(const id of widget.wallDevices||[]){
+    for(const id of new Set(widget.wallDevices||[])){
       const current=board._hass.states[id],domain=id.split(".")[0],data=current?.attributes||{};
       const available=current&&!["unavailable","unknown"].includes(current.state);
       const features=Number(data.supported_features)||0;
@@ -418,6 +435,7 @@ function deviceContent(root,board,widget) {
       card.append(heading,label);
       const send=async(service,args={})=>{
         if(pending.has(id))return;
+        if(!deviceAction(board._hass,id,service,args)){notice.textContent="Enheden eller handlingen er ikke længere tilgængelig.";draw();return}
         pending.add(id);notice.textContent="";draw();
         try{await board._hass.callService(domain,service,{entity_id:id,...args})}
         catch{notice.textContent="Home Assistant kunne ikke ændre "+(data.friendly_name||id)+"."}
@@ -447,7 +465,7 @@ function deviceContent(root,board,widget) {
   const timer=setInterval(()=>{
     if(!root.isConnected){clearInterval(timer);return}
     if(document.hidden)return;
-    if(!document.hidden)draw();
+    draw();
   },2000);
   root.closest("dialog")?.addEventListener("close",()=>clearInterval(timer),{once:true});
 }
@@ -490,7 +508,7 @@ export function openWallView(board, kind, widget={}, items=[]) {
   if(!board.wallLayout)dialog.classList.add("wall-modal");
   board.showDashboardDialog(dialog);
   const loadDetail=(loader,render)=>{root.replaceChildren(el("p","Indlæser…","wall-muted"));loader().then(module=>{if(!dialog.open||!root.isConnected)return;root.replaceChildren();render(module)}).catch(()=>{if(dialog.open&&root.isConnected)root.replaceChildren(el("p","Visningen kunne ikke indlæses.","wall-muted"),button("Prøv igen",()=>loadDetail(loader,render)))})};
-  if(kind==="calendar")loadDetail(()=>import("./agenda-view.js?v=0.1.53"),m=>m.agendaContent(root,board,dialog,header));
+  if(kind==="calendar")loadDetail(()=>import("./agenda-view.js?v=0.1.54"),m=>m.agendaContent(root,board,dialog,header));
   if(kind==="devices")deviceContent(root,board,widget);
   if(kind==="wall-weather"){
     dialog.classList.add("wall-weather-detail");
@@ -500,14 +518,14 @@ export function openWallView(board, kind, widget={}, items=[]) {
     const toggle=button("Radar",async()=>{
       const opening=radarRoot.hidden;radarRoot.hidden=!opening;weatherRoot.hidden=opening;toggle.textContent=opening?"Vejrudsigt":"Radar";
       const token=++radarGeneration;
-      if(opening){radarRoot.replaceChildren(el("p","Indlæser radar…","wall-muted"));try{const {radarView}=await import("./radar-view.js?v=0.1.53");if(token!==radarGeneration||!dialog.open||radarRoot.hidden)return;radarRoot.replaceChildren();cleanup=radarView(radarRoot,board,dialog,header,widget.design||{})}catch{if(token===radarGeneration&&dialog.open)radarRoot.replaceChildren(el("p","Radar kunne ikke indlæses. Skift tilbage og prøv igen.","wall-muted"))}}
+      if(opening){radarRoot.replaceChildren(el("p","Indlæser radar…","wall-muted"));try{const {radarView}=await import("./radar-view.js?v=0.1.54");if(token!==radarGeneration||!dialog.open||radarRoot.hidden)return;radarRoot.replaceChildren();cleanup=radarView(radarRoot,board,dialog,header,widget.design||{})}catch{if(token===radarGeneration&&dialog.open)radarRoot.replaceChildren(el("p","Radar kunne ikke indlæses. Skift tilbage og prøv igen.","wall-muted"))}}
       else{cleanup?.();cleanup=null;radarRoot.replaceChildren()}
     });
     if(!widget.design?.radarHide)header.insertBefore(toggle,header.lastChild);
   }
   if(kind==="wall-prices")priceContent(root,board,widget,true);
   if(kind==="wall-offers")shopContent(root,board,widget,true);
-  if(kind==="news")loadDetail(()=>import("./news-view.js?v=0.1.53"),m=>m.newsContent(root,board,items,widget,header));
+  if(kind==="news")loadDetail(()=>import("./news-view.js?v=0.1.54"),m=>m.newsContent(root,board,items,widget,header));
 }
 
 export function paintWallTile(root,board,widget) {
@@ -591,7 +609,7 @@ export const wallCSS = `
   background:var(--wall-surface);border:1px solid var(--wall-border);border-radius:14px;
 }
 .board.wall-dashboard .camera{background:#0b1521}
-.board.wall-dashboard .camera-display-name{bottom:8px;left:8px;border-radius:20px;padding:7px 12px}
+.board.wall-dashboard .camera-display-name{bottom:4px;left:4px;border-radius:12px;padding:2px 5px;max-width:calc(100% - 8px);box-sizing:border-box;font-size:clamp(9px,1vw,12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .board.wall-dashboard .camera[data-live="true"] .camera-display-name::after{content:"  ·  LIVE ●";color:#ff6961;font-weight:700}
 .board.wall-dashboard .camera[hidden],.board.wall-dashboard .ha-widget[hidden]{display:none!important}
 .board.wall-dashboard .ha-widget[data-kind="wall-status"]{border-radius:0;background:var(--wall-surface);border-bottom:1px solid var(--wall-border)}
@@ -877,7 +895,7 @@ export const wallCSS = `
 
 .wall-rewind-open .wall-rewind-timeline{position:relative;z-index:35}
 @media(max-height:480px){.wall-rewind-open[data-rewind-pip] .wall-camera-inset{max-height:18%}}}
-@media(max-width:949px){.wall-rewind-open .wall-camera-inset{z-index:30!important}}
+@media(max-width:949px){.wall-rewind-open .wall-camera-inset{z-index:30!important}.wall-rewind-open[data-rewind-pip="hidden"] .wall-camera-inset{visibility:hidden!important}}
 .wall-rewind-timeline select,.wall-clip-controls input{min-width:0;max-width:100%;min-height:36px;background:#1a293a;color:inherit;border:1px solid #587492;border-radius:6px;padding:4px}
 .wall-clip-controls{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .wall-clip-controls label{display:flex;align-items:center;gap:4px;font-size:.82em}

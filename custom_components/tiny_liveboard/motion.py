@@ -8,6 +8,31 @@ from homeassistant.helpers.storage import Store
 from .media import configured_stream, ffmpeg_input
 import json
 import logging
+import math
+
+HISTORY_SECONDS = 86400
+HISTORY_PER_KIND = 4096
+HISTORY_TOTAL = 16384
+
+def prune_history(items, now):
+    """Keep recent valid events, with independent camera/type budgets."""
+    valid = [item for item in items if isinstance(item, dict)
+             and isinstance(item.get("camera"), str)
+             and type(item.get("time")) in (int, float)
+             and math.isfinite(item["time"])
+             and now - HISTORY_SECONDS <= item["time"] <= now]
+    counts = {}
+    result = []
+    for item in sorted(valid, key=lambda x: x["time"], reverse=True):
+        key = (item["camera"], "person" if item.get("kind") == "person" else "motion")
+        if counts.get(key, 0) >= HISTORY_PER_KIND:
+            continue
+        counts[key] = counts.get(key, 0) + 1
+        result.append(item)
+        if len(result) >= HISTORY_TOTAL:
+            break
+    return list(reversed(result))
+
 _LOGGER = logging.getLogger(__name__)
 
 def motion_level(previous, current, mask=None):
@@ -20,16 +45,41 @@ class MotionEngine:
     def __init__(self, hass, media):
         self.hass, self.media = hass, media
         self.tasks = []
-        self.history = deque(maxlen=200)
+        self.person_unsub = None
+        self.history = deque(maxlen=HISTORY_TOTAL)
         self.owned = {}
-        self.store = Store(hass, 1, 'tiny_liveboard_motion')
+        self.store = Store(hass, 1, 'tiny_liveboard_motion', private=True, atomic_writes=True)
         self.loaded = False
+
+    def record_event(self, item):
+        self.history = deque(prune_history([*self.history, item], time.time()), maxlen=HISTORY_TOTAL)
+        self.store.async_delay_save(lambda: {"items": self.recent_history()}, 5)
+
+    def recent_history(self):
+        return prune_history(self.history, time.time())
 
     async def configure(self, cfg):
         await self.close()
         if not self.loaded:
-            self.history.extend((await self.store.async_load() or {}).get('items', [])[-200:])
+            self.history.extend(prune_history((await self.store.async_load() or {}).get('items', []), time.time()))
             self.loaded = True
+        persons = {}
+        for i in range(2):
+            sensor = cfg.get(f"motionPersonSensor{i}", "")
+            entity = f"camera.tiny_liveboard_direct_{i}" if configured_stream(cfg, i) else cfg.get(f"camera{i}", "")
+            if re.fullmatch(r"binary_sensor\.[a-z0-9_]+", sensor or "") and re.fullmatch(r"camera\.[a-z0-9_]+", entity or ""):
+                persons.setdefault(sensor, set()).add(entity)
+        if persons:
+            from homeassistant.core import callback
+            from homeassistant.helpers.event import async_track_state_change_event
+            @callback
+            def person_changed(event):
+                old, new = event.data.get("old_state"), event.data.get("new_state")
+                if new is None or new.state != "on" or old is None or old.state != "off":
+                    return
+                for entity in persons.get(event.data.get("entity_id"), ()):
+                    self.record_event({"camera": entity, "time": time.time(), "kind": "person"})
+            self.person_unsub = async_track_state_change_event(self.hass, list(persons), person_changed)
         seen = set()
         for i in range(2):
             source = configured_stream(cfg, i)
@@ -49,6 +99,9 @@ class MotionEngine:
                     self.tasks.append(asyncio.create_task(self.run(entity, cfg, str(i), source)))
 
     async def close(self):
+        if self.person_unsub is not None:
+            self.person_unsub()
+            self.person_unsub = None
         for task in self.tasks:
             task.cancel()
         await asyncio.gather(*self.tasks, return_exceptions=True)
@@ -117,8 +170,7 @@ class MotionEngine:
                             last = now
                             if not active:
                                 active = True
-                                self.history.append({"camera":entity,"time":time.time(),"level":level})
-                                self.store.async_delay_save(lambda: {"items":list(self.history)}, 5)
+                                self.record_event({"camera":entity,"time":time.time(),"level":level})
                                 self.hass.bus.async_fire("tiny_liveboard_motion",{"camera":entity,"level":level})
                                 self.hass.states.async_set(sensor,"on",{"device_class":"motion","camera":entity})
                                 if cfg.get("motionSnapshot"+i) == "yes":
@@ -174,8 +226,7 @@ class MotionEngine:
                     last = now
                     if not active:
                         active = True
-                        self.history.append({"camera":entity,"time":time.time(),"level":100})
-                        self.store.async_delay_save(lambda: {"items":list(self.history)},5)
+                        self.record_event({"camera":entity,"time":time.time(),"level":100})
                         self.hass.bus.async_fire("tiny_liveboard_motion",{"camera":entity,"level":100,"source":external})
                         for action in ("snapshot","record"):
                             try:

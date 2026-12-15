@@ -33,7 +33,7 @@ class RadarCatalog:
             try:
                 async with self.session.get(
                     BASE + "/collections/composite/items", params=params,
-                    timeout=aiohttp.ClientTimeout(total=15)
+                    allow_redirects=False, timeout=aiohttp.ClientTimeout(total=15)
                 ) as response:
                     response.raise_for_status()
                     payload = await response.json(content_type=None)

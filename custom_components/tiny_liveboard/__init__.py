@@ -192,6 +192,14 @@ def validate_layout(config):
             card=widget.get("card")
             if not isinstance(card,dict) or not isinstance(card.get("type"),str) or not card["type"]:
                 raise ValueError("Invalid Lovelace card")
+            if card["type"] == "tiny-liveboard-reference":
+                if (any(not isinstance(card.get(key), str) or len(card[key]) > 255
+                        for key in ("dashboard", "view", "viewTitle", "cardType", "entity", "title"))
+                        or not re.fullmatch(r"[a-zA-Z0-9_-]*", card["dashboard"])
+                        or not card["view"] or not card["cardType"]
+                        or type(card.get("section")) is not int or not -1 <= card["section"] <= 10000
+                        or type(card.get("index")) is not int or not 0 <= card["index"] <= 10000):
+                    raise ValueError("Invalid Lovelace reference")
         elif kind not in ("news","calendar","clock","image","text","wall-status","wall-weather","wall-prices","wall-offers") and not isinstance(widget.get("entity"),str):
             raise ValueError("Invalid widget entity")
     for key in ("visibility","layers"):
@@ -221,12 +229,12 @@ def validate_screen_config(config):
     schedules = config.get("schedules", [])
     if not isinstance(profiles, dict) or len(profiles) > 100 or any(not isinstance(k,str) or not 1 <= len(k) <= 64 or not isinstance(v,dict) for k,v in profiles.items()):
         raise ValueError("Invalid profiles")
-    if not isinstance(screens,dict) or len(screens)>100 or any(not isinstance(k,str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}",k) or not isinstance(v,str) or v not in profiles for k,v in screens.items()):
+    if not isinstance(screens,dict) or len(screens)>100 or any(not isinstance(k,str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}",k) or not isinstance(v,str) or (v != "" and v not in profiles) for k,v in screens.items()):
         raise ValueError("Invalid screen assignments")
     if not isinstance(schedules,list) or len(schedules)>100:
         raise ValueError("Invalid schedules")
     for rule in schedules:
-        if not isinstance(rule,dict) or not isinstance(rule.get("screen"),str) or rule["screen"] not in screens or not isinstance(rule.get("profile"),str) or rule["profile"] not in profiles:
+        if not isinstance(rule,dict) or not isinstance(rule.get("screen"),str) or rule["screen"] not in screens or not isinstance(rule.get("profile"),str) or (rule["profile"] != "" and rule["profile"] not in profiles):
             raise ValueError("Unknown scheduled screen or profile")
         days=rule.get("days")
         if not isinstance(days,list) or not days or any(type(d) is not int or not 0<=d<=6 for d in days):
@@ -236,6 +244,10 @@ def validate_screen_config(config):
             raise ValueError("Invalid schedule interval")
     validate_layout(config)
     for profile in (config, *profiles.values()):
+        for slot in (0, 1):
+            sensor = profile.get(f"motionPersonSensor{slot}", "")
+            if not isinstance(sensor, str) or (sensor and not re.fullmatch(r"binary_sensor\.[a-z0-9_]{1,120}", sensor)):
+                raise ValueError("Invalid person sensor")
         if any(profile.get(f"rewind{slot}", "no") not in ("yes", "no") for slot in (0, 1)):
             raise ValueError("Invalid rewind settings")
         quota = profile.get("rewindQuotaGB", 8)
@@ -288,10 +300,11 @@ def view_config(config, user):
     result = redact(config) if allowed_profile(config, user, "") else {"_revision": config.get("_revision", 0)}
     profiles = {name: redact(profile_config(config, name))
                 for name in config.get("profiles", {}) if allowed_profile(config, user, name)}
-    screens = {name: profile for name, profile in config.get("screens", {}).items() if profile in profiles}
+    screens = {name: profile for name, profile in config.get("screens", {}).items() if profile in profiles or (profile == "" and allowed_profile(config, user, ""))}
     result.update(profiles=profiles, screens=screens,
                   schedules=[rule for rule in config.get("schedules", [])
-                             if rule["screen"] in screens and rule["profile"] in profiles])
+                             if rule["screen"] in screens and (rule["profile"] in profiles or
+                                 (rule["profile"] == "" and allowed_profile(config, user, "")))])
     return result
 
 
@@ -302,6 +315,30 @@ def request_config(hass, connection, msg):
         connection.send_error(msg["id"], "unauthorized", "Dashboard profile not permitted")
         return None
     return profile_config(config, name)
+
+
+def media_file_allowed(cfg, user, kind, name):
+    if user.is_admin:
+        return True
+    if kind == "rolling":
+        match = REWIND_NAME.fullmatch(name or "")
+        flag = "rewind"
+    else:
+        match = re.fullmatch(r"(.+)_\d{8}_\d{6}_[a-f0-9]{8}(?:_pre)?\.(?:jpg|png|mp4)", name or "")
+        flag = "capture"
+    cameras = {cfg[f"camera{slot}"].replace(".", "_") for slot in (0, 1)
+               if cfg.get(f"{flag}{slot}") == "yes" and not configured_stream(cfg, slot)
+               and camera_readable(user, cfg.get(f"camera{slot}"))}
+    return bool(match and match.group(1) in cameras)
+
+def playback_allowed(config, user, profile, kind, name):
+    if user is None or not user.is_active or not allowed_profile(config, user, profile):
+        return False
+    cfg = profile_config(config, profile)
+    if not user.is_admin and (user.id not in {x.strip() for x in str(cfg.get("captureUsers", "")).split(",")}
+            or cfg.get("captureAllowGallery") != "yes" or cfg.get("captureAllowPlayback") != "yes"):
+        return False
+    return media_file_allowed(cfg, user, kind, name)
 
 
 class PlaybackView(HomeAssistantView):
@@ -319,7 +356,11 @@ class PlaybackView(HomeAssistantView):
         if not data or data.get("closing"):
             raise web.HTTPNotFound()
         grant = data["playback"].get(token)
-        if not grant or grant[0] < time.monotonic():
+        if not grant or len(grant) != 5 or grant[0] < time.monotonic():
+            raise web.HTTPNotFound()
+        user = await self.hass.auth.async_get_user(grant[3])
+        if not playback_allowed(data["config"], user, grant[4], grant[1], grant[2]):
+            data["playback"].pop(token, None)
             raise web.HTTPNotFound()
         try:
             path = await self.hass.async_add_executor_job(
@@ -327,12 +368,16 @@ class PlaybackView(HomeAssistantView):
             )
         except (ValueError, OSError) as err:
             raise web.HTTPNotFound() from err
+        user = await self.hass.auth.async_get_user(grant[3])
+        if data.get("closing") or data["playback"].get(token) != grant or grant[0] < time.monotonic() or not playback_allowed(
+                data["config"], user, grant[4], grant[1], grant[2]):
+            raise web.HTTPNotFound()
         return web.FileResponse(path, headers={"Cache-Control": "private, no-store",
                                                "Referrer-Policy": "no-referrer"})
 
 
 async def async_setup_entry(hass, entry):
-    store = Store(hass, 1, DOMAIN)
+    store = Store(hass, 1, DOMAIN, private=True, atomic_writes=True)
     stored = await store.async_load() or {}
     legacy_config = {**entry.data, **stored}
     if stored.get("_layout_schema") == 2 and "weather" not in stored:
@@ -344,9 +389,9 @@ async def async_setup_entry(hass, entry):
     config = migrate_config(legacy_config)
     config["_layout_schema"] = 2
     if stored and config != legacy_config:
-        migration_backup = Store(hass, 1, DOMAIN + ".pre_migration")
+        migration_backup = Store(hass, 1, DOMAIN + ".pre_migration", private=True, atomic_writes=True)
         await migration_backup.async_save(stored)
-    hass.data[DOMAIN] = {"lightning": Lightning(async_get_clientsession(hass)), "radar": RadarCache(hass, async_get_clientsession(hass)), "dmi": DMIClient(async_get_clientsession(hass)), "media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "offers": Offers(hass, entry), "prices": WallPrices(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
+    hass.data[DOMAIN] = {"lightning": Lightning(async_get_clientsession(hass)), "radar": RadarCache(hass, async_get_clientsession(hass)), "dmi": DMIClient(async_get_clientsession(hass)), "media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "offers": Offers(hass, entry), "prices": WallPrices(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive", private=True, atomic_writes=True), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
     data = hass.data[DOMAIN]
     data["rolling"] = RollingArchive(hass, data["media"])
     await data["rolling"].configure(config)
@@ -377,12 +422,13 @@ async def async_setup_entry(hass, entry):
     await data["motion"].configure(data["config"])
     if not hass.data.get(DOMAIN + "_registered"):
         await hass.http.async_register_static_paths([StaticPathConfig("/tiny_liveboard", str(Path(__file__).parent / "frontend"), False)])
-        frontend.add_extra_js_url(hass, "/tiny_liveboard/appc-route.js?v=2")
+        frontend.add_extra_js_url(hass, "/tiny_liveboard/appc-route.js?v=0.1.54")
         hass.http.register_view(PlaybackView(hass))
         websocket_api.async_register_command(hass, get_config)
         websocket_api.async_register_command(hass, camera_media)
         websocket_api.async_register_command(hass, media_gallery)
         websocket_api.async_register_command(hass, rewind_history)
+        websocket_api.async_register_command(hass, archive_forecast)
         websocket_api.async_register_command(hass, share_contacts)
         websocket_api.async_register_command(hass, drive_status)
         websocket_api.async_register_command(hass, system_status)
@@ -424,7 +470,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-053", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.53.2",
+        "name": "tiny-liveboard-panel-054", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.54",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -526,6 +572,8 @@ async def import_config(hass, connection, msg):
     try:
         if len(json.dumps(msg["config"], allow_nan=False).encode()) > 512 * 1024:
             raise ValueError("Backup too large")
+        if msg["config"].get("_layout_schema", 0) not in (0, 1, 2):
+            raise ValueError("Unsupported backup schema")
         config = migrate_config(msg["config"])
         validate_screen_config(config)
     except (ValueError, TypeError, OverflowError, RecursionError):
@@ -578,6 +626,8 @@ async def save_config(hass, connection, msg):
         try:
             if len(json.dumps(msg["config"], allow_nan=False).encode()) > 512 * 1024:
                 raise ValueError("Configuration too large")
+            if msg["config"].get("_layout_schema", 0) not in (0, 1, 2):
+                raise ValueError("Unsupported backup schema")
             config = migrate_config(dict(msg["config"], _revision=revision + 1, _layout_schema=2))
             config["_layout_generation"] = data["config"].get("_layout_generation", 0)
             validate_screen_config(config)
@@ -804,7 +854,7 @@ async def get_news(hass, connection, msg):
 async def screen_heartbeat(hass, connection, msg):
     data=hass.data[DOMAIN]
     assigned = data["config"].get("screens", {}).get(msg["screen"])
-    if not assigned or not allowed_profile(data["config"], connection.user, assigned):
+    if assigned is None or not allowed_profile(data["config"], connection.user, assigned):
         connection.send_error(msg["id"],"unknown_screen","Screen not registered")
         return
     if not allowed_profile(data["config"], connection.user, msg["profile"]):
@@ -893,6 +943,19 @@ async def drive_status(hass, connection, msg):
     })
 
 
+@websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/archive_forecast"})
+@websocket_api.require_admin
+@active_response
+async def archive_forecast(hass, connection, msg):
+    engine = hass.data[DOMAIN]["rolling"]
+    try:
+        result = await hass.async_add_executor_job(engine.storage_forecast, tuple(engine.tasks), engine.quota)
+    except OSError:
+        connection.send_error(msg["id"], "storage_unavailable", "Lagerstatus er ikke tilgængelig.")
+        return
+    connection.send_result(msg["id"], result)
+
+
 @websocket_api.websocket_command({
     vol.Required("type"): "tiny_liveboard/rewind",
     vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)),
@@ -934,7 +997,7 @@ async def rewind_history(hass, connection, msg):
         return
     items = await hass.async_add_executor_job(engine.listing, entity)
     now = time.time()
-    markers = [{"time": event["time"]} for event in hass.data[DOMAIN]["motion"].history
+    markers = [{"time": event["time"], "kind": "person" if event.get("kind") == "person" else "motion"} for event in hass.data[DOMAIN]["motion"].recent_history()
                if event.get("camera") == entity and type(event.get("time")) in (int, float)
                and now - 86400 <= event["time"] <= now]
     connection.send_result(msg["id"], {
@@ -979,18 +1042,7 @@ async def media_gallery(hass, connection, msg):
             return
 
     def allowed_file(name):
-        if connection.user.is_admin:
-            return True
-        if msg.get("kind") == "rolling":
-            match = REWIND_NAME.fullmatch(name or "")
-            flag = "rewind"
-        else:
-            match = re.fullmatch(r"(.+)_\d{8}_\d{6}_[a-f0-9]{8}(?:_pre)?\.(?:jpg|png|mp4)", name or "")
-            flag = "capture"
-        cameras = {cfg[f"camera{slot}"].replace(".", "_") for slot in (0, 1)
-                   if cfg.get(f"{flag}{slot}") == "yes" and not configured_stream(cfg, slot)
-                   and camera_readable(connection.user, cfg.get(f"camera{slot}"))}
-        return bool(match and match.group(1) in cameras)
+        return media_file_allowed(cfg, connection.user, msg.get("kind"), name)
     if msg["action"] != "list" and not allowed_file(msg.get("file")):
         connection.send_error(msg["id"], "unauthorized", "Camera media not permitted")
         return
@@ -1021,7 +1073,7 @@ async def media_gallery(hass, connection, msg):
             while len(grants) >= 256:
                 del grants[next(iter(grants))]
             token = secrets.token_urlsafe(32)
-            grants[token] = (now + 3600, msg["kind"], msg["file"])
+            grants[token] = (now + 3600, msg["kind"], msg["file"], connection.user.id, msg.get("profile", ""))
             result = {"url": "/api/tiny_liveboard/playback/" + token}
         connection.send_result(msg["id"], result)
     except MediaError as err:
@@ -1032,7 +1084,7 @@ async def media_gallery(hass, connection, msg):
 @websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/motion_history", vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64))})
 @active_response
 async def motion_history(hass, connection, msg):
-    history = list(reversed(hass.data[DOMAIN]["motion"].history))
+    history = list(reversed(hass.data[DOMAIN]["motion"].recent_history()))
     cfg = request_config(hass, connection, msg)
     if cfg is None:
         return

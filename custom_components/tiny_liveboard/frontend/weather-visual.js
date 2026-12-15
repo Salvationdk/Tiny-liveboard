@@ -1,4 +1,4 @@
-import {el} from "./wall-utils.js?v=0.1.53";
+import {el} from "./wall-utils.js?v=0.1.54";
 const WEATHER = {
   sunny: ["☀", "Sol"], clear: ["☀", "Klart"], "clear-night": ["☾", "Klart"],
   partlycloudy: ["🌤", "Delvist skyet"], cloudy: ["☁", "Overskyet"],
@@ -56,7 +56,7 @@ function syncWeatherVisibility(){
     root.dataset.tlDocumentVisible=String(!document.hidden);
   }
   if(!weatherRoots.size&&weatherCleanup){
-    weatherCleanup.disconnect();weatherCleanup=null;
+    weatherCleanup=null;
     clearInterval(weatherSweep);weatherSweep=null;
     weatherObserver?.disconnect();weatherObserver=null;
     document.removeEventListener("visibilitychange",syncWeatherVisibility);
@@ -67,8 +67,7 @@ function observeWeather(root){
   weatherRoots.add(root);
   if(!weatherCleanup){
     document.addEventListener("visibilitychange",syncWeatherVisibility);
-    weatherCleanup=new MutationObserver(syncWeatherVisibility);
-    weatherCleanup.observe(document.documentElement,{childList:true,subtree:true});
+    weatherCleanup=true;
     weatherSweep=setInterval(syncWeatherVisibility,15000);
   }
   if(typeof IntersectionObserver!=="undefined"){

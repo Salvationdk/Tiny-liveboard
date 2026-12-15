@@ -1,9 +1,12 @@
+function clockZone(zone){
+  try{new Intl.DateTimeFormat("da-DK",{timeZone:zone}).format(0);return zone}catch{return "UTC"}
+}
 export function refreshWidgetClock(body,widget,hass){
-  const now=new Date(),zone=widget.clockZone&&widget.clockZone!=="local"?widget.clockZone:hass.config?.time_zone||"UTC";
+  const now=new Date(),zone=clockZone(widget.clockZone&&widget.clockZone!=="local"?widget.clockZone:hass.config?.time_zone||"UTC");
   const key=[Math.floor(now.getTime()/(widget.clockSeconds?1000:60000)),zone,widget.clockFormat,widget.clockDate,widget.clockStyle,widget.clockDateStyle,widget.clockSeconds].join("/");
   if(body.clockKey===key)return;
   body.clockKey=key;
-  const date=widget.clockDate===false?"":now.toLocaleDateString("da-DK",{timeZone:zone,dateStyle:widget.clockDateStyle||"long"});
+  const date=widget.clockDate===false?"":now.toLocaleDateString("da-DK",{timeZone:zone,dateStyle:["short","long","full"].includes(widget.clockDateStyle)?widget.clockDateStyle:"long"});
   const time=now.toLocaleTimeString("da-DK",{timeZone:zone,hour:"2-digit",minute:"2-digit",...(widget.clockSeconds?{second:"2-digit"}:{}),hour12:widget.clockFormat==="12"});
   body.classList.toggle("tl-clock-analog",widget.clockStyle==="analog");
   if(widget.clockStyle!=="analog"){body.textContent=[date,time].filter(Boolean).join(" · ");return}
@@ -21,7 +24,7 @@ export function refreshWidgetClock(body,widget,hass){
 }
 
 export function refreshNewsClock(box,widget,hass){
-  const now=new Date(),timeZone=hass.config?.time_zone||"UTC";
+  const now=new Date(),timeZone=clockZone(hass.config?.time_zone||"UTC");
   const key=[Math.floor(now.getTime()/60000),timeZone,widget.clockFormat].join("/");
   if(box.clockKey===key||!box.firstElementChild||!box.lastElementChild)return;
   box.clockKey=key;

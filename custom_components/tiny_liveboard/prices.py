@@ -19,7 +19,10 @@ DENMARK = ZoneInfo("Europe/Copenhagen")
 
 
 def finite(value):
-    return type(value) in (float, int) and math.isfinite(value)
+    try:
+        return type(value) in (float, int) and math.isfinite(value)
+    except OverflowError:
+        return False
 
 
 def longitude_zone(longitude):
@@ -30,25 +33,24 @@ def longitude_zone(longitude):
 
 def aggregate_spot(rows, now, zone):
     hours, days, quarters = defaultdict(list), defaultdict(list), {}
-    for row in rows:
+    for row in rows if isinstance(rows, list) else []:
         try:
             if row["PriceArea"] != zone or not finite(row["DayAheadPriceDKK"]):
                 continue
             stamp = datetime.fromisoformat(row["TimeUTC"])
             stamp = stamp.replace(tzinfo=timezone.utc) if stamp.tzinfo is None else stamp.astimezone(timezone.utc)
             amount = row["DayAheadPriceDKK"] / 1000
-        except (KeyError, ValueError, TypeError):
+        except (KeyError, ValueError, TypeError, OverflowError):
             continue
-        day = stamp.astimezone(DENMARK).date().isoformat()
+        if stamp.minute % 15 or stamp.second or stamp.microsecond:
+            continue
         quarters[stamp] = amount
-        hours[stamp.replace(minute=0, second=0, microsecond=0)].append(amount)
 
     for stamp, amount in quarters.items():
         days[stamp.astimezone(DENMARK).date().isoformat()].append(amount)
-    hours.clear()
-    for stamp, amount in quarters.items():
         hours[stamp.replace(minute=0, second=0, microsecond=0)].append(amount)
-    current = now.replace(minute=now.minute // 15 * 15, second=0, microsecond=0)
+    utc_now = now.astimezone(timezone.utc)
+    current = utc_now.replace(minute=utc_now.minute // 15 * 15, second=0, microsecond=0)
     today = now.astimezone(DENMARK).date().isoformat()
     def avg(values):
         return sum(values) / len(values) if values else None
@@ -66,26 +68,38 @@ def aggregate_spot(rows, now, zone):
 
 def closest_station(rows, latitude, longitude):
     candidates = []
-    for row in rows:
-        coordinates = row.get("coordinates") or {}
-        lat, lon = coordinates.get("latitude"), coordinates.get("longitude")
-        if not (finite(lat) and finite(lon)):
+    if not (finite(latitude) and finite(longitude) and -90 <= latitude <= 90 and -180 <= longitude <= 180):
+        return None
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
             continue
-        for price in row.get("prices") or []:
-            if "95" not in str(price.get("product_name", "")) or not finite(price.get("price")) or price["price"] <= 0:
+        coordinates = row.get("coordinates")
+        if not isinstance(coordinates, dict):
+            continue
+        lat, lon = coordinates.get("latitude"), coordinates.get("longitude")
+        if not (finite(lat) and finite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180):
+            continue
+        prices = row.get("prices")
+        for price in prices if isinstance(prices, list) else []:
+            if not isinstance(price, dict) or "95" not in str(price.get("product_name", "")) or not finite(price.get("price")) or price["price"] <= 0:
                 continue
             p1, p2 = math.radians(latitude), math.radians(lat)
             dx = math.radians(lon-longitude)
             chord = math.sin((p2-p1)/2)**2 + math.cos(p1)*math.cos(p2)*math.sin(dx/2)**2
             distance = 12742 * math.asin(math.sqrt(min(1, max(0, chord))))
             if distance <= 100:
-                candidates.append({"id":str(row.get("facility_number","")), "value":price["price"],
+                ident = row.get("facility_number")
+                station_id = str(ident).strip() if type(ident) in (str, int) else ""
+                candidates.append({"id":station_id, "value":price["price"],
                                    "name":", ".join(part for part in (
                                        " ".join(str(row.get(field,"")).strip() for field in ("street","house_number")).strip(),
                                        str(row.get("city","")).strip()) if part),
-                                   "distance":round(distance, 1), "updated":row.get("last_updated_time")})
+                                   "distance":distance, "updated":row.get("last_updated_time")})
             break
-    return min(candidates, key=lambda row: row["distance"], default=None)
+    station = min(candidates, key=lambda row: row["distance"], default=None)
+    if station:
+        station["distance"] = round(station["distance"], 1)
+    return station
 
 
 class WallPrices:
@@ -93,6 +107,7 @@ class WallPrices:
         self.hass = hass
         self.cache = {}
         self.lock = asyncio.Lock()
+        self.fetch_locks = {key: asyncio.Lock() for key in ("ok", "DK1", "DK2")}
         self.store = Store(hass, 1, "tiny_liveboard.fuel_history", private=True, atomic_writes=True)
 
     async def fetch(self, url, params=None):
@@ -113,13 +128,13 @@ class WallPrices:
             return {}
 
     async def cached(self, key, ttl, url, params=None):
-        async with self.lock:
+        async with self.fetch_locks[key]:
             now = time.monotonic()
             value = self.cache.get(key)
-            if value and now-value[0] < (ttl if value[1] else 120):
+            if value and value[2] == params and now-value[0] < (ttl if value[1] else 120):
                 return value[1]
             result = await self.fetch(url, params)
-            self.cache[key] = (now,result)
+            self.cache[key] = (time.monotonic(), result, params)
             return result
 
     async def get(self, region):
@@ -136,13 +151,28 @@ class WallPrices:
                 "sort":"TimeUTC asc", "limit":"4000",
             }))
         result=await asyncio.gather(*tasks)
+        now=datetime.now(timezone.utc)
+        today=now.astimezone(DENMARK).date()
         station=closest_station(result[0].get("items",[]),lat,lon) if finite(lat) and finite(lon) else None
-        if station:
+        if station and station["id"]:
             async with self.lock:
                 try:
                     stored=await self.store.async_load() or {}
+                    if not isinstance(stored, dict):
+                        stored = {}
                     day=today.isoformat()
                     history=stored.get(station["id"],{})
+                    if not isinstance(history, dict):
+                        history = {}
+                    clean = {}
+                    for key, price in history.items():
+                        try:
+                            parsed = datetime.fromisoformat(key).date().isoformat()
+                            if parsed == key <= day and finite(price) and price > 0:
+                                clean[key] = price
+                        except (TypeError, ValueError):
+                            continue
+                    history = clean
                     if history.get(day)!=station["value"]:
                         history={**history,day:station["value"]}
                         stored[station["id"]]=dict(sorted(history.items())[-180:])

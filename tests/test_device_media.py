@@ -211,3 +211,33 @@ def test_rewind_archive_expiry_and_protected_clip_source(tmp_path, monkeypatch):
     engine.clipping.clear()
     archive._maintain()
     assert not expired.exists() and saved.exists()
+
+
+def test_archive_forecast_measured_rate_and_disk_reserve(tmp_path, monkeypatch):
+    import importlib
+    import sys
+    from types import ModuleType
+    package = ModuleType('test_forecast_components')
+    package.__path__ = [str(component)]
+    monkeypatch.setitem(sys.modules, package.__name__, package)
+    rolling = importlib.import_module(package.__name__ + '.rolling')
+    archive = rolling.RollingArchive(None, SimpleNamespace(root=tmp_path))
+    now = 100000
+    monkeypatch.setattr(rolling.time, 'time', lambda: now)
+    monkeypatch.setattr(rolling.shutil, 'disk_usage', lambda _: SimpleNamespace(free=3*1024**3))
+    monkeypatch.setattr(archive, '_entries', lambda: [(now-120, None, 1000000, 'camera_a')])
+    samples = {'camera.a': [{'modified': now-120, 'duration': 60, 'size': 15000000}],
+               'camera.b': [{'modified': now-120, 'duration': 60, 'size': 7500000}]}
+    monkeypatch.setattr(archive, 'listing', lambda entity: samples.get(entity, []))
+    result = archive.storage_forecast(tuple(samples), 8*1024**3)
+    assert result['cameras'][0]['bytes_per_second'] == 250000
+    assert result['daily_bytes'] == 32400000000
+    assert result['budget_bytes'] == 2*1024**3+1000000
+    assert result['estimated_hours'] == result['budget_bytes']/375000/3600
+    assert archive.storage_forecast(('camera.a','camera.c'), 8*1024**3)['estimated_hours'] is None
+    assert archive.storage_forecast((), 8*1024**3)['daily_bytes'] is None
+    samples['camera.a'][0]['duration'] = 59
+    assert archive.storage_forecast(('camera.a',), 8*1024**3)['estimated_hours'] is None
+    samples['camera.a'][0]['duration'] = 60
+    samples['camera.a'][0]['modified'] = now-3601
+    assert archive.storage_forecast(('camera.a',), 8*1024**3)['estimated_hours'] is None

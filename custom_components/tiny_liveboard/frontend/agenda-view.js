@@ -1,4 +1,4 @@
-import {el,button,offsetDay,dayKey,dateText,timeText} from "./wall-utils.js?v=0.1.53";
+import {el,button,offsetDay,dayKey,dateText,timeText} from "./wall-utils.js?v=0.1.54";
 function agendaForm(zone, date, profile, board, saved) {
   const toolbar=el("div","","wall-agenda-tools");
   const form=el("form","","wall-agenda-form");
@@ -285,6 +285,7 @@ export function agendaContent(root,board,dialog,header) {
             (event.holiday?"Helligdag":event.allDay?"Hele dagen":timeText(event.when*1000,zone))+" · "+event.title));
         if(!upcoming.childElementCount)upcoming.textContent="Ingen kommende begivenheder i perioden.";
         if(result.unavailable)upcoming.append(el("p","En valgt kalender er midlertidigt utilgængelig.","wall-muted"));
+        if(result.truncated)upcoming.append(el("p","Viser de første 300 aftaler i perioden samt helligdage.","wall-muted"));
       }
       renderEvents();
     }catch{

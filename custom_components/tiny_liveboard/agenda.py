@@ -191,20 +191,26 @@ class Agenda:
                 )
             except Exception:
                 return None
+            if not isinstance(events, (list, tuple)):
+                return None
             result = []
-            for event in events[:MAX_EVENTS]:
+            for event in events:
                 try:
-                    result.append(normalize_event({
+                    item = normalize_event({
                         "start": event.start, "end": event.end, "summary": event.summary,
                         "location": event.location,
-                    }, entity, zone))
+                    }, entity, zone)
+                    if item["when"] < end_at.timestamp() and item["until"] > start_at.timestamp():
+                        result.append(item)
                 except (AttributeError, ValueError, TypeError, OverflowError):
                     continue
-            return result
+            result.sort(key=lambda item: (item["when"], item["title"]))
+            return result[:MAX_EVENTS + 1]
 
         groups = await asyncio.gather(*(read(entity) for entity in entities))
         items = [item for group in groups if group is not None for item in group]
         items.sort(key=lambda item: (item["when"], item["entity"], item["title"]))
         visible = items[:MAX_EVENTS] + danish_holidays(start, end, zone)
         visible.sort(key=lambda item: (item["when"], not item.get("holiday"), item["entity"], item["title"]))
-        return {"items": visible, "unavailable": any(group is None for group in groups)}
+        return {"items": visible, "unavailable": any(group is None for group in groups),
+                "truncated": len(items) > MAX_EVENTS}

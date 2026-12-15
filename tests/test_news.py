@@ -70,3 +70,16 @@ def test_failed_source_without_embedded_name():
 def test_rss_with_html_content_type():
     data = b'\xef\xbb\xbf<?xml version="1.0"?><rss version="2.0"><channel><item><title>Headline</title><link>https://example.org/a</link></item></channel></rss>'
     assert news.parse_source(data, "https://example.org", "text/html")[0]["title"] == "Headline"
+
+
+def test_duplicate_news_prefers_confirmed_breaking_then_newest():
+    engine = news.NewsEngine(None)
+    old = {"title": "Samme artikel", "published": 1000, "received": 1000, "breaking": False,
+           "url": "https://example.org/a?utm_source=old", "body": "old"}
+    new = {**old, "published": 1100, "received": 1100, "body": "new", "url": "https://example.org/a"}
+    engine.items = {"DR": [old], "TV 2": [new]}
+    assert [item["body"] for item in engine.combined(["DR", "TV 2"], 1200)] == ["new"]
+    engine.items["DR"] = [{**old, "breaking": True}]
+    assert engine.combined(["DR", "TV 2"], 1200)[0]["breaking"] is True
+    engine.status["DR"] = {"ok": False}
+    assert engine.combined(["DR", "TV 2"], 1200)[0]["body"] == "new"

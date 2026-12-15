@@ -1,4 +1,19 @@
-import {el,button} from "./wall-utils.js?v=0.1.53";
+import {el,button} from "./wall-utils.js?v=0.1.54";
+export function radarFrameCache(load, maxBytes=16*1024*1024, maxFrames=12){
+  const entries=new Map(), pending=new Map();let bytes=0, closed=false;
+  return {async get(id){
+    if(closed)throw Error("Radar closed");
+    if(entries.has(id)){const data=entries.get(id);entries.delete(id);entries.set(id,data);return data}
+    if(pending.has(id))return pending.get(id);
+    const request=Promise.resolve().then(()=>load(id)).then(data=>{
+      if(!data||typeof data.png!=="string"||!data.png)throw Error("Missing PNG");
+      const size=data.png.length*2;
+      if(!closed&&size<=maxBytes){while(entries.size&&(entries.size>=maxFrames||bytes+size>maxBytes)){const key=entries.keys().next().value;bytes-=entries.get(key).png.length*2;entries.delete(key)}entries.set(id,data);bytes+=size}
+      return data;
+    }).finally(()=>pending.delete(id));
+    pending.set(id,request);return request;
+  },clear(){closed=true;entries.clear();pending.clear();bytes=0}};
+}
 export function radarView(root,board,dialog,header,design={}) {
   const interval=Math.max(200,Math.min(2000,Number(design.radarSpeed)||700));
   const panel=el("section","","tl-radar"), controls=el("div","","tl-radar-controls");
@@ -30,8 +45,9 @@ export function radarView(root,board,dialog,header,design={}) {
   const slider=el("input");slider.type="range";slider.min="0";slider.max="0";slider.value="0";
   slider.setAttribute("aria-label","Radartidspunkt");
   let frames=[], index=0, generation=0, playing=false, timer=null, zoom=1, closed=false;
-  const cache=new Map(), profile=board.newsProfileName();
+  const profile=board.newsProfileName();
   const api=(type,extra={})=>board._hass.callWS({type:"tiny_liveboard/"+type,profile,...extra});
+  const cache=radarFrameCache(scan=>api("radar_image",{scan}));
   const play=button("▶ Afspil",()=>{playing?stop():start()});
   let playbackToken=0;
   function stop(){playing=false;playbackToken++;clearTimeout(timer);play.textContent="▶ Afspil"}
@@ -49,8 +65,7 @@ export function radarView(root,board,dialog,header,design={}) {
     index=i;slider.value=String(i);const token=++generation, frame=frames[i];
     status.textContent="Henter "+new Date(frame.datetime).toLocaleTimeString("da-DK")+"…";
     try{
-      let data=cache.get(frame.id);
-      if(!data){data=await api("radar_image",{scan:frame.id});if(closed)return;cache.set(frame.id,data);while(cache.size>12)cache.delete(cache.keys().next().value)}
+      const data=await cache.get(frame.id);
       if(closed||token!==generation)return;
       if(typeof data.png!=="string"||!data.png)throw Error("Missing PNG");
       image.src="data:image/png;base64,"+data.png;
@@ -62,14 +77,16 @@ export function radarView(root,board,dialog,header,design={}) {
       status.textContent="DMI · "+new Date(frame.datetime).toLocaleString("da-DK")+" · Reflektivitet (dBZ)"+(frame.stale?" · Forældede data (DMI utilgængelig)":"");
     }catch{if(!closed&&token===generation){status.textContent="Radarbilledet kunne ikke hentes.";image.removeAttribute("src");overlay.replaceChildren();marker.hidden=true;stop()}}
   }
+  let refreshing=false;
   async function refresh(){
+    if(refreshing||closed)return;refreshing=true;clearTimeout(seekTimer);
     stop();const token=++generation;
     try{const data=await api("radar_frames");if(closed||token!==generation)return;
       frames=Array.isArray(data.frames)?data.frames:[];slider.max=String(Math.max(0,frames.length-1));
       if(frames.length){await show(frames.length-1);if(design.radarAutoPlay&&!closed&&!matchMedia('(prefers-reduced-motion: reduce)').matches)start();}else{status.textContent="Ingen radarbilleder tilgængelige.";image.removeAttribute("src");overlay.replaceChildren();marker.hidden=true}
-    }catch{if(!closed&&token===generation)status.textContent="DMI-radar er utilgængelig."}
+    }catch{if(!closed&&token===generation)status.textContent="DMI-radar er utilgængelig."}finally{refreshing=false}
   }
-  slider.oninput=()=>{stop();void show(Number(slider.value))};
+  let seekTimer;slider.oninput=()=>{stop();clearTimeout(seekTimer);generation++;seekTimer=setTimeout(()=>void show(Number(slider.value)),120)};
   const full=button("⛶ Fuldskærm",()=>{panel.classList.toggle("tl-radar-full");full.textContent=panel.classList.contains("tl-radar-full")?"Afslut fuldskærm":"⛶ Fuldskærm"});
   controls.append(play,button("−",()=>scale(zoom-.5)),button("+",()=>scale(zoom+.5)),button("Nulstil",()=>scale(1)),full,button("Opdater",()=>void refresh()));
   const legend=el("div","","tl-radar-legend");
@@ -79,7 +96,7 @@ export function radarView(root,board,dialog,header,design={}) {
   panel.append(controls,viewport,slider,status,legend);
   root.append(panel);
   const refreshTimer=design.radarAutoRefresh?setInterval(()=>{if(!document.hidden&&!closed)void refresh()},60000*(Number(design.radarRefresh)||5)):null;
-  const cleanup=()=>{if(closed)return;dialog.removeEventListener("close",cleanup);clearInterval(detachTimer);closed=true;stop();clearInterval(refreshTimer);generation++;cache.clear();lightningCache=null;image.removeAttribute("src")};
+  const cleanup=()=>{if(closed)return;dialog.removeEventListener("close",cleanup);clearInterval(detachTimer);clearTimeout(seekTimer);closed=true;stop();clearInterval(refreshTimer);generation++;cache.clear();lightningCache=null;image.removeAttribute("src")};
   const detachTimer=setInterval(()=>{if(!dialog.isConnected||!dialog.open||!root.isConnected)cleanup()},5000);
   dialog.addEventListener("close",cleanup,{once:true});
   void refresh();

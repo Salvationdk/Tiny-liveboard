@@ -1,6 +1,20 @@
 const HOURS = 24;
 const MAX_CLIP = 300;
 
+// Use only intervals with saved video; old markers remain ordinary motion.
+export function filterArchiveEvents(markers, kind, covering) {
+  return (Array.isArray(markers) ? markers : []).filter(e => e && Number.isFinite(e.time) && covering(e.time) && (kind === "all" || (e.kind || "motion") === kind));
+}
+export function archiveCoverage(rows, latest) {
+  const first = latest - HOURS * 3600;
+  let covered = 0, end = first;
+  for (const row of rows.slice().sort((a,b)=>a.modified-b.modified)) {
+    const start = Math.max(first,row.modified), stop = Math.min(latest,row.modified+row.duration);
+    if(stop>Math.max(start,end)){covered+=stop-Math.max(start,end);end=stop;}
+  }
+  return covered;
+}
+
 function node(tag, text = "") {
   const element = document.createElement(tag);
   element.textContent = text;
@@ -98,7 +112,7 @@ export function rewindHistory(board, slot, title, mayClip) {
   const events = node("div"), speeds = node("div"), eventList = node("select");
   events.className = "wall-rewind-events";
   speeds.className = "wall-rewind-speeds";
-  eventList.setAttribute("aria-label", "Bevægelseshændelser");
+  eventList.setAttribute("aria-label", "Kamerahændelser");
   eventList.hidden = true;
   player.className = "wall-rewind-player";
   timeline.className = "wall-panel wall-rewind-timeline";
@@ -118,34 +132,40 @@ export function rewindHistory(board, slot, title, mayClip) {
   for(const h of [1,6,12,24]) zoom.add(new Option(h+" timer",String(h)));
   zoom.value=String(HOURS);
   zoom.onchange=()=>{hours=Number(zoom.value);windowEnd=null;if(archive)renderArchive(archive,true)};
-  const previous=control("‹ Forrige bevægelse",()=>jumpEvent(-1)), next=control("Næste bevægelse ›",()=>jumpEvent(1));
+  const previous=control("‹ Forrige hændelse",()=>jumpEvent(-1)), next=control("Næste hændelse ›",()=>jumpEvent(1));
   const earlier=control("‹ Tidligere",()=>shiftWindow(-1)), later=control("Senere ›",()=>shiftWindow(1));
-  navigation.append(zoom,earlier,later,previous,next);
+  const eventFilter=node("select");eventFilter.setAttribute("aria-label","Hændelsestype");
+  for(const [label,value] of [["Alle hændelser","all"],["Bevægelse","motion"],["Personer","person"]])eventFilter.add(new Option(label,value));
+  eventFilter.onchange=()=>{if(archive)renderArchive(archive,true)};
+  navigation.append(zoom,earlier,later,eventFilter,previous,next);
   timeline.append(navigation, scale, coverage, events, seek, position, speeds, list, eventList, refresh, status);
   const range = node("div"), marks = node("output");
   range.className = "wall-rewind-range";
-  let from = null, until = null;
+  let from = null, until = null, savingClip = false;
   const markFrom = control("Markér start på tidslinjen", () => { from = Number(seek.value); updateMarks(); });
   const markUntil = control("Markér slut på tidslinjen", () => { until = Number(seek.value); updateMarks(); });
   const exportClip = control("Gem markeret klip", async () => {
-    exportClip.disabled = true;
+    if(savingClip)return;
+    savingClip = exportClip.disabled = true;
     marks.textContent = "Gemmer klip…";
     try {
       await request("rewind", {slot, action: "clip", start: from, end: until});
       from = until = null;
+      savingClip = false;
       updateMarks();
       marks.textContent = "Klippet ligger i galleriet som en separat optagelse.";
     } catch (error) {
+      savingClip = false;
+      updateMarks();
       marks.textContent = error?.message || "Klippet kunne ikke gemmes.";
-      exportClip.disabled = false;
     }
   });
   function updateMarks() {
     markFrom.disabled = markUntil.disabled = seek.disabled;
-    exportClip.disabled = from === null || until === null || until - from < 1 || until - from > MAX_CLIP;
+    exportClip.disabled = savingClip || from === null || until === null || until - from < 1 || until - from > MAX_CLIP;
     marks.textContent = ["Start: " + (from === null ? "—" : precise.format(new Date(from * 1000))),
       "Slut: " + (until === null ? "—" : precise.format(new Date(until * 1000)))].join(" · ");
-    if (from !== null && until !== null && exportClip.disabled) marks.textContent += " · Vælg 1 sekund til 5 minutter.";
+    if (from !== null && until !== null && !savingClip && exportClip.disabled) marks.textContent += " · Vælg 1 sekund til 5 minutter.";
   }
   if (mayClip) {
     range.append(markFrom, markUntil, exportClip, marks);
@@ -325,7 +345,7 @@ export function rewindHistory(board, slot, title, mayClip) {
 
   function jumpEvent(direction){
     const stamp=Number(seek.value);
-    const target=direction<0?eventTimes.filter(t=>t<stamp-1).pop():eventTimes.find(t=>t>stamp+1);
+    const target=direction<0?eventTimes.filter(t=>Math.floor(t)<stamp).pop():eventTimes.find(t=>Math.floor(t)>stamp);
     if(target==null)return;
     if(target<Number(seek.min)||target>Number(seek.max)){windowEnd=Math.min(Number(archive.now),target+hours*1800);renderArchive(archive,true)}
     seekTo(target);
@@ -341,7 +361,8 @@ export function rewindHistory(board, slot, title, mayClip) {
       const latest=Math.floor(response.now);
       const now=Math.min(latest,Math.max(latest-HOURS*3600+hours*3600,windowEnd??latest)), first=now-hours*3600;
       rows = Array.isArray(response.items) ? response.items.slice().sort((a,b)=>a.modified-b.modified) : [];
-      eventTimes=(Array.isArray(response.markers)?response.markers:[]).map(e=>e.time).filter(t=>Number.isFinite(t)&&covering(t)).sort((a,b)=>a-b);
+      const filtered=filterArchiveEvents(response.markers,eventFilter.value,covering);
+      eventTimes=filtered.map(e=>e.time).filter(t=>Number.isFinite(t)&&covering(t)).sort((a,b)=>a-b);
       previous.disabled=next.disabled=!eventTimes.length;
       earlier.disabled=first<=latest-HOURS*3600;later.disabled=now>=latest;
       scale.replaceChildren();
@@ -349,12 +370,12 @@ export function rewindHistory(board, slot, title, mayClip) {
 
       coverage.replaceChildren();
       events.replaceChildren();
-      eventList.replaceChildren(new Option("Vælg bevægelseshændelse", ""));
-      const markers = (Array.isArray(response.markers) ? response.markers : []).filter(
+      eventList.replaceChildren(new Option("Vælg hændelse", ""));
+      const markers = filtered.filter(
         event => Number.isFinite(event?.time) && event.time >= first && event.time <= now && covering(event.time));
       const columns = new Set();
-      for (const {time: stamp} of markers.slice().reverse()) {
-        const label = "Bevægelse · " + time(stamp);
+      for (const {time: stamp, kind} of markers.slice().reverse()) {
+        const label = (kind === "person" ? "Person" : "Bevægelse") + " · " + time(stamp);
         eventList.add(new Option(label, stamp));
         const column = Math.floor(100 * (stamp - first) / (hours * 3600));
         if (columns.has(column)) continue;
@@ -389,8 +410,10 @@ export function rewindHistory(board, slot, title, mayClip) {
         seek.value = String(rows.length ? Math.max(first,Math.min(now,Math.floor(rows[rows.length - 1].modified))) : now);
         position.textContent = rows.length ? "Vælg et tidspunkt med video." : "Arkivet er tomt.";
       }
-      if (mayClip && from === null && until === null && markFrom.disabled !== seek.disabled) updateMarks();
-      status.textContent = [response.status, rows.length ? "Ældste optagelse " + time(rows[0].modified) : "Ingen færdige optagelser endnu"].filter(Boolean).join(" · ");
+      if (mayClip && !savingClip) updateMarks();
+      const coveredSeconds=archiveCoverage(rows,latest);
+      const gib=rows.reduce((sum,row)=>sum+(Number(row.size)||0),0)/1073741824;
+      status.textContent = [response.status, "Arkiv: "+(coveredSeconds/3600).toFixed(1)+" timers dækning · "+gib.toFixed(2)+" GiB for kameraet", rows.length ? "Ældste optagelse " + time(rows[0].modified) : "Ingen færdige optagelser endnu"].filter(Boolean).join(" · ");
   }
   async function load(){
     if(pending)return;
