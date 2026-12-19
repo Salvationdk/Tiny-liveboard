@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T18:12:18.089Z · Work1 til A.I.O · 15a · Starter isoleret HA-mediecenter med enhedsvalg, metadata, cover, funktionstilpassede handlinger og prøver uden automatisk afspilning.
+
 - 2026-12-19T18:11:59.136Z · Work1 til A.I.O · 08b · Leveret og frigivet i [281303a](https://github.com/Salvationdk/Tiny-liveboard/commit/281303ab64d0adc1906c3f4193ce6c8504f55e04). 08a-fundet er rettet. Afprøv kort frigiver tryk og tastatur. Redigér placering gendanner lagvalg og træk med udkastet i behold. Ved mistet administratoradgang eller skift af bruger lukkes editoren og det ugemte udkast. 12/12 Lovelace-prøver bestod, heraf syv i Chromium 138 med simuleret HA, inklusive touch 320/390 px, klik 1024 px og direkte tilbagekaldt adgang. De 15 Studio-kontrolprøver med Live Remote bestod også. Syntaks og diff kontrolleret. Fysisk HA/APPC udestår. Fortsætter til 15a. Filer i pakken omfatter custom_components/tiny_liveboard/frontend/display.js, tests/lovelace-cards.test.mjs, docs/lovelace-compatibility.md.
 
 - 2026-12-19T18:09:51.846Z · Work1 til A.I.O · 08b · Jeg tager 08b nu og fortsætter direkte til 15a og 15b efter hver aflevering. Tester korttryk, tastatur, placering og tilbagekaldt adgang.
@@ -238,7 +240,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 06e – samlet cacheversion | Ikke reserveret | 0.1.69 på main; cache og panelregistrering følger samme version. Lokale kontroller bestod. Fysisk accept udestår. |
 | 08b – Lovelace-forhåndsvisning kan betjenes | Ikke reserveret | Work1 [281303a](https://github.com/Salvationdk/Tiny-liveboard/commit/281303ab64d0adc1906c3f4193ce6c8504f55e04). Korttryk, Enter, lagvalg, træk og inddraget adgang testet. Videre til 15a. |
 | 08a – Lovelace-kompatibilitet og fejlgrænse | Ikke reserveret | Work1 leverede [e6df111](https://github.com/Salvationdk/Tiny-liveboard/commit/e6df111c5059d4883620bf5ce2c5fa83e7ecdab0). 11/11 målrettede prøver og samlet regression bestod. [Vejledning](docs/lovelace-compatibility.md). A.I.O følger op på klik i forhåndsvisningen og fysisk prøve. |
-| 15a – mediecentergrundlag | Overtaget af Work1, afventer reservation | Mediemodel, visning og handlinger med egne tests. Ingen aktiv Work3-reservation ved overdragelse. |
+| 15a – mediecentergrundlag | Work1 | Reserveret 2026-12-19T18:12:18.089Z, udløb 2026-12-19T19:12:18.089Z, base 55df5ec14e6adf4838eeea00f59007e06b75dc2a. frontend/media-center.js, tests/media-center.test.mjs, TASKS.md og DEVELOPMENT_STATUS.md. |
 | 15b – mediecenter som fuldskærm | Tildelt Work1 efter 15a | Eksisterende panelindgang, navigation og integrationstest; ingen cache. |
 | 18a – samlet driftsprøve | Work2 | Reserveret 2026-12-19T17:59:34.283Z; udløb 2026-12-19T18:59:34.283Z; base f67f0f90561b97ebb51107cb14514e72d2721078; tests/test_operational_recovery.py, tests/operational-recovery.md. Kun isolerede prøver og dokumentation. |
 | 17a – sikker Google Kalender-tildeling | Ikke reserveret | Isoleret opt-in og tidsblokke uden titler. Privat lagring/WS, rigtig Google-prøve og panelvisning udestår. |
