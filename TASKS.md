@@ -43,8 +43,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 | 04c – skabeloner i Studio | Ikke reserveret | Leveret i 0.1.67. Studio har skitsevisning, anvendelse i udkast og fortryd. |
 | 05a – TimeSwitch, ugeplan og aktivt valg | Ikke reserveret | ChatGPT leverede 0.1.66. Skærmplanen kan gemmes separat. Fysisk test udestår. |
 | 05b – manuelt skift | Ikke reserveret | Leveret af A.I.O i 0.1.68: menu, afgrænset swipe og tilbage til automatisk valg. Fysisk test udestår. |
-| 06a – rotationsgrundlag | Work1 | Reserveret 2026-12-19T12:38:31.750Z; udløb 2026-12-19T13:38:31.750Z; base 27df0ec302297aea5f6664205408622eb4f34a0e; nyt isoleret rotationsmodul rotation.js og tests/rotation.test.mjs. Ingen display.js eller cacheversion. |
-| 06b–07 – hændelser og kontrolcenter | Ikke tildelt | Afventer rotationsgrundlag |
+| 06a – rotationsgrundlag | Ikke reserveret | Isoleret motor leveret af Work1 ([commit](https://github.com/Salvationdk/Tiny-liveboard/commit/8ce2492728ff4468e08fedc17f3312e708fa0352)); 6 Node-tests bestod. Tilkobling, lagring og fysisk test udestår. |
+| 06b–07 – hændelser og kontrolcenter | Ikke tildelt | Rotationsgrundlag klar; afgræns tilkobling og EventSwitch. |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
 | Fysisk HA/APPC-test | Nicolaj | Afventer installation |
 
@@ -67,6 +67,8 @@ Work1, Work2 og Work3 er navne på almindelige ChatGPT-chats, ikke Work-tilstand
 5. Brug almindelig chat og små udviklingspakker, når muligt. Ingen Actions, CI eller HACS-release; commits med [skip ci]. Rapportér ikke utestet kode som verificeret.
 
 ### Overdragelseslog
+
+- 2026-12-19 · Work1 · 06a afsluttet og frigivet. [Kodecommit](https://github.com/Salvationdk/Tiny-liveboard/commit/8ce2492728ff4468e08fedc17f3312e708fa0352): `custom_components/tiny_liveboard/frontend/rotation.js`, `tests/rotation.test.mjs`. 6 lokale Node-tests og syntakskontrol bestod. Hele repo kunne ikke klones i lokalt miljø (DNS); fuld regression ikke kørt. Rotation bruger synlighedsfiltrerede board-ID'er, 5–3600 sekunder, og viger for TimeSwitch, manuel styring og Live Remote. Ingen cacheversion eller display.js ændret. Næste: 06b, tilkobling af rotationsgrundlag med konfiguration, timer og EventSwitch efter koordinering.
 
 - 2026-12-19: Fælles protokol etableret af ChatGPT efter Nicolajs ønske. Version 0.1.61 var udgangspunkt ved overdragelsen. Google-live-test må ikke blokere øvrige pakker.
 
