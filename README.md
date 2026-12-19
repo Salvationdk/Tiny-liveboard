@@ -23,6 +23,10 @@ profile: Køkken
 
 Højde angives i pixels fra 240 til 2400. `profile` er valgfri. Brug én aktiv visning af samme kamera pr. skærm, når videoforbruget skal holdes nede.
 
+### Vælg et design i Studio
+
+Under **Layout → Tema og layoutindstillinger → Dashboardtemaer** kan du vælge **Neon Blue**, **Purple Glass**, **Emerald Tech** eller **Midnight**. **Tilpas paletten** kopierer farverne til et brugerdefineret tema, som du kan redigere. Tryk **Gem** for at anvende udkastet. Temavalget ændrer ikke placering af kort, skærmvalg eller tidsplaner.
+
 ### Brug Studio på telefonen
 
 Åbn **Layout**, og tryk **Forhåndsvisning** eller **Indstillinger** for at skifte visning på en smal skærm. Samme udkast og samme gemmeknap bruges i begge visninger. På en bred skærm er forhåndsvisning og indstillinger synlige samtidig.

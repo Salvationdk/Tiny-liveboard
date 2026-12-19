@@ -36,3 +36,5 @@ Status 16c: Studio tilbyder fornyet samtykke ved afvist kalenderadgang, uden at 
 Status for pakke 03a: Studio kan på smalle flader vise forhåndsvisning og indstillinger én ad gangen uden at nulstille udkastet. Brede flader beholder den todelte editor. Fysisk telefon/APPC-test udestår.
 
 Status for pakke 03b i 0.1.64. Studio har lagvalg og finjustering i forhåndsvisningen, med touch, tastatur og fortryd for ufuldstændige elementer. Afprøvet i Chromium med simuleret HA. Næste pakke er 04a med redigerbare temaer og bevarelse af eksisterende design.
+
+Status for pakke 04a: fire redigerbare designforvalg med farver, typografi og flader i den eksisterende Studio-temaeditor. Bevarer ældre layout, tema-ID'er og renderer. Genbrugelige layoutskabeloner og videre designarbejde hører til næste underpakke.

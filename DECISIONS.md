@@ -21,3 +21,5 @@
 - **02d normaliserer ved læsning, ikke på disk.** Der er én klientmodel for godkendte profilnøgler, board-ID'er, faste og planlagte skærmvalg og enhedstildelinger. Bevar prioriteten: Studio, eksplicit profil, board-link, eksisterende plan/skærm, enhedstildeling, formatvalg, standard. Kandidater fra manglende eller utilgængelige profiler oprettes ikke igen. Serverens rettigheder, eksisterende opbevaring og Live Remote-nøgler er fortsat uændrede.
 
 - **03a viser den samme Studio-editor på forskellige måder.** Ved højst 660 px tilgængelig editorbredde skifter Layout mellem forhåndsvisning og indstillinger efter brugerens valg, uden at genoprette elementer eller draft. Layoutdata, gemmeflow og Live Remote-protokol deles stadig med bred visning. Ingen container queries eller anden ny browserafhængighed.
+
+- **04a tilføjer temaer uden at overtage ældre valg.** Neon Blue, Purple Glass og Emerald Tech får særskilte ID'er; Midnight bevarer sine farver og oprindelige standarder. Forvalg og egne paletter bruger eksisterende redigerbare temafelter og samme preview/gemmeflow, uden ny lagerstruktur eller tvungen animation.

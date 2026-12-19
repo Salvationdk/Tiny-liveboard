@@ -1,6 +1,6 @@
-import {STORES, WALL_KINDS} from "./wall.js?v=0.1.64";
-import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.64";
-import {cloneConfig} from "./compat.js?v=0.1.64";
+import {STORES, WALL_KINDS} from "./wall.js?v=0.1.65";
+import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.65";
+import {cloneConfig} from "./compat.js?v=0.1.65";
 
 export const widgetKinds = [
   ["lovelace", "Lovelace-kort"], ["news","Nyhedsbjælke"],

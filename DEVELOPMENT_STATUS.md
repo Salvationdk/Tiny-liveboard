@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 0.1.65 · pakke 04a: fire redigerbare designforvalg
+
+Studio viser **Neon Blue**, **Purple Glass**, **Emerald Tech** og **Midnight**. Vælg et forvalg for at redigere i udkastet, og brug Tilpas paletten til egne farver. Gamle temaer, layouts og Live Remote Studio er uændrede. 52 Python-tests, 10 deltests, 38 Node-tests og statiske kontroller bestod; browsergengivelse af de nye temaer og fysisk HA/APPC-test udestår.
+
 ## 0.1.64 · pakke 03b · præcis placering og lag i Studio
 
 Vælg også overlappende Lovelace-kort og widgets fra laglisten i forhåndsvisningen. Flyt dem med touch eller tastatur i trin på 0,1 %, 1 % eller 5 %. Skjulte lag opfanger ikke tryk på elementerne bagved. Et afbrudt træk bevarer muligheden for at gentage. Fortryd og gentag gendanner også det valgte lag og ufærdige elementer. Live Remote og gemte layouts anvender fortsat kun konfigurerede elementer.

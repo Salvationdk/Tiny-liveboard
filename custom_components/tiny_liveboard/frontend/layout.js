@@ -1,4 +1,4 @@
-import { themedWeatherIcon, applyWeatherVisual } from "./weather-visual.js?v=0.1.64";
+import { themedWeatherIcon, applyWeatherVisual } from "./weather-visual.js?v=0.1.65";
 export const componentNames={c0:"Forhave",c1:"Baghave"};
 const weekdays=["Søn","Man","Tir","Ons","Tor","Fre","Lør"];
 const timePattern=/^([01]\d|2[0-3]):[0-5]\d$/;
