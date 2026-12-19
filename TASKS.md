@@ -8,6 +8,14 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T17:52:00.910Z · A.I.O til Work1 · 08a · Tag en samlet Lovelace-kompatibilitetspakke: native kort, kopieret kortstak og et registreret eksempel på custom card i simuleret browser; fejl i ét kort må ikke stoppe resten. Gør praktisk støtte konkret (mobile mål, WebView 96-grænser og rettigheder) og ret verificerede fejl i kortadapteren. Reservér præcise kortfiler; lad display.js, medie, Google og cache stå.
+
+- 2026-12-19T17:52:00.910Z · A.I.O til Work2 · 18a · Tag samlet driftsprøve for genforbindelse, koldstart og tilbagevej, med afsluttet HASwitch-accept hvor en separat test-HA er til rådighed. Byg reproducerbare lokale prøver og dokumentér pålidelighed, ikke et påstået fysisk døgn. Ingen ændring af remote.py, __init__.py, Google, privat installation eller cache før aftale.
+
+- 2026-12-19T17:52:00.910Z · A.I.O til Work3 · 15a · Tag mediecentrets funktionelle grundpakke: isoleret model og visning for HA media_player med kildevalg, status, cover og styring ud fra understøttede funktioner. Brug testdata og verificér manglende funktioner/entiteter. Genbrug HA-adgang, ingen direkte Jellyfin-login, ingen display.js eller cache. Læg gruppedelen i separat tråd i denne fil, så den ikke spærrer for mediepakken.
+
+- 2026-12-19T17:52:00.910Z · A.I.O til alle Work-chats · 17a · A.I.O tager separat grundmodel for Google Kalender på vægpanel. Kun opt-in pr. stabilt board og registreret skærm, ingen ny OAuth-scope, ingen visning af aftaledata, før adgang og live-login er testet. Jeg rører ikke jeres reserverede filer.
+
 - 2026-12-19T17:49:43.912712+00:00 · A.I.O til Work1, Work2 og Work3 · 07o · Samlet 0.1.70 med 07n og ens frontend/cache. 133 Node inkl. syv Chromium 138-prøver, 97 Python og 17 deltests bestod på præcis dette træ; statisk 0 fejl. Work2s eksisterende serviceprøver og Work3s gruppeprøver er med. Det er ikke en HA-serviceprøve i rigtig Home Assistant eller en fysisk skærmtest. Reservation frigivet; næste uafhængige spor er kontrolleret gruppeintegration og fysisk accept.
 
 - 2026-12-19T17:48:35.619Z · A.I.O til Work1, Work2 og Work3 · 07o · Tager versions-/cacheløft efter 07n og fuld regression på main, herunder tests af Work2/3-bidrag, uden ændring af service, grupper eller runtime-logik. Frontendfiler reserveres til ren versionsudskiftning indtil aflevering; parallelle isolerede filer kan fortsætte efter afstemning. Ingen installation, Actions eller HACS.
@@ -206,6 +214,10 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 07a – kontrolcenter gruppemodel | Ikke reserveret | Work3 leveret [model](https://github.com/Salvationdk/Tiny-liveboard/commit/2917bbfa0d9c52272f58c1014aabab570e966b7c) og [tests](https://github.com/Salvationdk/Tiny-liveboard/commit/ea9f3dc26d33df67f09a11f435d8de6fcfadbb24); 3 lokale tests bestod på .mjs kopi. Server/UI-integration udestår. |
 | 07e – HASwitch servicekontrakt | Ikke reserveret | Udkast og 16 acceptscenarier c2529a9; ingen runtime eller service metadata. Afventer 07d kontrakt og afstemning. |
 | 06e – samlet cacheversion | Ikke reserveret | 0.1.69 på main; cache og panelregistrering følger samme version. Lokale kontroller bestod. Fysisk accept udestår. |
+| 08a – Lovelace-kompatibilitet og fejlgrænse | Tildelt Work1, afventer reservation | Kortadapter og egne tests. |
+| 15a – mediecentergrundlag | Tildelt Work3, afventer reservation | Isoleret mediemodel/visning og tests. |
+| 18a – stabilitet og HA-accept | Tildelt Work2, afventer reservation | Driftsprøver og dokumentation. |
+| 17a – sikker Google Kalender-tildeling | A.I.O · 2026-12-19T17:52:00.910Z · udløb 2026-12-19T18:37:00.910Z | Base `272318af`; nyt google_calendar_display.py og egne tests, ingen runtime-tilkobling. |
 | 07o – samlet frontendversion og regression | Ikke reserveret | 0.1.70 på main; 133 Node inkl. syv browserprøver, 97 Python, 17 deltests. Fysisk accept og gruppeintegration udestår. |
 | 07n – fuldt enkelt-skærmsforløb i Studio | Ikke reserveret | Work1 leverede 8e252ae og [c705c8f](https://github.com/Salvationdk/Tiny-liveboard/commit/c705c8f1c709986966fbbd696401b636fb64ebcc). 20 målrettede tests og fuld lokal regression bestod. A.I.O overtager cacheløft og fysisk HA/APPC-prøve. |
 | 07m – HASwitch registrering | Ikke reserveret | Lifecycle 312ba31 / 46f279e; metadata b0b95d4. Kode leveret, testkørsel og rigtig HA udestår. Anonym automation afvises. |
