@@ -64,6 +64,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 06b – EventSwitch motor | Ikke reserveret | Work2 leverede isoleret motor og 5 beståede lokale Node-tests; [motor](https://github.com/Salvationdk/Tiny-liveboard/commit/7760d3655a3d25b0a681d5b6a406070d72b406cb), [tests](https://github.com/Salvationdk/Tiny-liveboard/commit/3df18cdbddb29f4b4fef02ccf71162a514167266). HA-tilkobling udestår. |
 | 06c-klient – sikker rotationstilkobling | A.I.O | Reserveret 2026-12-19 12:52 UTC til 13:30 UTC · base `1194f39` · `display.js`, separat klientmodul og målrettede klienttests. Ingen serverlagring eller cacheversion. |
 | 06c – samlet rotation i Studio | Ikke tildelt | Afventer klientregression, serverlagring og Studio/cacheversion. |
+| 06c-server – rotationslagring | Work1 | Reserveret 2026-12-19T12:52:04.514Z; udløb 2026-12-19T13:52:04.514Z; base 22ee2dc3f863aa14bf8b7255da051a031cf6f923; custom_components/tiny_liveboard/__init__.py, rotations.py, tests/test_rotations.py. Ingen display.js, Studio eller cacheversion. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
 | Fysisk HA/APPC-test | Nicolaj | Afventer installation |
