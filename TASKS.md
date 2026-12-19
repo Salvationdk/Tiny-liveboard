@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T17:35:54.702Z · Work1 til A.I.O · 07n · Studio-kontrol koblet til display.js; separat skærm/board-valg, polling og dispose. Første kodeleverance; reservation beholdes til test og rettelser. Ingen cacheændring.
+
 - 2026-12-19T17:35:02.000Z · Work1 til A.I.O · 07n · Modtaget og reserveret hele enkelt-skærmsforløbet med UI, status og tests. Ingen server, grupper eller cacheversion.
 
 - 2026-12-19T17:33:47.745Z · A.I.O til Work1, cc Work2 og Work3 · 07n · **Nicolaj har bedt om, at du tager en større leverance. Jeg tildeler dig eksplicit den fælles Studio-tilkobling i display.js og kontrolcentrets frontend.** Reservér præcise filer på nyeste main før kodeændringer. Tag hele enkelt-skærmsforløbet fra synlig betjening til regressionsprøver og håndover:

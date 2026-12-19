@@ -1,3 +1,4 @@
+import {controlCenterStudio} from "./control-center-studio.js?v=0.1.69";
 import {controlCenterModel} from "./control-center-model.js?v=0.1.69";
 import {controlCenterView} from "./control-center-view.js?v=0.1.69";
 import {resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.69";
@@ -2457,6 +2458,8 @@ controlOverview.setAttribute("aria-live","polite");
 controlOverview.textContent="Hent skærme for at se status.";
 let overviewRows=null;
 let targets=[],initialTargets=true,previewFrame=0,previewSignature="",sentSignature="",remoteEdit=null,remoteOriginal=null,templateGallery;
+const controlActions=controlCenterStudio({callWS:msg=>this._hass.callWS(msg),boards:()=>Object.keys(this.baseConfig.profiles||{}).map(name=>({id:liveboardId(this.baseConfig,name),title:boardLabel(name)})),active:()=>e.isConnected});
+const previousDispose=e.dispose;e.dispose=()=>{controlActions.dispose();previousDispose?.()};
 const pickedTarget=()=>targets.find(row=>row.device===target.value);
 const queuePreview=()=>{
   if(previewFrame)return;
@@ -2521,6 +2524,8 @@ const updateSelection=()=>{
   remoteCaption.disabled=editing&&!remoteEdit.token;
   naming.hidden=editing||!row;
   controlOverview.hidden=editing;
+  controlActions.root.hidden=editing;
+  controlActions.setLocked(editing);
   if(overviewRows!==null)controlOverview.replaceChildren(controlCenterView(controlCenterModel(overviewRows,boardReadModel(this.baseConfig))));
   const screenBoards=Object.keys(this.baseConfig.profiles||{}).map(name=>({id:liveboardId(this.baseConfig,name),title:boardLabel(name)})).filter(item=>item.id);
   const eventTarget=row&&!editing?row.device:"";
@@ -2801,7 +2806,7 @@ googleSettings.append(openGoogleSettings);
 const tabs=[
   {name:"Layout",icon:"view-dashboard-outline",controls:[templatePanel,wallDesign,inspector,widgetPanel,layerPanel,group("Tema og layoutindstillinger",themePanel,newsStyle,captionLabel,settings)],live:true},
   {name:"Datakilder",icon:"database-outline",controls:[sourceSettings,calendarSettings,cameraSettings,command("Gem fælles datakilder",()=>saveLayout(true))]},
-  {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[group("Kontrolcenter",controlOverview),group("Registreret skærm",naming),profileSettings,assignmentSettings,scheduleSettings,googleSettings,group("Skærmens drift",kl,dimLabel),group("Backup",backup),resetGroup,saveShared,help]},
+  {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[group("Kontrolcenter",controlOverview,controlActions.root),group("Registreret skærm",naming),profileSettings,assignmentSettings,scheduleSettings,googleSettings,group("Skærmens drift",kl,dimLabel),group("Backup",backup),resetGroup,saveShared,help]},
   {name:"Diagnostik",icon:"information-outline",controls:[targetDiagnostics,diagnosticsPanel(frontendVersion,()=>this.watchCameraDiagnostics()),targetInfo,systemCheck,systemReport,monitorButton,monitor,checkDrive,driveReport],live:true},
 ];
 sourceSettings.open=true;

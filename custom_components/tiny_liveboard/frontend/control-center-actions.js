@@ -31,6 +31,7 @@ export function createControlActions(callWS) {
         throw error;
       } finally { busy = false; }
     },
+    abandon() { pending = null; refreshRequired = true; },
     async status() {
       if (busy || !pending) throw new Error("no_pending_request");
       busy = true;
