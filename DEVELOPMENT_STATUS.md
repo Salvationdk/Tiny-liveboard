@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 08b · Betjen kort og vend tilbage til placering
+
+Work1 [281303a](https://github.com/Salvationdk/Tiny-liveboard/commit/281303ab64d0adc1906c3f4193ce6c8504f55e04). 08a-fundet er rettet. Afprøv kort frigiver tryk og tastatur. Redigér placering gendanner lagvalg og træk med udkastet i behold. Ved mistet administratoradgang eller skift af bruger lukkes editoren og det ugemte udkast. 12/12 Lovelace-prøver bestod, heraf syv i Chromium 138 med simuleret HA, inklusive touch 320/390 px, klik 1024 px og direkte tilbagekaldt adgang. De 15 Studio-kontrolprøver med Live Remote bestod også. Syntaks og diff kontrolleret. Fysisk HA/APPC udestår. Fortsætter til 15a.
+
 ## Efter 0.1.70 · 08a · Lovelace-kort i Studio og på skærmen
 
 Work1 leverede [e6df111](https://github.com/Salvationdk/Tiny-liveboard/commit/e6df111c5059d4883620bf5ce2c5fa83e7ecdab0). [Vejledningen](docs/lovelace-compatibility.md) beskriver mobilmål, rettigheder og fysisk accept. Kortvælgeren springer ugyldige sektioner over, rydder tidligere valg ved afvist adgang og har trykflader på mindst 44 × 44 CSS-pixels på de afprøvede flader. Kopierede visninger bruger en enkel lodret stak med særskilt fejlvisning og genforsøg for hvert kort. Oprettelsesfejl og synkrone fejl ved opdatering af HA-data stopper ikke nabokortene. Stakke med ekstra indstillinger håndteres fortsat samlet af HA. Allerede registrerede custom cards undgår unødvendige opslag. Ressourcelister deles kun mellem samtidige opslag på samme HA-forbindelse.
