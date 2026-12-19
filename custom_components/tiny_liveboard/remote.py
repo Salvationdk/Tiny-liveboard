@@ -36,6 +36,9 @@ VISUAL_KEYS = frozenset("""
 
 LEASE = 20
 MIN_UPDATE = .09
+CONTROL_TIMEOUT = 15
+CONTROL_RETENTION = 90
+CONTROL_LIMIT = 128
 
 
 class RemoteError(Exception):
@@ -74,6 +77,19 @@ class Watcher:
 
 
 @dataclass
+class ControlRequest:
+    owner: str
+    device: str
+    watch: Watcher
+    profile: str
+    board_id: str
+    expected_profile: str
+    deadline: float
+    switched: bool = False
+    applied: bool = False
+
+
+@dataclass
 class Edit:
     token: str
     connection: object
@@ -98,6 +114,7 @@ class RemoteStudio:
         self.watchers = {}
         self.edits = {}
         self.debug_requests = {}
+        self.control_requests = {}
         self.lock = asyncio.Lock()
         self.config_lock = config_lock
 
@@ -216,9 +233,50 @@ class RemoteStudio:
             raise RemoteError("conflict", "Skærmens aktive profil er ændret. Prøv igen.")
         if "board_id" in msg and self.config().get("_liveboard_ids", {}).get(profile) != msg["board_id"]:
             raise RemoteError("conflict", "LiveBoardets ID er ændret. Prøv igen.")
+        request = None
+        if "request_id" in msg:
+            request = self.control_requests.get(msg["request_id"])
+            if (not request or request.switched or request.deadline <= time.monotonic()
+                    or request.device != device or request.watch is not watch
+                    or request.profile != profile or request.board_id != msg.get("board_id")
+                    or request.expected_profile != msg["expected_profile"]):
+                raise RemoteError("conflict", "Fjernskiftet er ikke længere aktuelt.")
         # measure() checks profile access and device ownership before updating.
         self.measure(connection, msg)
-        return self.snapshot(device, profile)
+        result = self.snapshot(device, profile)
+        if request:
+            request.switched = True
+        return result
+
+    def prune_controls(self, now):
+        for key, request in list(self.control_requests.items()):
+            if request.deadline + CONTROL_RETENTION <= now:
+                del self.control_requests[key]
+
+    def control_status(self, user, request_id):
+        now = time.monotonic()
+        self.prune_controls(now)
+        request = self.control_requests.get(request_id)
+        if not request or request.owner != user.id:
+            raise RemoteError("not_found", "Fjernskiftet blev ikke fundet.")
+        status = "applied" if request.applied else "timeout" if request.deadline <= now else "requested"
+        return {"status": status, "device": request.device, "request_id": request_id}
+
+    def control_applied(self, connection, msg):
+        request_id, device = msg["request_id"], msg["device"]
+        request = self.control_requests.get(request_id)
+        watch = self.watchers.get(device)
+        if (not request or request.device != device or request.watch is not watch
+                or watch.connection is not connection or not request.switched
+                or watch.profile != request.profile or request.deadline <= time.monotonic()
+                or device in self.edits):
+            raise RemoteError("conflict", "Fjernskiftet kunne ikke bekræftes.")
+        config = self.config()
+        if (config.get("_liveboard_ids", {}).get(request.profile) != request.board_id
+                or not self.allowed_profile(config, connection.user, request.profile)):
+            raise RemoteError("conflict", "LiveBoardet er ikke længere tilgængeligt.")
+        request.applied = True
+        return {"status": "applied", "device": device, "request_id": request_id}
 
     def control_snapshot(self):
         config = self.config()
@@ -251,11 +309,21 @@ class RemoteStudio:
                 target_profile=profile, allowed_profiles=allowed)
             if error:
                 raise RemoteError(error, "Fjernskift blev afvist.")
-            # A request is not a confirmed switch. The target must use client_switch.
+            now = time.monotonic()
+            self.prune_controls(now)
+            if (len(self.control_requests) >= CONTROL_LIMIT
+                    or any(r.device == device and r.watch is watch and not r.applied and r.deadline > now
+                           for r in self.control_requests.values())):
+                raise RemoteError("busy", "Vent på svar fra fjernskiftet, og prøv igen.")
+            request_id = secrets.token_hex(16)
+            self.control_requests[request_id] = ControlRequest(
+                user.id, device, watch, profile, msg["board_id"], msg["expected_profile"],
+                now + CONTROL_TIMEOUT)
+            # A request is not a confirmed switch; the target must switch and then acknowledge.
             watch.connection.send_event(watch.message_id, {
-                "control_switch": {"board_id": msg["board_id"],
+                "control_switch": {"board_id": msg["board_id"], "request_id": request_id,
                                    "expected_profile": msg["expected_profile"]}})
-            return {"status": "requested", "device": device}
+            return {"status": "requested", "device": device, "request_id": request_id}
 
     def list_devices(self):
         return [{
@@ -441,6 +509,7 @@ class RemoteStudio:
     @callback
     def expire(self, now=None):
         clock = time.monotonic()
+        self.prune_controls(clock)
         for device, watch in list(self.watchers.items()):
             if clock - watch.seen > 50:
                 watch.connection.subscriptions.pop(watch.message_id, None)
@@ -461,6 +530,7 @@ class RemoteStudio:
             watch.connection.subscriptions.pop(watch.message_id, None)
             watch.connection.send_event(watch.message_id, {"saved": {}, "live": None, "reload": True})
         self.watchers.clear()
+        self.control_requests.clear()
 
 
 def register_commands(hass, websocket_api, active_response):
@@ -478,13 +548,18 @@ def register_commands(hass, websocket_api, active_response):
         ("client_watch", wall, False, True, lambda r, c, m: r.watch(c, m)),
         ("client_measure", wall, False, False, lambda r, c, m: r.measure(c, m)),
         ("client_switch", {**wall, vol.Required("expected_profile"): PROFILE,
-                           vol.Optional("board_id"): vol.All(str, vol.Length(min=1, max=128))},
+                           vol.Optional("board_id"): vol.All(str, vol.Length(min=1, max=128)),
+                           vol.Optional("request_id"): DEVICE},
          False, False, lambda r, c, m: r.switch_profile(c, m)),
         ("client_list", {}, True, False, lambda r, *_: r.list_devices()),
         ("control_snapshot", {}, True, False, lambda r, *_: r.control_snapshot()),
         ("control_switch", {**key, vol.Required("board_id"): vol.All(str, vol.Length(min=1, max=128)),
                             vol.Required("expected_profile"): PROFILE},
          True, False, lambda r, c, m: r.control_switch(c.user, m)),
+        ("control_status", {vol.Required("request_id"): DEVICE},
+         True, False, lambda r, c, m: r.control_status(c.user, m["request_id"])),
+        ("control_applied", {**key, vol.Required("request_id"): DEVICE},
+         False, False, lambda r, c, m: r.control_applied(c, m)),
         ("client_name", {**key, vol.Required("name"): vol.All(str, vol.Length(max=64)),
                          vol.Required("primary"): bool},
          True, False, lambda r, c, m: r.name_device(m["device"], m["name"], m["primary"])),

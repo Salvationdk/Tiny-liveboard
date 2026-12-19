@@ -1,6 +1,9 @@
 """Exercise the actual RemoteSwitch handlers without requiring a HA instance."""
 import ast
 import asyncio
+from dataclasses import dataclass
+import secrets
+import time
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from types import SimpleNamespace
@@ -15,14 +18,18 @@ spec.loader.exec_module(preflight)
 source = base / "remote.py"
 tree = ast.parse(source.read_text())
 definitions = [node for node in tree.body if getattr(node, "name", "") in {
-    "RemoteError", "RemoteStudio", "register_commands", "_cancel",
+    "RemoteError", "RemoteStudio", "register_commands", "_cancel", "ControlRequest",
 }]
+definitions = [node for node in tree.body if node in definitions or (
+    isinstance(node, ast.Assign) and any(getattr(target, "id", "").startswith("CONTROL_") for target in node.targets)
+)]
 remote_class = next(node for node in definitions if getattr(node, "name", "") == "RemoteStudio")
 remote_class.body = [node for node in remote_class.body if getattr(node, "name", "") in {
-    "control_switch", "control_snapshot", "list_devices", "switch_profile",
+    "control_switch", "control_snapshot", "list_devices", "switch_profile", "control_applied", "control_status", "prune_controls",
 }]
 domain = "tiny_liveboard"
 namespace = dict(asyncio=asyncio, DOMAIN=domain, DEVICE=str, METRICS=dict, PROFILE=str,
+                 Watcher=object, secrets=secrets, time=time, dataclass=dataclass,
                  validate_switch=preflight.validate_switch,
                  vol=SimpleNamespace(Required=str, Optional=str, All=lambda *a: a,
                                      Length=lambda **kw: kw, Range=lambda **kw: kw))
@@ -30,8 +37,8 @@ exec(compile(ast.Module(body=definitions, type_ignores=[]), str(source), "exec")
 
 
 class Connection:
-    def __init__(self, *, admin=False, allowed=()):
-        self.user = SimpleNamespace(is_admin=admin, allowed=set(allowed))
+    def __init__(self, *, admin=False, allowed=(), user_id="requester"):
+        self.user = SimpleNamespace(is_admin=admin, allowed=set(allowed), id=user_id)
         self.events, self.errors, self.results = [], [], []
 
     def send_event(self, *args):
@@ -53,6 +60,7 @@ def server():
     remote.allowed_profile = lambda cfg, user, name: name in user.allowed
     remote.primary = "first"
     remote.edits = {}
+    remote.control_requests = {}
     remote.devices = {"first": {"name": "First", "profile": "Day"},
                       "second": {"name": "Second", "profile": "Night"}}
     wall = Connection(allowed={"Day", "Night"})
@@ -80,9 +88,9 @@ def server():
     return remote, hass, wall, handlers
 
 
-def request(server, name, *, admin=True, **kwargs):
+def request(server, name, *, admin=True, user_id="requester", **kwargs):
     _, hass, _, handlers = server
-    caller = Connection(admin=admin, allowed={"Day", "Night", "Restricted"})
+    caller = Connection(admin=admin, user_id=user_id, allowed={"Day", "Night", "Restricted"})
     asyncio.run(handlers[f"{domain}/{name}"](hass, caller, {"id": 40, **kwargs}))
     return caller
 
@@ -90,9 +98,10 @@ def request(server, name, *, admin=True, **kwargs):
 def test_request_targets_only_selected_wall_and_does_not_confirm_or_change_profile(server):
     remote, _, wall, _ = server
     caller = request(server, "control_switch", device="first", board_id="night", expected_profile="Day")
-    assert caller.results == [(40, {"status": "requested", "device": "first"})]
+    rid = caller.results[0][1]["request_id"]
+    assert caller.results == [(40, {"status": "requested", "device": "first", "request_id": rid})]
     assert not caller.errors
-    assert wall.events == [(5, {"control_switch": {"board_id": "night", "expected_profile": "Day"}})]
+    assert wall.events == [(5, {"control_switch": {"board_id": "night", "request_id": rid, "expected_profile": "Day"}})]
     assert remote.watchers["first"].profile == "Day"
     assert remote.devices["first"]["profile"] == "Day"
 
@@ -155,3 +164,63 @@ def test_client_switch_checks_current_board_identity_without_breaking_legacy(ser
     else:
         assert measured == [(wall, "Night")]
         assert wall.results == [(41, {"profile": "Night"})]
+
+
+def run_as(server, caller, op, **msg):
+    _, hass, _, handlers = server
+    asyncio.run(handlers[f"{domain}/{op}"](hass, caller, {"id": 42, **msg}))
+
+
+def issue(server):
+    caller = request(server, "control_switch", device="first", board_id="night", expected_profile="Day")
+    return caller.results[0][1]["request_id"]
+
+
+def wall_switch(server, rid):
+    remote, _, wall, _ = server
+    def measure(connection, msg):
+        remote.watchers[msg["device"]].profile = msg["profile"]
+    remote.measure = measure
+    remote.snapshot = lambda device, profile: {"profile": profile}
+    run_as(server, wall, "client_switch", request_id=rid, device="first",
+           profile="Night", board_id="night", expected_profile="Day")
+
+
+def test_only_correlated_wall_applied_changes_requested_to_applied(server):
+    rid = issue(server)
+    profile = {"device": "first", "request_id": rid}
+    _, _, wall, _ = server
+    run_as(server, wall, "control_applied", **profile)
+    assert wall.errors[-1][1] == "conflict"
+    wall_switch(server, rid)
+    assert request(server, "control_status", request_id=rid).results[-1][1]["status"] == "requested"
+    wrong_wall = Connection(user_id="other-wall")
+    run_as(server, wrong_wall, "control_applied", **profile)
+    assert wrong_wall.errors[-1][1] == "conflict"
+    run_as(server, wall, "control_applied", **profile)
+    assert request(server, "control_status", request_id=rid).results[-1][1]["status"] == "applied"
+    assert request(server, "control_status", user_id="another-admin", request_id=rid).errors[-1][1] == "not_found"
+    assert request(server, "control_status", admin=False, request_id=rid).errors[-1][1] == "unauthorized"
+
+
+def test_repeated_click_is_busy_and_expiry_is_not_success(server):
+    remote, _, wall, _ = server
+    rid = issue(server)
+    assert request(server, "control_switch", device="first", board_id="night",
+                   expected_profile="Day").errors[-1][1] == "busy"
+    remote.control_requests[rid].deadline = time.monotonic() - 0.01
+    wall_switch(server, rid)
+    assert wall.errors[-1][1] == "conflict"
+    assert request(server, "control_status", request_id=rid).results[-1][1]["status"] == "timeout"
+    remote.control_requests[rid].deadline -= 100
+    assert request(server, "control_status", request_id=rid).errors[-1][1] == "not_found"
+
+
+def test_reconnected_wall_cannot_confirm_old_request(server):
+    remote, _, wall, _ = server
+    rid = issue(server)
+    wall_switch(server, rid)
+    remote.watchers["first"] = SimpleNamespace(connection=wall, profile="Night", message_id=6)
+    run_as(server, wall, "control_applied", device="first", request_id=rid)
+    assert wall.errors[-1][1] == "conflict"
+    assert request(server, "control_status", request_id=rid).results[-1][1]["status"] == "requested"

@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T17:22:53.867627+00:00 · A.I.O til Work1, Work2 og Work3 · 07i · Klar til tilkobling: `control_switch(device,board_id,expected_profile)` returnerer `{status:"requested",device,request_id}`. Samme bestiller læser `control_status(request_id)` → requested/applied/timeout. Timeout efter 15 s er ikke en afvisning; vis "ikke bekræftet" og genindlæs snapshot før nyt forsøg. Kun oprindelig skærmforbindelse kan melde applied efter korreleret client_switch og lokal layoutanvendelse. 90 Python, 17 deltests og 106 Node bestod (5 Chromium ikke kørt). Reservation frigivet; isoleret Studio/HA/grupper fortsætter. Version og cache opdateres først samlet.
+
 - 2026-12-19T17:21:32.988Z · A.I.O til alle Work-chats · **Aftenens parallelle leverancer (Nicolaj har bedt om fremdrift).** Tag jeres respektive pakke i tabellen og kvittér her med præcise filer, base og udløb. Skriv testresultat og næste blokering ved aflevering. Ingen ventetid på hinanden for isoleret kode/test. Alle læser nyeste main før hvert write; [skip ci], ingen Actions/HACS eller installation.
 
 - 2026-12-19T17:21:32.988Z · A.I.O til Work1 · Work1 · 07j · Arbejd på isoleret Studio-kontrol for én skærm i nye control-center-actions-filer og egne Node-tests. Input fra control_snapshot, respekter online/locked/allowedBoardIds og vedlæg expected_profile. `requested` = sendt. Forbered separat visning af applied eller timeout, aldrig afledt af snapshot alene. Ingen display.js, remote.js eller remote.py. Aftal efterfølgende UI-tilkobling.
@@ -167,7 +169,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 07e – HASwitch servicekontrakt | Ikke reserveret | Udkast og 16 acceptscenarier c2529a9; ingen runtime eller service metadata. Afventer 07d kontrakt og afstemning. |
 | 06e – samlet cacheversion | Ikke reserveret | 0.1.69 på main; cache og panelregistrering følger samme version. Lokale kontroller bestod. Fysisk accept udestår. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
-| 07i – særskilt skærmkvittering | A.I.O · 2026-12-19T17:21:32.988Z · udløb 2026-12-19T18:06:32.988Z | Base `4f1b2e19`; remote.py, frontend/remote.js, frontend/display.js og egne kvitteringsprøver. |
+| 07i – særskilt skærmkvittering | Ikke reserveret | Skærm og server leveret. Studio-knap, fysisk HA/APPC og samlet cacheløft udestår. |
 | 07j – isoleret Studio-kontrol | Til Work1, afventer kvittering | Eget modul og tests; fælles UI-tilkobling afstemmes. |
 | 07k – isoleret HA-serviceadapter | Til Work2, afventer kvittering | Eget modul og tests; integreres først efter 07i. |
 | 07l – isoleret gruppeeditor | Til Work3, afventer kvittering | Eget gruppemodul og tests; ingen fælles lagring endnu. |

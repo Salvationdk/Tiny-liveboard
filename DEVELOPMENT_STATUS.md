@@ -1,6 +1,13 @@
 # Udviklingsstatus
 
 
+
+## Efter 0.1.69 · 07i: særskilt skærmkvittering
+
+Et fjernskift får et særskilt anmodnings-ID. Den aktive målskærm skal både gennemføre ID-korreleret `client_switch` og anvende layoutet lokalt før kvittering. Bestillerens status adskiller `requested`, `applied` og `timeout`. Udløb, anden skærmforbindelse og anden bestiller kan ikke rapportere et gennemført skift. Dette er klientens kvittering, ikke en måling af fysisk billedoutput eller kamerafeeds.
+
+90 Python, 17 deltests og 106 Node bestod; fem frivillige Chromium-prøver blev ikke kørt. Statiske kontroller bestod. Skærmknap, HA-service, gruppeintegration, versionsløft og fysisk prøve udestår.
+
 ## Efter 0.1.69 · 07h: RemoteSwitch på modtagerskærmen
 Skærmen læser frisk, adgangsfiltreret konfiguration og sender sit normale `client_switch` med forventet profil og stabilt board-ID. Serveren kontrollerer også ID'et lige før skiftet; ældre klienter kan fortsat skifte uden ID. Direkte URL-valg, Live Remote/Studio, profilkonflikt eller forbindelsesbrud kan afvise skiftet uden at lægge en kommando i kø. Et accepteret skift fungerer som manuelt valg.
 

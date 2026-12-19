@@ -134,7 +134,7 @@ export class DisplayConnection {
     }
   }
 
-  async selectProfile(profile, apply, boardId) {
+  async selectProfile(profile, apply, boardId, requestId) {
     if (!this.stop || this.closed || this.superseded || this.pending || this.profileSwitch ||
         this.connection.connected === false) throw Error("Skærmforbindelsen er ikke klar. Prøv igen.");
     if (this.editing) throw Error("Afslut live-redigeringen før du skifter LiveBoard.");
@@ -145,6 +145,7 @@ export class DisplayConnection {
       const result = await this.board._hass.callWS(command("client_switch", {
         ...payload, profile, expected_profile: payload.profile,
         ...(boardId ? {board_id: boardId} : {}),
+        ...(requestId ? {request_id: requestId} : {}),
       }));
       if (generation !== this.generation) throw Error("Skærmforbindelsen blev afbrudt. Prøv igen.");
       const state = pending.event || result;
@@ -154,6 +155,13 @@ export class DisplayConnection {
       this.saved = state.saved || {};
       this.lastMeasure = JSON.stringify(this.payload());
       this.lastSeen = Date.now();
+      if (requestId && generation === this.generation && this.board.activeProfile === profile) {
+        try {
+          await this.board._hass.callWS(command("control_applied", {device: this.device, request_id: requestId}));
+        } catch (error) {
+          debugEvent("dashboard", "remote_switch_receipt", errorKind(error));
+        }
+      }
     } finally {
       if (this.profileSwitch === pending) this.profileSwitch = null;
       this.board.updateToolbar?.();

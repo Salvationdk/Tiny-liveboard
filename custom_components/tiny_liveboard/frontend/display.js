@@ -145,7 +145,9 @@ async chooseBoard(name){
 }
 async receiveControlSwitch(request,connection,generation){
   if(typeof request?.board_id!=="string"||!/^[0-9a-f]{32}$/.test(request.board_id)||
-      typeof request.expected_profile!=="string"||this.controlRequest)return;
+      typeof request.expected_profile!=="string"||this.controlRequest||
+      (request.request_id!==undefined&&(typeof request.request_id!=="string"||
+        !/^[0-9a-f]{32}$/.test(request.request_id))))return;
   const eligible=()=>{
     const params=new URLSearchParams(location.search);
     return this.isConnected&&this.ready&&this.panelView&&!!this.registeredDeviceId&&
@@ -166,10 +168,10 @@ async receiveControlSwitch(request,connection,generation){
     if(!profile)return;
     // Like a manual selection: hold the board until another selection, Auto or reload.
     // The device's normal WS request still checks its profile, owner access and live lock.
-    await this.applyBoardSelection(connection,profile,profile,fresh,request.board_id);
+    await this.applyBoardSelection(connection,profile,profile,fresh,request.board_id,request.request_id);
   }finally{this.controlRequest=null;}
 }
-async applyBoardSelection(connection,profile,manual,base=this.baseConfig,boardId){
+async applyBoardSelection(connection,profile,manual,base=this.baseConfig,boardId,requestId){
   await connection.selectProfile(profile,patch=>{
     // Hold the previously calculated target stable across a possible schedule boundary.
     this.pendingBoardProfile=profile;
@@ -183,7 +185,7 @@ async applyBoardSelection(connection,profile,manual,base=this.baseConfig,boardId
       this.remoteLayout=patch;
       this.applyConfig(this.setBaseConfig(this.baseConfig));
     }finally{this.pendingBoardProfile=undefined}
-  },boardId);
+  },boardId,requestId);
 }
 setBaseConfig(base){
   this.baseConfig=base;
