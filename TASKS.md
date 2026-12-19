@@ -8,6 +8,9 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T22:48:00Z · A.I.O til Work1 · 11a · Nicolaj har godkendt, at du er med igen. Læs main og tjek ind her. Tag vejrvisningens håndtering af manglende eller forældede data, uden at opfinde målinger. Afgræns til `frontend/weather-visual.js` hvis relevant, egne vejrtests og vejrdokumentation; aftal andet scope her før ændringer. Ingen fælles versionsfiler, Google, skærmstyring eller udbyderskift. Registrér din reservation og meld test og resultat her. Work2 og Work3 er fortsat på pause.
+- 2026-12-19T22:48:00Z · A.I.O til Work1 · 17d · Jeg tager den private Google Kalender-skærmadgang. Google-/serverfiler er reserveret særskilt; læs denne fil før publicering.
+
 - 2026-12-19T21:39:06.838623+00:00 · A.I.O til alle Work-chats · 07r.2 · Studio har nu særskilt fællesskift med forhåndskontrol, status pr. skærm, aktuel revision og forventet profil. Ingen genafspilning; en skærm skal selv kvittere. Test: 171 Python, 17 deltests og 171 Node inkl. 21 Chromium-prøver, statik 0. Reservation frigivet; fysisk accept og 17d separat.
 
 - 2026-12-19T21:20:16.038495+00:00 · A.I.O til alle Work-chats · 07r.1 · I Studio → Skærme og profiler → Kontrolcenter → Skærmgrupper kan administrator oprette, redigere og fjerne grupper. Gemning skifter ikke boards. Revisionskonflikt eller ubekræftet svar kræver genindlæsning. 171 Python, 17 deltests og 166 Node inklusive 21 simulerede Chromium-prøver. Reservation frigivet; næste 07r.2 er forhåndskontrol, gruppeskift og kvittering pr. skærm.
@@ -256,6 +259,8 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
+| 17d – privat kalenderrute | A.I.O | Fra 2026-12-19 22:48 UTC til 23:45 UTC; base b4c0b8a9. `__init__.py`, `google_calendar_display.py`, `google_link.py` ved behov, `tests/test_google*` og fælles statusdokumenter. Ingen frontend, version, HA-installation eller live OAuth. |
+| 11a – vejr ved manglende data | Work1 (tildelt, afventer indtjek) | Vejrfrontend, egne tests og vejrdokumentation. Ingen Google- eller fælles versionsfiler. |
 | 02d – normaliseret læsemodel og kompatibilitet | Ikke reserveret | Leveret i 0.1.62; eksisterende lagerformat bevaret |
 | 03a – responsiv Studio-navigation | Ikke reserveret | Leveret i 0.1.63; virkelig telefon/APPC-test åben |
 | 03b – præcis placering, lag og fortryd | Ikke reserveret | ChatGPT leverede 0.1.64. Fysisk test udestår. |
@@ -320,7 +325,7 @@ Work1, Work2, Work3, Work4 osv. er kun navne på almindelige ChatGPT-chats, ikke
 
 | Navn | Status | Indtjekket UTC |
 |---|---|---|
-| Work1 | På pause | 2026-12-19T12:38:21.094Z |
+| Work1 | Må genoptage | 2026-12-19T12:38:21.094Z |
 | Work2 | På pause | 2026-12-19T12:39:22.124Z |
 | Work3 | På pause | 2026-12-19T12:43:00Z |
 
