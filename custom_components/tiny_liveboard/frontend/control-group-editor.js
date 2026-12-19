@@ -1,6 +1,6 @@
 const key = /^[a-f0-9]{32}$/;
 
-function groupSnapshot(value) {
+export function groupSnapshot(value) {
   if (!Number.isSafeInteger(value?.revision) || value.revision < 0 ||
       !Array.isArray(value.groups) || value.groups.length > 32) throw Error("invalid_response");
   const ids = new Set();

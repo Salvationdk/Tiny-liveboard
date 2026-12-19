@@ -18,7 +18,7 @@ export function planGroupSwitch(memberIds, boardId, devices) {
     else if (row.online !== true) reason = 'offline';
     else if (row.locked !== false) reason = 'locked_or_unknown';
     else if (typeof boardId !== 'string' || !boardId || !Array.isArray(row.allowedBoardIds) || !row.allowedBoardIds.includes(boardId)) reason = 'board_not_allowed';
-    else if (typeof row.profile !== 'string' || !row.profile) reason = 'unknown_profile';
+    else if (typeof row.profile !== 'string' || row.profile.length > 64) reason = 'unknown_profile';
     if (reason) blocked.push({device, reason});
     else targets.push({device, board: boardId, expected_profile: row.profile});
   }

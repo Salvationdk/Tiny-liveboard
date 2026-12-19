@@ -61,4 +61,4 @@ Status 18a: lokale driftsscenarier og accept-/tilbagevej dokumenteret. Fysisk AP
 
 Status 07p: navngivne skærmgrupper kan gemmes privat af en administrator. Næste del er gruppekommando med uafhængig skærmkvittering og adgangskontrol pr. medlem, derefter Studio og fysisk accept.
 
-Status 07q/07r.1: serveren kan anmode om fælles skift med individuel kvittering, og Studio kan oprette/redigere/fjerne skærmgrupper. 07r.2 mangler eksplicit gruppeskift fra Studio, visning af blokerede og bekræftede skærme samt fysisk accept.
+Status 07q/07r.1–2: Studio kan oprette/redigere/fjerne skærmgrupper samt forhåndskontrollere og afsende et gruppeskift med særskilt kvittering pr. skærm. Simuleret browserprøve bestod. Fysisk APPC/HA-accept og HA-servicekontekst udestår.

@@ -1,4 +1,4 @@
-import {createRotationDraft} from "./rotation-editor.js?v=0.1.72";
+import {createRotationDraft} from "./rotation-editor.js?v=0.1.73";
 
 export function rotationRequest(device, draft, revision){
   if(!device||draft.validate().length||draft.snapshot().entries.length>100)throw Error("Kontrollér rotationsplanen.");

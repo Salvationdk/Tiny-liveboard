@@ -1,4 +1,4 @@
-import {boardReadModel,screenWeek} from "./board-layout.js?v=0.1.72";
+import {boardReadModel,screenWeek} from "./board-layout.js?v=0.1.73";
 
 const weekOrder=[1,2,3,4,5,6,0];
 const names=["Søndag","Mandag","Tirsdag","Onsdag","Torsdag","Fredag","Lørdag"];

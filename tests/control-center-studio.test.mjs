@@ -35,6 +35,12 @@ for (const mobile of [false,true]) test("Studio panel with " + (mobile ? "touch"
     window.calls=[];
     let groups={revision:0,groups:[]};
     const extra={...row, device:"d".repeat(32), name:"Testskærm",online:false,primary:false};
+    const ready={...row,device:"f".repeat(32),name:"Klar skærm",profile:"",primary:false};
+    const broken={...ready,device:"c".repeat(32),name:"Langsom skærm"};
+    window.switchFixture=()=>{
+      groups={revision:3,groups:[{id:"e".repeat(32),name:"Aftenhold",members:[ready.device,broken.device,extra.device]}]};
+      window.groupDispatchTest=true;
+    };
     const connection=new EventTarget();
     connection.subscribeMessage=async (listener,msg)=>{
       if(msg.type==="tiny_liveboard/remote_begin"){
@@ -53,7 +59,7 @@ for (const mobile of [false,true]) test("Studio panel with " + (mobile ? "touch"
             _liveboard_titles:{["b".repeat(32)]:"Aften"}};
           case "local_layout":return null;
           case "client_list":return structuredClone(rows);
-          case "control_snapshot":return structuredClone(window.groupTest ? rows.concat(extra) : rows);
+          case "control_snapshot":return structuredClone(window.groupDispatchTest ? rows.concat(extra,ready,broken) : window.groupTest ? rows.concat(extra) : rows);
           case "control_groups":return structuredClone(groups);
           case "control_group_save":{
             if(msg.revision!==groups.revision)throw Error("conflict");
@@ -65,8 +71,15 @@ for (const mobile of [false,true]) test("Studio panel with " + (mobile ? "touch"
             groups={revision:2,groups:[]};
             return structuredClone(groups);
           }
+          case "control_group_switch":return {
+            group_id:msg.group_id,revision:msg.revision,board_id:msg.board_id,
+            results:[{device:ready.device,status:"requested",request_id:"group-one"},
+              {device:broken.device,status:"requested",request_id:"group-two"},
+              {device:extra.device,status:"blocked",reason:"not_previewed"}]};
           case "control_switch":return {...ack,status:"requested"};
           case "control_status":
+            if(msg.request_id==="group-one")return {device:ready.device,request_id:msg.request_id,status:"applied"};
+            if(msg.request_id==="group-two")return {device:broken.device,request_id:msg.request_id,status:"timeout"};
             if(window.hold)return new Promise(resolve=>{window.release=()=>resolve({...ack,status:"applied"});});
             if(calls.filter(c=>c.type===msg.type).length===1)return {...ack,status:"requested"};
             row.profile="B";
@@ -148,6 +161,22 @@ for (const mobile of [false,true]) test("Studio panel with " + (mobile ? "touch"
   await groupArea.getByRole("button",{name:"Bekræft sletning"}).click();
   await groupArea.getByRole("status").filter({hasText:"Gruppen er fjernet"}).waitFor();
   assert.equal(await page.evaluate(()=>calls.filter(m=>m.type.endsWith("/control_group_switch")).length),0);
+  await page.evaluate(()=>window.switchFixture());
+  const dispatch=page.getByRole("region",{name:"Fælles skærmskift"});
+  await dispatch.getByRole("button",{name:"Skift skærmgruppe",exact:true})[mobile ? "tap" : "click"]();
+  await dispatch.getByRole("combobox",{name:"Skærmgruppe",exact:true}).selectOption("e".repeat(32));
+  await dispatch.getByRole("combobox",{name:"Gruppens LiveBoard"}).selectOption("b".repeat(32));
+  const sendGroup=dispatch.getByRole("button",{name:"Skift gruppens LiveBoard"});
+  assert.ok(await sendGroup.isDisabled());
+  await dispatch.getByRole("button",{name:"Forhåndskontrollér"})[mobile ? "tap" : "click"]();
+  await dispatch.getByText("Klar skærm · Klar til skift",{exact:true}).waitFor();
+  await dispatch.getByText("Testskærm · Offline",{exact:true}).waitFor();
+  await sendGroup[mobile ? "tap" : "click"]();
+  await dispatch.getByText("Klar skærm · Skift bekræftet",{exact:true}).waitFor();
+  await dispatch.getByText("Langsom skærm · Skift ikke bekræftet",{exact:true}).waitFor();
+  const sentGroup=await page.evaluate(()=>calls.filter(m=>m.type.endsWith("/control_group_switch")));
+  assert.deepEqual(sentGroup,[{type:"tiny_liveboard/control_group_switch",group_id:"e".repeat(32),
+    revision:3,board_id:"b".repeat(32),expected_profiles:{["f".repeat(32)]:"",["c".repeat(32)]:""}}]);
   assert.deepEqual(errors,[]);
 });
 

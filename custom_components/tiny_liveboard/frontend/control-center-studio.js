@@ -1,5 +1,6 @@
-import {controlGroupEditor} from "./control-group-editor.js?v=0.1.72";
-import {createControlActions, switchBlock, controlStatusText} from "./control-center-actions.js?v=0.1.72";
+import {groupDispatchStudio} from "./control-group-switch.js?v=0.1.73";
+import {controlGroupEditor} from "./control-group-editor.js?v=0.1.73";
+import {createControlActions, switchBlock, controlStatusText} from "./control-center-actions.js?v=0.1.73";
 
 const reasons = new Map([
   ["offline", "Skærmen er offline."],
@@ -60,7 +61,7 @@ export function controlCenterStudio({callWS, boards, active, localDevice, onSnap
   });
 
   function render() {
-    const row = selected(), busy = loading || switching || locked || closed;
+    const row = selected(), busy = loading || switching || locked || closed || groupSwitch.busy;
     const available = choices(row);
     const reason = blocked(row, available[0]?.id);
     screen.disabled = busy || !rows.length;
@@ -125,12 +126,13 @@ export function controlCenterStudio({callWS, boards, active, localDevice, onSnap
   screen.onchange = () => { status.textContent = ""; changeScreen(); };
   board.onchange = () => { status.textContent = ""; render(); };
   refresh.onclick = () => {
-    if (valid() && !loading && !switching) return load();
+    if (valid() && !loading && !switching && !groupSwitch.busy) return load();
   };
   send.onclick = async () => {
     const row = selected(), id = board.value;
-    if (!valid() || switching || loading || blocked(row, id) || !choices(row).some(b => b.id === id)) return;
+    if (!valid() || switching || groupSwitch.busy || loading || blocked(row, id) || !choices(row).some(b => b.id === id)) return;
     switching = true;
+    groupSwitch.paint();
     render();
     status.textContent = "Kontrollerer skærmen…";
     try {
@@ -159,23 +161,27 @@ export function controlCenterStudio({callWS, boards, active, localDevice, onSnap
       deadline = null;
       actions.abandon();
       switching = false;
+      groupSwitch.paint();
       if (valid()) await load();
     }
   };
   const groups = controlGroupEditor({doc, callWS, active:()=>valid() && groupActive()});
-  root.append(groups.root);
+  const groupSwitch = groupDispatchStudio({doc, callWS, active:()=>valid() && groupActive(),
+    boards, localDevice, now, otherSwitching:()=>switching, onBusy:render});
+  const closeGroups=()=>{groups.reset();groupSwitch.reset();};
+  root.append(groups.root,groupSwitch.root);
   showRows([]);
   return {
-    root, refresh:refresh.onclick, closeGroups:groups.reset,
-    get switching() { return switching; },
+    root, refresh:refresh.onclick, closeGroups,
+    get switching() { return switching || groupSwitch.busy; },
     setLocked(value) {
       if (locked === value || closed) return;
       locked = value;
       root.hidden = locked;
-      if (locked) { cancel?.(); groups.reset(); }
+      if (locked) { cancel?.(); closeGroups(); }
       status.textContent = "";
       showRows([]);
     },
-    dispose() { closed = true; cancel?.(); groups.reset(); }
+    dispose() { closed = true; cancel?.(); closeGroups(); }
   };
 }

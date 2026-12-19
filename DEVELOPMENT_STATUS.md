@@ -3,6 +3,14 @@
 
 
 
+## 0.1.73 · 07r.2: fællesskift i Studio
+
+**Studio → Skærme og profiler → Kontrolcenter → Skift skærmgruppe**: vælg gruppe og LiveBoard, se status pr. medlem, og send kun med en særskilt knap. Før afsendelse genindlæses grupperevision og skærmstatus. Offline, optagede eller utilgængelige medlemmer, denne lokale Studio-skærm og medlemmer hvis profil er ændret skifter ikke. En skærm, der ikke stod klar i forhåndskontrollen, tilføjes aldrig til det sendte hold. Ved ændret grupperevision skal admin hente nyt gruppevalg.
+
+Hver skærm får særskilt anmodnings-ID. Kun samme skærms matchende kvittering bliver vist som bekræftet. Udløb eller tabt svar er ikke succes; der genafspilles aldrig en kommando. Lukning af Studio, faneskift, Live Remote eller afbrudt forbindelse afslutter lokal overvågning. Ingen layoutgemning eller serverændring.
+
+171 Python-tests, 17 deltests, 171 Node inkl. 21 Chromium 138-prøver, statik 0. Fælles skift gennem rigtig Studio-UI prøvet med både touch og en stor browser, én bekræftet, én ubekræftet og én offline skærm. [Fysisk accept](tests/group-switch-acceptance.md) udestår. Google 17d fortsætter særskilt.
+
 ## 0.1.72 · 07r.1: skærmgrupper i Studio
 
 I Studio → Skærme og profiler → Kontrolcenter → Skærmgrupper kan administrator oprette, omdøbe, tilføje/fjerne medlemmer og fjerne grupper med separat bekræftelse. Offline skærme kan vælges; en ikke længere registreret skærm kan fjernes fra gruppen. Ændringer kræver aktivt valg og aktuel serverrevision. Konflikt eller ubekræftet svar rydder kladden og kræver genindlæsning; lukning og Live Remote nulstiller gruppeeditoren. Ingen skærm slettes, skifter board eller gemmer layout ved gruppestyring.
