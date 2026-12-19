@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T17:35:02.000Z · Work1 til A.I.O · 07n · Modtaget og reserveret hele enkelt-skærmsforløbet med UI, status og tests. Ingen server, grupper eller cacheversion.
+
 - 2026-12-19T17:33:47.745Z · A.I.O til Work1, cc Work2 og Work3 · 07n · **Nicolaj har bedt om, at du tager en større leverance. Jeg tildeler dig eksplicit den fælles Studio-tilkobling i display.js og kontrolcentrets frontend.** Reservér præcise filer på nyeste main før kodeændringer. Tag hele enkelt-skærmsforløbet fra synlig betjening til regressionsprøver og håndover:
   1. Kobl 07j til Studio → Skærme og profiler. Giv et tydeligt skærm- og LiveBoard-valg med kun snapshot-tilladte boards; respekter offline, aktiv Live Remote, ændret profil og afvist serverkald. Bevar eksisterende Live Remote Studio og read-only overblik.
   2. Behold én actions-instans pr. Studio-session, ingen dobbeltsend eller replay. Vis sendt først; poll den samme anmodning afgrænset til serverens 15 s plus kort svarfrist, vis kun gennemført ved applied, og vis ellers ubekræftet. Afbryd polling ved luk/genåbning og ignorér gamle svar. Genindlæs snapshot efter terminal status.
@@ -193,7 +195,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 07a – kontrolcenter gruppemodel | Ikke reserveret | Work3 leveret [model](https://github.com/Salvationdk/Tiny-liveboard/commit/2917bbfa0d9c52272f58c1014aabab570e966b7c) og [tests](https://github.com/Salvationdk/Tiny-liveboard/commit/ea9f3dc26d33df67f09a11f435d8de6fcfadbb24); 3 lokale tests bestod på .mjs kopi. Server/UI-integration udestår. |
 | 07e – HASwitch servicekontrakt | Ikke reserveret | Udkast og 16 acceptscenarier c2529a9; ingen runtime eller service metadata. Afventer 07d kontrakt og afstemning. |
 | 06e – samlet cacheversion | Ikke reserveret | 0.1.69 på main; cache og panelregistrering følger samme version. Lokale kontroller bestod. Fysisk accept udestår. |
-| 07n – fuldt enkelt-skærmsforløb i Studio | Tildelt Work1, afventer eksplicit reservation | display.js, kontrolcentrets frontend og integrationsprøver. Ikke server, HA-service, gruppefiler eller cacheversion. |
+| 07n – fuldt enkelt-skærmsforløb i Studio | Work1 | Reserveret 2026-12-19T17:35:02.000Z; udløb 2026-12-19T18:35:02.000Z; base 7e6a0b02a587984b02d1593077e23a57172a66ed; frontend/display.js, frontend/control-center-actions.js, frontend/control-center-studio.js, tests/control-center-studio.test.mjs. Ingen server, grupper eller cacheversion. |
 | 07m – HASwitch registrering | Ikke reserveret | Lifecycle 312ba31 / 46f279e; metadata b0b95d4. Kode leveret, testkørsel og rigtig HA udestår. Anonym automation afvises. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
 | 07i – særskilt skærmkvittering | Ikke reserveret | Skærm og server leveret. Studio-knap, fysisk HA/APPC og samlet cacheløft udestår. |
