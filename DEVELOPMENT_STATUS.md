@@ -3,6 +3,12 @@
 
 
 
+## 0.1.72 · 07r.1: skærmgrupper i Studio
+
+I Studio → Skærme og profiler → Kontrolcenter → Skærmgrupper kan administrator oprette, omdøbe, tilføje/fjerne medlemmer og fjerne grupper med separat bekræftelse. Offline skærme kan vælges; en ikke længere registreret skærm kan fjernes fra gruppen. Ændringer kræver aktivt valg og aktuel serverrevision. Konflikt eller ubekræftet svar rydder kladden og kræver genindlæsning; lukning og Live Remote nulstiller gruppeeditoren. Ingen skærm slettes, skifter board eller gemmer layout ved gruppestyring.
+
+171 Python-tests, 17 deltests, 166 Node (inkl. 21 Chromium 138-prøver), statisk kontrol. Browserprøverne åbner eksisterende Studio og opretter/fjerner via tastatur/mus eller touch. Android 9/WebView 96 og fysisk HA/APPC er ikke testet. Næste 07r.2: frisk gruppe/skærmforhåndskontrol, eksplicit skift og én kvittering pr. skærm.
+
 ## Efter 0.1.71 · 07q: serverstyret gruppeskift
 
 Admin-WebSocket `tiny_liveboard/control_group_switch` tager `group_id`, gruppelistenes `revision`, `board_id` og `expected_profiles` (skærm-ID til sidst viste profil; tom profilnøgle er gyldig). Hele anmodningen afvises ved forældet grupperevision, ukendt board eller fremmed skærm-ID. Kun gemte, udtrykkeligt valgte medlemmer behandles, hver med aktuel adgang og normal enkelt-skærmsvalidering.

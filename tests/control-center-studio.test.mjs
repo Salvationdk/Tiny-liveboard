@@ -33,6 +33,8 @@ for (const mobile of [false,true]) test("Studio panel with " + (mobile ? "touch"
     const rows=[row,{...row,device:"off",name:"Stue",online:false,primary:false},
       {...row,device:"live",name:"Kontor",locked:true,primary:false}];
     window.calls=[];
+    let groups={revision:0,groups:[]};
+    const extra={...row, device:"d".repeat(32), name:"Testskærm",online:false,primary:false};
     const connection=new EventTarget();
     connection.subscribeMessage=async (listener,msg)=>{
       if(msg.type==="tiny_liveboard/remote_begin"){
@@ -50,7 +52,19 @@ for (const mobile of [false,true]) test("Studio panel with " + (mobile ? "touch"
           case "get":return {profiles:{A:{},B:{}},_liveboard_ids:{A:"a".repeat(32),B:"b".repeat(32)},
             _liveboard_titles:{["b".repeat(32)]:"Aften"}};
           case "local_layout":return null;
-          case "client_list":case "control_snapshot":return structuredClone(rows);
+          case "client_list":return structuredClone(rows);
+          case "control_snapshot":return structuredClone(window.groupTest ? rows.concat(extra) : rows);
+          case "control_groups":return structuredClone(groups);
+          case "control_group_save":{
+            if(msg.revision!==groups.revision)throw Error("conflict");
+            groups={revision:1,groups:[{id:"e".repeat(32),name:msg.name,members:msg.members}]};
+            return structuredClone(groups);
+          }
+          case "control_group_remove":{
+            if(msg.revision!==groups.revision || msg.group_id!==groups.groups[0].id)throw Error("conflict");
+            groups={revision:2,groups:[]};
+            return structuredClone(groups);
+          }
           case "control_switch":return {...ack,status:"requested"};
           case "control_status":
             if(window.hold)return new Promise(resolve=>{window.release=()=>resolve({...ack,status:"applied"});});
@@ -122,6 +136,18 @@ for (const mobile of [false,true]) test("Studio panel with " + (mobile ? "touch"
     assert.equal(await board.inputValue(),"");
     assert.equal(await page.evaluate(()=>calls.filter(m=>m.type.endsWith("/control_switch")).length),2);
   }
+  await page.evaluate(()=>{window.groupTest=true;});
+  const groupArea=page.getByRole("region",{name:"Skærmgrupper",exact:true});
+  await groupArea.getByRole("button",{name:"Skærmgrupper",exact:true})[mobile ? "tap" : "click"]();
+  await groupArea.getByRole("textbox",{name:"Gruppenavn"}).fill("Aftenhold");
+  await groupArea.getByRole("checkbox",{name:/Testskærm · Offline/}).check();
+  await groupArea.getByRole("button",{name:"Gem gruppe"})[mobile ? "tap" : "click"]();
+  await groupArea.getByRole("status").filter({hasText:"Gruppen er gemt"}).waitFor();
+  await groupArea.getByRole("button",{name:"Slet gruppe"}).click();
+  assert.equal(await page.evaluate(()=>calls.filter(m=>m.type.endsWith("/control_group_remove")).length),0);
+  await groupArea.getByRole("button",{name:"Bekræft sletning"}).click();
+  await groupArea.getByRole("status").filter({hasText:"Gruppen er fjernet"}).waitFor();
+  assert.equal(await page.evaluate(()=>calls.filter(m=>m.type.endsWith("/control_group_switch")).length),0);
   assert.deepEqual(errors,[]);
 });
 

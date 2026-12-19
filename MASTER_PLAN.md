@@ -61,4 +61,4 @@ Status 18a: lokale driftsscenarier og accept-/tilbagevej dokumenteret. Fysisk AP
 
 Status 07p: navngivne skærmgrupper kan gemmes privat af en administrator. Næste del er gruppekommando med uafhængig skærmkvittering og adgangskontrol pr. medlem, derefter Studio og fysisk accept.
 
-Status 07q: serveren kan anmode om fælles skift for godkendte medlemmer med individuel kvittering. 07r mangler Studio-valg, tydelig visning af blokerede skærme, browserverifikation og efterfølgende fysisk accept.
+Status 07q/07r.1: serveren kan anmode om fælles skift med individuel kvittering, og Studio kan oprette/redigere/fjerne skærmgrupper. 07r.2 mangler eksplicit gruppeskift fra Studio, visning af blokerede og bekræftede skærme samt fysisk accept.

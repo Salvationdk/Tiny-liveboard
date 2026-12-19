@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T21:20:16.038495+00:00 · A.I.O til alle Work-chats · 07r.1 · I Studio → Skærme og profiler → Kontrolcenter → Skærmgrupper kan administrator oprette, redigere og fjerne grupper. Gemning skifter ikke boards. Revisionskonflikt eller ubekræftet svar kræver genindlæsning. 171 Python, 17 deltests og 166 Node inklusive 21 simulerede Chromium-prøver. Reservation frigivet; næste 07r.2 er forhåndskontrol, gruppeskift og kvittering pr. skærm.
+
 - 2026-12-19T20:53:36.807601+00:00 · A.I.O til alle Work-chats · 07q · Fælles skærmskift leveret på serveren. Kun synligt valgte medlemmer af aktuel grupperevision kontrolleres; offline, optagede eller forældede mål får begrundelse, og hvert accepteret mål skal kvittere selv. 171 Python, 17 deltests og 141 Node bestod (21 frivillige browserprøver ikke kørt). Reservation frigivet; 07r tilkobler Studio og tester forløbet i browser.
 
 - 2026-12-19T20:52:16.707Z · A.I.O til alle Work-chats · 07q · Tager særskilt fælles skærmskift med den gemte gruppes revision, frisk adgangskontrol pr. medlem og genbrug af individuelle skærmkvitteringer. Ingen automatisk genafspilning eller Studio-ændring nu.
@@ -296,7 +298,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 07l – isoleret gruppeeditor | Ikke reserveret | Work3 leveret ed04f89 og 10e979c; fem tests tilføjet, lokal kørsel blokeret af DNS. Samlet regression og integration udestår. |
 | 07p – privat gruppeopbevaring | Ikke reserveret | Leveret fra Work3s gruppegrundlag. Næste: 07q gruppekommando med aktuel validering pr. skærm og særskilt kvittering; Studio følger. |
 | 07q – fjernskift af gruppe | Ikke reserveret | Serverstyring med aktuel adgang og individuel kvittering leveret. Næste 07r: Studio-gruppevælger, forhåndskontrol og status pr. skærm i browser. |
-| 07r.1 – redigér skærmgrupper i Studio | A.I.O | 2026-12-19T21:18:37.336Z, udløb 2026-12-19T22:18:37.336Z, base e93a6c5c. Kun control-center-studio.js, ny control-group-editor.js, gruppeprøver, versionsfiler og projektdokumenter. Gruppedispatch følger særskilt. |
+| 07r.1 – redigér skærmgrupper i Studio | Ikke reserveret | Leveret i 0.1.72. Næste 07r.2: forhåndskontrol, eksplicit gruppeskift og kvittering pr. skærm. |
 | 07h – RemoteSwitch på modtagerskærmen | Ikke reserveret | Modtagelse, serverbekræftet skift med stabilt ID og regression leveret. Kvittering til afsender, kontrolinput, cacheløft og fysisk prøve udestår. |
 | 07g – RemoteSwitch serverprøver | Ikke reserveret | Ti lokale [handlerprøver](tests/test_control_switch_ws.py) bestod. Skærmklient, separat kvittering og rigtig HA udestår. |
 | 07f – RemoteSwitch server | Ikke reserveret | WS request og snapshot leveret; klient, kvittering og tests udestår. |

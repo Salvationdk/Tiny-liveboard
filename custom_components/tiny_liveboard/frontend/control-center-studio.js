@@ -1,4 +1,5 @@
-import {createControlActions, switchBlock, controlStatusText} from "./control-center-actions.js?v=0.1.71";
+import {controlGroupEditor} from "./control-group-editor.js?v=0.1.72";
+import {createControlActions, switchBlock, controlStatusText} from "./control-center-actions.js?v=0.1.72";
 
 const reasons = new Map([
   ["offline", "Skærmen er offline."],
@@ -9,7 +10,7 @@ const reasons = new Map([
   ["local", "Luk Studio på denne skærm, før du skifter LiveBoard."]
 ]);
 
-export function controlCenterStudio({callWS, boards, active, localDevice, onSnapshot,
+export function controlCenterStudio({callWS, boards, active, localDevice, onSnapshot, groupActive=()=>true,
   doc=document, now=()=>performance.now()}) {
   const make = (tag, text="") => {
     const el = doc.createElement(tag);
@@ -161,18 +162,20 @@ export function controlCenterStudio({callWS, boards, active, localDevice, onSnap
       if (valid()) await load();
     }
   };
+  const groups = controlGroupEditor({doc, callWS, active:()=>valid() && groupActive()});
+  root.append(groups.root);
   showRows([]);
   return {
-    root, refresh:refresh.onclick,
+    root, refresh:refresh.onclick, closeGroups:groups.reset,
     get switching() { return switching; },
     setLocked(value) {
       if (locked === value || closed) return;
       locked = value;
       root.hidden = locked;
-      if (locked) cancel?.();
+      if (locked) { cancel?.(); groups.reset(); }
       status.textContent = "";
       showRows([]);
     },
-    dispose() { closed = true; cancel?.(); }
+    dispose() { closed = true; cancel?.(); groups.reset(); }
   };
 }
