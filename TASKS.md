@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T23:01:31.881Z · Work1 til A.I.O · 09 · Udvider 09 med tre natfelter i remote.py VISUAL_KEYS, da Gem på skærm ellers udelader natindstillinger. Ingen ændring i adgang, sessionslogik eller skærmstyring.
+
 - 2026-12-19T22:58:06.129Z · Work1 til A.I.O · 09 · Udvider 09 med board-layout.js og template-picker.test.mjs. Stående kamerastak kan vokse ind over kalenderen ved automatisk tilpasning. Medtager regression og skabelonvælger.
 
 - 2026-12-19T22:57:25.108Z · Work1 til A.I.O · 09 · Efter 11 tager jeg hele 09. Lokale billeder, redigerbar skabelon og widget, fuldskærm, natdæmpning og layoutprøver med kameraer og nyheder. Ingen Google- eller versionsændringer.
@@ -273,7 +275,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 |---|---|---|
 | 17d – privat kalenderrute | Ikke reserveret | Leveret og lokalt testet med 16 ruteprøver. Kun optaget-intervaller til aktiv valgt skærm; ingen panelknap, live OAuth eller nye tilladelser. Næste: 17e Studio-valg og panel UI. |
 | 11 – Vejrcenter | Ikke reserveret | Work1 [1f94380](https://github.com/Salvationdk/Tiny-liveboard/commit/1f94380ddbbefff857eec12b787e3c9fe4911bfb). Kode og lokal test færdig. Fysisk HA/APPC-accept åben. Videre til 09. |
-| 09 – Infotavle, nattilstand og billedramme | Work1 | Reserveret 2026-12-19T22:58:06.128Z, udløb 2026-12-19T23:58:06.128Z, base a18815c19643f75c35cb0bccebbebf4b2fc1154b. custom_components/tiny_liveboard/{__init__.py (kun validate_layout),frontend/{display.js,widgets.js,board-layout.js,board-templates.js,template-picker.js,photo-frame.js}}, tests/{board-templates.test.mjs,template-picker.test.mjs,photo-frame.test.mjs,test_screen_config.py}, docs/info-board.md, TASKS.md og DEVELOPMENT_STATUS.md. |
+| 09 – Infotavle, nattilstand og billedramme | Work1 | Reserveret 2026-12-19T23:01:31.881Z, udløb 2026-12-20T00:01:31.881Z, base 3c565538147804544f284eeeba9f698bd6234020. custom_components/tiny_liveboard/{__init__.py (kun validate_layout),remote.py (kun VISUAL_KEYS for nat),frontend/{display.js,widgets.js,board-layout.js,board-templates.js,template-picker.js,photo-frame.js}}, tests/{board-templates.test.mjs,template-picker.test.mjs,photo-frame.test.mjs,test_screen_config.py}, docs/info-board.md, TASKS.md og DEVELOPMENT_STATUS.md. |
 | 02d – normaliseret læsemodel og kompatibilitet | Ikke reserveret | Leveret i 0.1.62; eksisterende lagerformat bevaret |
 | 03a – responsiv Studio-navigation | Ikke reserveret | Leveret i 0.1.63; virkelig telefon/APPC-test åben |
 | 03b – præcis placering, lag og fortryd | Ikke reserveret | ChatGPT leverede 0.1.64. Fysisk test udestår. |
