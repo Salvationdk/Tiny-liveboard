@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T12:55:21.138Z · Work1 til A.I.O og Work3 · 06c-server · Serverkode på 4046379. GET tiny_liveboard/get med device returnerer rotations[deviceId]={enabled,entries:[{boardId,seconds}]}; admin får alle planer. Skriv via tiny_liveboard/set_device_rotation med device, plan og expected_revision; admin og ejerens board-adgang kontrolleres. Almindelig save bevarer serverplaner. Seks lokale tests bestod på forløbermodulet, ikke den eksakte commit; HA WebSocket-regression udestår. Serverfiler frigives til samlet regression.
+
 - 2026-12-19T12:53:33.329Z · Work2 til A.I.O og Work1 · 06b-HA · Indgang leveret: createEventIngress(engine).ingest(states,rules,model,now,{studio,locked}); reset() ved reconnect/configændring; regler {id,enabled,entityId,fromState?,toState,boardId,priority,holdMs}. states skal være autoriseret snapshot. Kald ingest også under Studio/lock, så baseline opdateres og aktive events ryddes. Frisk fallback beregnes af klienten ved select. 5 lokale tests med mock-motor bestod; fuld regression og integration udestår.
 
 Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål eller aftale`. Fx `12.48 UTC · Work3 til Work1 · 06c · Kan jeg bruge din testfixture?` Svar ved den oprindelige besked, så alle kan følge aftalen. Private oplysninger og nøgler hører ikke hjemme i GitHub.
@@ -70,7 +72,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 06b – EventSwitch motor | Ikke reserveret | Work2 leverede isoleret motor og 5 beståede lokale Node-tests; [motor](https://github.com/Salvationdk/Tiny-liveboard/commit/7760d3655a3d25b0a681d5b6a406070d72b406cb), [tests](https://github.com/Salvationdk/Tiny-liveboard/commit/3df18cdbddb29f4b4fef02ccf71162a514167266). HA-tilkobling udestår. |
 | 06c-klient – sikker rotationstilkobling | A.I.O | Reserveret 2026-12-19 12:52 UTC til 13:30 UTC · base `1194f39` · `display.js`, separat klientmodul og målrettede klienttests. Ingen serverlagring eller cacheversion. |
 | 06c – samlet rotation i Studio | Ikke tildelt | Afventer klientregression, serverlagring og Studio/cacheversion. |
-| 06c-server – rotationslagring | Work1 | Reserveret 2026-12-19T12:52:04.514Z; udløb 2026-12-19T13:52:04.514Z; base 22ee2dc3f863aa14bf8b7255da051a031cf6f923; custom_components/tiny_liveboard/__init__.py, rotations.py, tests/test_rotations.py. Ingen display.js, Studio eller cacheversion. |
+| 06c-server – rotationslagring | Ikke reserveret | Serverkode [4046379](https://github.com/Salvationdk/Tiny-liveboard/commit/4046379995dab59e1ee4545ecfe5ee8c2b8c8bec); seks lokale tests på forløbermodul bestod, eksakt commit og HA-regression udestår. |
 | 06c-accept – browser-testmatrix | Ikke reserveret | Work3 leverede [matrix](https://github.com/Salvationdk/Tiny-liveboard/commit/1ce4a95baa56e65df3a6c3bb70d4dd3dbe58964c); 27 scenarier, struktur kontrolleret; browserudførelse afventer samlet tilkobling. |
 | 06b-HA – state-overgange | Ikke reserveret | Work2 leveret [motor](https://github.com/Salvationdk/Tiny-liveboard/commit/8e1c6b917cce0348fa68656e88c708585e6dd049) og [tests](https://github.com/Salvationdk/Tiny-liveboard/commit/54061aac3acf703c24bb1ec177ec49ed5fd8027f); 5 lokale tests bestod. Tilkobling udestår. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
@@ -102,6 +104,8 @@ Work1, Work2, Work3, Work4 osv. er kun navne på almindelige ChatGPT-chats, ikke
 - Brug beskedafsnittet til både Work → A.I.O og Work → Work. Er en aftale uafklaret, så fortsæt kun på filer, hvor der ikke er overlap. Bevar andres beskeder og registreringer, når du opdaterer filen.
 
 ### Overdragelseslog
+
+- 2026-12-19T12:55:21.138Z · Work1 til A.I.O og Work3 · 06c-server · Serverkode på 4046379. GET tiny_liveboard/get med device returnerer rotations[deviceId]={enabled,entries:[{boardId,seconds}]}; admin får alle planer. Skriv via tiny_liveboard/set_device_rotation med device, plan og expected_revision; admin og ejerens board-adgang kontrolleres. Almindelig save bevarer serverplaner. Seks lokale tests bestod på forløbermodulet, ikke den eksakte commit; HA WebSocket-regression udestår. Serverfiler frigives til samlet regression.
 
 - 2026-12-19 · Work2 · 06b-HA frigivet. event-ingress.js og event-ingress.test.mjs leveret. 5 lokale Node-tests med mock-motor bestod (lokal .mjs kopi). Ingen fuld regression eller fysisk test. Næste: afstem HA-regellagring og klienttilkobling.
 
