@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {scheduledProfile,resolveProfile,defaultBoardBoxes,boardScale,withLayoutDefaults,fitCameraStack,scaleWidget,cameraInsetBox} from "../custom_components/tiny_liveboard/frontend/board-layout.js";
+import {scheduledProfile,resolveProfile,liveboardProfile,liveboardId,defaultBoardBoxes,boardScale,withLayoutDefaults,fitCameraStack,scaleWidget,cameraInsetBox} from "../custom_components/tiny_liveboard/frontend/board-layout.js";
 import {elementVisible,localSlot} from "../custom_components/tiny_liveboard/frontend/layout.js";
 const base={screens:{kitchen:"Day"},profiles:{Day:{news:"day"},Night:{news:"night"}},schedules:[{screen:"kitchen",profile:"Night",days:[1],start:"22:00",end:"07:00"}],_revision:4};
 const pick=t=>scheduledProfile(base,"kitchen",new Date(t),"Europe/Copenhagen");
@@ -82,4 +82,16 @@ test("camera inset preserves its aspect ratio and stays above the news bar",()=>
   }
  }
  assert.equal(cameraInsetBox(0,0,area),null);
+});
+
+test("a LiveBoard URL resolves only existing, allowed profile IDs",()=>{
+ const id="a".repeat(32);
+ const config={...base,_liveboard_ids:{Day:id,Removed:"b".repeat(32)}};
+ assert.equal(liveboardProfile(config,id),"Day");
+ assert.equal(liveboardId(config,"Day"),id);
+ assert.equal(liveboardProfile(config,"b".repeat(32)),"");
+ assert.equal(liveboardProfile(config,"a".repeat(31)),"");
+ assert.equal(liveboardProfile(config,"constructor"),"");
+ assert.equal(liveboardId(config,"constructor"),"");
+ assert.equal(liveboardId(base,"Night"),"");
 });

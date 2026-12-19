@@ -12,6 +12,16 @@ export function scheduledProfile(base,screen,now=new Date(),zone="UTC"){
  if(a<b?rule.days.includes(day)&&minute>=a&&minute<b:(rule.days.includes(day)&&minute>=a)||(rule.days.includes((day+6)%7)&&minute<b))return rule.profile;
  }return fallback;
 }
+// IDs select an already-authorized legacy profile; never grant access on their own.
+export function liveboardProfile(base,id){
+  if(typeof id!=="string"||! /^[0-9a-f]{32}$/.test(id))return "";
+  return Object.entries(base._liveboard_ids||{}).find(([name,key])=>
+    id===key&&hasOwn(base.profiles||{},name))?.[0]||"";
+}
+export function liveboardId(base,name){
+  const ids=base._liveboard_ids||{};
+  return hasOwn(base.profiles||{},name)&&hasOwn(ids,name)&&/^[0-9a-f]{32}$/.test(ids[name])?ids[name]:"";
+}
 export function defaultBoardBoxes(width,height,cameras){
   if(width<=0||height<=0)return {};
   const boxes={c0:{x:1,y:1,w:47,h:44},c1:{x:1,y:46,w:47,h:44}};

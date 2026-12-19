@@ -1,17 +1,17 @@
-import {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.55";
+import {resolveProfile,scheduledProfile,liveboardProfile,liveboardId,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.56";
 export {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale};
-import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.55";
-import {clipControls, rewindHistory} from "./rewind.js?v=0.1.55";
-import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.55";
-import {shareDialog} from "./share.js?v=0.1.55";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.55";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.55";
-import {cloneConfig} from "./compat.js?v=0.1.55";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.55";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.55";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.55";
-import {studioCSS} from "./studio.js?v=0.1.55";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.55";
+import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.56";
+import {clipControls, rewindHistory} from "./rewind.js?v=0.1.56";
+import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.56";
+import {shareDialog} from "./share.js?v=0.1.56";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.56";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.56";
+import {cloneConfig} from "./compat.js?v=0.1.56";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.56";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.56";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.56";
+import {studioCSS} from "./studio.js?v=0.1.56";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.56";
 const EMPTY_NEWS=[];
 const hasOwn=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
 class TinyLiveboard extends HTMLElement {
@@ -53,7 +53,7 @@ get profileName(){
   const params=new URLSearchParams(location.search);
   const screen=params.get("screen");
   const base=this.baseConfig||{};
-  let selected=this.profileOverride||params.get("profile")||(screen?scheduledProfile(base,screen,new Date(),this._hass?.config?.time_zone||"UTC"):"");
+  let selected=this.profileOverride||params.get("profile")||liveboardProfile(base,params.get("board"))||(screen?scheduledProfile(base,screen,new Date(),this._hass?.config?.time_zone||"UTC"):"");
   if(!selected&&params.get("auto_profile")==="1"&&!this.previewMode){
     const w=this.clientWidth||window.innerWidth,h=this.clientHeight||window.innerHeight;
     const portrait=h>w,short=Math.min(w,h);
@@ -1991,6 +1991,13 @@ if(!entries().some(item=>item.id===selection))selection="c0";
 drawWidgets();if(record)profileStatus.textContent="Profil indlæst – tryk Gem for at aktivere"};profileLoad.onclick=()=>{if(profileSelect.value)applyProfile({...this.baseConfig,...profiles[profileSelect.value]})};const profileDelete=document.createElement("button");profileDelete.textContent="Slet profil";profileDelete.onclick=()=>{if(profileSelect.value){snapshot();delete profiles[profileSelect.value];refreshProfiles();profileStatus.textContent="Profil fjernet – tryk Gem"}};const formatProfile=document.createElement("select");formatProfile.setAttribute("aria-label","Profil til skærmformat");
 for(const name of ["TV 16-9","Tablet liggende","Tablet stående","Telefon liggende","Telefon stående","APPC vægpanel"])formatProfile.add(new Option(name,name));
 const createFormatProfile=command("Gem layout som skærmprofil",()=>{const name=formatProfile.value;if(hasOwn(profiles,name)){profileStatus.textContent="Profilen findes allerede. Indlæs den eller brug Gem profil for at overskrive.";return}profileName.value=name;profileSave.click()});
+const openLiveboard=command("Åbn dette LiveBoard",()=>{
+  const id=liveboardId(this.baseConfig||{},profileSelect.value);
+  if(!id){profileStatus.textContent="Vælg en gemt profil. Gem nye profiler, og åbn Studio igen først.";return}
+  const link=new URL("/tiny-liveboard",location.origin);
+  link.searchParams.set("board",id);
+  window.open(link.href,"_blank","noopener");
+});
 settings.append(profileName,profileSave,profileSelect,profileLoad,profileDelete,formatProfile,createFormatProfile,profileStatus);const screenAssignments=document.createElement("textarea");screenAssignments.placeholder='{"kitchen":"Køkken"}';screenAssignments.value=JSON.stringify(this.cfg.screens||{},null,2);const profileAccess=document.createElement("label");
 profileAccess.textContent="Tilladte HA-bruger-ID’er (kommasepareret, tomt felt giver alle adgang)";
 const accessInput=document.createElement("input");
@@ -2045,7 +2052,7 @@ if(local&&!shared){
   }finally{save.disabled=false}
   return;
 }
-const cfg={...this.cfg,news:input.value,sources:sources.filter((_,i)=>checks[i].checked)};for(const k in inputs)cfg[k]=inputs[k].value;cfg.layout=custom.checked?draft:null;cfg.elementSettings=cloneConfig(mainElements);delete cfg._activeProfile;cfg.profiles=profiles;cfg.themeLibrary=themeLibrary;try{const screens=JSON.parse(screenAssignments.value);if(!screens||typeof screens!=="object"||Array.isArray(screens)||Object.entries(screens).some(([id,name])=>! /^[a-zA-Z0-9_-]{1,64}$/.test(id)||typeof name!=="string"||!hasOwn(profiles,name)))throw Error("screens");cfg.screens=screens;const rules=JSON.parse(schedules.value);if(!Array.isArray(rules)||rules.length>100||rules.some(v=>!v||!hasOwn(screens,v.screen)||!hasOwn(profiles,v.profile)||!Array.isArray(v.days)||!v.days.length||v.days.some(d=>!Number.isInteger(d)||d<0||d>6)||![v.start,v.end].every(t=>typeof t==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t))||v.start===v.end))throw Error("schedule");cfg.schedules=rules}catch{profileStatus.textContent="Ugyldig skærmtildeling eller profilplan";return}cfg.widgets=widgets.filter(widgetConfigured).map(v=>({...v,w:Math.min(v.w,100-v.x),h:Math.min(v.h,100-v.y)}));cfg.visibility=Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,v.visible.checked]));cfg.layers=Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,Number(v.layer.value)||0]));save.disabled=true;try{const latest=await this._hass.callWS({type:"tiny_liveboard/get"});if(JSON.stringify(latest)!==JSON.stringify(this.baseConfig)){profileStatus.textContent="Konfigurationen er ændret på en anden skærm. Luk og genåbn Studio før du gemmer.";save.disabled=false;return}const saved=await this._hass.callWS({type:"tiny_liveboard/save",config:cfg,expected_revision:this.cfg._revision??0});delete cfg._activeProfile;cfg._revision=saved._revision;this.debug("layout_save","confirmed")}catch(err){this.debug("layout_save",errorKind(err));profileStatus.textContent=err?.code==="conflict"?"Konfigurationen er ændret på en anden skærm – eksportér eventuelt dine ændringer før genåbning":"Kunne ikke gemme – dine ændringer er bevaret i Studio";save.disabled=false;return}e.dispose();e.remove();this.applyConfig(this.setBaseConfig(cfg))};
+const cfg={...this.cfg,news:input.value,sources:sources.filter((_,i)=>checks[i].checked)};for(const k in inputs)cfg[k]=inputs[k].value;cfg.layout=custom.checked?draft:null;cfg.elementSettings=cloneConfig(mainElements);delete cfg._activeProfile;cfg.profiles=profiles;cfg.themeLibrary=themeLibrary;try{const screens=JSON.parse(screenAssignments.value);if(!screens||typeof screens!=="object"||Array.isArray(screens)||Object.entries(screens).some(([id,name])=>! /^[a-zA-Z0-9_-]{1,64}$/.test(id)||typeof name!=="string"||!hasOwn(profiles,name)))throw Error("screens");cfg.screens=screens;const rules=JSON.parse(schedules.value);if(!Array.isArray(rules)||rules.length>100||rules.some(v=>!v||!hasOwn(screens,v.screen)||!hasOwn(profiles,v.profile)||!Array.isArray(v.days)||!v.days.length||v.days.some(d=>!Number.isInteger(d)||d<0||d>6)||![v.start,v.end].every(t=>typeof t==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t))||v.start===v.end))throw Error("schedule");cfg.schedules=rules}catch{profileStatus.textContent="Ugyldig skærmtildeling eller profilplan";return}cfg.widgets=widgets.filter(widgetConfigured).map(v=>({...v,w:Math.min(v.w,100-v.x),h:Math.min(v.h,100-v.y)}));cfg.visibility=Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,v.visible.checked]));cfg.layers=Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,Number(v.layer.value)||0]));save.disabled=true;try{const latest=await this._hass.callWS({type:"tiny_liveboard/get"});if(JSON.stringify(latest)!==JSON.stringify(this.baseConfig)){profileStatus.textContent="Konfigurationen er ændret på en anden skærm. Luk og genåbn Studio før du gemmer.";save.disabled=false;return}const saved=await this._hass.callWS({type:"tiny_liveboard/save",config:cfg,expected_revision:this.cfg._revision??0});Object.assign(cfg,saved);delete cfg._activeProfile;this.debug("layout_save","confirmed")}catch(err){this.debug("layout_save",errorKind(err));profileStatus.textContent=err?.code==="conflict"?"Konfigurationen er ændret på en anden skærm – eksportér eventuelt dine ændringer før genåbning":"Kunne ikke gemme – dine ændringer er bevaret i Studio";save.disabled=false;return}e.dispose();e.remove();this.applyConfig(this.setBaseConfig(cfg))};
 save.onclick=()=>saveLayout();
 const saveShared=command("Gem som fælles standard",()=>saveLayout(true));
 e.append(save);const close=document.createElement("button");close.textContent="Luk";close.onclick=()=>{e.dispose();e.remove()};e.append(close);
@@ -2290,7 +2297,7 @@ const group=(name,...controls)=>{
   panel.append(...controls);
   return panel;
 };
-const profileSettings=group("Dashboardprofiler",profileSelect,profileName,profileLoad,profileSave,profileDelete,profileAccess);
+const profileSettings=group("Dashboardprofiler",profileSelect,profileName,profileLoad,profileSave,profileDelete,openLiveboard,profileAccess);
 profileSettings.open=true;
 const assignmentSettings=group("Skærmtilknytning",screenEditor,group("Skærmtilknytning som JSON",screenLabel));
 const scheduleSettings=group("Automatiske profilskift",scheduleEditor,scheduleLabel);
@@ -2484,7 +2491,7 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-if(!customElements.get("tiny-liveboard-panel-055"))customElements.define("tiny-liveboard-panel-055",class extends TinyLiveboardPanel {});
+if(!customElements.get("tiny-liveboard-panel-056"))customElements.define("tiny-liveboard-panel-056",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);

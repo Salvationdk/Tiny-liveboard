@@ -27,6 +27,7 @@ from .rolling import REWIND_NAME, RollingArchive
 from .drive import DriveUploads
 from .news import SOURCES, NewsEngine, settings
 from .migration import migrate_config, migrate_device_patch
+from .liveboards import KEY as LIVEBOARD_IDS, bind_liveboard_ids
 from .media import MediaEngine, MediaError, configured_stream
 from .motion import MotionEngine
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -274,7 +275,7 @@ def view_config(config, user):
 
     def redact(profile):
         private = {"profiles", "screens", "schedules", "accessUsers", "captureUsers", "themeLibrary",
-                   "go2rtc", "customNewsFeeds", "motionConfig"}
+                   "go2rtc", "customNewsFeeds", "motionConfig", LIVEBOARD_IDS}
         result = {key: value for key, value in profile.items()
                   if key not in private and not key.startswith(("captureRtsp", "stream", "motion"))}
         allowed = user.id in {value.strip() for value in str(profile.get("captureUsers", "")).split(",")}
@@ -289,7 +290,8 @@ def view_config(config, user):
     profiles = {name: redact(profile_config(config, name))
                 for name in config.get("profiles", {}) if allowed_profile(config, user, name)}
     screens = {name: profile for name, profile in config.get("screens", {}).items() if profile in profiles}
-    result.update(profiles=profiles, screens=screens,
+    ids = {name: key for name, key in config.get(LIVEBOARD_IDS, {}).items() if name in profiles}
+    result.update(profiles=profiles, screens=screens, **{LIVEBOARD_IDS: ids},
                   schedules=[rule for rule in config.get("schedules", [])
                              if rule["screen"] in screens and rule["profile"] in profiles])
     return result
@@ -346,6 +348,7 @@ async def async_setup_entry(hass, entry):
     if stored and config != legacy_config:
         migration_backup = Store(hass, 1, DOMAIN + ".pre_migration")
         await migration_backup.async_save(stored)
+    config = bind_liveboard_ids(config, stored.get(LIVEBOARD_IDS))
     hass.data[DOMAIN] = {"lightning": Lightning(async_get_clientsession(hass)), "radar": RadarCache(hass, async_get_clientsession(hass)), "dmi": DMIClient(async_get_clientsession(hass)), "media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "offers": Offers(hass, entry), "prices": WallPrices(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
     data = hass.data[DOMAIN]
     data["rolling"] = RollingArchive(hass, data["media"])
@@ -424,7 +427,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-055", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.55",
+        "name": "tiny-liveboard-panel-056", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.56",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -580,6 +583,7 @@ async def save_config(hass, connection, msg):
                 raise ValueError("Configuration too large")
             config = migrate_config(dict(msg["config"], _revision=revision + 1, _layout_schema=2))
             config["_layout_generation"] = data["config"].get("_layout_generation", 0)
+            config = bind_liveboard_ids(config, data["config"].get(LIVEBOARD_IDS))
             validate_screen_config(config)
         except (ValueError, TypeError, OverflowError, RecursionError) as err:
             connection.send_error(msg["id"], "invalid_config", str(err))

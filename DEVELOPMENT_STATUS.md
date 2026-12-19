@@ -1,5 +1,13 @@
 # Udviklingsstatus
 
+## 0.1.56 · pakke 02a: LiveBoard-links
+
+Gemte profiler får et serverudstedt ID, som bevares ved genstart og ændring af layout. Studio kan åbne den valgte gemte profil med **Åbn dette LiveBoard**. Det samme link kan bruges på flere skærme. Ældre `?profile=`- og `?screen=`-links, ugeplaner, skærmtildelinger og fjernredigering fortsætter som før. Serveren sender kun ID'er for profiler, den enkelte bruger allerede må se.
+
+Lokalt bestod 43 Python-tests, 10 deltests, 19 Node-tests samt syntaks- og modulcheck. Dækker ældre konfiguration, gentagen indlæsning, to skærme, redigeret layout, afvisning af ukendte ID'er og filtrering af begrænsede profiler. Fysisk APPC og reel flerklienttest i HA udestår.
+
+Dette er kompatibilitetslaget. Det indfører ikke komplekse skærmgrupper, en omdøbningsfunktion eller et særskilt layoutlager. Et ældre backupformat uden ID'er kan åbnes; links til et nyt importeret board kan få nyt ID. For en ikke fundet eller ikke tilladt board-identitet anvendes samme fallback som for almindelig visning.
+
 ## 0.1.55 · arbejdspakke 01: fundament
 
 Udgangspunkt: main `f33b767`, manifest 0.1.53. Dette er udviklingskode, ikke en HACS-udgivelse. [Hovedplanen](MASTER_PLAN.md) er arbejdsspecifikationen; [TASKS.md](TASKS.md) har næste afgrænsning.

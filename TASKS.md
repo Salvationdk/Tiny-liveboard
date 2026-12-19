@@ -2,13 +2,15 @@
 
 GitHub er fælles arbejdsgrundlag. Læs main, hovedplan, udviklingsstatus og beslutninger før ændringer. Opdatér status og næste afgrænsede opgave i samme commit. Kør lokale kontroller; eskalér kun ved en konkret blokering. Ingen parallelle skrivninger til main og aldrig force-push.
 
-## Næste pakke: 02, identiteter og migration
+## I gang: 02, identiteter og migration
 
-- [ ] Kortlæg eksisterende `profiles`, `screens`, `schedules`, device registry og Live Remote-patches med en lille ældre fixture.
-- [ ] Beskriv kompatibilitetskontrakten: gamle links og profiler, eksisterende lagring og remote revision-konflikt.
+- [x] Kortlæg eksisterende `profiles`, `screens`, `schedules`, device registry og Live Remote-patches med en lille ældre fixture.
+- [x] Beskriv kompatibilitetskontrakten: gamle links og profiler, eksisterende lagring og remote revision-konflikt.
 - [ ] Indfør normaliseret, idempotent læsemodel for skærm, board og visningsprofil. Ingen skift af lagret dataformat før test af opgradering og fallback.
 - [ ] Verificér at to skærme kan pege på samme board, omdøbning ikke bryder referencer, og ufuldstændig konfiguration bevarer gammel visning.
-- [ ] Afklar derefter mindste UI-ændring til at vælge board uden at opdele Live Remote Studio.
+- [x] Tilføj et link til et gemt board fra Studio uden at opdele Live Remote Studio.
+- [ ] Tilføj sikker omdøbning og separat valg af board pr. registreret skærm; bevar ID, gamle profil-links, tidsregler og Live Remote-patches.
+- [ ] Flyt først indhold fra den gamle profilstruktur, når tilbagevej og bevarelse af alle referencesæt er verificeret.
 
 ## Verifikation der kræver installation
 

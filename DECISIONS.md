@@ -5,3 +5,5 @@
 - **Adresselås er en lokal visningsfunktion, ikke en adgangsgrænse.** Adresselås skal stadig lede almindelige HA-sider hjem, men må ikke annullere direkte åbning af Tiny LiveBoard Studio. Home Assistants eksisterende administratorbeskyttelse afgør adgang.
 - **Apps og eksterne data.** Genbrug HA-integrationer og renderer. Eksisterende vejr/radar kan bevares som konfigurerbar visning uden at være en forudsætning. Google er en selvstændig, valgfri tilknytning via officielle grænseflader, med isolerede tilladelser og ingen hemmeligheder i frontend.
 - **Tilbageløb er vigtigere end et nyt datalager.** Bevar original konfiguration, skærmlink, ID'er og revisioner. Før ændring af lagerformat skal opgradering, idempotens og tilbagevej være testet.
+
+- **Kompatibilitetslag først.** Serverudstedte ID'er i `_liveboard_ids` er vedvarende aliaser til eksisterende profiler, ikke adgangsbeviser. Serveren bevarer dem for allerede gemte profilnavne. Gamle navnereferencer og Live Remote-patches flyttes ikke i 02a. Omdøbning og særskilt skærmtildeling får en senere, testet ændring.
