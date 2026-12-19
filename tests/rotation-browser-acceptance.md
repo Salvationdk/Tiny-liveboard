@@ -20,9 +20,9 @@ Status: planlagt, ikke udført. Ingen releasegodkendelse. Kør mod den samlede 0
 | R05 | Omdøb B, derefter slet B | Omdøbning bevarer ID; sletning må ikke genoprette B eller vise gammel profil |
 | R06 | Gem 4, 3601, 5.5 sekunder og ukendt board-ID | Server afviser ugyldige data; tidligere gyldig plan og revision bevares |
 | R07 | Gem med almindelig bruger eller forældet revision | Afvisning; ingen konfigurationsændring |
-| T01 | Start TimeSwitch til C under rotation, lad den udløbe | C vinder; derefter frisk automatisk valg, ikke forældet snapshot |
+| T01 | Start TimeSwitch til C under rotation, lad den udløbe | C vinder; derefter rotation fra første tilladte board, ikke forældet snapshot |
 | T02 | Regel over midnat og dansk sommer-/vintertid | Samme resultat som eksisterende TimeSwitch-regler; ingen ekstra rotationsoverstyring |
-| M01 | Vælg B manuelt under rotation; vent to cyklusser; vælg Følg automatisk | B fastholdes; derefter frisk automatisk valg |
+| M01 | Vælg B manuelt under rotation; vent to cyklusser; vælg Følg automatisk | B fastholdes; derefter rotation fra første tilladte board, hvis ingen tidsplan er aktiv |
 | M02 | Åbn eksplicit board-/profil-link og gammel aktiv screen-plan | Eksisterende linkprioritet bevares |
 | L01 | Start Live Remote på aktivt board; vent over rotationsgrænse; gem | Board skifter ikke under session; gemt layout tilhører korrekt board |
 | L02 | Gentag L01 med annullering og afbrudt editorforbindelse | Rollback; ingen midlertidige ændringer gemmes; automatisk valg genoptages efter afsluttet session |
@@ -42,4 +42,4 @@ Status: planlagt, ikke udført. Ingen releasegodkendelse. Kør mod den samlede 0
 | P01 | Kør mindst 30 minutter med to skærme og aktiv kamera-widget | Ingen voksende timer-/WS-kø, konsolfejl eller unødvendig genskabelse af uændrede kameraelementer |
 
 ## Rapport
-Notér commit-SHA, browser/version, viewport, fixture, faktisk resultat pr. ID (PASS/FAIL/BLOCKED), konsol-/WS-evidens og eventuelle fejl. Fysisk test rapporteres separat fra simuleret browser. Ingen PASS uden faktisk udførelse. Afklar fasepolitik for rotation efter pause med A.I.O.; testen kræver frisk gyldigt valg, ikke en bestemt fase, før kontrakten er fastlagt.
+Notér commit-SHA, browser/version, viewport, fixture, faktisk resultat pr. ID (PASS/FAIL/BLOCKED), konsol-/WS-evidens og eventuelle fejl. Fysisk test rapporteres separat fra simuleret browser. Ingen PASS uden faktisk udførelse. A.I.O. har afklaret fasepolitikken: ved pause starter rotationsrækken forfra. Ved genlæsning uden pause fortsætter en ellers gyldig rotation. Kontrollér begge tilfælde særskilt.
