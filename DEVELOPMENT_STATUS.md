@@ -1,7 +1,8 @@
 # Udviklingsstatus
 
+## 11 · Vejrcenter med gyldige målinger og prognoser
 
-
+Work1 [1f94380](https://github.com/Salvationdk/Tiny-liveboard/commit/1f94380ddbbefff857eec12b787e3c9fe4911bfb). Kort, detaljer og statuslinje håndterer gamle eller manglende observationer og nulmålinger. To timers grænse som ved DMI. Udløbne prognoser og tavst genbrug efter fejl er fjernet. Fire vejrtests inkl. Chromium 138 med simuleret HA, ikoner, radar og fejl bestod. Statisk kontrol gav 0 fejl, pytest 187 bestået og 17 delprøver. Ingen kendt lokal testfejl. Fysisk HA/APPC med WebView 96 samt fælles cacheløft udestår. Work1 fortsætter direkte til 09.
 
 ## 17d · privat Google Kalender-skærmrute
 
