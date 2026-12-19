@@ -10,6 +10,7 @@ import {cloneConfig} from "./compat.js?v=0.1.68";
 import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.68";
 import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.68";
 import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.68";
+import {rotationStudio} from "./rotation-studio.js?v=0.1.68";
 import {createRotationClock,visiblePanelProfile} from "./rotation-client.js?v=0.1.68";
 import {boardSwitchControls,boardSwitchCSS,manualBoardChoices} from "./board-switch.js?v=0.1.68";
 import {timeSwitchCSS,timeSwitchEditor,scheduleUpdate} from "./timeswitch.js?v=0.1.68";
@@ -2353,7 +2354,21 @@ deviceBoardSave.onclick=async()=>{
     if(target.value===row.device)deviceBoardStatus.textContent=error?.message||"Skærmvalget kunne ikke gemmes.";
   }finally{savingDeviceBoard=false;deviceBoardSave.disabled=!!remoteEdit||!pickedTarget()}
 };
-naming.hidden=true;naming.append(nameLabel,primaryLabel,nameSave,deviceBoardLabel,deviceBoardSave,deviceBoardStatus);
+const rotationEditor=rotationStudio({
+  blocked:()=>!!remoteEdit||save.disabled||savingDeviceBoard,
+  save:async(device,plan,revision)=>{
+    if(remoteEdit||save.disabled||savingDeviceBoard||pickedTarget()?.device!==device)throw Error("Skærmen er ikke klar.");
+    save.disabled=saveShared.disabled=remoteButton.disabled=target.disabled=true;
+    try{
+      const config=await this._hass.callWS({type:"tiny_liveboard/set_device_rotation",device,plan,expected_revision:revision});
+      this.baseConfig=config;
+      this.cfg={...this.cfg,_revision:config._revision,rotations:config.rotations};
+      if(local?.base_revision===revision)local.base_revision=config._revision;
+      return config;
+    }finally{save.disabled=saveShared.disabled=false;if(e.isConnected){updateSelection();queuePreview()}}
+  }
+});
+naming.hidden=true;naming.append(nameLabel,primaryLabel,nameSave,deviceBoardLabel,deviceBoardSave,deviceBoardStatus,rotationEditor.element);
 
 const simulatedSize=document.createElement("select");simulatedSize.setAttribute("aria-label","Simuler skærmformat");
 for(const [v,label] of [["","Faktisk skærm"],["1920x1080","16:9 · TV"],["1280x800","16:10 · Tablet"],["800x1280","10:16 · Tablet stående"],["390x844","Telefon stående"],["844x390","Telefon liggende"]])simulatedSize.add(new Option(label,v));
@@ -2424,6 +2439,7 @@ const updateSelection=()=>{
   captionLabel.hidden=!editing;
   remoteCaption.disabled=editing&&!remoteEdit.token;
   naming.hidden=editing||!row;
+  rotationEditor.refresh(row&&!editing?row.device:"",this.baseConfig,Object.keys(this.baseConfig.profiles||{}).map(name=>({id:liveboardId(this.baseConfig,name),title:boardLabel(name)})).filter(item=>item.id));
   if(row&&!editing){
     deviceName.value=row.name||"";primary.checked=!!row.primary;
     deviceBoard.replaceChildren(new Option("Brug eksisterende skærmplan eller standard",""));
