@@ -9,7 +9,7 @@ Denne sektion er fælles overdragelseslog. Begge læser den på main før kodeæ
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
 | 02d – normaliseret læsemodel og kompatibilitet | Ikke reserveret | Leveret i 0.1.62; eksisterende lagerformat bevaret |
-| 03–04 – Studio og designmotor | Ikke tildelt | 03a klar: responsiv Studio-navigation og betjening fra telefon |
+| 03a – responsiv Studio-navigation | A.I.O | Reserveret 2026-12-19 11:59 UTC til 12:30 UTC · base `3a92a2a` · `display.js`, `studio.js`, frontend-cacheversion, tests og projektdokumentation |
 | 05–07 – skift og kontrolcenter | Ikke tildelt | Afventer fundament |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
 | Fysisk HA/APPC-test | Nicolaj | Afventer installation |
