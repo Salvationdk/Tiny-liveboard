@@ -1,4 +1,5 @@
 import test from "node:test";
+import {visiblePanelProfile} from "../custom_components/tiny_liveboard/frontend/rotation-client.js";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {boardReadModel,selectBoardProfile,resolveProfile,withLayoutDefaults} from "../custom_components/tiny_liveboard/frontend/board-layout.js";
@@ -45,8 +46,8 @@ test("display switch rejects stale/offline sessions and applies only confirmed p
 test("actual wall panel restores automatic TimeSwitch selection without persisting an override",async()=>{
  const js=readFileSync(new URL("../custom_components/tiny_liveboard/frontend/display.js",import.meta.url),"utf8");
  const methods=js.slice(js.indexOf("get automaticProfileName(){"),js.indexOf("connectDisplay(){"));
- const api=new Function("boardReadModel","selectBoardProfile","resolveProfile","withLayoutDefaults","location","window",
-  "return (class{"+methods+"}).prototype;")(boardReadModel,selectBoardProfile,resolveProfile,withLayoutDefaults,
+ const api=new Function("boardReadModel","selectBoardProfile","visiblePanelProfile","resolveProfile","withLayoutDefaults","location","window",
+  "return (class{"+methods+"}).prototype;")(boardReadModel,selectBoardProfile,visiblePanelProfile,resolveProfile,withLayoutDefaults,
    {search:"?screen=kitchen"},{innerWidth:1280,innerHeight:800});
  const b=Object.assign(Object.create(api),{panelView:true,shadowRoot:{querySelector:()=>null},activeProfile:"Day",
   cfg:{kiosk:"no"},baseConfig:{profiles:{Day:{news:"day"},Night:{news:"night"}},screens:{kitchen:"Day"}},

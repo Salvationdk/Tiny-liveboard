@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1] / "custom_components/tiny_liveboard"
 helpers = runpy.run_path(str(ROOT / "liveboards.py"))
+rotations = runpy.run_path(str(ROOT / "rotations.py"))
 bind = helpers["bind_liveboard_ids"]
 key = helpers["KEY"]
 module = ast.parse((ROOT / "__init__.py").read_text())
@@ -64,6 +65,7 @@ def test_device_assignment_read_and_write_respects_owner_and_config_revision():
 
     assignments = helpers["ASSIGNMENTS"]
     scope.update({"LIVEBOARD_ASSIGNMENTS": assignments, "board_assignments": helpers["board_assignments"],
+                  "filtered_plans": rotations["filtered_plans"],
                   "profile_for_board": helpers["profile_for_board"], "DOMAIN": "tiny_liveboard",
                   "validate_screen_config": lambda cfg: cfg})
     for fn in module.body:

@@ -1,4 +1,5 @@
 import test from "node:test";
+import {visiblePanelProfile} from "../custom_components/tiny_liveboard/frontend/rotation-client.js";
 import assert from "node:assert/strict";
 import {boardReadModel,screenWeek,selectBoardProfile,scheduledProfile,resolveProfile,liveboardProfile,liveboardId,liveboardTitle,assignedLiveboardProfile,defaultBoardBoxes,boardScale,withLayoutDefaults,fitCameraStack,scaleWidget,cameraInsetBox} from "../custom_components/tiny_liveboard/frontend/board-layout.js";
 import {elementVisible,localSlot} from "../custom_components/tiny_liveboard/frontend/layout.js";
@@ -206,8 +207,8 @@ test("actual wall panel getter selects the board and refreshes its model after c
  const {readFileSync}=await import("node:fs");
  const js=readFileSync(new URL("../custom_components/tiny_liveboard/frontend/display.js",import.meta.url),"utf8");
  const getter=js.slice(js.indexOf("get automaticProfileName(){"),js.indexOf("setBaseConfig(base){"));
- const api=new Function("boardReadModel","selectBoardProfile","location","window","return (class{"+getter+"}).prototype;")(
-  boardReadModel,selectBoardProfile,{search:"?auto_profile=1"},{innerWidth:390,innerHeight:844});
+ const api=new Function("boardReadModel","selectBoardProfile","visiblePanelProfile","location","window","return (class{"+getter+"}).prototype;")(
+  boardReadModel,selectBoardProfile,visiblePanelProfile,{search:"?auto_profile=1"},{innerWidth:390,innerHeight:844});
  const id="a".repeat(32);
  const wall=Object.assign(Object.create(api),{panelView:true,registeredDeviceId:"browser",
   baseConfig:{profiles:{Day:{},"Telefon stående":{}},_liveboard_ids:{Day:id},_liveboard_assignments:{browser:id}}});
@@ -228,8 +229,8 @@ test("the actual panel retains its Remote Studio patch on title refresh but not 
  const {readFileSync}=await import("node:fs");
  const js=readFileSync(new URL("../custom_components/tiny_liveboard/frontend/display.js",import.meta.url),"utf8");
  const methods=js.slice(js.indexOf("get automaticProfileName(){"),js.indexOf("connectDisplay(){"));
- const api=new Function("boardReadModel","selectBoardProfile","resolveProfile","withLayoutDefaults","location","window",
-  "return (class{"+methods+"}).prototype;")(boardReadModel,selectBoardProfile,resolveProfile,withLayoutDefaults,{search:""},{innerWidth:1280,innerHeight:800});
+ const api=new Function("boardReadModel","selectBoardProfile","visiblePanelProfile","resolveProfile","withLayoutDefaults","location","window",
+  "return (class{"+methods+"}).prototype;")(boardReadModel,selectBoardProfile,visiblePanelProfile,resolveProfile,withLayoutDefaults,{search:""},{innerWidth:1280,innerHeight:800});
  const day="a".repeat(32),night="b".repeat(32);
  const config={profiles:{Day:{news:"day"},Night:{news:"night"}},_liveboard_ids:{Day:day,Night:night},
   _liveboard_assignments:{browser:day}};

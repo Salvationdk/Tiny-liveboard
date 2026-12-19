@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## Efter 0.1.68 · 06c-klient: hærdet rotationsafspilning
+
+Bekræftet rotation bevares ved almindelig genlæsning, men ikke når profilen forsvinder fra den filtrerede konfiguration. Serverafvisninger gentages ikke på hvert tick; Live Remote og eksplicitte valg kan holde rotationen tilbage. 59 Python-tests, 10 deltests, 78 Node-tests og statiske kontroller bestod. Work1s serverlagring er inkluderet i regressionen; delpakken ændrer ikke serverens kode eller cacheversion. Studio og fysisk accept udestår.
+
 ## 0.1.68 · pakke 05b: skift LiveBoard manuelt
 
 På panelet kan man bruge **LiveBoard**, vælge en tilladt profil eller stryge i menuens særskilte felt. **Følg automatisk** giver valget tilbage til den eksisterende tidsstyring, og genindlæsning gør det samme. Kiosk begrænses som før. Serveren afviser skift ved manglende adgang, forældet profil eller aktiv Live Remote-redigering. 53 Python-tests, 10 deltests, 54 Node-tests og statiske kontroller bestod. Afprøvning i rigtig browser/HA/APPC udestår.

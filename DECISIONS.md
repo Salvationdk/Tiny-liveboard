@@ -29,3 +29,5 @@
 - **04c lader brugeren vælge og anvende hver skabelon i to trin.** Skitsen bruger udelukkende lokale layoutfelter; et klik ændrer kun det eksisterende Studio-udkast efter et fortrydelsespunkt. Under en Live Remote-redigering anvendes ingen skabelon automatisk. Navne, rettigheder, skærmtilknytninger og TimeSwitch gemmes stadig via deres egne flows.
 
 - **05b gør manuel prioritet midlertidig og lokal.** Ingen ændring af gemte skærmplaner, tildelinger eller profilrettigheder. Brug altid den tilsluttede skærms egen forbindelse og serverens atomiske bekræftelse af profil og sessionsstatus. Strygning aktiveres kun i det viste skiftefelt, ikke på video, kort eller Studio. Kioskregler bevares.
+
+- **06c bevarer kun en bekræftet, synlig rotation.** Den aktuelle rotation og den almindelige fallback slås ikke sammen. Efter genindlæsning kontrolleres det bekræftede board mod den nyeste filtrerede profilmodel, og ændringer går gennem det samme serverbekræftede skift som manuelt valg. Almindelig synkronisering afbryder ikke tidsgrundlaget; skjult fane, manuel anvendelse og Live Remote kan gøre det.
