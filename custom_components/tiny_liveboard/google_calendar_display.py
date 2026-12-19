@@ -107,7 +107,8 @@ def calendar_busy_blocks(grant, session, link, events):
 async def read_calendar_display(link_service, owner, screen_session):
     """Server-only entry point; screen_session must inspect the current HA session.
 
-    Its result must be sent only to that same authorized screen. There is no
+    Its result must be sent only to that same authorized screen. An empty
+    result means free only when its status is complete. There is no
     network-facing route in this package.
     """
     def context(owner, subject, board_id, device_id):

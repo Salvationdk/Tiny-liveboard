@@ -436,7 +436,9 @@ def test_wall_busy_reader_excludes_private_data_and_rechecks_after_provider_wait
                     session = replace(session, current_watcher=False)
                 return {"access_token": "temporary", "token_type": "Bearer", "scope": module["CALENDAR_SCOPE"]}
             assert url == module["CALENDAR_URL"]
-            assert kwargs["params"]["fields"] == "items(status,transparency,start(date,dateTime),end(date,dateTime))"
+            assert kwargs["params"]["fields"] == (
+                "nextPageToken,items(status,transparency,start(date,dateTime),end(date,dateTime))"
+            )
             if interrupt == "read":
                 session = replace(session, device_id="c" * 32)
             if interrupt == "disable":
@@ -449,8 +451,78 @@ def test_wall_busy_reader_excludes_private_data_and_rechecks_after_provider_wait
         result = await display["read_calendar_display"](service, "admin", lambda: session)
         if interrupt is None:
             assert calls == ["POST", "GET"]
-            assert result == [{"start": "2027-01-04", "end": "2027-01-05", "all_day": True}]
+            assert result == {"status": "complete",
+                              "blocks": [{"start": "2027-01-04", "end": "2027-01-05", "all_day": True}]}
         else:
-            assert result == []
+            assert result == {"status": "unavailable", "blocks": []}
             assert calls == ([] if interrupt == "no-admin" else ["POST"] if interrupt == "refresh" else ["POST", "GET"])
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("case, expected, page_count, count", [
+    ("empty", "complete", 1, 0),
+    ("empty-first", "complete", 2, 1),
+    ("transparent-first", "complete", 2, 1),
+    ("budget", "incomplete", 3, 0),
+    ("loop", "incomplete", 2, 0),
+    ("cap", "incomplete", 2, 20),
+    ("failure", "unavailable", 2, 0),
+    ("bad-token", "unavailable", 1, 0),
+    ("revoked", "unavailable", 2, 0),
+])
+def test_wall_busy_reader_calendar_pages(case, expected, page_count, count):
+    display = runpy.run_path(str(Path(__file__).resolve().parents[1] /
+                                 "custom_components/tiny_liveboard/google_calendar_display.py"))
+    async def run():
+        store, provider = Store(), Provider()
+        service = GoogleLink(store, provider)
+        await linked_for_display(service, provider)
+        await service.set_calendar_display(
+            "admin", expected_revision=0, enabled=True, board_id=DISPLAY_BOARD,
+            device_id=DISPLAY_DEVICE, can_use_target=display_allowed,
+        )
+        session = display["CalendarDisplaySession"](
+            "admin", DISPLAY_BOARD, DISPLAY_DEVICE, "admin", True, True, True,
+        )
+        pages = []
+        busy = {"status": "confirmed", "summary": "Private",
+                "start": {"date": "2027-01-04"}, "end": {"date": "2027-01-05"}}
+        async def fake_json(method, url, **kwargs):
+            if method == "POST":
+                return {"access_token": "temporary", "token_type": "Bearer", "scope": module["CALENDAR_SCOPE"]}
+            assert url == module["CALENDAR_URL"]
+            params = kwargs["params"]
+            if pages:
+                assert params["timeMin"] == pages[0]["timeMin"]
+                assert params["timeMax"] == pages[0]["timeMax"]
+                assert params["pageToken"] == f"page-{len(pages)}"
+            else:
+                assert "pageToken" not in params
+            pages.append(params)
+            if case == "empty":
+                return {"items": []}
+            if case == "budget":
+                return {"items": [], "nextPageToken": f"page-{len(pages)}"}
+            if case == "loop":
+                return {"items": [], "nextPageToken": "page-1"}
+            if case == "bad-token":
+                return {"nextPageToken": ["unexpected"]}
+            if len(pages) == 1:
+                return {"nextPageToken": "page-1", "items":
+                        [busy] * 20 if case == "cap" else
+                        [dict(busy, transparency="transparent")] * 20 if case == "transparent-first"
+                        else [busy] if case in {"revoked", "failure"} else []}
+            if case == "failure":
+                raise LinkError("Provider failure")
+            if case == "revoked":
+                await service.set_calendar_display(
+                    "admin", expected_revision=1, enabled=False, can_use_target=display_allowed,
+                )
+            return {"items": [busy]}
+        service._json = fake_json
+        result = await display["read_calendar_display"](service, "admin", lambda: session)
+        assert len(pages) == page_count
+        assert result == {"status": expected, "blocks": [
+            {"start": "2027-01-04", "end": "2027-01-05", "all_day": True}
+        ] * count}
     asyncio.run(run())

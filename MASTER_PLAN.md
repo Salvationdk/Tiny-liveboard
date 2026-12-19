@@ -54,3 +54,5 @@ Status 07o (0.1.70): fjernskift af én skærm fra Studio med særskilt skærmkvi
 Status 17a: lokal, isoleret adgangs- og visningsmodel til optaget-tider. Kræver særskilt opt-in pr. board/skærm. Ingen forbindelse til Google eller yderligere synlighed indført; privat serverlagring og reel accept følger separat.
 
 Status 08b/15a–15c i 0.1.71: Lovelace-forhåndsvisning kan betjenes, og mediecenter åbnes i fuldskærm fra panel og Studio. Valgt afspiller kan genbruges som kort i et fortrydeligt udkast. Test med rigtige HA-afspillere og fysisk APPC udestår.
+
+Status 17c.1: kalenderlæsningen skelner komplet, afkortet og ikke tilgængelig. 17d skal koble den til den godkendte skærms aktuelle HA-session og board. Fysisk accept skal bruge APPC's normale konto og må ikke kræve en rolleændring.

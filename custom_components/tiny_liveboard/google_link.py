@@ -319,38 +319,61 @@ class GoogleLink:
         screen after each await. The projector must return only the allowed
         window, never return the provider response to a client.
         """
+        unavailable = {"status": "unavailable", "blocks": []}
         row = self._data.get(owner)
         if row is None:
-            return []
+            return unavailable
         choice = self.calendar_display_settings(owner)
         account = row.get("account", {})
         subject = account.get("subject")
         refresh = account.get("revocation_token")
         if not choice["enabled"] or not valid_token(refresh):
-            return []
+            return unavailable
 
         def still_allowed():
             return (self._data.get(owner) is row
                     and authorize(owner, subject, choice["board_id"], choice["device_id"]) is True)
 
         if not still_allowed():
-            return []
-        headers = await self._calendar_headers(row["client"], refresh)
-        if not still_allowed():
-            return []
+            return unavailable
         now = datetime.now(timezone.utc)
-        data = await self._json("GET", CALENDAR_URL, headers=headers, params={
+        params = {
             "timeMin": now.isoformat(timespec="seconds"),
             "timeMax": (now + timedelta(hours=48)).isoformat(timespec="seconds"),
             "singleEvents": "true", "orderBy": "startTime", "showDeleted": "false",
-            "maxResults": "20", "fields": "items(status,transparency,start(date,dateTime),end(date,dateTime))",
-        })
-        if not still_allowed():
-            return []
-        items = data.get("items", [])
-        if not isinstance(items, list):
-            raise GoogleLinkError("Google Kalender gav et ugyldigt svar.")
-        return project(owner, subject, choice["board_id"], choice["device_id"], items[:20])
+            "maxResults": "20",
+            "fields": "nextPageToken,items(status,transparency,start(date,dateTime),end(date,dateTime))",
+        }
+        blocks = []
+        seen_tokens = set()
+        try:
+            headers = await self._calendar_headers(row["client"], refresh)
+            for _ in range(3):
+                if not still_allowed():
+                    return unavailable
+                data = await self._json("GET", CALENDAR_URL, headers=headers, params=dict(params))
+                if not still_allowed():
+                    return unavailable
+                if not isinstance(data, dict):
+                    return unavailable
+                items = data.get("items", [])
+                if not isinstance(items, list) or len(items) > 20:
+                    return unavailable
+                blocks.extend(project(owner, subject, choice["board_id"], choice["device_id"], items))
+                token = data.get("nextPageToken")
+                if token is not None and not valid_token(token):
+                    return unavailable
+                if len(blocks) > 20:
+                    return {"status": "incomplete", "blocks": blocks[:20]}
+                if token is None:
+                    return {"status": "complete", "blocks": blocks}
+                if token in seen_tokens:
+                    break
+                seen_tokens.add(token)
+                params["pageToken"] = token
+        except GoogleLinkError:
+            return unavailable
+        return {"status": "incomplete", "blocks": blocks}
 
     async def _revoke(self, account):
         token = account.get("revocation_token")

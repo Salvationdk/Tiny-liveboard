@@ -3,6 +3,12 @@
 
 
 
+## Efter 0.1.71 · 17c.1: korrekt kalenderdækning
+
+Læs højst tre sider à 20 kandidater i samme 48-timers vindue. Kun et komplet tomt svar betyder ledig; et afkortet svar må ikke vises som ledig. Afbrudt adgang og leverandørfejl frigiver ingen data. Der vises fortsat højst 20 optaget-intervaller uden aftaledetaljer. Ingen nye Google-tilladelser eller panelkobling endnu.
+
+140 Python-tests og 17 deltests, 141 Node-tests og statisk kontrol bestod. 21 valgfrie browserprøver ikke kørt. Før fysisk accept: kontrollér den registrerede APPC's almindelige HA-konto, ikke kun admin-Studio; hvis de to ejere er forskellige, bevar HA-kalenderen som fallback uden at give panelet nye rettigheder.
+
 ## Efter 0.1.71 · 17c: privat serverlæsning til optaget-tider
 
 Den ikke-offentlige serverindgang beder kun om bekræftede, optagede intervaller til de næste 48 timer, maks. 20. Det forespurgte feltudsnit indeholder ikke titler, noter, deltagere, sted eller aftale-ID. Særskilt serverbekræftet sessionskontrol køres før tokenfornyelse, før kalenderkald og efter svar. Det private valg kan deaktiveres under netværkskald uden at vente; et eventuelt svar fra det gamle valg bliver ikke anvendt.
