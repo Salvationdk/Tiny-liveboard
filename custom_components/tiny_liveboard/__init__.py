@@ -25,6 +25,7 @@ from .offers import Offers, STORE_KEYS
 from .prices import WallPrices
 from .rolling import REWIND_NAME, RollingArchive
 from .drive import DriveUploads
+from .google_calendar_display import CalendarDisplaySession, read_calendar_display
 from .google_link import CALLBACK_PATH as GOOGLE_CALLBACK_PATH
 from .google_link import GoogleCalendarReconnectError, GoogleLink, GoogleLinkError, callback_response
 from .news import SOURCES, NewsEngine, settings
@@ -404,6 +405,7 @@ async def async_setup_entry(hass, entry):
         hass.http.register_view(PlaybackView(hass))
         hass.http.register_view(GoogleLinkCallback(hass))
         websocket_api.async_register_command(hass, google_link_command)
+        websocket_api.async_register_command(hass, google_calendar_screen)
         websocket_api.async_register_command(hass, get_config)
         websocket_api.async_register_command(hass, camera_media)
         websocket_api.async_register_command(hass, media_gallery)
@@ -605,6 +607,76 @@ async def google_calendar_display_command(hass, connection, service, msg):
         connection.send_error(msg["id"], "google_link", str(error))
         return
     connection.send_result(msg["id"], {"calendar_display": result})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "tiny_liveboard/google_calendar_display",
+    vol.Required("device"): vol.Match(r"^[0-9a-f]{32}\Z"),
+})
+@active_response
+async def google_calendar_screen(hass, connection, msg):
+    """Serve busy intervals only to the same current registered screen."""
+    unavailable = {"status": "unavailable", "blocks": []}
+    data = hass.data[DOMAIN]
+    owner = connection.user.id
+    device = msg["device"]
+    service = data.get("google_link")
+    remote = data["remote"]
+    watch = remote.watchers.get(device)
+    if service is None or watch is None or watch.connection is not connection:
+        connection.send_result(msg["id"], unavailable)
+        return
+
+    choice = service.calendar_display_settings(owner)
+    profile = watch.profile
+    user = None
+
+    def current_scope():
+        if (hass.data.get(DOMAIN) is not data or data.get("closing")
+                or remote.watchers.get(device) is not watch or watch.profile != profile
+                or watch.message_id not in connection.subscriptions
+                or time.monotonic() - watch.seen > 50
+                or service.calendar_display_settings(owner) != choice):
+            return False
+        config = data["config"]
+        record = remote.devices.get(device)
+        return (choice["enabled"] and choice["device_id"] == device and bool(record)
+                and record.get("owner") == owner and bool(profile)
+                and config.get(LIVEBOARD_IDS, {}).get(profile) == choice["board_id"])
+
+    def screen_session():
+        if not (current_scope() and user and allowed_profile(data["config"], user, profile)):
+            return None
+        return CalendarDisplaySession(owner, choice["board_id"], device, owner, True, True, True)
+
+    async def revalidate():
+        nonlocal user
+        user = await hass.auth.async_get_user(owner)
+        return bool(user and user.id == owner and user.is_active and user.is_admin and screen_session())
+
+    if not current_scope() or not await revalidate():
+        connection.send_result(msg["id"], unavailable)
+        return
+
+    # No busy data in a cache. Cap provider work even if an owner repeatedly
+    # reconnects or configures a different board, and bound transient state.
+    in_flight = data.setdefault("google_screen_in_flight", set())
+    cooldowns = data.setdefault("google_screen_cooldowns", {})
+    now = time.monotonic()
+    for key, until in list(cooldowns.items()):
+        if until <= now:
+            del cooldowns[key]
+    if owner in in_flight or owner in cooldowns or len(in_flight | cooldowns.keys()) >= 128:
+        connection.send_result(msg["id"], {"status": "throttled", "blocks": []})
+        return
+    in_flight.add(owner)
+    try:
+        result = await read_calendar_display(service, owner, screen_session, revalidate=revalidate)
+        # No await between the final scope check and releasing the result.
+        connection.send_result(msg["id"], result if screen_session() else unavailable)
+    finally:
+        in_flight.discard(owner)
+        cooldowns[owner] = time.monotonic() + 60
 
 
 @websocket_api.websocket_command({

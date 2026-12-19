@@ -3,6 +3,12 @@
 
 
 
+## 17d · privat Google Kalender-skærmrute
+
+En registreret skærm kan hente optaget-intervaller på sin aktuelle HA-forbindelse, når den aktive administrator er den tilknyttede ejer og udtrykkeligt har valgt netop skærmen og LiveBoardet. Rettigheder, session, board og samtykke genkontrolleres under læsning. Andre skærme, genforbindelse midt i svar, deaktivering og profilskift giver ingen data. Kun tidsrum, aldrig aftaletitler eller Google-ID. Ingen datacache; én læsning ad gangen og mindst 60 sekunders pause pr. ejer.
+
+16 nye rutescenarier med simuleret HA og Google. Samlet: 187 Python-tests og 17 deltests; 150 Node-tests bestod, 21 frivillige browserprøver ikke kørt ved denne serverændring; statik 0. Ingen frontend-, versions- eller installationsændring. 17e skal tilføje Studio-valg og panelvisning. Ingen reel OAuth-prøve endnu.
+
 ## 0.1.73 · 07r.2: fællesskift i Studio
 
 **Studio → Skærme og profiler → Kontrolcenter → Skift skærmgruppe**: vælg gruppe og LiveBoard, se status pr. medlem, og send kun med en særskilt knap. Før afsendelse genindlæses grupperevision og skærmstatus. Offline, optagede eller utilgængelige medlemmer, denne lokale Studio-skærm og medlemmer hvis profil er ændret skifter ikke. En skærm, der ikke stod klar i forhåndskontrollen, tilføjes aldrig til det sendte hold. Ved ændret grupperevision skal admin hente nyt gruppevalg.

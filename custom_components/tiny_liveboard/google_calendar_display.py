@@ -104,12 +104,12 @@ def calendar_busy_blocks(grant, session, link, events):
     return result
 
 
-async def read_calendar_display(link_service, owner, screen_session):
+async def read_calendar_display(link_service, owner, screen_session, *, revalidate=None):
     """Server-only entry point; screen_session must inspect the current HA session.
 
     Its result must be sent only to that same authorized screen. An empty
-    result means free only when its status is complete. There is no
-    network-facing route in this package.
+    result means free only when its status is complete. A route must provide
+    revalidate to check live user rights between provider calls.
     """
     def context(owner, subject, board_id, device_id):
         # The link service supplies only a confirmed, current row with consent.
@@ -125,4 +125,6 @@ async def read_calendar_display(link_service, owner, screen_session):
     def project(owner, subject, board_id, device_id, items):
         return calendar_busy_blocks(*context(owner, subject, board_id, device_id), items)
 
-    return await link_service.calendar_display_window(owner, authorize=authorize, project=project)
+    return await link_service.calendar_display_window(
+        owner, authorize=authorize, project=project, revalidate=revalidate,
+    )

@@ -311,7 +311,7 @@ class GoogleLink:
                 preview.append({"when": when, "title": title[:180] if isinstance(title, str) and title else "Aftale"})
             return {"items": preview, "more": bool(data.get("nextPageToken"))}
 
-    async def calendar_display_window(self, owner, *, authorize, project):
+    async def calendar_display_window(self, owner, *, authorize, project, revalidate=None):
         """Read a small busy window for a trusted, current server-side screen.
 
         No lock is held during the provider calls: a disable or disconnect can
@@ -334,6 +334,8 @@ class GoogleLink:
             return (self._data.get(owner) is row
                     and authorize(owner, subject, choice["board_id"], choice["device_id"]) is True)
 
+        if not still_allowed() or (revalidate is not None and not await revalidate()):
+            return unavailable
         if not still_allowed():
             return unavailable
         now = datetime.now(timezone.utc)
@@ -349,10 +351,12 @@ class GoogleLink:
         try:
             headers = await self._calendar_headers(row["client"], refresh)
             for _ in range(3):
-                if not still_allowed():
+                if (not still_allowed() or (revalidate is not None and not await revalidate())
+                        or not still_allowed()):
                     return unavailable
                 data = await self._json("GET", CALENDAR_URL, headers=headers, params=dict(params))
-                if not still_allowed():
+                if (not still_allowed() or (revalidate is not None and not await revalidate())
+                        or not still_allowed()):
                     return unavailable
                 if not isinstance(data, dict):
                     return unavailable

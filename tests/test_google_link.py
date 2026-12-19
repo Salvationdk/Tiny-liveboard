@@ -526,3 +526,127 @@ def test_wall_busy_reader_calendar_pages(case, expected, page_count, count):
             {"start": "2027-01-04", "end": "2027-01-05", "all_day": True}
         ] * count}
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("case", [
+    "ok", "other-socket", "other-owner", "inactive", "non-admin", "stale", "no-subscription",
+    "wrong-board", "disabled", "demote-refresh", "demote-response", "replace-watcher",
+    "switch-board", "disable-response", "reload", "concurrent",
+])
+def test_registered_screen_websocket_uses_current_scope_and_minimal_data(case):
+    import ast
+    import time
+    from types import SimpleNamespace
+
+    code = Path(__file__).resolve().parents[1] / "custom_components/tiny_liveboard"
+    display = runpy.run_path(str(code / "google_calendar_display.py"))
+    source = code / "__init__.py"
+    parsed = ast.parse(source.read_text())
+    production = [node for node in parsed.body
+                  if getattr(node, "name", "") in {"active_response", "google_calendar_screen"}]
+    from functools import wraps
+    namespace = dict(
+        DOMAIN="tiny_liveboard", LIVEBOARD_IDS="_liveboard_ids",
+        allowed_profile=lambda config, user, profile: profile in config["profiles"],
+        time=time, asyncio=asyncio, wraps=wraps,
+        vol=SimpleNamespace(Required=str, Match=lambda regex: regex),
+        websocket_api=SimpleNamespace(
+            websocket_command=lambda schema: lambda handler: handler,
+            async_response=lambda handler: handler,
+        ),
+        CalendarDisplaySession=display["CalendarDisplaySession"],
+        read_calendar_display=display["read_calendar_display"],
+    )
+    exec(compile(ast.Module(body=production, type_ignores=[]), str(source), "exec"), namespace)
+    assert any(isinstance(node, ast.Call) and
+               isinstance(node.func, ast.Attribute) and node.func.attr == "async_register_command" and
+               any(isinstance(arg, ast.Name) and arg.id == "google_calendar_screen" for arg in node.args)
+               for node in ast.walk(parsed))
+
+    async def run():
+        provider = Provider()
+        service = GoogleLink(Store(), provider)
+        await linked_for_display(service, provider)
+        if case != "disabled":
+            await service.set_calendar_display(
+                "admin", expected_revision=0, enabled=True, board_id=DISPLAY_BOARD,
+                device_id=DISPLAY_DEVICE, can_use_target=display_allowed,
+            )
+        user = SimpleNamespace(id="admin", is_active=case != "inactive", is_admin=case != "non-admin")
+        results, calls = [], []
+        started, release = asyncio.Event(), asyncio.Event()
+
+        async def auth(owner):
+            assert owner == "admin"
+            return user
+
+        connection = SimpleNamespace(user=SimpleNamespace(id="admin"),
+                                     subscriptions={7: lambda: None},
+                                     send_result=lambda *args: results.append(args))
+        watch = SimpleNamespace(connection=connection, message_id=7, profile="Day", seen=time.monotonic())
+        data = {"google_link": service,
+                "remote": SimpleNamespace(watchers={DISPLAY_DEVICE: watch},
+                                          devices={DISPLAY_DEVICE: {"owner": "admin"}}),
+                "config": {"_liveboard_ids": {"Day": DISPLAY_BOARD, "Night": "f" * 32},
+                           "profiles": {"Day": {}, "Night": {}}}}
+        hass = SimpleNamespace(auth=SimpleNamespace(async_get_user=auth), data={"tiny_liveboard": data})
+        if case == "other-socket":
+            watch.connection = object()
+        if case == "other-owner":
+            data["remote"].devices[DISPLAY_DEVICE]["owner"] = "elsewhere"
+        if case == "wrong-board":
+            watch.profile = "Night"
+        if case == "stale":
+            watch.seen -= 51
+        if case == "no-subscription":
+            connection.subscriptions.clear()
+
+        async def fake_json(method, url, **kwargs):
+            calls.append(method)
+            if method == "POST":
+                if case == "demote-refresh":
+                    user.is_admin = False
+                return {"access_token": "temporary", "token_type": "Bearer", "scope": module["CALENDAR_SCOPE"]}
+            assert url == module["CALENDAR_URL"]
+            if case == "demote-response":
+                user.is_admin = False
+            if case == "replace-watcher":
+                data["remote"].watchers[DISPLAY_DEVICE] = SimpleNamespace(**vars(watch))
+            if case == "switch-board":
+                watch.profile = "Night"
+            if case == "reload":
+                hass.data["tiny_liveboard"] = {}
+            if case == "disable-response":
+                await service.set_calendar_display(
+                    "admin", expected_revision=1, enabled=False, can_use_target=display_allowed,
+                )
+            if case == "concurrent":
+                started.set()
+                await release.wait()
+            return {"items": [{"status": "confirmed", "summary": "Private event", "id": "secret-event-id",
+                               "start": {"date": "2027-01-04"}, "end": {"date": "2027-01-05"}}]}
+
+        service._json = fake_json
+        handler = namespace["google_calendar_screen"]
+        msg = {"id": 8, "device": DISPLAY_DEVICE}
+        if case == "concurrent":
+            pending = asyncio.create_task(handler(hass, connection, msg))
+            await asyncio.wait_for(started.wait(), 1)
+            await handler(hass, connection, {**msg, "id": 9})
+            release.set()
+            await pending
+            await handler(hass, connection, {**msg, "id": 10})
+            assert [(i, r["status"]) for i, r in results] == [
+                (9, "throttled"), (8, "complete"), (10, "throttled"),
+            ]
+            assert calls == ["POST", "GET"]
+        else:
+            await handler(hass, connection, msg)
+            good = {"status": "complete",
+                    "blocks": [{"start": "2027-01-04", "end": "2027-01-05", "all_day": True}]}
+            assert results == [(8, good if case == "ok" else {"status": "unavailable", "blocks": []})]
+            before = {"other-socket", "other-owner", "inactive", "non-admin", "stale",
+                      "no-subscription", "wrong-board", "disabled"}
+            assert calls == ([] if case in before else ["POST"] if case == "demote-refresh" else ["POST", "GET"])
+
+    asyncio.run(run())
