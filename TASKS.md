@@ -2,6 +2,13 @@
 
 GitHub er fælles arbejdsgrundlag. Læs main, hovedplan, udviklingsstatus og beslutninger før ændringer. Opdatér status og næste afgrænsede opgave i samme commit. Kør lokale kontroller; eskalér kun ved en konkret blokering. Ingen parallelle skrivninger til main og aldrig force-push.
 
+## Næste spor: selvstændig Google-kontotilknytning (16a)
+
+- [ ] Få forbindelse til Google ind i Tiny LiveBoard selv som valgfri administratorhandling. Det er ikke et nyt login til Home Assistant eller et krav for at bruge panelet.
+- [ ] Brug Googles [serverbaserede OAuth-flow](https://developers.google.com/identity/protocols/oauth2/web-server) i en almindelig browser. Planlæg klientregistrering og en eksakt HTTPS-callback; [Google tillader ikke tilknytning gennem et indlejret WebView](https://developers.google.com/identity/protocols/oauth2/policies). Vægskærmen skal ikke logge ind.
+- [ ] Første testbare del: start/retur/annullering med serverlagret engangsstate, privat tokenlager, adskilt adgang pr. installeret tjeneste og dokumenteret tilbagekaldelse. Start med mindst mulig adgang. Kørslen uden Google, afbrydelse og udløbet tilladelse skal testes lokalt.
+- [ ] Først derefter: Kalender med særskilt læse-/skriveadgang i Tiny LiveBoard. Tilføj ikke Gmail, Drive eller andre tilladelser automatisk.
+
 ## I gang: 02, identiteter og migration
 
 - [x] Kortlæg eksisterende `profiles`, `screens`, `schedules`, device registry og Live Remote-patches med en lille ældre fixture.
@@ -9,7 +16,8 @@ GitHub er fælles arbejdsgrundlag. Læs main, hovedplan, udviklingsstatus og bes
 - [ ] Indfør normaliseret, idempotent læsemodel for skærm, board og visningsprofil. Ingen skift af lagret dataformat før test af opgradering og fallback.
 - [ ] Verificér at to skærme kan pege på samme board, omdøbning ikke bryder referencer, og ufuldstændig konfiguration bevarer gammel visning.
 - [x] Tilføj et link til et gemt board fra Studio uden at opdele Live Remote Studio.
-- [ ] Tilføj sikker omdøbning og separat valg af board pr. registreret skærm; bevar ID, gamle profil-links, tidsregler og Live Remote-patches.
+- [x] Gem separat valg af LiveBoard pr. registreret skærm, med gamle ruter og planers forrang.
+- [ ] Tilføj sikker omdøbning; bevar ID, gamle profil-links, tidsregler og Live Remote-patches.
 - [ ] Flyt først indhold fra den gamle profilstruktur, når tilbagevej og bevarelse af alle referencesæt er verificeret.
 
 ## Verifikation der kræver installation

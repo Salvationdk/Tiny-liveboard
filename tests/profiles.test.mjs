@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {scheduledProfile,resolveProfile,liveboardProfile,liveboardId,defaultBoardBoxes,boardScale,withLayoutDefaults,fitCameraStack,scaleWidget,cameraInsetBox} from "../custom_components/tiny_liveboard/frontend/board-layout.js";
+import {scheduledProfile,resolveProfile,liveboardProfile,liveboardId,assignedLiveboardProfile,defaultBoardBoxes,boardScale,withLayoutDefaults,fitCameraStack,scaleWidget,cameraInsetBox} from "../custom_components/tiny_liveboard/frontend/board-layout.js";
 import {elementVisible,localSlot} from "../custom_components/tiny_liveboard/frontend/layout.js";
 const base={screens:{kitchen:"Day"},profiles:{Day:{news:"day"},Night:{news:"night"}},schedules:[{screen:"kitchen",profile:"Night",days:[1],start:"22:00",end:"07:00"}],_revision:4};
 const pick=t=>scheduledProfile(base,"kitchen",new Date(t),"Europe/Copenhagen");
@@ -94,4 +94,17 @@ test("a LiveBoard URL resolves only existing, allowed profile IDs",()=>{
  assert.equal(liveboardProfile(config,"constructor"),"");
  assert.equal(liveboardId(config,"constructor"),"");
  assert.equal(liveboardId(base,"Night"),"");
+});
+
+test("registered devices can use the same board or different boards without changing named links",()=>{
+ const day="a".repeat(32),night="b".repeat(32),first="c".repeat(32),second="d".repeat(32);
+ const config={...base,_liveboard_ids:{Day:day,Night:night},
+   _liveboard_assignments:{[first]:day,[second]:day}};
+ assert.equal(assignedLiveboardProfile(config,first),"Day");
+ assert.equal(assignedLiveboardProfile(config,second),"Day");
+ config._liveboard_assignments[second]=night;
+ assert.equal(assignedLiveboardProfile(config,second),"Night");
+ assert.equal(scheduledProfile(config,"kitchen",new Date("2026-11-23T21:00:00Z"),"Europe/Copenhagen"),"Night");
+ assert.equal(assignedLiveboardProfile(config,"constructor"),"");
+ assert.equal(assignedLiveboardProfile({...config,profiles:{Day:{}}},second),"");
 });

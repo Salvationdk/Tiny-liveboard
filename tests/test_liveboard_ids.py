@@ -57,3 +57,60 @@ def test_restricted_profile_id_and_assignment_are_not_sent_to_other_users():
     assert config[key]["Privat"] not in str(visible)
     admin = SimpleNamespace(is_admin=True)
     assert view_config(config, admin)[key] == config[key]
+
+
+def test_device_assignment_read_and_write_respects_owner_and_config_revision():
+    import asyncio
+
+    assignments = helpers["ASSIGNMENTS"]
+    scope.update({"LIVEBOARD_ASSIGNMENTS": assignments, "board_assignments": helpers["board_assignments"],
+                  "profile_for_board": helpers["profile_for_board"], "DOMAIN": "tiny_liveboard",
+                  "validate_screen_config": lambda cfg: cfg})
+    for fn in module.body:
+        if isinstance(fn, ast.AsyncFunctionDef) and fn.name in ("get_config", "set_device_liveboard"):
+            if fn.name == "set_device_liveboard":
+                assert any(ast.unparse(d) == "websocket_api.require_admin" for d in fn.decorator_list)
+            fn.decorator_list = []
+            exec(compile(ast.Module(body=[fn], type_ignores=[]), str(ROOT / "__init__.py"), "exec"), scope)
+
+    recording = []
+    def user(name, admin=False):
+        return SimpleNamespace(is_admin=admin, id=name, permissions=SimpleNamespace(check_entity=lambda *_: False))
+
+    admin, wall, stranger = user("owner", True), user("wall"), user("visitor")
+    device, other_device = "a" * 32, "b" * 32
+    async def lookup(owner):
+        return {"wall": wall, "visitor": stranger}.get(owner)
+
+    def conn(owner):
+        return SimpleNamespace(user=owner, send_result=lambda _, x: recording.append(x),
+                               send_error=lambda _, code, text: recording.append(code))
+
+    async def check():
+        config = bind({"_revision": 8, "profiles": {"Dag": {}, "Privat": {"accessUsers": "owner"}}})
+        writes = []
+        async def save(state):
+            writes.append(state)
+        data = {"config": config, "save_lock": asyncio.Lock(), "store": SimpleNamespace(async_save=save),
+                "remote": SimpleNamespace(expire=lambda: None,
+                                          devices={device: {"owner": "wall"}, other_device: {"owner": "visitor"}})}
+        hass = SimpleNamespace(data={"tiny_liveboard": data}, auth=SimpleNamespace(async_get_user=lookup))
+        assign, get = scope["set_device_liveboard"], scope["get_config"]
+
+        async def set_board(board, revision=8, target=device):
+            await assign(hass, conn(admin), {"id": 1, "device": target, "board": board, "expected_revision": revision})
+            return recording.pop()
+
+        assert await set_board(config[key]["Privat"]) == "unauthorized"
+        assert await set_board(config[key]["Dag"], 7) == "conflict"
+        assert await set_board(config[key]["Dag"], target="d"*32) == "not_found"
+        assert not writes
+        assert (await set_board(config[key]["Dag"]))["_revision"] == 9
+        await get(hass, conn(wall), {"id": 1, "device": device})
+        assert recording.pop()[assignments] == {device: config[key]["Dag"]}
+        await get(hass, conn(stranger), {"id": 1, "device": device})
+        assert assignments not in recording.pop()
+        assert (await set_board("", 9))[assignments] == {}
+        assert len(writes) == 2
+
+    asyncio.run(check())

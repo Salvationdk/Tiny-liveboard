@@ -27,3 +27,22 @@ def bind_liveboard_ids(config, known=None):
             ids[name] = value
             used.add(value)
     return {**config, KEY: ids}
+
+ASSIGNMENTS = "_liveboard_assignments"
+
+
+def board_assignments(config):
+    """Return only well-formed assignments to boards that still exist."""
+    rows = config.get(ASSIGNMENTS)
+    if not isinstance(rows, dict):
+        return {}
+    ids = set(config.get(KEY, {}).values())
+    return {device: board for device, board in rows.items()
+            if isinstance(device, str) and _ID.fullmatch(device)
+            and isinstance(board, str) and board in ids}
+
+
+def profile_for_board(config, board):
+    """Resolve a current name; callers still enforce profile access."""
+    return next((name for name, value in config.get(KEY, {}).items()
+                 if value == board and name in config.get("profiles", {})), None)

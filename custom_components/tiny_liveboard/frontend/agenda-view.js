@@ -1,4 +1,4 @@
-import {el,button,offsetDay,dayKey,dateText,timeText} from "./wall-utils.js?v=0.1.56";
+import {el,button,offsetDay,dayKey,dateText,timeText} from "./wall-utils.js?v=0.1.57";
 function agendaForm(zone, date, profile, board, saved) {
   const toolbar=el("div","","wall-agenda-tools");
   const form=el("form","","wall-agenda-form");

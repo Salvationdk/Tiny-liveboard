@@ -22,6 +22,10 @@ export function liveboardId(base,name){
   const ids=base._liveboard_ids||{};
   return hasOwn(base.profiles||{},name)&&hasOwn(ids,name)&&/^[0-9a-f]{32}$/.test(ids[name])?ids[name]:"";
 }
+export function assignedLiveboardProfile(base,device){
+  const assignments=base._liveboard_assignments||{};
+  return device&&hasOwn(assignments,device)?liveboardProfile(base,assignments[device]):"";
+}
 export function defaultBoardBoxes(width,height,cameras){
   if(width<=0||height<=0)return {};
   const boxes={c0:{x:1,y:1,w:47,h:44},c1:{x:1,y:46,w:47,h:44}};

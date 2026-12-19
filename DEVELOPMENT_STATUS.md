@@ -1,5 +1,13 @@
 # Udviklingsstatus
 
+## 0.1.57 · pakke 02b: vælg LiveBoard pr. registreret skærm
+
+I Studio vælges målskærmen, derefter **LiveBoard til målskærmen** og **Gem skærmens LiveBoard**. Valget gemmes for skærmens registrerede browser-ID og anvendes via det almindelige Tiny LiveBoard-panel. Eksplicitte `?profile=`, `?board=` og et aktivt valg fra den gamle `?screen=`-rute har fortsat forrang. Valget kan fjernes, så den gamle plan eller standardvisning bruges. En ikke-tilladt profil vises ikke.
+
+Kontrol på serveren kræver administrator til ændringen, tjekker målskærmens brugeradgang og afviser en forældet konfiguration. Ændringer går gennem det eksisterende revisionsforløb, og den almindelige fjernredigeringsprotokol er uændret. Lokalt bestod 44 Python-tests, 10 deltests, 20 Node-tests, syntaks og modulreferencer. Fysisk APPC og reel flerklienttest på HA udestår. Sikker omdøbning er ikke med i 02b.
+
+Google-kontotilknytning er næste selvstændige udviklingsspor. Intet Google-login eller kontoopsætning er udført i denne pakke.
+
 ## 0.1.56 · pakke 02a: LiveBoard-links
 
 Gemte profiler får et serverudstedt ID, som bevares ved genstart og ændring af layout. Studio kan åbne den valgte gemte profil med **Åbn dette LiveBoard**. Det samme link kan bruges på flere skærme. Ældre `?profile=`- og `?screen=`-links, ugeplaner, skærmtildelinger og fjernredigering fortsætter som før. Serveren sender kun ID'er for profiler, den enkelte bruger allerede må se.

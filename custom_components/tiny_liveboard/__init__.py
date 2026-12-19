@@ -27,7 +27,8 @@ from .rolling import REWIND_NAME, RollingArchive
 from .drive import DriveUploads
 from .news import SOURCES, NewsEngine, settings
 from .migration import migrate_config, migrate_device_patch
-from .liveboards import KEY as LIVEBOARD_IDS, bind_liveboard_ids
+from .liveboards import ASSIGNMENTS as LIVEBOARD_ASSIGNMENTS
+from .liveboards import KEY as LIVEBOARD_IDS, bind_liveboard_ids, board_assignments, profile_for_board
 from .media import MediaEngine, MediaError, configured_stream
 from .motion import MotionEngine
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -275,7 +276,7 @@ def view_config(config, user):
 
     def redact(profile):
         private = {"profiles", "screens", "schedules", "accessUsers", "captureUsers", "themeLibrary",
-                   "go2rtc", "customNewsFeeds", "motionConfig", LIVEBOARD_IDS}
+                   "go2rtc", "customNewsFeeds", "motionConfig", LIVEBOARD_IDS, "_liveboard_assignments"}
         result = {key: value for key, value in profile.items()
                   if key not in private and not key.startswith(("captureRtsp", "stream", "motion"))}
         allowed = user.id in {value.strip() for value in str(profile.get("captureUsers", "")).split(",")}
@@ -349,6 +350,8 @@ async def async_setup_entry(hass, entry):
         migration_backup = Store(hass, 1, DOMAIN + ".pre_migration")
         await migration_backup.async_save(stored)
     config = bind_liveboard_ids(config, stored.get(LIVEBOARD_IDS))
+    if LIVEBOARD_ASSIGNMENTS in config:
+        config[LIVEBOARD_ASSIGNMENTS] = board_assignments(config)
     hass.data[DOMAIN] = {"lightning": Lightning(async_get_clientsession(hass)), "radar": RadarCache(hass, async_get_clientsession(hass)), "dmi": DMIClient(async_get_clientsession(hass)), "media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "offers": Offers(hass, entry), "prices": WallPrices(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
     data = hass.data[DOMAIN]
     data["rolling"] = RollingArchive(hass, data["media"])
@@ -391,6 +394,7 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, system_status)
         websocket_api.async_register_command(hass, motion_history)
         websocket_api.async_register_command(hass, save_config)
+        websocket_api.async_register_command(hass, set_device_liveboard)
         websocket_api.async_register_command(hass, import_config)
         websocket_api.async_register_command(hass, reset_layouts)
         websocket_api.async_register_command(hass, parse_card_config)
@@ -427,7 +431,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-056", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.56",
+        "name": "tiny-liveboard-panel-057", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.57",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -478,10 +482,72 @@ def active_response(handler):
     return websocket_api.async_response(respond)
 
 
-@websocket_api.websocket_command({vol.Required("type"): "tiny_liveboard/get"})
+@websocket_api.websocket_command({
+    vol.Required("type"): "tiny_liveboard/get",
+    vol.Optional("device", default=""): vol.Any("", vol.Match(r"^[0-9a-f]{32}$")),
+})
 @active_response
 async def get_config(hass, connection, msg):
-    connection.send_result(msg["id"], view_config(hass.data[DOMAIN]["config"], connection.user))
+    data = hass.data[DOMAIN]
+    config = data["config"]
+    user = connection.user
+    result = view_config(config, user)
+    device = msg.get("device", "")
+    if not user.is_admin and device:
+        record = data["remote"].devices.get(device)
+        if record and record.get("owner") == user.id:
+            board = board_assignments(config).get(device)
+            if board in result.get(LIVEBOARD_IDS, {}).values():
+                result[LIVEBOARD_ASSIGNMENTS] = {device: board}
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "tiny_liveboard/set_device_liveboard",
+    vol.Required("device"): vol.Match(r"^[0-9a-f]{32}$"),
+    vol.Required("board"): vol.Any("", vol.Match(r"^[0-9a-f]{32}$")),
+    vol.Required("expected_revision"): vol.All(int, vol.Range(min=0)),
+})
+@websocket_api.require_admin
+@active_response
+async def set_device_liveboard(hass, connection, msg):
+    data = hass.data[DOMAIN]
+    async with data["save_lock"]:
+        current = data["config"]
+        revision = current.get("_revision", 0)
+        if revision != msg["expected_revision"]:
+            connection.send_error(msg["id"], "conflict", "Konfigurationen er ændret. Genåbn Studio.")
+            return
+        device, board = msg["device"], msg["board"]
+        record = data["remote"].devices.get(device)
+        if not record:
+            connection.send_error(msg["id"], "not_found", "Skærmen er ikke registreret.")
+            return
+        if board:
+            profile = profile_for_board(current, board)
+            owner = await hass.auth.async_get_user(record["owner"])
+            if not profile or not owner or not allowed_profile(current, owner, profile):
+                connection.send_error(msg["id"], "unauthorized", "Målskærmens bruger har ikke adgang til dette LiveBoard.")
+                return
+        assignments = board_assignments(current)
+        if assignments.get(device, "") == board:
+            connection.send_result(msg["id"], current)
+            return
+        if board:
+            assignments[device] = board
+        else:
+            assignments.pop(device, None)
+        config = {**current, LIVEBOARD_ASSIGNMENTS: assignments, "_revision": revision + 1}
+        try:
+            validate_screen_config(config)
+            await data["store"].async_save(config)
+        except (OSError, ValueError, TypeError):
+            connection.send_error(msg["id"], "save_failed", "Skærmvalget kunne ikke gemmes.")
+            return
+        data["config"] = config
+        data["remote"].expire()
+        connection.send_result(msg["id"], config)
+
 
 def parse_card_yaml(source):
     """Read a standalone Lovelace card using JSON-compatible YAML."""
@@ -584,6 +650,12 @@ async def save_config(hass, connection, msg):
             config = migrate_config(dict(msg["config"], _revision=revision + 1, _layout_schema=2))
             config["_layout_generation"] = data["config"].get("_layout_generation", 0)
             config = bind_liveboard_ids(config, data["config"].get(LIVEBOARD_IDS))
+            # This mapping is changed only by the permission-checked device command.
+            config.pop(LIVEBOARD_ASSIGNMENTS, None)
+            if LIVEBOARD_ASSIGNMENTS in data["config"]:
+                config[LIVEBOARD_ASSIGNMENTS] = board_assignments({
+                    **config, LIVEBOARD_ASSIGNMENTS: data["config"][LIVEBOARD_ASSIGNMENTS],
+                })
             validate_screen_config(config)
         except (ValueError, TypeError, OverflowError, RecursionError) as err:
             connection.send_error(msg["id"], "invalid_config", str(err))

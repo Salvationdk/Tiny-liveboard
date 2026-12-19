@@ -1,17 +1,17 @@
-import {resolveProfile,scheduledProfile,liveboardProfile,liveboardId,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.56";
+import {resolveProfile,scheduledProfile,liveboardProfile,liveboardId,assignedLiveboardProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.57";
 export {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale};
-import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.56";
-import {clipControls, rewindHistory} from "./rewind.js?v=0.1.56";
-import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.56";
-import {shareDialog} from "./share.js?v=0.1.56";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.56";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.56";
-import {cloneConfig} from "./compat.js?v=0.1.56";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.56";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.56";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.56";
-import {studioCSS} from "./studio.js?v=0.1.56";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.56";
+import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.57";
+import {clipControls, rewindHistory} from "./rewind.js?v=0.1.57";
+import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.57";
+import {shareDialog} from "./share.js?v=0.1.57";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.57";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.57";
+import {cloneConfig} from "./compat.js?v=0.1.57";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.57";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.57";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.57";
+import {studioCSS} from "./studio.js?v=0.1.57";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.57";
 const EMPTY_NEWS=[];
 const hasOwn=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
 class TinyLiveboard extends HTMLElement {
@@ -53,7 +53,8 @@ get profileName(){
   const params=new URLSearchParams(location.search);
   const screen=params.get("screen");
   const base=this.baseConfig||{};
-  let selected=this.profileOverride||params.get("profile")||liveboardProfile(base,params.get("board"))||(screen?scheduledProfile(base,screen,new Date(),this._hass?.config?.time_zone||"UTC"):"");
+  let selected=this.profileOverride||params.get("profile")||liveboardProfile(base,params.get("board"))||(screen?scheduledProfile(base,screen,new Date(),this._hass?.config?.time_zone||"UTC"):"")||
+    (this.panelView&&!this.previewMode?assignedLiveboardProfile(base,this.registeredDeviceId):"");
   if(!selected&&params.get("auto_profile")==="1"&&!this.previewMode){
     const w=this.clientWidth||window.innerWidth,h=this.clientHeight||window.innerHeight;
     const portrait=h>w,short=Math.min(w,h);
@@ -111,7 +112,15 @@ openRequestedStudio(){
   }
 }
 connectedCallback(){if(!this.previewMode&&this._hass&&!this.ready)this.start()}
-async start(){if(this.starting||this.startRetry)return;this.starting=true;this.debug("dashboard_start","started");const generation=this.generation??0;if(!this.shadowRoot)this.attachShadow({mode:"open"});try{this.cfg=this.setBaseConfig(await this._hass.callWS({type:"tiny_liveboard/get"}))}catch(error){this.debug("config_load",errorKind(error));this.starting=false;this.ready=false;this.shadowRoot.textContent="LiveBoard "+frontendVersion+" afventer forbindelse til Home Assistant";
+requestBoardConfig(){
+  const req={type:"tiny_liveboard/get"};
+  if(this.panelView&&!this.studioRequested&&!this.previewMode){
+    this.registeredDeviceId=this.registeredDeviceId||deviceId();
+    req.device=this.registeredDeviceId;
+  }
+  return this._hass.callWS(req);
+}
+async start(){if(this.starting||this.startRetry)return;this.starting=true;this.debug("dashboard_start","started");const generation=this.generation??0;if(!this.shadowRoot)this.attachShadow({mode:"open"});try{this.cfg=this.setBaseConfig(await this.requestBoardConfig())}catch(error){this.debug("config_load",errorKind(error));this.starting=false;this.ready=false;this.shadowRoot.textContent="LiveBoard "+frontendVersion+" afventer forbindelse til Home Assistant";
 installDebugPanel(this.shadowRoot,frontendVersion);
 if(this.isConnected)this.startRetry=setTimeout(()=>{this.startRetry=0;this.start()},5000);
 return}this.starting=false;if(!this.isConnected||generation!==(this.generation??0)){if(this.isConnected)this.start();return}this.mode="normal";this.debug("config_load","ok");try{this.render()}catch(error){
@@ -142,7 +151,7 @@ this.timer=setInterval(()=>{
   this.lastVisibleRefresh=now;this.refresh();if(["schedule","auto","sun"].includes(this.cfg.boardTheme))applyTheme(this,this.cfg)
 },1000);if(!this.studioRequested)this.newsTimer=setInterval(()=>{if(!document.hidden)this.updateNews()},60000);this.syncTimer=setInterval(()=>{if(!document.hidden)this.syncConfig()},10000);this.heartbeatTimer=setInterval(()=>this.heartbeat(),30000);this.heartbeat();if(!this.studioRequested)this.updateNews()}
 async heartbeat(){if(this.studioRequested||!this.clientWidth||!this.clientHeight)return;const screen=new URLSearchParams(location.search).get("screen");if(!screen||!this.isConnected||!hasOwn(this.baseConfig?.screens||{},screen)||this.heartbeatBusy)return;this.heartbeatBusy=true;try{await this._hass.callWS({type:"tiny_liveboard/screen_heartbeat",screen,profile:this.activeProfile||"",visible:!document.hidden,revision:this.baseConfig._revision??0,viewport:{width:this.clientWidth,height:this.clientHeight}})}catch{}finally{this.heartbeatBusy=false}}
-async syncConfig(){if(this.syncing||!this.isConnected||this.shadowRoot.querySelector(".editor"))return;this.syncing=true;try{const cfg=await this._hass.callWS({type:"tiny_liveboard/get"});if(!this.isConnected||this.shadowRoot.querySelector(".editor")||!cfg||typeof cfg!=="object")return;if(JSON.stringify(cfg)!==JSON.stringify(this.baseConfig)||this.activeProfile!==this.profileName){this.applyConfig(this.setBaseConfig(cfg))}}catch{/* Keep last working configuration while disconnected. */}finally{this.syncing=false}}
+async syncConfig(){if(this.syncing||!this.isConnected||this.shadowRoot.querySelector(".editor"))return;this.syncing=true;try{const cfg=await this.requestBoardConfig();if(!this.isConnected||this.shadowRoot.querySelector(".editor")||!cfg||typeof cfg!=="object")return;if(JSON.stringify(cfg)!==JSON.stringify(this.baseConfig)||this.activeProfile!==this.profileName){this.applyConfig(this.setBaseConfig(cfg))}}catch{/* Keep last working configuration while disconnected. */}finally{this.syncing=false}}
 closeDetailDialogs(){for(const dialog of this.shadowRoot?.querySelectorAll('dialog[open]')||[]){try{dialog.close()}catch{}}}
 disconnectedCallback(){this.closeDetailDialogs();if(this.resumeBoard){document.removeEventListener("visibilitychange",this.resumeBoard);window.removeEventListener("online",this.resumeBoard);window.removeEventListener("pageshow",this.resumeBoard);this.resumeBoard=null}this.debugCameraObserver?.disconnect();this.displayConnection?.close();this.displayConnection=null;this.remoteLayout={};clearTimeout(this.startRetry);this.startRetry=0;this.generation=(this.generation??0)+1;clearInterval(this.syncTimer);clearInterval(this.heartbeatTimer);clearTimeout(this.returnTimer);clearInterval(this.timer);clearInterval(this.newsTimer);this.shadowRoot?.querySelector(".editor")?.dispose?.();this.observer?.disconnect();this.cameras?.forEach(c=>c.close());this.publicPrices?.clear();this.wallOffers?.clear();this.dmiRequests?.clear();this.ready=false;this.studioOpened=false}
 render(){this.closeDetailDialogs();this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.observer?.disconnect();this.cameras?.forEach(c=>c.close());this.shadowRoot.innerHTML=`<style>:host{display:block;position:relative;height:100%;background:#07111e;color:#eef6ff;font:16px system-ui;}.board{position:absolute;inset:0;margin:auto;width:var(--tl-width,100%);height:var(--tl-height,100%);display:grid;grid-template-rows:minmax(0,1fr) clamp(20px,calc(6 * var(--tl-host-height,3px)),52px);overflow:hidden}.stage{position:relative;overflow:hidden}.camera{position:absolute;transition:left .55s cubic-bezier(.22,1,.36,1),top .55s cubic-bezier(.22,1,.36,1),width .55s cubic-bezier(.22,1,.36,1),height .55s cubic-bezier(.22,1,.36,1),opacity .35s ease;overflow:hidden;border-radius:12px;cursor:pointer}.camera{background:#172636}.camera video{width:100%;height:100%;object-fit:contain;display:block}.camera-status{position:absolute;bottom:8px;left:8px;background:#07111ecc;padding:4px 8px;border-radius:4px;font-size:12px;pointer-events:none}.camera-diag{position:absolute;right:8px;bottom:8px;z-index:3;background:#07111ee8;color:white;border:1px solid #ffffff44;border-radius:6px;padding:5px 9px}.camera-metrics{position:absolute;right:8px;bottom:44px;z-index:3;background:#07111eee;padding:10px;border-radius:8px;max-width:85%;font-size:13px;white-space:pre-line;pointer-events:none}.camera-metrics[hidden]{display:none}.temp{font-size:clamp(30px,7vw,110px)}.ticker{display:flex;align-items:center;background:#174e85;overflow:hidden}.ticker b,.date{padding:0 16px;white-space:nowrap}.date{background:#0b192b;height:100%;display:flex;align-items:center}.track{flex:1;overflow:hidden}.news{width:max-content;white-space:nowrap;animation:scroll 25s linear infinite}@media(prefers-reduced-motion:reduce){.camera{transition:none}}@keyframes scroll{from{transform:translateX(var(--ticker-start,50vw))}to{transform:translateX(-100%)}}button,input,select{font:inherit}button{cursor:pointer}.editor{position:absolute;inset:5%;background:#15273b;padding:20px;z-index:20;overflow:auto}.editor label{display:block;margin:12px}.editor select,.editor input{max-width:90%}.day{background:#ffffff12;padding:12px;border-radius:8px}.tools{position:absolute;right:12px;top:12px;z-index:40}.ticker{min-width:0;gap:0}.track{min-width:0}.ticker b,.date{font-size:clamp(10px,1.6vw,16px);padding-inline:clamp(4px,1vw,16px)}.date{flex-shrink:0;font-variant-numeric:tabular-nums}.news{font-size:clamp(12px,1.8vw,19px)}.camera,.ha-widget{box-shadow:0 4px 18px #0003}.tools button,.editor button{border:1px solid #ffffff30;border-radius:8px;background:#233d56;color:#eef6ff;padding:7px 12px}.tools button:focus-visible,.editor button:focus-visible{outline:2px solid #9cd5ff;outline-offset:2px}.editor{box-sizing:border-box;inset:clamp(4px,3%,24px);border:1px solid #ffffff30;border-radius:14px;overscroll-behavior:contain}.editor fieldset{min-width:0;border:1px solid #ffffff25;border-radius:10px;margin:12px 0;padding:12px}.editor input,.editor select,.editor textarea{box-sizing:border-box;background:#0d1c2c;color:#eef6ff;border:1px solid #ffffff40;border-radius:6px;padding:6px;max-width:100%}.editor input[type=checkbox]{accent-color:#77b9ef}.editor textarea{width:100%;min-height:70px}.editor button{margin:3px}.editor button:disabled{opacity:.5;cursor:wait}.camera-status{max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board[data-narrow="true"] .ticker b{overflow:hidden;text-overflow:ellipsis}.board[data-narrow="true"] .date{overflow:hidden}@media(max-width:600px){.editor{padding:10px}.editor label{margin:6px}.tools{top:4px;right:4px}}@media(prefers-reduced-motion:reduce){.news{animation:none;white-space:normal;width:auto;max-height:2.5em;overflow:hidden}.camera{transition:none!important}}${themeCSS}
@@ -2127,7 +2136,29 @@ openTargetLog.onclick=async()=>{
     openTargetLog.disabled=!pickedTarget()?.online;
   }
 };
-naming.hidden=true;naming.append(nameLabel,primaryLabel,nameSave);
+const deviceBoardLabel=document.createElement("label"),deviceBoard=document.createElement("select");
+deviceBoardLabel.textContent="LiveBoard til målskærmen ";
+deviceBoardLabel.append(deviceBoard);
+const deviceBoardSave=document.createElement("button"),deviceBoardStatus=document.createElement("output");
+deviceBoardSave.type="button";deviceBoardSave.textContent="Gem skærmens LiveBoard";
+deviceBoardStatus.setAttribute("role","status");
+let savingDeviceBoard=false;
+deviceBoardSave.onclick=async()=>{
+  const row=pickedTarget();
+  if(!row||remoteEdit||savingDeviceBoard)return;
+  savingDeviceBoard=true;deviceBoardSave.disabled=true;
+  try{
+    const config=await this._hass.callWS({type:"tiny_liveboard/set_device_liveboard",
+      device:row.device,board:deviceBoard.value,expected_revision:this.baseConfig._revision??0});
+    this.baseConfig=config;
+    this.cfg={...this.cfg,_revision:config._revision,_liveboard_assignments:config._liveboard_assignments};
+    if(target.value===row.device)deviceBoardStatus.textContent="Gemt. Skærmen opdaterer selv, når den er online.";
+  }catch(error){
+    if(target.value===row.device)deviceBoardStatus.textContent=error?.message||"Skærmvalget kunne ikke gemmes.";
+  }finally{savingDeviceBoard=false;deviceBoardSave.disabled=!!remoteEdit||!pickedTarget()}
+};
+naming.hidden=true;naming.append(nameLabel,primaryLabel,nameSave,deviceBoardLabel,deviceBoardSave,deviceBoardStatus);
+
 const simulatedSize=document.createElement("select");simulatedSize.setAttribute("aria-label","Simuler skærmformat");
 for(const [v,label] of [["","Faktisk skærm"],["1920x1080","16:9 · TV"],["1280x800","16:10 · Tablet"],["800x1280","10:16 · Tablet stående"],["390x844","Telefon stående"],["844x390","Telefon liggende"]])simulatedSize.add(new Option(label,v));
 simulatedSize.onchange=()=>queuePreview();
@@ -2197,6 +2228,14 @@ const updateSelection=()=>{
   naming.hidden=editing||!row;
   if(row&&!editing){
     deviceName.value=row.name||"";primary.checked=!!row.primary;
+    deviceBoard.replaceChildren(new Option("Brug eksisterende skærmplan eller standard",""));
+    for(const name of Object.keys(this.baseConfig.profiles||{}).sort()){
+      const id=liveboardId(this.baseConfig,name);
+      if(id)deviceBoard.add(new Option(name,id));
+    }
+    deviceBoard.value=this.baseConfig._liveboard_assignments?.[row.device]||"";
+    deviceBoardSave.disabled=savingDeviceBoard;
+
     const m=row.metrics,size=m.resolution||m.screen;
     targetInfo.textContent=(row.profile||"Standardprofil")+" · "+size.width+" × "+size.height+
       " skærmpixel · DPR "+m.dpr+" · "+m.orientation+" · "+m.version+" · "+m.browser+(m.error?" · "+m.error:"");
@@ -2208,7 +2247,7 @@ const updateSelection=()=>{
     if(editing)openTab("Layout");
   }
 };
-target.onchange=()=>{targetLogStatus.textContent="";updateSelection();queuePreview()};
+target.onchange=()=>{targetLogStatus.textContent="";deviceBoardStatus.textContent="";updateSelection();queuePreview()};
 updateTargets.onclick=async()=>{
   if(remoteEdit)return;
   updateTargets.disabled=true;
@@ -2491,7 +2530,7 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-if(!customElements.get("tiny-liveboard-panel-056"))customElements.define("tiny-liveboard-panel-056",class extends TinyLiveboardPanel {});
+if(!customElements.get("tiny-liveboard-panel-057"))customElements.define("tiny-liveboard-panel-057",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);
