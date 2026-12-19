@@ -2,6 +2,30 @@
 
 GitHub er fælles arbejdsgrundlag. Læs main, hovedplan, udviklingsstatus og beslutninger før ændringer. Opdatér status og næste afgrænsede opgave i samme commit. Kør lokale kontroller; eskalér kun ved en konkret blokering. Ingen parallelle skrivninger til main og aldrig force-push.
 
+## Fælles arbejdskoordination: A.I.O og almindelig ChatGPT
+
+Denne sektion er fælles overdragelseslog. Begge læser den på main før kodeændringer.
+
+| Arbejdspakke | Ansvarlig | Status |
+|---|---|---|
+| 02d – normaliseret læsemodel og migration | Ikke tildelt | Klar til reservation |
+| 03–04 – Studio og designmotor | Ikke tildelt | Afventer 02d |
+| 05–07 – skift og kontrolcenter | Ikke tildelt | Afventer fundament |
+| 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
+| Fysisk HA/APPC-test | Nicolaj | Afventer installation |
+
+### Arbejdsprotokol
+
+1. Reservér én afgrænset pakke ved at opdatere tabellen med aktør (A.I.O eller ChatGPT), UTC-tid, forventet udløb, base-commit og berørte filer. Brug den aktuelle blob-SHA; ved konflikt læses main igen. Bekræft reservationen ved genlæsning.
+2. Kun én aktiv kodeforfatter på main ad gangen. Den anden må læse, analysere og forberede forslag, men ikke skrive kode parallelt. Reservation er en samarbejdsaftale, ikke en teknisk lås.
+3. Før commit: kontrollér reservation, udløb og seneste main. Ved ændret grundlag eller konflikt: stop skrivning og afstem. Ingen force-push. Forny reservation før udløb; overtag ikke en udløbet reservation uden kontrol af seneste commits og eventuelt Nicolajs afklaring.
+4. Afslut med commit-reference, ændrede filer, faktisk udførte tests, resterende fejl og næste opgave. Frigiv reservationen. Opdatér DEVELOPMENT_STATUS.md og TASKS.md sammen med leverancen, hvor muligt.
+5. Brug almindelig chat og små udviklingspakker, når muligt. Ingen Actions, CI eller HACS-release; commits med [skip ci]. Rapportér ikke utestet kode som verificeret.
+
+### Overdragelseslog
+
+- 2026-12-19: Fælles protokol etableret af ChatGPT efter Nicolajs ønske. Version 0.1.61 er senest verificerede udgangspunkt. Ingen aktiv reservation er bekræftet; A.I.O's aktuelle arbejde er ukendt. Næste foreslåede pakke: 02d. Google-live-test må ikke blokere øvrige pakker.
+
 ## Google 16a–16c: konto, privat kalenderpreview og genforbindelse
 
 - [x] Få forbindelse til Google ind i Tiny LiveBoard selv som valgfri administratorhandling. Det er ikke et nyt login til Home Assistant eller et krav for at bruge panelet.
