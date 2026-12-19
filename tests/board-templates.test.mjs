@@ -1,0 +1,77 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {boardTemplates,buildBoardTemplate} from "../custom_components/tiny_liveboard/frontend/board-templates.js";
+globalThis.location={search:""};
+const {widgetConfigured}=await import("../custom_components/tiny_liveboard/frontend/widgets.js");
+
+const overlaps=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+const inBounds=r=>r.x>=0&&r.y>=0&&r.w>=3&&r.h>=3&&r.x+r.w<=100&&r.y+r.h<=100;
+const visible=patch=>Object.entries(patch.layout).filter(([id])=>patch.visibility[id]).map(([,box])=>box);
+
+test("four templates fit existing cards and both screen orientations without overlapping",()=>{
+ assert.equal(boardTemplates.length,4);
+ assert.equal(new Set(boardTemplates.map(t=>t.id)).size,4);
+ for(const {id} of boardTemplates){
+  for(const orientation of ["landscape","portrait"]){
+   for(const base of [{},{camera0:"camera.front"},{camera1:"camera.back"},
+     {camera0:"camera.front",camera1:"camera.back"}]){
+    for(const includeNews of [false,true]){
+     const p=buildBoardTemplate(id,base,{orientation,includeNews,weatherEntity:"weather.home"});
+     assert.ok(Object.values(p.layout).every(r=>inBounds(r)&&r.w>=10&&r.h>=10));
+     assert.ok(p.widgets.every(r=>inBounds(r)&&widgetConfigured(r)));
+     const boxes=[...visible(p),...p.widgets];
+     assert.ok(boxes.every((r,i)=>boxes.slice(i+1).every(s=>!overlaps(r,s))),id+" "+orientation);
+     assert.equal(p.widgets.some(w=>w.kind==="news"),includeNews);
+     assert.equal(p.widgets.filter(w=>w.kind==="calendar"||w.kind==="wall-weather").every(w=>w.fullscreen),true);
+     assert.equal(p.dockNews,"no");
+    }
+   }
+  }
+ }
+});
+
+test("camera template never restores hidden or removed cameras or copies device credentials",()=>{
+ const base={camera0:"camera.front",camera1:"camera.back",stream0:"local source",accessUsers:"private",
+  captureUsers:"private",screens:{wall:"Dag"},schedules:[{screen:"wall",profile:"Nat"}],
+  elementSettings:{c0:{removed:true},c1:{hidden:true}},visibility:{c0:true,c1:true}};
+ const p=buildBoardTemplate("camera-agenda",base);
+ assert.deepEqual(p.visibility,{c0:false,c1:false});
+ assert.ok(p.widgets.some(w=>w.kind==="calendar"&&w.w>50));
+ assert.deepEqual(Object.keys(p).sort(),["dockNews","layout","visibility","widgets"]);
+ assert.equal(JSON.stringify(p).includes("private"),false);
+ assert.deepEqual(buildBoardTemplate("camera-agenda",{camera0:"camera.front",visibility:{c0:false}}).visibility,
+  {c0:false,c1:false});
+ assert.deepEqual(buildBoardTemplate("camera-agenda",{camera1:"camera.back"}).visibility,{c0:false,c1:true});
+ assert.deepEqual(buildBoardTemplate("camera-agenda",{go2rtc:"https://camera.example",streamName0:"entrance"}).visibility,
+  {c0:true,c1:false});
+ assert.deepEqual(buildBoardTemplate("weather-focus",{camera0:"camera.front",camera1:"camera.back"}).visibility,
+  {c0:false,c1:false});
+});
+
+test("weather and news use real optional configuration and no new active feed by default",()=>{
+ const cfg={news:"existing source text",widgets:[{kind:"news",newsFeeds:["dr.dk",1,"A".repeat(65)],
+  newsSpeed:500,newsDirection:"invalid"}]};
+ const p=buildBoardTemplate("weather-focus",cfg,{weatherEntity:"camera.front"});
+ assert.equal(p.widgets.find(w=>w.kind==="wall-weather").entity,"");
+ const news=p.widgets.find(w=>w.kind==="news");
+ assert.deepEqual(news.newsFeeds,["dr.dk"]);
+ assert.equal(news.newsSpeed,300);
+ assert.equal(news.newsDirection,"left");
+ assert.equal(news.y+news.h,100);
+ assert.equal(buildBoardTemplate("today").widgets.some(w=>w.kind==="news"),false);
+ assert.equal(buildBoardTemplate("today",cfg,{includeNews:false}).widgets.some(w=>w.kind==="news"),false);
+ assert.equal(buildBoardTemplate("today",{dockNews:"yes"}).widgets.some(w=>w.kind==="news"),true);
+});
+
+test("each build returns a fresh editable patch without changing the prior draft or template",()=>{
+ const draft={widgets:[{kind:"news",newsFeeds:["example"]}],profiles:{saved:{layout:{}}}};
+ const prior=JSON.stringify(draft);
+ const first=buildBoardTemplate("today",draft);
+ first.widgets.at(-1).newsFeeds.push("extra");
+ first.layout.c0.x=25;
+ const second=buildBoardTemplate("today",draft);
+ assert.equal(JSON.stringify(draft),prior);
+ assert.deepEqual(second.widgets.at(-1).newsFeeds,["example"]);
+ assert.notEqual(second.layout.c0.x,first.layout.c0.x);
+ assert.equal(buildBoardTemplate("constructor",draft),null);
+});

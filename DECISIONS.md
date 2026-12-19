@@ -23,3 +23,5 @@
 - **03a viser den samme Studio-editor på forskellige måder.** Ved højst 660 px tilgængelig editorbredde skifter Layout mellem forhåndsvisning og indstillinger efter brugerens valg, uden at genoprette elementer eller draft. Layoutdata, gemmeflow og Live Remote-protokol deles stadig med bred visning. Ingen container queries eller anden ny browserafhængighed.
 
 - **04a tilføjer temaer uden at overtage ældre valg.** Neon Blue, Purple Glass og Emerald Tech får særskilte ID'er; Midnight bevarer sine farver og oprindelige standarder. Forvalg og egne paletter bruger eksisterende redigerbare temafelter og samme preview/gemmeflow, uden ny lagerstruktur eller tvungen animation.
+
+- **04b holder skabeloner adskilt fra gemning.** Skabelonbyggeren returnerer kun nye layoutfelter, kort og synlighed, med eksisterende tilladte kameravalg og aktiv nyhedskonfiguration. Ingen nye kilder, skærmvalg eller rettigheder tilføjes. Studio skal tilbyde skabelonen som et udkast, der kan fortrydes; ingen automatisk publikation.

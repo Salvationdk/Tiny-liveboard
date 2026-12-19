@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## Efter 0.1.65 · pakke 04b: skabelondata klar til Studio
+
+Fire redigerbare skabeloners layoutdata er klar i stående og liggende format uden kamera-/nyhedsoverlap. De ændrer ikke det eksisterende udkast, enhedstildelinger eller kilder ved opbygning. 52 Python-tests, 10 deltests, 42 Node-tests og statiske kontroller bestod. 48 kombinationer blev godkendt af integrationens layoutvalidator. Skabelonerne er ikke brugervendte endnu: Studio-tilkoblingen hører til 04c efter 05a.
+
 ## 0.1.65 · pakke 04a: fire redigerbare designforvalg
 
 Studio viser **Neon Blue**, **Purple Glass**, **Emerald Tech** og **Midnight**. Vælg et forvalg for at redigere i udkastet, og brug Tilpas paletten til egne farver. Gamle temaer, layouts og Live Remote Studio er uændrede. 52 Python-tests, 10 deltests, 38 Node-tests og statiske kontroller bestod; browsergengivelse af de nye temaer og fysisk HA/APPC-test udestår.

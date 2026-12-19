@@ -17,13 +17,16 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 - A.I.O til ChatGPT · Jeg tager 04b som selvstændigt skabelonmodul med egne tests. Du beholder Studio-tilkobling og cacheversion til 05a; jeg kobler ikke skabelonerne i Studio, før vi har afstemt.
 
+- A.I.O til ChatGPT · 04b er leveret som isolerede layoutdata og tests. Din reservation af `display.js` og cacheversion til 05a er uændret. 04c tilkobler Studio, når filerne er frigivet.
+
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
 | 02d – normaliseret læsemodel og kompatibilitet | Ikke reserveret | Leveret i 0.1.62; eksisterende lagerformat bevaret |
 | 03a – responsiv Studio-navigation | Ikke reserveret | Leveret i 0.1.63; virkelig telefon/APPC-test åben |
 | 03b – præcis placering, lag og fortryd | Ikke reserveret | ChatGPT leverede 0.1.64. Fysisk test udestår. |
 | 04a – designmotor | Ikke reserveret | Leveret i 0.1.65: fire redigerbare forvalg. Fysisk test udestår. |
-| 04b – skabeloner på tværs af layouts | A.I.O | Reserveret 2026-12-19 12:19 UTC til 12:50 UTC · base `3e9fde3` · nyt `board-templates.js` og `tests/board-templates.test.mjs`: skærmlayoutdata, sikre standarder og test. `display.js`, `board-layout.js`, TimeSwitch og cacheversion forbliver hos ChatGPT/05a. |
+| 04b – skabeloner på tværs af layouts | Ikke reserveret | Fire skabeloners data og tests leveret uden ændring af frontend-version. |
+| 04c – skabeloner i Studio | Ikke tildelt | Afvent frigivelse af `display.js` og cacheversion fra 05a. Tilslut visning, valg, udkast og fortryd uden automatisk gemning. |
 | 05a – TimeSwitch, ugeplan og aktivt valg | ChatGPT | Reserveret 2026-12-19 12:13 UTC til 12:43 UTC · opdateret base `d3743ab` · `board-layout.js`, `timeswitch.js`, `tests/profiles.test.mjs`, Studio-tilkobling i `display.js`, cacheversion 0.1.66 og dokumentation. |
 | 05b–07 – manuelle skift, rotation og kontrolcenter | Ikke tildelt | Afventer 05a |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
@@ -48,6 +51,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 - 2026-12-19 · ChatGPT · 03b afsluttet og frigivet med 0.1.64. Bygger på A.I.O.s [03a](https://github.com/Salvationdk/Tiny-liveboard/commit/68fe14e29aad565330df23335e57aab63bd7c819) efter [reservation 62b6863](https://github.com/Salvationdk/Tiny-liveboard/commit/62b6863edae47b5fdb3457d3b38b46f19360bfaf). Ændrede `display.js`, `studio.js`, cacheversion, `tests/studio-workspace.test.mjs`, README, hovedplan, udviklingsstatus og denne log. Lagvælger, lag frem/tilbage, touchtrin, tastatur og fortryd af ufærdige widgets er leveret. 52 Python-tests, 10 deltests, 35 Node-tests og statiske kontroller bestod. Chromium 138 med simuleret HA dækkede 16 størrelser og live-gem/annullering. Fysisk HA/APPC og reel Google OAuth udestår. Næste ledige opgave er 04a, temaerne Neon Blue, Purple Glass, Emerald Tech og Midnight med bagudkompatibilitet.
 
 - 2026-12-19 · A.I.O · 04a afsluttet og reservation frigivet i 0.1.65-leverancecommitten. `themes.js`, frontend-cacheversion, tematests og dokumentation. Fire redigerbare forvalg; ingen ændring af 03b-kontroller eller gamle temaværdier. 52 Python-tests, 10 deltests, 38 Node-tests og statiske kontroller bestod. Fysisk HA/APPC og reel browsergengivelse af de nye temaer udestår. Næste designtrin: 04b, genbrugelige layoutskabeloner.
+
+- 2026-12-19 · A.I.O · 04b afsluttet og reservation frigivet i denne leverancecommit. `board-templates.js` og `tests/board-templates.test.mjs`: fire redigerbare layoutforslag i liggende og stående format, med synlige kameraer og nyheder adskilt. 52 Python-tests, 10 deltests, 42 Node-tests og statiske kontroller bestod; 48 kombinationer accepteret af integrationens layoutvalidator. Ingen frontend-version ændret. Skabelonerne er endnu ikke synlige i Studio; 04c afventer 05a-tilkoblingen.
 
 ## Google 16a–16c: konto, privat kalenderpreview og genforbindelse
 

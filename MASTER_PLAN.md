@@ -38,3 +38,5 @@ Status for pakke 03a: Studio kan på smalle flader vise forhåndsvisning og inds
 Status for pakke 03b i 0.1.64. Studio har lagvalg og finjustering i forhåndsvisningen, med touch, tastatur og fortryd for ufuldstændige elementer. Afprøvet i Chromium med simuleret HA. Næste pakke er 04a med redigerbare temaer og bevarelse af eksisterende design.
 
 Status for pakke 04a: fire redigerbare designforvalg med farver, typografi og flader i den eksisterende Studio-temaeditor. Bevarer ældre layout, tema-ID'er og renderer. Genbrugelige layoutskabeloner og videre designarbejde hører til næste underpakke.
+
+Status for pakke 04b: fire genbrugelige layoutdata er testet i stående og liggende format: Kamera og kalender, Dagens overblik, Kalender i fokus og Vejr i fokus. 04c tilkobler Studio for valg, forhåndsvisning og fortrydelse efter koordinering med den samtidige 05a-pakke.
