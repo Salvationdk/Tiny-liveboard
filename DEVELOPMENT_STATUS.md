@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 15a · Mediecenter til Home Assistant
+
+Work1 [fd74f80](https://github.com/Salvationdk/Tiny-liveboard/commit/fd74f80ba97c561e0c3fcab2cface7869fdaea61). Isoleret visning og adapter til media_player med status, titel, lokalt HA-cover, afspil/pause, lydstyrke og kilder efter enhedens funktioner. Hver kommando kontrolleres mod aktuel HA-tilstand. Ingen automatisk afspilning, nye konti eller direkte medieserver. 11/11 målrettede prøver bestod, heraf én i Chromium 138 med simuleret HA. Tom liste, offline, manglende funktioner, fjernet adgang, afvisning og dobbelttryk er testet. Rigtig HA og fysisk APPC udestår. Fortsætter til 15b.
+
 ## 08b · Betjen kort og vend tilbage til placering
 
 Work1 [281303a](https://github.com/Salvationdk/Tiny-liveboard/commit/281303ab64d0adc1906c3f4193ce6c8504f55e04). 08a-fundet er rettet. Afprøv kort frigiver tryk og tastatur. Redigér placering gendanner lagvalg og træk med udkastet i behold. Ved mistet administratoradgang eller skift af bruger lukkes editoren og det ugemte udkast. 12/12 Lovelace-prøver bestod, heraf syv i Chromium 138 med simuleret HA, inklusive touch 320/390 px, klik 1024 px og direkte tilbagekaldt adgang. De 15 Studio-kontrolprøver med Live Remote bestod også. Syntaks og diff kontrolleret. Fysisk HA/APPC udestår. Fortsætter til 15a.
