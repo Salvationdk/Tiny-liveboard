@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
-const source=readFileSync(new URL("../custom_components/tiny_liveboard/frontend/display.js",import.meta.url),"utf8");
-const helpers=source.slice(source.indexOf("export function resolveProfile"),source.indexOf("class TinyLiveboard extends"));
-const {scheduledProfile,resolveProfile,defaultBoardBoxes,boardScale,withLayoutDefaults,fitCameraStack,scaleWidget,cameraInsetBox}=await import("data:text/javascript;base64,"+Buffer.from(helpers).toString("base64"));
+import {scheduledProfile,resolveProfile,defaultBoardBoxes,boardScale,withLayoutDefaults,fitCameraStack,scaleWidget,cameraInsetBox} from "../custom_components/tiny_liveboard/frontend/board-layout.js";
+import {elementVisible,localSlot} from "../custom_components/tiny_liveboard/frontend/layout.js";
 const base={screens:{kitchen:"Day"},profiles:{Day:{news:"day"},Night:{news:"night"}},schedules:[{screen:"kitchen",profile:"Night",days:[1],start:"22:00",end:"07:00"}],_revision:4};
 const pick=t=>scheduledProfile(base,"kitchen",new Date(t),"Europe/Copenhagen");
 test("overnight schedule uses previous weekday after midnight",()=>{
@@ -43,8 +41,6 @@ test("landscape display scales controls within readable bounds",()=>{
  assert.equal(boardScale(3840,2160,150),1.8);
 });
 
-const layoutSource=readFileSync(new URL("../custom_components/tiny_liveboard/frontend/layout.js",import.meta.url),"utf8");
-const {elementVisible,localSlot}=await import("data:text/javascript;base64,"+Buffer.from(layoutSource).toString("base64"));
 const overnight={schedule:[{days:[6],from:"22:00",to:"04:00"}]};
 const zone="Europe/Copenhagen";
 assert.equal(elementVisible(overnight,localSlot(zone,new Date("2026-03-28T23:45:00Z"))),true);

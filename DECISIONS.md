@@ -1,0 +1,7 @@
+# Tiny LiveBoard · beslutninger
+
+- **GitHub som fælles sandhed.** Main er integrationsgrundlaget. Saml ændringer og test dem lokalt; commit direkte på main med `[skip ci]`. Ingen kørsel af eksisterende Actions og ingen HACS-release under udviklingen. Rebasér eller genanvend ændringer på frisk main ved konflikt; ingen force-push.
+- **Én editor og én renderer.** Bevar fungerende Live Remote Studio og eksisterende serverkontrol. Byg virtuelle LiveBoards trinvist oven på profiler og registrerede skærme; ingen tvingende migration i fundamentpakken.
+- **Adresselås er en lokal visningsfunktion, ikke en adgangsgrænse.** Adresselås skal stadig lede almindelige HA-sider hjem, men må ikke annullere direkte åbning af Tiny LiveBoard Studio. Home Assistants eksisterende administratorbeskyttelse afgør adgang.
+- **Apps og eksterne data.** Genbrug HA-integrationer og renderer. Eksisterende vejr/radar kan bevares som konfigurerbar visning uden at være en forudsætning. Google er en selvstændig, valgfri tilknytning via officielle grænseflader, med isolerede tilladelser og ingen hemmeligheder i frontend.
+- **Tilbageløb er vigtigere end et nyt datalager.** Bevar original konfiguration, skærmlink, ID'er og revisioner. Før ændring af lagerformat skal opgradering, idempotens og tilbagevej være testet.

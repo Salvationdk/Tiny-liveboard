@@ -1,0 +1,28 @@
+# Tiny LiveBoard · hovedplan
+
+Målet er en modulær informations- og betjeningsplatform i Home Assistant. En fysisk skærm kan vise flere virtuelle LiveBoards, og samme LiveBoard kan vises på flere skærme. Vi genbruger den fungerende integration og dens redigeringsforløb. Nedenstående nummerering gør den samlede 18-pakkeplan operationel i GitHub; afledt af dens læsbare krav, ikke gengivet fra dens visuelle roadmap.
+
+| Pakke | Afhænger af | Leverance og accept |
+|---|---|---|
+| 01. Fundament og regressionskontrol | – | Kortlæg main og dokumentér udgangspunkt. Lokale tests dækker de faktiske frontendmoduler, APPC-routing og eksisterende servergrænser. Ingen CI-kørsel. |
+| 02. Fysiske skærme, virtuelle LiveBoards og migration | 01 | Stabilt ID for skærm, LiveBoard og visningsprofil, uafhængigt af navn og browser. Genbrug Live Remote-registrering. Ældre konfiguration migreres idempotent med uændret visning og en dokumenteret tilbagevej. |
+| 03. Studio 2.0 og responsiv redigering | 02 | Telefon, tablet og TV kan redigere uden vandret overløb. Lag, præcis placering, lås, synlighed, fortryd, tastatur og touch virker i samme layoutmotor og visningspreview. |
+| 04. Designmotor og redigerbare skabeloner | 03 | Neon Blue, Purple Glass, Emerald Tech og Midnight med farver, typografi, kontrast, ikoner, kanter, skygger, glas og animation. Ældre temaer bevares. Skabeloner er data, ikke statiske billeder. |
+| 05. Manuel styring og TimeSwitch | 02–03 | Skift med menu og, hvor relevant, swipe. Ugeplan pr. skærm, tidszone, midnat og sommertid testes. Viser årsag til aktivt valg og sikker standardvisning. |
+| 06. Rotation og EventSwitch | 05 | Tidsafgrænset rotation, HA-hændelser, brugerprioriteter og sikkert tilbageskift. Ingen hændelsesstorm eller uventet frigivelse af en gammel hændelse. |
+| 07. RemoteSwitch, HASwitch og kontrolcenter | 02, 05–06 | Administrér skærmgrupper fra telefon/computer og via HA-automatisering; roller og konfliktadfærd verificeres på serveren. Live Remote Studio bevarer redigering, gemning og rollback. |
+| 08. HA-kort og Smart Home | 03–04, 07 | Native Lovelace-kort og kompatible HACS-kort i fælles lagstyring. Genbrug eksisterende HA-visninger og entitetsrettigheder. Kortfejl isoleres. |
+| 09. Infotavle, nattilstand og digital billedramme | 04–05 | Redigerbare standardskabeloner, fuldskærm og widgets; kameraer og nyhedsbjælke overlapper ikke. Natskærm dæmper læsbarheden kontrolleret. Billedramme virker uden Google. |
+| 10. Overvågningscenter | 04, 08 | Genbrug eksisterende streams, billed-i-billed, arkiv/spoling, klip og hændelser. Valider fysisk APPC, to kameraer, lagerloft og løbende drift. Ingen antaget personklassifikation. |
+| 11. Vejrcenter | 04, 08 | Genbrug HA-vejrentiteter og bevar eksisterende detaljer, radar og vejrikoner, hvor konfigureret. Kort understøtter manglende eller forældede data uden falske værdier. |
+| 12. Nyhedscenter og kommunikationscenter | 04, 08 | Redigerbar bjælke, urindstillinger, kilder, arkiv, hurtiglæser og særskilt fuldskærm. Kommunikationsvisning er opt-in og begrænset til valgte skærme. Ingen familieopslag. |
+| 13. Kalendercenter | 04, 08 | Dags-, uge- og månedsvisning, fødselsdage, danske helligdage, læs/opret efter kalenderrettigheder; HA-kalendere virker uden Google. |
+| 14. Energicenter og tilbudscenter | 04, 08 | Faktiske energidata, danske pristider og gyldige varekort med produkttekst/billede/pris. Ugyldige eller udløbne varer vises ikke. Ingen indkøbsliste eller avislinks som erstatning for kort. |
+| 15. Mediecenter | 04, 08 | HA media_player-enheder som LG, Samsung, Jellyfin, Chromecast og Music Assistant, hvis installeret. Angiv afspilning, lydstyrke og kilder efter egenskaber; cover og afspillerstatus er reelle. Ingen selvstændig netradiomotor. |
+| 16. Selvstændig Google-kontotilknytning | 02, 08 | Valgfri officiel OAuth, mindst mulige tilladelser pr. tjeneste/konto, sikker serveropbevaring, tilbagekaldelse og ingen hemmeligheder i layout, eksport eller log. |
+| 17. Google-tjenester og visningsadgang | 13, 16 | Kalender, Drive-backup/medie, Gmail, Fotos Picker, Kontakter, Tasks og relevant YouTube-medieinfo via officielle API'er. Individuel aktivering, tilladelser og tilladte skærme. Fejl isoleres fra resten. |
+| 18. Stabilisering, sikkerhed og dokumentation | 01–17 | 24/7-reconnect, koldstart, migration, cache, langtidstest og fysisk APPC/WebView 96. README, beslutninger, testresultater og installations-/tilbagevej dokumenteret. |
+
+Fuldskærmsvisninger skal kunne åbnes separat, kopieres og ændres i Studio og genbruges som widgets, hvor det giver mening. Ingen madplan, indkøbsliste, familieopslag eller opdigtede datakilder. Den fysiske minimumsplatform er APPC-15DSKP, Android 9, Chrome WebView 96. Ingen GitHub Actions, CI-kreditter eller HACS-release. Direkte, lokalt testede commits på main med `[skip ci]`.
+
+Se [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md), [TASKS.md](TASKS.md) og [DECISIONS.md](DECISIONS.md).

@@ -31,6 +31,8 @@
       if (localStorage.getItem(key) !== "1" || document.visibilityState === "hidden") return;
       const path = location.pathname.replace(/\/+$/, "");
       if (path === target || path.startsWith(target + "/")) return;
+      // Studio uses a separate HA-admin-only panel. Let HA enforce access.
+      if (path === "/tiny-liveboard-studio" || path.startsWith("/tiny-liveboard-studio/")) return;
       if (/^\/(auth|onboarding)(\/|$)/.test(path)) return;
       if (!document.querySelector("home-assistant")) return;
       location.replace(target);

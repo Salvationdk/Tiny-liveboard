@@ -1,6 +1,6 @@
-import {cachedRequest} from "./request-cache.js?v=0.1.53";
-import {el,n,money,number,validState,dataRows,timeText,dateText,dayKey} from "./wall-utils.js?v=0.1.53";
-import {chart} from "./wall-chart.js?v=0.1.53";
+import {cachedRequest} from "./request-cache.js?v=0.1.55";
+import {el,n,money,number,validState,dataRows,timeText,dateText,dayKey} from "./wall-utils.js?v=0.1.55";
+import {chart} from "./wall-chart.js?v=0.1.55";
 export function priceContent(root,board,widget,detail) {
   const region=widget.priceRegion||"auto",profile=board.newsProfileName();
   const zone=board._hass.config?.time_zone||"UTC";

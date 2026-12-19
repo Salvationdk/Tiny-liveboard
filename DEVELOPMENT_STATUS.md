@@ -1,5 +1,21 @@
 # Udviklingsstatus
 
+## 0.1.55 · arbejdspakke 01: fundament
+
+Udgangspunkt: main `f33b767`, manifest 0.1.53. Dette er udviklingskode, ikke en HACS-udgivelse. [Hovedplanen](MASTER_PLAN.md) er arbejdsspecifikationen; [TASKS.md](TASKS.md) har næste afgrænsning.
+
+| Område | Kortlagt på main |
+|---|---|
+| Studio, profiler og remote | Layout/lag, widgetredigering, profiler, viewport-preview, enhedsregistrering og forbindelsesejede Live Remote-sessioner findes. Selvstændige LiveBoards, stabil kobling mellem board og skærm samt komplet mobilflow er ikke færdige. |
+| Skift, rotation og styring | Ældre skærmtildelinger og ugedags-/tidsregler i `board-layout.js`. Eksisterende remote layoutredigering er ikke det samme som fuld RemoteSwitch. Samlet EventSwitch, rotation, gruppe- og HA-styring er ikke implementeret som i planen. |
+| Visninger og medier | Vægpanel og flere væg-/detaljevisninger i `wall.js`; kameraarkiv, nyheder, kalender, vejr/radar, energi/tilbud og HA-enhedsbetjening findes. Ikke et komplet bibliotek af særskilte redigerbare LiveBoards. Kameramedier og HA-medieknapper er ikke et fuldt Mediecenter. |
+| Google | `agenda.py` genbruger HA-kalendere. `drive.py` har en særskilt, eksisterende uploadkø; der er ikke en fælles selvstændig Google-kontotilknytning med service- og skærmrettigheder. |
+| Stabilitet | Versionsstyret frontend, lokal validering, migrationsfunktioner og serverbaseret autorisation findes. Fysisk APPC/WebView 96 og 24/7-test er stadig særskilte verifikationer. |
+
+Denne pakke tillader Studio på en låst APPC uden at ændre Home Assistants adgangskontrol eller Live Remote Studio-protokollen. Versionsnøgler for manifest, panel og frontend er samstemt. Profiler/layout testes ved import af de rigtige kildefiler efter modulopdelingen.
+
+Lokalt: 40 Python-tests, 10 deltests og 18 Node-tests bestod. Syntaks og modulreferencer bestod. Test af adresselåsen bruger simuleret browserkontekst, ikke en fysisk APPC.
+
 Udgangspunkt: `38e7d18`, version 0.1.18.
 
 ## 0.1.50 – enklere vægpanel
