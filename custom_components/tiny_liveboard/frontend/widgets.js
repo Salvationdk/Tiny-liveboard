@@ -11,7 +11,7 @@ export const widgetKinds = [
 ];
 
 export function widgetConfigured(widget) {
-  if (widget.kind === "lovelace") return !!widget.card?.type;
+  if (widget.kind === "lovelace") return validCard(widget.card);
   return ["news","clock","calendar","text","image",...WALL_KINDS].includes(widget.kind) || !!widget.entity;
 }
 
@@ -138,9 +138,19 @@ export function entityPicker(hass, selected, onChange, {
   return label;
 }
 
+const validCard = card => typeof card?.type === "string" && !!card.type.trim();
+
 function cardsInView(view) {
-  return [...(view.cards || []), ...(view.sections || []).flatMap(section => section.cards || [])]
-    .filter(card => typeof card?.type === "string");
+  const list = value => Array.isArray(value) ? value : [];
+  return [...list(view.cards), ...list(view.sections).flatMap(section => list(section?.cards))]
+    .filter(validCard);
+}
+
+function touchTarget(element) {
+  if (element.localName === "button") element.type = "button";
+  element.style.minHeight = "44px";
+  element.style.minWidth = "44px";
+  return element;
 }
 
 export function existingCards(hass, onCard, placement) {
@@ -151,7 +161,7 @@ export function existingCards(hass, onCard, placement) {
   dashboard.setAttribute("aria-label", "Home Assistant-betjeningspanel");
   views.setAttribute("aria-label", "Visning i betjeningspanelet");
   const dashboards = new Map(Object.values(hass.panels || {})
-    .filter(panel => panel.component_name === "lovelace" && panel.url_path && panel.url_path !== "lovelace")
+    .filter(panel => panel?.component_name === "lovelace" && panel.url_path && panel.url_path !== "lovelace")
     .map(panel => [panel.url_path, panel.title || panel.url_path]));
   appendOptions(dashboard, [["", "Standarddashboard"], ...dashboards], "");
   const search = document.createElement("input");
@@ -211,8 +221,7 @@ export function existingCards(hass, onCard, placement) {
         };
         grip.onpointercancel = placement.clear;
       }
-      const add = document.createElement("button");
-      add.type = "button";
+      const add = touchTarget(document.createElement("button"));
       add.textContent = "Tilføj";
       add.setAttribute("aria-label","Tilføj "+name);
       add.onclick = ()=>onCard(cloneConfig(card));
@@ -238,6 +247,8 @@ export function existingCards(hass, onCard, placement) {
     started = true;
     load.disabled = dashboard.disabled = true;
     loadedViews = [];
+    views.replaceChildren();
+    search.value = "";
     drawView();
     status.textContent = "Henter betjeningspanelet…";
     try {
@@ -245,13 +256,14 @@ export function existingCards(hass, onCard, placement) {
       const config = await hass.callWS({type: "lovelace/config", ...(url_path ? {url_path} : {})});
       loadedViews = Array.isArray(config.views) ? config.views : [];
       debugEvent("studio", "lovelace_views", loadedViews.length ? "loaded" : "empty", {views: loadedViews.length});
-      views.replaceChildren();
-      appendOptions(views, loadedViews.map((view, i) => [String(i), view.title || "Visning " + (i + 1)]), "0");
+      appendOptions(views, loadedViews.map((view, i) => [String(i), view?.title || "Visning " + (i + 1)]), "0");
       drawView();
       if (!loadedViews.length) status.textContent = "Ingen gemte visninger fundet. Vælg et andet panel eller indsæt kortets YAML.";
     } catch (error) {
       debugEvent("studio", "lovelace_views", errorKind(error));
-      status.textContent = "Panelet kunne ikke hentes. Automatisk genererede paneler kan kræve et gemt layout.";
+      status.textContent = error?.code === "unauthorized"
+        ? "Du har ikke adgang til dette betjeningspanel."
+        : "Panelet kunne ikke hentes. Automatisk genererede paneler kan kræve et gemt layout.";
     } finally {
       load.disabled = dashboard.disabled = false;
     }
@@ -266,7 +278,7 @@ export function existingCards(hass, onCard, placement) {
       if(!field.isConnected||!Array.isArray(rows))return;
       const selected=dashboard.value;
       for(const row of rows){
-        if(typeof row.url_path==="string"&&row.url_path&&row.url_path!=="lovelace")
+        if(typeof row?.url_path==="string"&&row.url_path&&row.url_path!=="lovelace")
           dashboards.set(row.url_path,row.title||row.url_path);
       }
       dashboard.replaceChildren();
@@ -279,6 +291,7 @@ export function existingCards(hass, onCard, placement) {
   const controls = document.createElement("div"), actions = document.createElement("div");
   controls.className = "studio-card-controls";
   actions.className = "studio-card-actions";
+  for (const control of [dashboard, views, search, load, useView, reference]) touchTarget(control);
   controls.append(dashboard,views,search);
   actions.append(load,useView,reference);
   field.append(controls,grid,status,actions);
@@ -504,7 +517,8 @@ export function widgetInputs(hass, widget, change, sources=[]) {
   return fragment;
 }
 
-let cardHelpers, resourceList;
+let cardHelpers;
+const resourceLists = new WeakMap();
 const loadedResources = new Map();
 
 async function getCardHelpers(hass) {
@@ -517,20 +531,42 @@ async function getCardHelpers(hass) {
       if (route?.load) await route.load();
     }
     if (typeof window.loadCardHelpers !== "function") throw Error("Lovelace loader unavailable");
-    return window.loadCardHelpers();
+    const helpers = await window.loadCardHelpers();
+    if (typeof helpers?.createCardElement !== "function") throw Error("Lovelace loader unavailable");
+    return helpers;
   })().catch(err => { cardHelpers = null; throw err; });
   return cardHelpers;
 }
 
-async function loadCustomResources(hass) {
-  if (!resourceList) resourceList = hass.callWS({type: "lovelace/resources"})
-    .catch(() => { resourceList = null; return []; });
-  for (const resource of await resourceList) {
+function loadCustomResources(hass) {
+  // Coalesce concurrent requests per HA connection, never cache a denial or
+  // a stalled lookup. Ignore a late resource list after the six-second limit.
+  const key = hass.connection || hass;
+  if (!resourceLists.has(key)) {
+    let timer, expired = false;
+    const timeout = new Promise(resolve => {
+      timer = setTimeout(() => { expired = true; resolve(); }, 6000);
+    });
+    const load = Promise.resolve().then(() => hass.callWS({type:"lovelace/resources"}))
+      .then(rows => { if (!expired) return installResources(rows); })
+      .catch(() => debugEvent("dashboard", "lovelace_resources", "failed"));
+    resourceLists.set(key, Promise.race([load, timeout]).finally(() => {
+      clearTimeout(timer);
+      resourceLists.delete(key);
+    }));
+  }
+  return resourceLists.get(key);
+}
+
+async function installResources(resources) {
+  if (!Array.isArray(resources)) return;
+  for (const resource of resources) {
+    if (typeof resource?.url !== "string" || !resource.url.trim()) continue;
     let url;
     try { url = new URL(resource.url, location.href); } catch { continue; }
     if (!["http:", "https:"].includes(url.protocol) || loadedResources.has(url.href)) continue;
     if (resource.type === "module") {
-      loadedResources.set(url.href, import(url.href).catch(() => {}));
+      loadedResources.set(url.href, import(url.href).catch(() => { loadedResources.delete(url.href); }));
     } else if (["css", "js"].includes(resource.type)) {
       const tag = resource.type === "css" ? "link" : "script";
       let element = Array.from(document.head.querySelectorAll(tag)).find(el => (el.href || el.src) === url.href);
@@ -539,16 +575,14 @@ async function loadCustomResources(hass) {
         if (tag === "link") { element.rel = "stylesheet"; element.href = url.href; }
         else element.src = url.href;
         loadedResources.set(url.href, new Promise(resolve => {
-          element.onload = element.onerror = resolve;
+          element.onload = () => resolve();
+          element.onerror = () => { loadedResources.delete(url.href); element.remove(); resolve(); };
           document.head.append(element);
         }));
       }
     }
   }
-  await Promise.race([
-    Promise.all(loadedResources.values()),
-    new Promise(resolve => setTimeout(resolve, 6000))
-  ]);
+  await Promise.all(loadedResources.values());
 }
 
 function containsCard(value, matches) {
@@ -557,13 +591,73 @@ function containsCard(value, matches) {
   return Object.values(value).some(child => containsCard(child, matches));
 }
 
-export async function buildCard(hass, config) {
-  if (!config?.type) throw Error("Missing card type");
-  if (containsCard(config, type => type === "custom:tiny-liveboard-card")) throw Error("Recursive LiveBoard card");
+// A copied view is a plain vertical stack. Give each child its own failure
+// boundary, including later HA state updates. Keep decorated stacks with HA.
+function copiedStack(hass, configs) {
+  const stack = document.createElement("div");
+  stack.setAttribute("role", "group");
+  stack.setAttribute("aria-label", "Kortstak");
+  stack.style.cssText = "display:flex;flex-direction:column;gap:var(--vertical-stack-card-gap,8px)";
+  const updates = configs.map(config => {
+    const slot = document.createElement("div");
+    slot.style.minWidth = "0";
+    stack.append(slot);
+    let card;
+    function failed(error) {
+      card = null;
+      debugEvent("dashboard", "lovelace_child", errorKind(error));
+      const message = document.createElement("span");
+      message.setAttribute("role", "status");
+      message.textContent = "Kortet kunne ikke vises. ";
+      const retry = touchTarget(document.createElement("button"));
+      retry.textContent = "Prøv igen";
+      retry.onclick = mount;
+      slot.replaceChildren(message, retry);
+    }
+    async function mount() {
+      slot.textContent = "Henter kort…";
+      try {
+        card = await createCard(hass, config);
+        // A module may have loaded while the panel received a new HA session.
+        card.hass = hass;
+        card.style.maxWidth = "100%";
+        slot.replaceChildren(card);
+      } catch (error) { failed(error); }
+    }
+    void mount();
+    return () => {
+      if (!card) return;
+      try { card.hass = hass; } catch (error) { failed(error); }
+    };
+  });
+  Object.defineProperty(stack, "hass", {set(next) {
+    if (next === hass) return;
+    hass = next;
+    for (const update of updates) update();
+  }});
+  return stack;
+}
+
+async function createCard(hass, config) {
+  if (!validCard(config)) throw Error("Missing card type");
+  if (config.type === "vertical-stack" && Array.isArray(config.cards) && config.cards.length &&
+      Object.keys(config).every(key => key === "type" || key === "cards")) {
+    return copiedStack(hass, config.cards);
+  }
+  if (containsCard(config, type => /^custom:tiny-liveboard(?:-(?:card|board|panel)(?:-\d+)?)?$/i.test(type))) {
+    throw Error("Recursive LiveBoard card");
+  }
   const helpers = await getCardHelpers(hass);
-  if (containsCard(config, type => type.startsWith("custom:"))) await loadCustomResources(hass);
+  if (containsCard(config, type => type.startsWith("custom:") && !customElements.get(type.slice(7)))) {
+    await loadCustomResources(hass);
+  }
   const card = helpers.createCardElement(cloneConfig(config));
-  if (card.localName === "hui-error-card") throw Error("Lovelace card unavailable");
+  if (!card || card.localName === "hui-error-card") throw Error("Lovelace card unavailable");
+  return card;
+}
+
+export async function buildCard(hass, config) {
+  const card = await createCard(hass, config);
   card.hass = hass;
   return card;
 }
