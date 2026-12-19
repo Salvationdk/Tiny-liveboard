@@ -1,3 +1,4 @@
+import {currentWeather,observationAge,reported,forecastRows} from "./weather-data.js?v=0.1.73";
 import {cachedRequest} from "./request-cache.js?v=0.1.73";
 import {STORES,offerPeriod,shopContent as renderOffers} from "./offers-view.js?v=0.1.73";
 export {STORES,offerPeriod};
@@ -36,38 +37,35 @@ export function wallArea(widgets,visible=()=>true) {
   return {top,bottom,footer};
 }
 
-function requestForecast(board, entity, type) {
-  if(!/^weather\.[a-z0-9_]+$/.test(entity||"")||!validState(board._hass,entity))return Promise.resolve([]);
-  board.wallForecasts??=new Map();
-  const key=entity+"/"+type;
-  const cached=board.wallForecasts.get(key);
-  if(cached&&Date.now()-cached.time<300000)return cached.request;
-  if(board.wallForecasts.size>=12)board.wallForecasts.delete(board.wallForecasts.keys().next().value);
-  const request=new Promise(resolve=>{
-    let unsubscribe, finished=false;
+async function requestForecast(board,entity,type){
+  if(!/^weather\.[a-z0-9_]+$/.test(entity||"")||!validState(board._hass,entity))return [];
+  const rows=await cachedRequest(board,"wallForecasts",entity+"/"+type,()=>new Promise(resolve=>{
+    let unsubscribe,finished=false;
+    const stop=()=>Promise.resolve().then(()=>unsubscribe?.()).catch(()=>{});
     const complete=rows=>{
       if(finished)return;
       finished=true;clearTimeout(timer);
-      const valid=Array.isArray(rows)?rows:[];
-      if(valid.length){board.wallForecastLast??=new Map();board.wallForecastLast.set(key,{time:Date.now(),rows:valid});if(board.wallForecastLast.size>12)board.wallForecastLast.delete(board.wallForecastLast.keys().next().value)}
-      const last=board.wallForecastLast?.get(key);
-      resolve(valid.length?valid:last&&Date.now()-last.time<3600000?last.rows:[]);
-      if(unsubscribe)void Promise.resolve(unsubscribe()).catch(()=>{});
+      resolve(Array.isArray(rows)?rows:[]);
+      if(unsubscribe)void stop();
     };
     const timer=setTimeout(()=>complete([]),6500);
-    const conn=board._hass.connection;
-    if(!conn?.subscribeMessage){complete([]);return}
-    conn.subscribeMessage(event=>complete(event.forecast),{type:"weather/subscribe_forecast",entity_id:entity,forecast_type:type},
-      {resubscribe:false}).then(stop=>{unsubscribe=stop;if(finished)void Promise.resolve(stop()).catch(()=>{});},()=>complete([]));
-  });
-  const entry={time:Date.now(),request};board.wallForecasts.set(key,entry);
-  request.then(rows=>{if(!rows.length&&board.wallForecasts.get(key)===entry)entry.time=Date.now()-270000});
-  return request;
+    Promise.resolve().then(()=>board._hass.connection.subscribeMessage(event=>complete(event?.forecast),
+      {type:"weather/subscribe_forecast",entity_id:entity,forecast_type:type},{resubscribe:false}))
+      .then(cancel=>{unsubscribe=cancel;if(finished)void stop()},()=>complete([]));
+  }),{limit:12,valid:rows=>rows.length>0,fallback:[]});
+  // Recheck at read time too, including cached rows across local midnight.
+  return forecastRows(rows,type,board._hass.config?.time_zone||"UTC");
 }
 
 function requestDmi(board,widget){
   if(!widget.design?.weatherDmi)return Promise.resolve({});
-  return cachedRequest(board,"dmiRequests","observations",()=>board._hass.callWS({type:"tiny_liveboard/dmi_observations"}),{ttl:600000,limit:1,valid:v=>!!v&&Object.keys(v).length>0});
+  return cachedRequest(board,"dmiRequests","observations",async()=>{
+    let timer;
+    try{
+      return await Promise.race([board._hass.callWS({type:"tiny_liveboard/dmi_observations"}),
+        new Promise(resolve=>{timer=setTimeout(()=>resolve({}),6500)})]);
+    }finally{clearTimeout(timer)}
+  },{ttl:600000,limit:1,valid:v=>!!v&&Object.keys(v).length>0});
 }
 export function localWeather(original,hass,design={}){
   const attrs={...original},used=[];
@@ -76,8 +74,8 @@ export function localWeather(original,hass,design={}){
   const toC=(v,u)=>u==="°C"?v:u==="°F"?(v-32)/1.8:u==="K"?v-273.15:NaN;
   for(const key of ["temperature","humidity","wind_speed","wind_bearing","wind_gust_speed","pressure","uv_index","dew_point","precipitation_rate"]){
     const id=design["weatherSensor_"+key],state=hass.states[id];
-    if(!state||!state.state||["unknown","unavailable"].includes(state.state))continue;
-    let v=Number(state.state);const u=state.attributes?.unit_of_measurement||"";
+    if(!state||["stale","invalid"].includes(observationAge(reported(state))))continue;
+    let v=n(state.state);const u=state.attributes?.unit_of_measurement||"";
     if(!Number.isFinite(v))continue;
     if(key==="temperature"||key==="dew_point"){
       const target=attrs.temperature_unit||"°C";v=toC(v,u);v=target==="°F"?v*1.8+32:target==="K"?v+273.15:target==="°C"?v:NaN;
@@ -98,11 +96,13 @@ export function localWeather(original,hass,design={}){
 export function mergeDmiWeather(original,rows){
   const attrs={...original},used=[];
   const add=(key,param,convert,unitKey,defaultUnit)=>{
-    if(attrs[key]!=null&&attrs[key]!==""&&attrs[key]!=="unknown"&&attrs[key]!=="unavailable")return;
+    if(n(attrs[key])!==null||key==="wind_bearing"&&compassBearing(attrs[key]))return;
     const row=rows?.[param];
-    if(!row||!Number.isFinite(row.value)||!Number.isFinite(Date.parse(row.observed))||Date.now()-Date.parse(row.observed)>7200000)return;
+    if(!row||!Number.isFinite(row.value)||observationAge(row.observed)!=="fresh")return;
     const value=convert(row.value,attrs[unitKey]||defaultUnit);
-    if(!Number.isFinite(value))return;
+    if(!Number.isFinite(value)||key==="humidity"&&(value<0||value>100)||
+       key==="wind_bearing"&&(value<0||value>360)||key==="pressure"&&value<=0||
+       ["visibility","wind_speed"].includes(key)&&value<0)return;
     attrs[key]=value;
     if(unitKey&&!attrs[unitKey])attrs[unitKey]=defaultUnit;
     used.push({key,...row});
@@ -123,18 +123,20 @@ function dmiAttribution(used,zone){
 }
 function weatherContent(root,board,widget) {
   const state=validState(board._hass,widget.entity);
-  const local=localWeather(state?.attributes||{},board._hass,widget.design),attrs=local.attrs, zone=board._hass.config?.time_zone||"UTC";
+  const snapshot=currentWeather(state);
+  const local=localWeather(snapshot.attrs,board._hass,widget.design),attrs=local.attrs, zone=board._hass.config?.time_zone||"UTC";
   const unit=attrs.temperature_unit||"";
-  const [icon,condition]=weather(state?.state);
+  const condition=snapshot.condition?weather(snapshot.condition)[1]:snapshot.message;
   const temp=value=>n(value)===null?"—":number(value)+unit;
   const summary=el("div","","wall-weather-summary");
   const current=el("div","","wall-current");
-  applyWeatherVisual(root,widget,currentWeatherIconKey(state?.state,board._hass));
-  const iconNode=themedWeatherIcon(currentWeatherIconKey(state?.state,board._hass),widget,"wall-weather-icon");
+  applyWeatherVisual(root,widget,currentWeatherIconKey(snapshot.condition,board._hass));
+  const iconNode=themedWeatherIcon(currentWeatherIconKey(snapshot.condition,board._hass),widget,"wall-weather-icon");
   const value=el("div");value.append(el("strong",temp(attrs.temperature)),el("span",condition));
   if(n(attrs.apparent_temperature)!==null)value.append(el("small","Føles som "+temp(attrs.apparent_temperature)));
   current.append(iconNode,value);summary.append(current);
   root.append(summary);
+  if(snapshot.condition&&snapshot.message)summary.append(el("small",snapshot.message,"wall-muted"));
   if(local.used.length)summary.append(el("small","Lokale sensorer","wall-muted"));
   if(widget.design?.weatherDmi)requestDmi(board,widget).then(rows=>{
     if(!summary.isConnected)return;
@@ -145,7 +147,7 @@ function weatherContent(root,board,widget) {
     }
   });
   if(!state){
-    root.append(el("p","Tilføj Met.no i Home Assistant, eller vælg en vejrentitet i Studio.","wall-muted"));
+    if(!widget.entity)root.append(el("p","Tilføj Met.no i Home Assistant, eller vælg en vejrentitet i Studio.","wall-muted"));
     return;
   }
   const daily=el("div");
@@ -270,23 +272,23 @@ function weatherDetail(root,board,widget,header) {
   const sources=[...new Set([widget.entity,...ids].filter(Boolean))].slice(0,6);
   let selected=sources.includes(widget.entity)?widget.entity:sources[0],generation=0;
   async function paint() {
-    const current=++generation, entity=selected, state=validState(board._hass,entity), now=new Date();
+    const current=++generation, entity=selected;
+    if(entity===widget.entity&&design.weatherDmi)root.replaceChildren(el("p","Henter vejrobservationer…","wall-muted"));
     const rows=entity===widget.entity&&design.weatherDmi?await requestDmi(board,widget):{};
     if(current!==generation||!root.isConnected)return;
-    const local=localWeather(state?.attributes||{},board._hass,entity===widget.entity?widget.design:{});
+    const state=validState(board._hass,entity),now=new Date(),snapshot=currentWeather(state);
+    const local=localWeather(snapshot.attrs,board._hass,entity===widget.entity?widget.design:{});
     const {attrs,used}=mergeDmiWeather(local.attrs,rows);
-    const [icon,condition]=weather(state?.state);
+    const condition=snapshot.condition?weather(snapshot.condition)[1]:snapshot.message;
     const unit=attrs.temperature_unit||"";
     const temp=value=>n(value)===null?"—":number(value)+unit;
-    root.dataset.condition=state?.state||"";
-    applyWeatherVisual(root,widget,currentWeatherIconKey(state?.state,board._hass));
+    root.dataset.condition=snapshot.condition||"";
+    applyWeatherVisual(root,widget,currentWeatherIconKey(snapshot.condition,board._hass));
     root.replaceChildren();
     if(local.used.length)root.append(el("small","Lokale sensorer · "+local.used.join(", "),"wall-muted"));
     for(const control of names.children)control.setAttribute("aria-pressed",String(control.dataset.entity===selected));
-    if(!state){
-      root.append(el("p",selected?"Vejret er midlertidigt utilgængeligt for dette sted.":"Tilføj en vejrentitet i Home Assistant, fx Met.no.","wall-panel"));
-      return;
-    }
+    if(snapshot.message)root.append(el("p",selected?snapshot.message:"Tilføj en vejrentitet i Home Assistant, fx Met.no.","wall-panel"));
+    if(!state&&!used.length&&!local.used.length)return;
     const warning=activeWeatherNotice(board._hass,widget,selected,now);
     if(warning){
       const qualifier=board._hass.states[widget.weatherWarning]?.attributes?.friendly_name;
@@ -296,11 +298,11 @@ function weatherDetail(root,board,widget,header) {
     const wind=weatherPanel("Nu & vind","wall-weather-now");
     const windBody=el("div","","wall-weather-now-body"),measured=el("div","","wall-current");
     const reading=el("div");
-    reading.append(el("strong",temp(attrs.temperature)),el("span",condition));
+    reading.append(el("strong",temp(attrs.temperature)),el("span",snapshot.condition?condition:""));
     if(n(attrs.apparent_temperature)!==null)reading.append(el("small","Føles som "+temp(attrs.apparent_temperature),"wall-muted"));
     const extremes=el("small","","wall-muted");
     reading.append(extremes);
-    measured.append(themedWeatherIcon(currentWeatherIconKey(state?.state,board._hass),widget,"wall-weather-icon"),reading);
+    measured.append(themedWeatherIcon(currentWeatherIconKey(snapshot.condition,board._hass),widget,"wall-weather-icon"),reading);
     windBody.append(measured,windCompass(attrs));wind.append(windBody);
 
     const air=weatherPanel("Atmosfære & sol","wall-weather-air"),airBody=el("div","","wall-weather-air-body");
@@ -329,27 +331,27 @@ function weatherDetail(root,board,widget,header) {
     const rainBody=el("div","Henter prognose…");
     hours.append(chartBody);rain.append(rainBody);
     for(const [panel,hide] of [[wind,design.weatherHideWind],[air,design.weatherHideAir],[hours,design.weatherHideHours],[rain,design.weatherHideRain]])if(!hide)main.append(panel);
-    const footer=el("small",(attrs.friendly_name||selected)+(Number.isFinite(Date.parse(state.last_updated))?
-      " · Opdateret "+dateText(state.last_updated,zone,{day:"numeric",month:"short"})+" kl. "+timeText(state.last_updated,zone):""),"wall-muted");
+    const footer=el("small",(attrs.friendly_name||selected||"Vejr")+(Number.isFinite(Date.parse(reported(state)))?
+      " · Opdateret "+dateText(reported(state),zone,{day:"numeric",month:"short"})+" kl. "+timeText(reported(state),zone):""),"wall-muted");
     root.append(main);
     if(!design.weatherHideDaily)root.append(el("h3","Op til 10 dages prognose"),daily);
     root.append(footer);
     if(used.length)root.append(dmiAttribution(used,zone));
     for(const [param,label,unit,panel] of [["wind_max","Maks. vind seneste 10 min","m/s",wind],["sun_last1h_glob","Solskin seneste time","min",air],["radia_glob","Solindstråling","W/m²",air],["precip_past10min","Nedbør seneste 10 min","mm",rain]]){
       const row=rows?.[param];
-      if(!row||!Number.isFinite(row.value)||!Number.isFinite(Date.parse(row.observed))||Date.now()-Date.parse(row.observed)>7200000)continue;
+      if(!row||!Number.isFinite(row.value)||observationAge(row.observed)!=="fresh")continue;
       const item=el("small","DMI · "+label+": "+(param.startsWith("precip")&&row.value===-.1?"< 0,1":number(row.value))+" "+unit+" · "+timeText(row.observed,zone),"wall-muted");
       item.title="Station "+row.station+" · "+row.distance_km+" km · DMI CC BY 4.0";panel.append(item);
     }
     const measuredRain=rows?.precip_past1h;
-    if(measuredRain&&Number.isFinite(measuredRain.value)&&Date.now()-Date.parse(measuredRain.observed)<=7200000&&!design.weatherHideRain){
+    if(measuredRain&&Number.isFinite(measuredRain.value)&&observationAge(measuredRain.observed)==="fresh"&&!design.weatherHideRain){
       rain.append(el("small","DMI · Målt nedbør seneste time: "+(measuredRain.value===-.1?"< 0,1":number(measuredRain.value))+" mm · "+timeText(measuredRain.observed,zone),"wall-muted"));
     }
     const relevant=()=>current===generation&&root.isConnected;
     requestForecast(board,selected,"daily").then(rows=>{
       if(!relevant())return;
       const days=el("div","","wall-days");
-      const future=rows.filter(row=>Number.isFinite(Date.parse(row?.datetime))&&dayKey(new Date(row.datetime),zone)>=dayKey(now,zone)).slice(0,10);
+      const future=rows.slice(0,10);
       const today=future.find(row=>dayKey(new Date(row.datetime),zone)===dayKey(now,zone));
       if(today)extremes.textContent=[n(today.templow)!==null?"Min "+temp(today.templow):"",
         n(today.temperature)!==null?"Maks "+temp(today.temperature):""].filter(Boolean).join(" / ");
@@ -365,10 +367,7 @@ function weatherDetail(root,board,widget,header) {
     });
     requestForecast(board,selected,"hourly").then(rows=>{
       if(!relevant())return;
-      const future=rows.filter(row=>{
-        const date=Date.parse(row?.datetime);
-        return Number.isFinite(date)&&date>=+now-3600000&&date<+now+172800000;
-      }).sort((a,b)=>Date.parse(a.datetime)-Date.parse(b.datetime));
+      const future=rows;
       const points=future.slice(0,48);
       chartBody.replaceChildren(chart(points.map(row=>({
         value:row.temperature,label:timeText(row.datetime,zone),condition:row.condition,
@@ -387,12 +386,15 @@ function weatherDetail(root,board,widget,header) {
     const control=button(board._hass.states[id]?.attributes?.friendly_name||id,()=>{selected=id;paint()});
     control.dataset.entity=id;names.append(control);
   }
-  paint();
-  const timer=setInterval(()=>{
+  let previous;
+  const refresh=()=>{
     if(!root.isConnected){clearInterval(timer);return}
-    if(document.hidden)return;
-    if(!document.hidden)paint();
-  },300000);
+    if(document.hidden||root.hidden)return;
+    const key=board.wallTileKey?.({...widget,entity:selected})??Math.floor(Date.now()/60000);
+    if(key!==previous){previous=key;void paint()}
+  };
+  const timer=setInterval(refresh,5000);
+  refresh();
   root.closest("dialog")?.addEventListener("close",()=>clearInterval(timer),{once:true});
 }
 
@@ -457,15 +459,15 @@ export function paintWallStatus(root, board, widget, force=false) {
   const date=new Date(),day=dayKey(date,zone);
   const travel=validState(board._hass,widget.wallTravel), message=validState(board._hass,widget.wallMessage);
   const next=board.agendaState?.items?.find(item=>!item.allDay&&item.when*1000>=+date&&item.when*1000<=+date+90*60000);
-  const marker=[Math.floor(date.getTime()/60000),zone,state?.state,state?.attributes?.temperature,next?.when,next?.title,navigator.onLine,board.previewMode,travel?.last_updated,message?.last_updated,...(widget.wallDevices||[]).map(id=>board._hass.states[id]?.state)].join("/");
+  const marker=[Math.floor(date.getTime()/60000),zone,state?.state,reported(state),board._hass.states["sun.sun"]?.state,state?.attributes?.temperature,next?.when,next?.title,navigator.onLine,board.previewMode,travel?.last_updated,message?.last_updated,...(widget.wallDevices||[]).map(id=>board._hass.states[id]?.state)].join("/");
   if(!force&&root.wallMarker===marker)return;
   root.wallMarker=marker;
   const label=el("span",(dateText(date,zone,{weekday:"long",day:"numeric",month:"short",year:"numeric"})+" · Uge "+weekNumber(day)).toUpperCase(),"wall-date");
   const clock=el("strong",timeText(date,zone),"wall-clock");
-  const value=state?.attributes?.temperature;
-  const [icon,condition]=weather(state?.state);
+  const snapshot=currentWeather(state),value=snapshot.attrs.temperature;
+  const [icon,condition]=weather(currentWeatherIconKey(snapshot.condition,board._hass));
   const right=el("div","","wall-status-right");
-  if(state)right.append(el("span",[icon,n(value)===null?"":number(value)+(state.attributes.temperature_unit||""),condition].filter(Boolean).join(" "),"wall-status-weather"));
+  if(snapshot.condition)right.append(el("span",[icon,n(value)===null?"":number(value)+(state.attributes.temperature_unit||""),condition].filter(Boolean).join(" "),"wall-status-weather"));
   if(travel)right.append(el("span",[travel.attributes.friendly_name||"Køretid",travel.state,travel.attributes.unit_of_measurement].filter(Boolean).join(" ").slice(0,90),"wall-status-chip travel"));
   if(message&&message.state.trim())right.append(el("span",message.state.slice(0,140),"wall-status-chip"));
   if(!message&&next)right.append(el("span","Næste · "+next.title+" · om "+Math.ceil((next.when*1000-date)/60000)+" min.","wall-status-chip"));

@@ -7,7 +7,7 @@ const WEATHER = {
   "lightning-rainy": ["⚡", "Torden og regn"], hail: ["❄", "Hagl"],
   windy: ["≋", "Blæst"], "windy-variant": ["≋", "Blæst"]
 };
-export const weather = key => WEATHER[key] || ["", key === "exceptional" ? "Usædvanligt vejr" : "Vejr ikke tilgængeligt"];
+export const weather = key => key==="partlycloudy-night"?["☁️🌙","Delvist skyet"]:Object.prototype.hasOwnProperty.call(WEATHER,key)?WEATHER[key]: ["", key === "exceptional" ? "Usædvanligt vejr" : "Vejr ikke tilgængeligt"];
 
 export function currentWeatherIconKey(key,hass){
   if(hass?.states?.["sun.sun"]?.state!=="below_horizon")return key;
@@ -38,7 +38,7 @@ export function themedWeatherIcon(key,widget,className=""){
   if(key==="sunny"||key==="clear")sun(32,32);
   else if(key==="clear-night"){shape("path",{d:"M39 9 A22 22 0 1 0 49 43 A23 23 0 0 1 39 9Z"},color?tint("#f5df9b"):"none");for(const [x,y] of [[49,10],[55,25]])shape("path",{d:`M${x} ${y-3} v6 m-3 -3 h6`},"none",stroke,"star");}
   else if(key==="fog"||key==="windy"||key==="windy-variant"){for(let i=0;i<3;i++)shape("path",{d:"M8 "+(20+i*12)+" H"+(48-i*5)+" q12 0 6 -7"},"none",stroke,"wind");}
-  else if(WEATHER[key]||key==="partlycloudy-night"){
+  else if(Object.prototype.hasOwnProperty.call(WEATHER,key)||key==="partlycloudy-night"){
     if(key==="partlycloudy")sun(18,18);
     if(key==="partlycloudy-night")shape("path",{d:"M24 3 A14 14 0 1 0 35 23 A15 15 0 0 1 24 3Z"},color?tint("#f5df9b"):"none");cloud();
     if(/rainy|pouring/.test(key))for(let i=0;i<3;i++)shape("path",{d:"M"+(19+i*13)+" 47 l-4 9"},"none",color?tint("#63baff"):stroke,"rain");

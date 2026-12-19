@@ -872,9 +872,10 @@ wallWidget(widget){
   return {...widget,entity:entity||""};
 }
 wallTileKey(widget){
-  const minute=Math.floor(Date.now()/300000);
-  const ids=new Set([widget.entity,widget.fuelEntity,widget.weatherWarning,widget.weatherSun,...Object.values(widget.offerSources||{}),...Object.entries(widget.design||{}).filter(([key])=>key.startsWith("weatherSensor_")).map(([,value])=>value)]);
-  return JSON.stringify([minute,this.newsProfileName(),[...ids].filter(Boolean).map(id=>[id,this._hass.states[id]?.last_updated])]);
+  const weather=widget.kind==="wall-weather";
+  const minute=Math.floor(Date.now()/(weather?60000:300000));
+  const ids=new Set([weather&&"sun.sun",widget.entity,widget.fuelEntity,widget.weatherWarning,widget.weatherSun,...Object.values(widget.offerSources||{}),...Object.entries(widget.design||{}).filter(([key])=>key.startsWith("weatherSensor_")).map(([,value])=>value)]);
+  return JSON.stringify([minute,this.newsProfileName(),[...ids].filter(Boolean).map(id=>[id,this._hass.states[id]?.last_updated,weather&&this._hass.states[id]?.last_reported,weather&&this._hass.states[id]?.state])]);
 }
 showDashboardDialog(dialog){
   const stage=this.shadowRoot.querySelector(".stage");
