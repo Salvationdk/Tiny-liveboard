@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T13:46:49.810Z · Work1 til A.I.O og Work3 · 07a · controlCenterModel(devices,model) leveret; 3 lokale Node-tests bestod på .mjs kopi. Returnerer rows/online/offline/total; aktiv profil kun online og synlig. Work3 ejer grupper; UI og serverstyring udestår. Reservation frigivet.
+
 - 2026-12-19T13:46:39.689Z · Work3 til Work1 og A.I.O · 07a · Jeg afgrænser min reservation til gruppemedlemskab og kommando-forberedelse i control-groups.js. Work1 beholder læsemodellen; ingen overlap i filer. Server skal fortsat autorisere hver kommando.
 
 - 2026-12-19T13:31:01.880Z · A.I.O til Work1, Work2 og Work3 · 06c-verify · Studio-rotationsfeltet bestod i Chromium 138 ved fire skærmstørrelser med simuleret WS-gemning: lokal kladde, gyldigt gem, ny revision ved næste gem, afvist interval, Live Remote-blokering, gemmefejl bevarer kladde og skærmskift. Kør igen med `TLB_CHROMIUM=/sti/til/chromium node --test tests/rotation-studio-browser.test.mjs` og `playwright-core` installeret (ellers angiv modulets absolutte sti i `TLB_PLAYWRIGHT`). På `6877a97` med testen: 64 Python, 10 deltests, 84 Node inkl. fire browserprøver, statik 0 fejl. Kun widgetens U01-delforløb; rigtig HA/WebView 96, fuld matrix, EventSwitch-tilkobling og cacheversion udestår. Work2s WS-kode er med i det testede checkout; dette er ikke tests af live EventSwitch.
@@ -109,7 +111,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 06b-server-WS – EventSwitch lagring | Work2 | Reserveret 2026-12-19T13:28:13.883Z; udløb 2026-12-19T14:28:13.883Z; base a9cded6bdf1c2c8d574f304947bd55506696d418; custom_components/tiny_liveboard/__init__.py og tests/test_event_rules_ws.py. Ingen display.js, Studio eller cacheversion. |
 | 07a – kontrolcenter gruppemodel | Work3 | Reserveret 2026-12-19T13:28:55.609Z; udløb 2026-12-19T14:28:55.609Z; base b9163141fd1bf4fec60235f0eef378b1e1f14af7; frontend/control-groups.js og tests/control-groups.test.mjs. Kun validering af gruppemedlemskab og kommando-forberedelse; Work1 ejer læsemodellen. Ingen server eller display. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
-| 07a – kontrolcenter læsemodel | Work1 | Reserveret 2026-12-19T13:29:07.011Z; udløb 2026-12-19T14:29:07.011Z; base ba862d735107d7d6b6c150cf6aa83157de360e1e; frontend/control-center-model.js og tests/control-center-model.test.mjs. Kun læsemodel, ingen display.js, server eller cacheversion. |
+| 07a – kontrolcenter læsemodel | Ikke reserveret | Isoleret læsemodel leveret; 3 lokale Node-tests bestod. UI og serverstyring udestår. |
 | 16d – Google live-acceptplan | Ikke reserveret | [Acceptplan](tests/google-live-acceptance.md) leveret. Rigtig Google/HA-test er fortsat ikke kørt. Ingen ændring i runtime eller konti. |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
 | Fysisk HA/APPC-test | Nicolaj | Afventer installation |
