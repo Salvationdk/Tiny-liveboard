@@ -48,3 +48,5 @@ Status for pakke 04c: de fire skabeloner kan vælges i Studio, forhåndsvises so
 Status for pakke 05b: manuel valgmenu, afgrænset strygning og retur til automatisk valg er implementeret. Personlig fane-tilstand ændrer ikke fælles tidsplaner eller adgang. Server og klient blokerer manuelt skift under Live Remote-redigering. 06 kan bygges videre på prioriteten uden at ændre 05a.
 
 Status for pakke 06c-klient: filtreret konfiguration, timer og godkendte skift er lokalt testet mod frisk hovedgren. Rotation er endnu ikke klar til brugeropsætning; serverkonfiguration, Studio-tilkobling og fysisk accept er separate trin.
+
+Status 07o (0.1.70): fjernskift af én skærm fra Studio med særskilt skærmkvittering er samlet og lokalt testet. Gruppeintegration, HA-serviceaccept og den fysiske panelprøve er fortsat åbne.

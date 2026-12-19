@@ -31,6 +31,10 @@ Under **Layout → Tema og layoutindstillinger → Dashboardtemaer** kan du væl
 
 Åbn **LiveBoard** i panelets værktøjslinje, vælg en profil, og tryk **Skift**. På touch kan du også stryge i feltet **Stryg til næste eller forrige**. **Følg automatisk** eller genindlæsning skifter tilbage til den hidtidige automatiske visning. Den manuelle tilstand ændrer ingen ugeplaner eller tilladelser og blokeres under Live Remote-redigering. Værktøjslinjen vises ikke, hvis kiosk skjuler den.
 
+### Skift én skærm fra Studio
+
+Som administrator: åbn **Studio → Skærme og profiler → Kontrolcenter**. Vælg en online skærm og et af dens tilladte LiveBoards. Skift ikke under aktiv Live Remote-redigering. Skærmen skal kvittere, før Studio bekræfter et skift. Ved **Skift ikke bekræftet**, kontrollér skærmens status og prøv først igen efter en frisk opdatering; et mistet svar kan ikke afgøre, om layoutet er blevet vist. Fysisk accept skal udføres med et testlayout og en kendt tilbagevej. Gruppevisning er særskilt.
+
 ### Brug en layoutskabelon
 
 Åbn **Studio → Layout → Layoutskabeloner**. Vælg en skabelon og **Liggende** eller **Stående** for at se kortenes placering. **Anvend i udkast** erstatter kort og placeringer i det aktuelle udkast; brug **Fortryd** for at gå tilbage, eller **Gem** for at beholde ændringen. Afslut en aktiv Live Remote-redigering, før du anvender skabelonen.

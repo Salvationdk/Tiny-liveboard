@@ -1,5 +1,12 @@
 # Udviklingsstatus
 
+
+## 0.1.70 · 07o: samlet version med fjernskift af én skærm
+
+Manifest, panelnavn og frontendens cacheversion er nu synkroniseret. APPC-adresselåsens særskilte version 3 er ikke ændret. Work1s Studio-kontroller og den særskilte skærmkvittering ligger nu under samme version. README beskriver skærmvalg og håndtering af ubekræftede skift.
+
+133 Node-tests (inklusive syv Chromium 138-prøver med testdata), 97 Python-tests og 17 deltests bestod; statisk kontrol: 0 fejl. Pakken omfatter lokale service- og gruppeprøver, men ikke rigtig HA-serviceafvikling, gruppeintegration i Studio eller fysisk Android 9/WebView 96. Ingen GitHub Actions, HACS-udgivelse eller installation.
+
 ## Efter 0.1.69 · 07n · Fjernskift fra Studio
 
 Work1 har koblet 07j til **Studio → Skærme og profiler → Kontrolcenter**. Vælg en registreret skærm og et LiveBoard fra de ID'er, som både den aktuelle konfiguration og skærmens adgangsliste indeholder. Før afsendelse kontrollerer Studio skærmens status, Live Remote-lås, profil og adgang igen. Serveren kontrollerer fortsat den forventede profil. Afvisning kræver et nyt valg.
