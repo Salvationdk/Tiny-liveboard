@@ -15,3 +15,5 @@
 - **Google 16b viser kun i adminens eget Studio.** Frivillig kalenderlæseadgang begrænses til egne kalenderaftaler hos Google; integrationen forespørger kun den primære kalender. Ingen offentliggørelse til skærme, ingen lagring af events, ingen mail-/drevscope. Annullering af en udvidelse ændrer ikke den eksisterende lokale kontotilknytning.
 
 - **Google 16c skelner afvist kalenderadgang fra midlertidige fejl.** Kun eksplicit afvist refresh grant eller utilstrækkeligt scope kræver nyt samtykke; gem kun ny tilladelse efter bekræftelse af samme Google-identitet. Dokumentér syv dages grænse for External Testing og Personal mode for én oprettende konto. Bak op om nuværende primære egen kalender; adgang til delte kalendere kræver separat beslutning.
+
+- **Omdøbning (02c) ændrer titlen, ikke de gamle profilnøgler.** Titler gemmes pr. stabilt board-ID i serverens konfiguration. Samme ID og legacy-nøgle bevarer gamle URL'er, tidsregler, brugeradgang og eksisterende Live Remote-patches. Omdøbning kræver administrator og den aktuelle konfigurationsrevision; en anden åben editor kan skulle genåbnes.

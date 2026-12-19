@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 0.1.61 · pakke 02c: omdøb et gemt LiveBoard
+
+Omdøb det synlige navn fra Dashboardprofiler. Eksisterende board-link, profilnøgle, skærmtildelinger, tidsplaner, rettigheder og Live Remote-justeringer ændres ikke. En editor med en forældet revision skal genåbnes. Verificeret lokalt; rigtig HA-/APPC-test udestår.
+
 ## 0.1.60 · pakke 16c: genforbindelse til Google Kalender
 
 Et afvist Google-kalendersamtykke kan fornyes i Studio med samme konto. Netværks- og almindelige serverfejl behandles ikke som udløb. En afbrudt fornyelse ændrer ikke den eksisterende tilknytning. README beskriver Google Cloud-målgruppe, syv dages udløb i External Testing og grænserne for Personal mode. Ingen ændring af HA-kalendere, skærmadgang eller Live Remote Studio.

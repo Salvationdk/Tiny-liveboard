@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {scheduledProfile,resolveProfile,liveboardProfile,liveboardId,assignedLiveboardProfile,defaultBoardBoxes,boardScale,withLayoutDefaults,fitCameraStack,scaleWidget,cameraInsetBox} from "../custom_components/tiny_liveboard/frontend/board-layout.js";
+import {scheduledProfile,resolveProfile,liveboardProfile,liveboardId,liveboardTitle,assignedLiveboardProfile,defaultBoardBoxes,boardScale,withLayoutDefaults,fitCameraStack,scaleWidget,cameraInsetBox} from "../custom_components/tiny_liveboard/frontend/board-layout.js";
 import {elementVisible,localSlot} from "../custom_components/tiny_liveboard/frontend/layout.js";
 const base={screens:{kitchen:"Day"},profiles:{Day:{news:"day"},Night:{news:"night"}},schedules:[{screen:"kitchen",profile:"Night",days:[1],start:"22:00",end:"07:00"}],_revision:4};
 const pick=t=>scheduledProfile(base,"kitchen",new Date(t),"Europe/Copenhagen");
@@ -107,4 +107,46 @@ test("registered devices can use the same board or different boards without chan
  assert.equal(scheduledProfile(config,"kitchen",new Date("2026-11-23T21:00:00Z"),"Europe/Copenhagen"),"Night");
  assert.equal(assignedLiveboardProfile(config,"constructor"),"");
  assert.equal(assignedLiveboardProfile({...config,profiles:{Day:{}}},second),"");
+});
+
+test("renaming a board only changes its displayed title across two screens",()=>{
+ const day="a".repeat(32), night="b".repeat(32);
+ const config={...base,_liveboard_ids:{Day:day,Night:night},
+  _liveboard_titles:{[day]:"Køkken · dag"},
+  _liveboard_assignments:{first:day,second:day}};
+ assert.equal(liveboardTitle(config,"Day"),"Køkken · dag");
+ assert.equal(liveboardTitle(config,"Night"),"Night");
+ assert.equal(resolveProfile(config,"Day").news,"day");
+ assert.equal(liveboardProfile(config,day),"Day");
+ assert.equal(assignedLiveboardProfile(config,"first"),"Day");
+ assert.equal(assignedLiveboardProfile(config,"second"),"Day");
+ assert.equal(scheduledProfile(config,"kitchen",new Date("2026-11-23T21:00:00Z"),"Europe/Copenhagen"),"Night");
+});
+
+test("Studio's rename button sends only board ID, title and the checked revision",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync(new URL("../custom_components/tiny_liveboard/frontend/display.js",import.meta.url),"utf8");
+ const start=source.indexOf('const renameBoard=command("Omdøb LiveBoard"');
+ const end=source.indexOf('profileSelect.addEventListener("change",()=>{titleField',start);
+ assert.ok(start>=0&&end>start);
+ const f=new Function("command","profileSelect","liveboardId","titleField","titleStatus","remoteEdit",
+  "local","refreshProfiles","deviceBoard","paintScreens","drawSchedules","updateSelection",
+  source.slice(start,end)+"\nreturn renameBoard;");
+ const id="a".repeat(32),calls=[];
+ const config={...base,_liveboard_ids:{Day:id}};
+ const context={baseConfig:config,cfg:{_revision:4,draftMarker:"uændret"},
+  _hass:{callWS:async req=>{calls.push(req);return {...config,_revision:5,_liveboard_titles:{[id]:req.title}}}}};
+ const profileSelect={value:"Day"},status={},local={base_revision:4},deviceBoard={value:"",options:[{value:""}]};
+ const control=(name,onclick)=>({disabled:false,onclick});
+ const noop=()=>{};
+ const mount=remote=>f.call(context,control,profileSelect,liveboardId,{value:" Nyt navn "},status,remote,
+  local,noop,deviceBoard,noop,noop,noop);
+ await mount({}).onclick();
+ assert.equal(calls.length,0);
+ await mount(null).onclick();
+ assert.deepEqual(calls,[{type:"tiny_liveboard/rename_liveboard",board:id,title:"Nyt navn",expected_revision:4}]);
+ assert.equal(context.cfg.draftMarker,"uændret");
+ assert.equal(local.base_revision,5);
+ assert.equal(assignedLiveboardProfile(context.baseConfig,"other"),"");
+ assert.equal(liveboardTitle(context.baseConfig,"Day"),"Nyt navn");
 });

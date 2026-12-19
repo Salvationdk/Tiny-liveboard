@@ -12,7 +12,7 @@ key = helpers["KEY"]
 module = ast.parse((ROOT / "__init__.py").read_text())
 functions = [node for node in module.body if isinstance(node, ast.FunctionDef)
              and node.name in ("profile_config", "allowed_profile", "camera_readable", "view_config")]
-scope = {"LIVEBOARD_IDS": key, "POLICY_READ": "read"}
+scope = {"LIVEBOARD_IDS": key, "LIVEBOARD_TITLES": helpers["TITLES"], "board_titles": helpers["board_titles"], "POLICY_READ": "read"}
 exec(compile(ast.Module(body=functions, type_ignores=[]), str(ROOT / "__init__.py"), "exec"), scope)
 view_config = scope["view_config"]
 
@@ -112,5 +112,77 @@ def test_device_assignment_read_and_write_respects_owner_and_config_revision():
         assert assignments not in recording.pop()
         assert (await set_board("", 9))[assignments] == {}
         assert len(writes) == 2
+
+    asyncio.run(check())
+
+
+def test_rename_only_changes_visible_titles_and_preserves_remote_lookup():
+    title_key = helpers["TITLES"]
+    original = bind({"_revision": 8, "profiles": {"Dag": {}, "Nat": {"accessUsers": "owner"}},
+                     "screens": {"stue": "Dag", "gang": "Dag"},
+                     "schedules": [{"screen": "stue", "profile": "Nat"}]})
+    day, night = (original[key][name] for name in ("Dag", "Nat"))
+    original[helpers["ASSIGNMENTS"]] = {"a"*32: day, "b"*32: day}
+    snapshot = deepcopy(original)
+    renamed = helpers["rename_liveboard"](original, day, " Køkken ")
+    renamed = helpers["rename_liveboard"](renamed, night, "Privat aften")
+    assert original == snapshot
+    assert {k: v for k, v in renamed.items() if k not in (title_key, "_revision")} == {
+        k: v for k, v in original.items() if k != "_revision"
+    }
+    assert renamed["_revision"] == 10
+    assert helpers["profile_for_board"](renamed, day) == "Dag"
+    assert helpers["board_assignments"](renamed) == original[helpers["ASSIGNMENTS"]]
+    viewer = SimpleNamespace(is_admin=False, id="visitor", permissions=SimpleNamespace(check_entity=lambda *_: False))
+    visible = view_config(renamed, viewer)
+    assert visible[title_key] == {day: "Køkken"}
+    assert "Privat aften" not in repr(visible)
+    assert title_key not in visible["profiles"]["Dag"]
+    assert helpers["rename_liveboard"](renamed, day, "Køkken") is renamed
+    restored = helpers["rename_liveboard"](renamed, day, "Dag")
+    assert day not in restored[title_key]
+    assert helpers["board_titles"]({**renamed, key: {"Dag": day}}) == {day: "Køkken"}
+
+
+def test_rename_command_handles_conflicts_bad_titles_and_failed_storage():
+    import asyncio
+
+    fn = next(node for node in module.body if isinstance(node, ast.AsyncFunctionDef)
+              and node.name == "rename_liveboard_command")
+    assert any(ast.unparse(d) == "websocket_api.require_admin" for d in fn.decorator_list)
+    fn.decorator_list = []
+    ns = {"DOMAIN": "tiny_liveboard", "rename_liveboard": helpers["rename_liveboard"],
+          "validate_screen_config": lambda cfg: cfg}
+    exec(compile(ast.Module(body=[fn], type_ignores=[]), str(ROOT / "__init__.py"), "exec"), ns)
+
+    async def check():
+        original = bind({"profiles": {"Dag": {}, "Nat": {}}, "_revision": 4})
+        writes, replies = [], []
+        fail = False
+        async def save(state):
+            if fail:
+                raise OSError()
+            writes.append(state)
+        data = {"config": original, "save_lock": asyncio.Lock(), "store": SimpleNamespace(async_save=save)}
+        hass = SimpleNamespace(data={"tiny_liveboard": data})
+        conn = SimpleNamespace(send_result=lambda _, x: replies.append(x),
+                               send_error=lambda _, code, text: replies.append(code))
+        async def rename(title, revision=4, board=original[key]["Dag"]):
+            await ns["rename_liveboard_command"](hass, conn, {"id": 1, "board": board, "title": title,
+                                                               "expected_revision": revision})
+            return replies.pop()
+        assert await rename("Nyt", 3) == "conflict"
+        assert await rename("NAT") == "invalid_title"
+        assert await rename("Dag\nNavn") == "invalid_title"
+        assert await rename("Nyt", board="c"*32) == "not_found"
+        assert not writes
+        fail = True
+        assert await rename("Nyt") == "save_failed"
+        assert data["config"] is original
+        fail = False
+        assert (await rename("Nyt"))["_revision"] == 5
+        assert data["config"] is writes[0]
+        assert await rename("Nyt", 5) is writes[0]
+        assert len(writes) == 1
 
     asyncio.run(check())

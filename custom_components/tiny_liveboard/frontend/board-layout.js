@@ -22,6 +22,10 @@ export function liveboardId(base,name){
   const ids=base._liveboard_ids||{};
   return hasOwn(base.profiles||{},name)&&hasOwn(ids,name)&&/^[0-9a-f]{32}$/.test(ids[name])?ids[name]:"";
 }
+export function liveboardTitle(base,name){
+  const id=liveboardId(base,name),titles=base._liveboard_titles||{};
+  return id&&hasOwn(titles,id)&&typeof titles[id]==="string"&&titles[id]?titles[id]:name;
+}
 export function assignedLiveboardProfile(base,device){
   const assignments=base._liveboard_assignments||{};
   return device&&hasOwn(assignments,device)?liveboardProfile(base,assignments[device]):"";

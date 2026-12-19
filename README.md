@@ -23,6 +23,10 @@ profile: Køkken
 
 Højde angives i pixels fra 240 til 2400. `profile` er valgfri. Brug én aktiv visning af samme kamera pr. skærm, når videoforbruget skal holdes nede.
 
+### Omdøb et gemt LiveBoard
+
+Åbn **Studio → Skærme og profiler → Dashboardprofiler**, vælg en gemt profil, skriv et nyt visningsnavn, og tryk **Omdøb LiveBoard**. Knappen gemmer kun navnet. Selve profilnøglen er uændret, så tidligere links, Lovelace-opsætning, skærmvalg og tidsplaner fortsat virker. Hvis en editor var åben på en anden enhed, kan den skulle genåbnes før næste gemning.
+
 ### Indsæt et Lovelace-kort i Tiny LiveBoard
 
 1. Åbn **Studio → Layout → Vælg og træk Home Assistant-kort** over layoutfladen.

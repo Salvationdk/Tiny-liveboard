@@ -21,7 +21,8 @@ GitHub er fælles arbejdsgrundlag. Læs main, hovedplan, udviklingsstatus og bes
 - [ ] Verificér at to skærme kan pege på samme board, omdøbning ikke bryder referencer, og ufuldstændig konfiguration bevarer gammel visning.
 - [x] Tilføj et link til et gemt board fra Studio uden at opdele Live Remote Studio.
 - [x] Gem separat valg af LiveBoard pr. registreret skærm, med gamle ruter og planers forrang.
-- [ ] Tilføj sikker omdøbning; bevar ID, gamle profil-links, tidsregler og Live Remote-patches.
+- [x] Omdøb det synlige LiveBoard-navn uden at skifte ID, gammel profilnøgle, tidsregler eller Live Remote-patches.
+- [ ] På HA: verificér omdøbning fra Studio og to eksisterende skærme; en åben session med gammel revision skal afvise et forældet save.
 - [ ] Flyt først indhold fra den gamle profilstruktur, når tilbagevej og bevarelse af alle referencesæt er verificeret.
 
 ## Verifikation der kræver installation

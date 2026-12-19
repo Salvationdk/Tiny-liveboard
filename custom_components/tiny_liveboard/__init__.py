@@ -30,7 +30,9 @@ from .google_link import GoogleCalendarReconnectError, GoogleLink, GoogleLinkErr
 from .news import SOURCES, NewsEngine, settings
 from .migration import migrate_config, migrate_device_patch
 from .liveboards import ASSIGNMENTS as LIVEBOARD_ASSIGNMENTS
-from .liveboards import KEY as LIVEBOARD_IDS, bind_liveboard_ids, board_assignments, profile_for_board
+from .liveboards import (KEY as LIVEBOARD_IDS, TITLES as LIVEBOARD_TITLES,
+                         bind_liveboard_ids, board_assignments, board_titles,
+                         profile_for_board, rename_liveboard)
 from .media import MediaEngine, MediaError, configured_stream
 from .motion import MotionEngine
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -278,7 +280,7 @@ def view_config(config, user):
 
     def redact(profile):
         private = {"profiles", "screens", "schedules", "accessUsers", "captureUsers", "themeLibrary",
-                   "go2rtc", "customNewsFeeds", "motionConfig", LIVEBOARD_IDS, "_liveboard_assignments"}
+                   "go2rtc", "customNewsFeeds", "motionConfig", LIVEBOARD_IDS, LIVEBOARD_TITLES, "_liveboard_assignments"}
         result = {key: value for key, value in profile.items()
                   if key not in private and not key.startswith(("captureRtsp", "stream", "motion"))}
         allowed = user.id in {value.strip() for value in str(profile.get("captureUsers", "")).split(",")}
@@ -294,7 +296,8 @@ def view_config(config, user):
                 for name in config.get("profiles", {}) if allowed_profile(config, user, name)}
     screens = {name: profile for name, profile in config.get("screens", {}).items() if profile in profiles}
     ids = {name: key for name, key in config.get(LIVEBOARD_IDS, {}).items() if name in profiles}
-    result.update(profiles=profiles, screens=screens, **{LIVEBOARD_IDS: ids},
+    titles = {key: title for key, title in board_titles(config).items() if key in ids.values()}
+    result.update(profiles=profiles, screens=screens, **{LIVEBOARD_IDS: ids, LIVEBOARD_TITLES: titles},
                   schedules=[rule for rule in config.get("schedules", [])
                              if rule["screen"] in screens and rule["profile"] in profiles])
     return result
@@ -408,6 +411,7 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, motion_history)
         websocket_api.async_register_command(hass, save_config)
         websocket_api.async_register_command(hass, set_device_liveboard)
+        websocket_api.async_register_command(hass, rename_liveboard_command)
         websocket_api.async_register_command(hass, import_config)
         websocket_api.async_register_command(hass, reset_layouts)
         websocket_api.async_register_command(hass, parse_card_config)
@@ -444,7 +448,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-060", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.60",
+        "name": "tiny-liveboard-panel-061", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.61",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -625,6 +629,40 @@ async def set_device_liveboard(hass, connection, msg):
         connection.send_result(msg["id"], config)
 
 
+@websocket_api.websocket_command({
+    vol.Required("type"): "tiny_liveboard/rename_liveboard",
+    vol.Required("board"): vol.Match(r"^[0-9a-f]{32}$"),
+    vol.Required("title"): vol.All(str, vol.Length(min=1, max=64)),
+    vol.Required("expected_revision"): vol.All(int, vol.Range(min=0)),
+})
+@websocket_api.require_admin
+@active_response
+async def rename_liveboard_command(hass, connection, msg):
+    data = hass.data[DOMAIN]
+    async with data["save_lock"]:
+        current = data["config"]
+        if current.get("_revision", 0) != msg["expected_revision"]:
+            connection.send_error(msg["id"], "conflict", "Konfigurationen er ændret. Genåbn Studio.")
+            return
+        try:
+            config = rename_liveboard(current, msg["board"], msg["title"])
+        except LookupError:
+            connection.send_error(msg["id"], "not_found", "LiveBoardet findes ikke længere.")
+            return
+        except ValueError:
+            connection.send_error(msg["id"], "invalid_title", "Vælg et unikt navn med 1–64 tegn.")
+            return
+        if config is not current:
+            try:
+                validate_screen_config(config)
+                await data["store"].async_save(config)
+            except (OSError, ValueError, TypeError):
+                connection.send_error(msg["id"], "save_failed", "Navnet kunne ikke gemmes.")
+                return
+            data["config"] = config
+        connection.send_result(msg["id"], config)
+
+
 def parse_card_yaml(source):
     """Read a standalone Lovelace card using JSON-compatible YAML."""
     if len(source.encode("utf-8")) > 65536:
@@ -726,6 +764,11 @@ async def save_config(hass, connection, msg):
             config = migrate_config(dict(msg["config"], _revision=revision + 1, _layout_schema=2))
             config["_layout_generation"] = data["config"].get("_layout_generation", 0)
             config = bind_liveboard_ids(config, data["config"].get(LIVEBOARD_IDS))
+            config.pop(LIVEBOARD_TITLES, None)
+            if LIVEBOARD_TITLES in data["config"]:
+                config[LIVEBOARD_TITLES] = board_titles({
+                    **config, LIVEBOARD_TITLES: data["config"][LIVEBOARD_TITLES],
+                })
             # This mapping is changed only by the permission-checked device command.
             config.pop(LIVEBOARD_ASSIGNMENTS, None)
             if LIVEBOARD_ASSIGNMENTS in data["config"]:
