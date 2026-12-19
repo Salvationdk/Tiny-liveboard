@@ -1,5 +1,13 @@
 # Udviklingsstatus
 
+## 0.1.64 · pakke 03b · præcis placering og lag i Studio
+
+Vælg også overlappende Lovelace-kort og widgets fra laglisten i forhåndsvisningen. Flyt dem med touch eller tastatur i trin på 0,1 %, 1 % eller 5 %. Skjulte lag opfanger ikke tryk på elementerne bagved. Et afbrudt træk bevarer muligheden for at gentage. Fortryd og gentag gendanner også det valgte lag og ufærdige elementer. Live Remote og gemte layouts anvender fortsat kun konfigurerede elementer.
+
+Lokalt bestod 52 Python-tests, 10 deltests, 35 Node-tests og statisk kontrol. Python viste én advarsel fra AnyIO om en udfaset pytest-type. En separat lokal browserprøve i Chromium 138 med simuleret Home Assistant dækkede fire sektioner ved 16 skærmstørrelser fra 320 × 568 til 1920 × 1080. Ingen målt vandret overskridelse i de undersøgte hovedområder. Ved 640 × 360 voksede redigeringsområdet fra 93 til 197 px i højden. Prøven omfattede kortvalg, lag, trin, afbrudt touchtræk, tastatur, lås, skjul, udkast og simuleret live-gem og annullering.
+
+Virkelig Home Assistant, fysisk telefon, APPC med Android 9 og WebView 96 samt Google OAuth er ikke afprøvet her. Næste opgave er 04a.
+
 ## 0.1.63 · pakke 03a: Studio på smalle skærme
 
 Åbn Layout og skift mellem **Forhåndsvisning** og **Indstillinger** på smalle flader. Samme udkast, gemmeknap og Live Remote-session fortsætter. På brede flader er visningerne fortsat side om side. En ugyldig widget åbner indstillinger ved gemning. Lokalt bestod 52 Python-tests, 10 deltests, 32 Node-tests samt statiske kontroller; visuel test i browser, fysisk telefon/APPC og reel HA er ikke udført.

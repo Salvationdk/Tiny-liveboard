@@ -1,17 +1,17 @@
-import {resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.63";
+import {resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.64";
 export {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale};
-import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.63";
-import {clipControls, rewindHistory} from "./rewind.js?v=0.1.63";
-import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.63";
-import {shareDialog} from "./share.js?v=0.1.63";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.63";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.63";
-import {cloneConfig} from "./compat.js?v=0.1.63";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.63";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.63";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.63";
-import {studioCSS,studioWorkspace} from "./studio.js?v=0.1.63";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.63";
+import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.64";
+import {clipControls, rewindHistory} from "./rewind.js?v=0.1.64";
+import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.64";
+import {shareDialog} from "./share.js?v=0.1.64";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.64";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.64";
+import {cloneConfig} from "./compat.js?v=0.1.64";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.64";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.64";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.64";
+import {studioCSS,studioWorkspace,studioStep,studioPlacement} from "./studio.js?v=0.1.64";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.64";
 const EMPTY_NEWS=[];
 const hasOwn=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
 class TinyLiveboard extends HTMLElement {
@@ -1537,7 +1537,7 @@ scaleLabel.textContent="Tekst og betjening ";
 for(const percent of [90,100,110,120,130,140,150])screenScale.add(new Option(percent+" %",String(percent)));
 screenScale.value=String(this.cfg.screenScale||100);if(!screenScale.value)screenScale.value="100";
 scaleLabel.append(screenScale);settings.append(scaleLabel);inputs.screenScale=screenScale;
-const layout=document.createElement("div");layout.setAttribute("aria-label","Grænse for skærmens layout");layout.style.cssText="position:relative;aspect-ratio:16/9;max-width:960px;background:#081522;touch-action:none";settings.append(layout);const defaults=defaultBoardBoxes(1,1,["c0","c1"]);
+const layout=document.createElement("div");layout.setAttribute("aria-label","Grænse for skærmens layout");layout.style.cssText="position:relative;aspect-ratio:16/9;max-width:960px;background:#081522;touch-action:pan-y";settings.append(layout);const defaults=defaultBoardBoxes(1,1,["c0","c1"]);
 const defaultDraft=()=>{
   const stage=this.shadowRoot.querySelector(".stage");
   return {...defaults,...defaultBoardBoxes(stage.clientWidth,stage.clientHeight,["c0","c1"])};
@@ -1557,25 +1557,25 @@ custom.type="checkbox";custom.checked=!!this.cfg.layout;
 const cl=document.createElement("label");cl.append(custom,document.createTextNode(" Brug gemte kamerapositioner"));
 const dockNews=document.createElement("input");
 dockNews.type="hidden";dockNews.value=this.cfg.dockNews||"no";inputs.dockNews=dockNews;
-const gridLabel=document.createElement("label"),grid=document.createElement("select");
-gridLabel.textContent="Spring ved flytning";
-appendOptions(grid,[["0.1","Fri"],["1","1 %"],["5","5 %"]],"1");gridLabel.append(grid);
+const grid=document.createElement("select");
+appendOptions(grid,[["0.1","0,1 %"],["1","1 %"],["5","5 %"]],"1");
 const advancedLayout=details("Avanceret layout");
-advancedLayout.append(cl,gridLabel,dockNews);
+advancedLayout.append(cl,dockNews);
 settings.append(advancedLayout);
 const undoStack=[],redoStack=[];
 let copiedDesign=null;
 const multiSelection=new Set();
-const editorState=()=>({draft:cloneConfig(draft),config:capture(),profiles:cloneConfig(profiles),screens:screenAssignments.value,schedules:schedules.value});
-const snapshot=()=>{undoStack.push(editorState());if(undoStack.length>50)undoStack.shift();redoStack.length=0};
+// Keep incomplete elements in local history, never in the published preview.
+const editorState=()=>({selection,draft:cloneConfig(draft),config:capture(true),profiles:cloneConfig(profiles),screens:screenAssignments.value,schedules:schedules.value});
+const snapshot=(state=editorState())=>{undoStack.push(state);if(undoStack.length>50)undoStack.shift();redoStack.length=0};
 const restore=(from,to)=>{
   if(!from.length)return;
   to.push(editorState());
   const state=from.pop();
-  multiSelection.clear();
-  applyProfile(state.config,false);
-  draft=state.draft;
-  redraw();
+  const refocus=layout.contains(e.getRootNode().activeElement);
+  selection=state.selection;
+  applyProfile(state.config,false,state.draft);
+  if(refocus)layout.querySelector('[data-selected="true"]')?.focus({preventScroll:true});
   for(const key of Object.keys(profiles))delete profiles[key];
   for(const [key,value] of Object.entries(state.profiles)){
     Object.defineProperty(profiles,key,{value,enumerable:true,writable:true,configurable:true});
@@ -1596,7 +1596,7 @@ historyBar.append(command("↶ Fortryd",()=>restore(undoStack,redoStack)),comman
 for(const [label,action] of [
   ["Standardlayout",()=>{draft=defaultDraft();custom.checked=false}],
   ["Kameraer side om side",()=>{draft={c0:{x:1,y:1,w:48,h:98},c1:{x:51,y:1,w:48,h:98}};custom.checked=true}]
-])advancedLayout.append(command(label,()=>{snapshot();action();redraw()}));
+])advancedLayout.append(command(label,()=>{snapshot();action();drawWidgets()}));
 const exportBtn=command("Eksportér layout",()=>{
   const url=URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:"application/json"}));
   const a=document.createElement("a");a.href=url;a.download="tiny-liveboard-layout.json";a.click();
@@ -1610,7 +1610,7 @@ advancedLayout.append(exportBtn,importBox,command("Importér layout",()=>{
       const b=value[id];
       if(!b||!["x","y","w","h"].every(k=>Number.isFinite(b[k]))||b.x<0||b.y<0||b.w<10||b.h<10||b.x+b.w>100||b.y+b.h>100)throw Error();
     }
-    snapshot();draft=Object.fromEntries(Object.keys(defaults).map(id=>[id,value[id]]));custom.checked=true;redraw();
+    snapshot();draft=Object.fromEntries(Object.keys(defaults).map(id=>[id,value[id]]));custom.checked=true;drawWidgets();
   }catch{importBox.value="Ugyldigt layout"}
 }));
 const layerPanel=details("Lagoversigt"),layerList=document.createElement("div");
@@ -1634,6 +1634,7 @@ const redraw=()=>{
     const b=item.index===undefined?displayedCameraBoxes?.[item.id]||item.box:item.box;
     Object.assign(el.style,{left:b.x+"%",top:b.y+"%",width:b.w+"%",height:b.h+"%",zIndex:String(item.z+1)});
     el.dataset.selected=String(selection===item.id);
+    el.setAttribute("aria-pressed",el.dataset.selected);
     el.dataset.inactive=String(!item.visible);
     el.dataset.locked=String(!!item.settings.locked);
   }
@@ -1649,6 +1650,37 @@ const reorder=(id,to)=>{
   });
   drawWidgets();queuePreview();
 };
+const chooseLayer=id=>{
+  if(selection===id)return;
+  selection=id;
+  drawLayerInspector();redraw();
+};
+const editLayer=()=>{
+  inspector.open=true;
+  workspace.show("controls");
+  inspector.scrollIntoView({block:"start"});
+  inspector.querySelector("summary").focus({preventScroll:true});
+};
+const syncPosition=item=>{
+  placement.position(item);
+  for(const field of widgetList.querySelectorAll("[data-geometry]")){
+    field.value=String(Math.round(item.box[field.dataset.geometry]*100)/100);
+  }
+};
+const moveLayer=(key,step)=>{
+  const active=entries().find(item=>item.id===selection);
+  const patch=studioStep(active,key,step);
+  if(!patch)return;
+  snapshot();
+  Object.assign(active.box,patch);
+  if(active.index===undefined)custom.checked=true;
+  displayedCameraBoxes=null;
+  syncPosition(active);redraw();queuePreview();
+};
+const placement=studioPlacement(grid,{
+  select:chooseLayer,edit:editLayer,move:moveLayer,
+  layer:delta=>reorder(selection,ordered().findIndex(item=>item.id===selection)+delta)
+});
 const canvasItem=item=>{
   const el=document.createElement("div"),name=document.createElement("span"),handle=document.createElement("span");
   el.className="layout-element";el.dataset.element=item.id;
@@ -1658,26 +1690,40 @@ const canvasItem=item=>{
     handle.classList.add("layout-handle-top");handle.textContent="◥";
   }
   el.append(name,handle);layout.append(el);
+  el.tabIndex=item.visible?0:-1;
+  el.setAttribute("role","button");
+  el.setAttribute("aria-label",item.name+(item.settings.locked?" · låst":""));
+  el.title="Piletaster flytter. Enter åbner indstillinger.";
+  el.onfocus=()=>chooseLayer(item.id);
+  el.onkeydown=event=>{
+    if(event.ctrlKey||event.metaKey||event.altKey)return;
+    if(event.key==="Enter"||event.key===" "){
+      event.preventDefault();editLayer();return;
+    }
+    if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key))return;
+    event.preventDefault();
+    moveLayer(event.key,event.shiftKey?5:Number(grid.value));
+  };
   el.onpointerdown=event=>{
-    if(event.button!==0)return;
+    if(event.button!==0||!event.isPrimary)return;
     item=entries().find(current=>current.id===item.id)||item;
     const selected=selection!==item.id;
-    selection=item.id;
-    drawLayerInspector();
-    redraw();
+    chooseLayer(item.id);
     if(item.settings.locked)return;
     event.preventDefault();
+    el.focus({preventScroll:true});
     el.setPointerCapture(event.pointerId);
     const b={...item.box},rect=layout.getBoundingClientRect(),x=event.clientX,y=event.clientY,resize=event.target===handle;
     const previousCustom=custom.checked,min=item.index===undefined?10:3;
-    let started=false;
+    let beforeDrag;
     const guides=[];
     const clearGuides=()=>{for(const guide of guides)guide.remove();guides.length=0};
     const guide=(axis,value)=>{const line=document.createElement("div");line.style.cssText="position:absolute;pointer-events:none;z-index:1000;background:#62e8ff;box-shadow:0 0 4px #07111e;"+(axis==="x"?"top:0;bottom:0;width:1px;left:":"left:0;right:0;height:1px;top:")+value+"%";layout.append(line);guides.push(line)};
     el.onpointermove=move=>{
-      if(!started){
+      if(move.pointerId!==event.pointerId)return;
+      if(!beforeDrag){
         if(Math.hypot(move.clientX-x,move.clientY-y)<3)return;
-        snapshot();started=true;if(item.index===undefined)custom.checked=true;
+        beforeDrag=editorState();if(item.index===undefined)custom.checked=true;
       }
       clearGuides();
       const step=move.shiftKey?5:(Number(grid.value)||1);
@@ -1709,23 +1755,32 @@ const canvasItem=item=>{
         item.box.y=Math.max(0,Math.min(100-b.h,top));
         if(!move.altKey){for(const axis of ["x","y"]){const size=axis==="x"?"w":"h",edges=[item.box[axis],item.box[axis]+item.box[size]/2,item.box[axis]+item.box[size]];const matches=new Set();for(const other of entries()){if(other.id===item.id||!other.visible)continue;for(const edge of [other.box[axis],other.box[axis]+other.box[size]/2,other.box[axis]+other.box[size]])if(edges.some(v=>Math.abs(v-edge)<.05))matches.add(edge)}for(const edge of matches)guide(axis,edge)}}
       }
-      displayedCameraBoxes=null;redraw();queuePreview();
+      displayedCameraBoxes=null;syncPosition(item);redraw();queuePreview();
     };
-    const finish=()=>{clearGuides();el.onpointermove=null;redraw();drawLayerInspector();queuePreview()};
-    el.onpointerup=finish;
-    el.onpointercancel=()=>{if(started){Object.assign(item.box,b);custom.checked=previousCustom}finish()};
+    const finish=up=>{
+      if(up.pointerId!==event.pointerId)return;
+      clearGuides();
+      el.onpointermove=el.onpointerup=el.onpointercancel=el.onlostpointercapture=null;
+      if(!beforeDrag)return;
+      const changed=["x","y","w","h"].some(key=>item.box[key]!==b[key]);
+      if(up.type==="pointerup"&&changed)snapshot(beforeDrag);
+      else {Object.assign(item.box,b);custom.checked=previousCustom}
+      redraw();drawLayerInspector();queuePreview();
+    };
+    el.onpointerup=el.onpointercancel=el.onlostpointercapture=finish;
     if(selected)widgetStatus.textContent=item.name+" valgt";
   };
 };
 const inspector=details("Elementindstillinger");inspector.open=true;inspector.append(widgetList);
 settings.append(inspector);
 const drawLayerInspector=()=>{
-  const active=entries().find(item=>item.id===selection);
   layerList.replaceChildren();widgetList.replaceChildren();
   const sorted=ordered();
+  const active=sorted.find(item=>item.id===selection);
+  placement.sync(sorted,layout.dataset.interactive==="true"?null:active);
   for(const item of [...sorted].reverse()){
     const button=command((!item.visible?"◌ ":"")+(item.settings.locked?"🔒 ":"")+item.name,
-      ()=>{selection=item.id;drawLayerInspector();redraw()});
+      ()=>chooseLayer(item.id));
     button.setAttribute("aria-pressed",String(selection===item.id));button.draggable=true;
     const row=document.createElement("div"),handle=document.createElement("span");
     row.className="studio-layer-row";row.dataset.layer=item.id;
@@ -1811,14 +1866,16 @@ const drawLayerInspector=()=>{
   for(const [key,label,min] of [["x","X",0],["y","Y",0],["w","Bredde",active.index===undefined?10:3],["h","Højde",active.index===undefined?10:3]]){
     const l=document.createElement("label"),field=document.createElement("input");
     l.textContent=label+" (%)";field.type="number";field.min=min;field.max=100;field.step="0.1";
-    field.value=String(Math.round(active.box[key]*10)/10);field.disabled=!!item.locked&&!(bottomTicker&&key==="h");
+    field.dataset.geometry=key;
+    field.value=String(Math.round(active.box[key]*100)/100);field.disabled=!!item.locked&&!(bottomTicker&&key==="h");
     field.onchange=()=>{
+      if(!Number.isFinite(field.valueAsNumber)){syncPosition(active);return}
       snapshot();
       active.box[key]=Math.max(min,Math.min(100,Number(field.value)||0));
       active.box.x=Math.min(active.box.x,100-active.box.w);
       active.box.y=bottomTicker&&key==="h"?100-active.box.h:Math.min(active.box.y,100-active.box.h);
       if(active.index===undefined)custom.checked=true;
-      field.value=active.box[key];redraw();queuePreview();
+      displayedCameraBoxes=null;syncPosition(active);redraw();queuePreview();
     };
     l.append(field);geometry.append(l);
   }
@@ -1886,7 +1943,7 @@ const drawLayerInspector=()=>{
     copy.z=Math.min(29,copy.z+1);
     widgets.push(copy);selection="w"+(widgets.length-1);drawWidgets();queuePreview();
   }),command("Fjern element",()=>{
-    snapshot();multiSelection.clear();widgets.splice(active.index,1);selection="c0";drawWidgets();queuePreview();
+    snapshot();multiSelection.clear();widgets.splice(active.index,1);selection=entries()[0]?.id;drawWidgets();queuePreview();
   }));
   const fields=details("Indhold");
   const type=document.createElement("select");type.setAttribute("aria-label","Elementtype");
@@ -1916,7 +1973,9 @@ const drawLayerInspector=()=>{
 };
 const drawWidgets=()=>{
   layout.querySelectorAll(".layout-element").forEach(el=>el.remove());
-  for(const item of entries())canvasItem(item);
+  const items=entries();
+  if(!items.some(item=>item.id===selection))selection=items[0]?.id;
+  for(const item of items)canvasItem(item);
   redraw();drawLayerInspector();
 };
 widgetStatus.setAttribute("role","status");
@@ -1945,7 +2004,7 @@ const add=(kind,card,point)=>{
   if(!kind)return;
   if(widgets.length>=22){widgetStatus.textContent="Der kan tilføjes op til 22 elementer.";return}
   snapshot();
-  const index=widgets.length,z=Math.min(29,Math.max(...entries().map(item=>item.z))+1);
+  const index=widgets.length,z=Math.min(29,Math.max(-1,...entries().map(item=>item.z))+1);
   const widget={kind,entity:"",x:5+(index%3)*29,y:5+(Math.floor(index/3)%3)*29,w:27,h:27,z};
   if(card)widget.card=card;
   if(point){
@@ -1980,7 +2039,7 @@ widgetPanel.append(kindSearch,addKind,command("Tilføj element",()=>{
   add(addKind.value);inspector.scrollIntoView({block:"nearest"});
 }),widgetStatus);
 drawWidgets();
-const profiles=cloneConfig(this.cfg.profiles||{});const profileName=document.createElement("input");profileName.placeholder="Profilnavn";const profileSelect=document.createElement("select");const boardLabel=name=>liveboardTitle(this.baseConfig||{},name);const refreshProfiles=()=>{profileSelect.replaceChildren(new Option("Vælg profil",""));for(const name of Object.keys(profiles).sort())profileSelect.add(new Option(boardLabel(name),name))};refreshProfiles();const profileStatus=document.createElement("small");const capture=()=>{const v={elementSettings:cloneConfig(mainElements),widgets:cloneConfig(widgets.filter(widgetConfigured)),news:input.value,sources:sources.filter((_,i)=>checks[i].checked),layout:custom.checked?cloneConfig(draft):null,visibility:Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,v.visible.checked])),layers:Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,Number(v.layer.value)||0]))};for(const k in inputs)v[k]=inputs[k].value;return v};const profileSave=document.createElement("button");profileSave.textContent="Gem profil";profileSave.onclick=()=>{const name=profileName.value.trim();if(!name||name.length>64||["__proto__","constructor","prototype"].includes(name)){profileStatus.textContent="Ugyldigt profilnavn";return}snapshot();Object.defineProperty(profiles,name,{value:capture(),enumerable:true,writable:true,configurable:true});refreshProfiles();profileSelect.value=name;profileStatus.textContent="Profil klar – tryk Gem for permanent lagring"};const profileLoad=document.createElement("button");profileLoad.textContent="Indlæs profil";const applyProfile=(v,record=true)=>{if(!v)return;if(record)snapshot();multiSelection.clear();v=withLayoutDefaults(v);
+const profiles=cloneConfig(this.cfg.profiles||{});const profileName=document.createElement("input");profileName.placeholder="Profilnavn";const profileSelect=document.createElement("select");const boardLabel=name=>liveboardTitle(this.baseConfig||{},name);const refreshProfiles=()=>{profileSelect.replaceChildren(new Option("Vælg profil",""));for(const name of Object.keys(profiles).sort())profileSelect.add(new Option(boardLabel(name),name))};refreshProfiles();const profileStatus=document.createElement("small");const capture=(includeDrafts=false)=>{const v={elementSettings:cloneConfig(mainElements),widgets:cloneConfig(includeDrafts?widgets:widgets.filter(widgetConfigured)),news:input.value,sources:sources.filter((_,i)=>checks[i].checked),layout:custom.checked?cloneConfig(draft):null,visibility:Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,v.visible.checked])),layers:Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,Number(v.layer.value)||0]))};for(const k in inputs)v[k]=inputs[k].value;return v};const profileSave=document.createElement("button");profileSave.textContent="Gem profil";profileSave.onclick=()=>{const name=profileName.value.trim();if(!name||name.length>64||["__proto__","constructor","prototype"].includes(name)){profileStatus.textContent="Ugyldigt profilnavn";return}snapshot();Object.defineProperty(profiles,name,{value:capture(),enumerable:true,writable:true,configurable:true});refreshProfiles();profileSelect.value=name;profileStatus.textContent="Profil klar – tryk Gem for permanent lagring"};const profileLoad=document.createElement("button");profileLoad.textContent="Indlæs profil";const applyProfile=(v,record=true,restoredDraft)=>{if(!v)return;if(record)snapshot();multiSelection.clear();v=withLayoutDefaults(v);
 accessInput.value=v.accessUsers||"";screenFormat.value=v.screenFormat==="16:9"?"16:9":"auto";screenScale.value=String(v.screenScale||100);
 if(v.themeLibrary&&Object.getPrototypeOf(v.themeLibrary)===Object.prototype)Object.assign(themeLibrary,v.themeLibrary);
 for(const k in inputs){
@@ -1996,8 +2055,7 @@ for(const [id,controls] of Object.entries(layerInputs)){
   controls.visible.checked=v.visibility?.[id]!==false;
   controls.layer.value=v.layers?.[id]??0;
 }
-custom.checked=!!v.layout;draft=cloneConfig(v.layout||defaultDraft());
-if(!entries().some(item=>item.id===selection))selection="c0";
+custom.checked=!!v.layout;draft=cloneConfig(restoredDraft||v.layout||defaultDraft());
 drawWidgets();if(record)profileStatus.textContent="Profil indlæst – tryk Gem for at aktivere"};profileLoad.onclick=()=>{if(profileSelect.value)applyProfile({...this.baseConfig,...profiles[profileSelect.value]})};const profileDelete=document.createElement("button");profileDelete.textContent="Slet profil";profileDelete.onclick=()=>{if(profileSelect.value){snapshot();delete profiles[profileSelect.value];refreshProfiles();profileStatus.textContent="Profil fjernet – tryk Gem"}};const formatProfile=document.createElement("select");formatProfile.setAttribute("aria-label","Profil til skærmformat");
 for(const name of ["TV 16-9","Tablet liggende","Tablet stående","Telefon liggende","Telefon stående","APPC vægpanel"])formatProfile.add(new Option(name,name));
 const createFormatProfile=command("Gem layout som skærmprofil",()=>{const name=formatProfile.value;if(hasOwn(profiles,name)){profileStatus.textContent="Profilen findes allerede. Indlæs den eller brug Gem profil for at overskrive.";return}profileName.value=name;profileSave.click()});
@@ -2079,6 +2137,7 @@ testCards.setAttribute("aria-pressed","false");
 testCards.onclick=()=>{
   const active=layout.dataset.interactive!=="true";
   layout.dataset.interactive=String(active);
+  placement.bar.hidden=placement.coordinates.hidden=active||!entries().length;
   testCards.setAttribute("aria-pressed",String(active));
   testCards.textContent=active?"Redigér placering":"Afprøv kort";
   live.style.pointerEvents=active?"auto":"none";
@@ -2179,7 +2238,7 @@ const queuePreview=()=>{
     if(!width||!height)return;
     const cfg=capture(), current=JSON.stringify(cfg),signature=JSON.stringify([cfg,width,height,remote?.profile]);
     cleanSignature??=current;
-    editStatus.textContent=current===cleanSignature?"Ingen ændringer":remoteEdit?.token?"Live · afventer gemning":"Ikke gemt";
+    editStatus.textContent=cfg.widgets.length!==widgets.length?"Ufærdigt element":current===cleanSignature?"Ingen ændringer":remoteEdit?.token?"Live · afventer gemning":"Ikke gemt";
     if(remoteEdit?.token&&signature!==sentSignature){
       sentSignature=signature;
       remoteEdit.preview(cfg);
@@ -2304,10 +2363,9 @@ remoteButton.onclick=()=>{
     }else{
       remoteEdit=null;
       if(remoteOriginal){
-        applyProfile(remoteOriginal.config,false);
-        draft=remoteOriginal.draft;
+        selection=remoteOriginal.selection;
+        applyProfile(remoteOriginal.config,false,remoteOriginal.draft);
         cleanSignature=remoteOriginal.cleanSignature;
-        redraw();
       }
       remoteOriginal=null;
       undoStack.length=0;redoStack.length=0;
@@ -2455,7 +2513,7 @@ const googleSettings=details("Google-konto");
 const openGoogleSettings=command("Åbn Google-indstillinger",async()=>{
   openGoogleSettings.disabled=true;
   try{
-    const module=await import("./google-link.js?v=0.1.63");
+    const module=await import("./google-link.js?v=0.1.64");
     if(!e.isConnected)return;
     openGoogleSettings.replaceWith(module.googleAccountPanel(this._hass));
   }catch{openGoogleSettings.textContent="Google-indstillinger kunne ikke åbnes. Prøv igen.";
@@ -2539,7 +2597,9 @@ actions.append(historyBar,save);
 statusRow.append(editStatus,profileStatus,remoteMessage);
 footer.append(statusRow,actions);
 layout.prepend(previewHost);
-canvas.append(testCards,dimensions,cardLibrary,layout);
+const previewHeading=document.createElement("div");
+previewHeading.className="studio-preview-heading";previewHeading.append(testCards,dimensions);
+canvas.append(previewHeading,cardLibrary,layout,placement.bar,placement.coordinates);
 body.append(canvas,panels);
 e.replaceChildren(header,body,footer);
 this.shadowRoot.append(e);
@@ -2579,7 +2639,7 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-if(!customElements.get("tiny-liveboard-panel-063"))customElements.define("tiny-liveboard-panel-063",class extends TinyLiveboardPanel {});
+if(!customElements.get("tiny-liveboard-panel-064"))customElements.define("tiny-liveboard-panel-064",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);

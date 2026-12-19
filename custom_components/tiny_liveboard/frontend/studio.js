@@ -15,12 +15,13 @@ export const studioCSS = `
 .studio-nav button,.editor button{margin:0;border-radius:6px;padding:4px 8px;min-width:0;min-height:40px;font-size:13px}
 .studio-nav button{border-color:#ffffff36}
 .studio-nav-select{display:none}
-.studio-preview-controls{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px;align-items:center}
+.studio-preview-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:4px;align-items:center}
 .studio-navigation-row{display:flex;align-items:center;gap:8px;min-width:0}
 .studio-navigation-row>.studio-preview-controls{flex:1;min-width:0}
 .studio-navigation-row>.studio-nav-select{min-width:0}
 .studio-preview-controls label{margin:0;min-width:0}
-.studio-preview-controls select{width:100%}
+.studio-preview-controls select{width:100%;min-width:0}
+.editor .studio-action-icon,.editor .studio-preview-controls button{min-width:44px}
 .studio-body{display:grid;grid-template-columns:minmax(0,3fr) minmax(240px,2fr);overflow:hidden}
 .studio-panel-stack,.studio-canvas{overflow:auto;overscroll-behavior:contain;overflow-x:hidden;padding:8px}
 .studio-canvas{border-right:1px solid #ffffff24}
@@ -52,6 +53,19 @@ export const studioCSS = `
 .studio-canvas-surface{width:100%;margin:5px 0;overflow:hidden;outline:2px solid var(--tl-accent);outline-offset:0}
 .studio-canvas-surface::after{position:absolute;inset:0;border:1px dashed #fff9;z-index:35;content:"";pointer-events:none}
 .studio-preview-dimensions{display:block;font-size:12px;min-height:16px;overflow-wrap:anywhere}
+.studio-preview-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.studio-preview-heading output{flex:1;min-width:90px}
+.studio-canvas-surface .layout-element:focus-visible{outline:3px solid var(--tl-accent);outline-offset:-4px}
+.layout-element[data-inactive="true"]{pointer-events:none}
+.layout-element[data-locked="true"]{touch-action:pan-y;cursor:pointer}
+.studio-placement{display:flex;flex-wrap:wrap;gap:4px;margin:9px 0 4px;max-width:960px}
+.studio-placement>div{display:grid;flex:1 1 270px;min-width:0;gap:4px;grid-template-columns:minmax(0,1fr) auto auto auto}
+.studio-placement>div:last-child{grid-template-columns:minmax(0,1fr) repeat(4,44px)}
+.editor .studio-placement select{min-width:0;width:100%;min-height:44px;padding:4px}
+.editor .studio-placement button{min-width:44px;min-height:44px;touch-action:manipulation}
+.editor .studio-placement button:disabled{cursor:default}
+.editor .studio-placement button[data-arrow]{font-size:19px;padding:2px}
+.studio-coordinates{display:block;font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .studio-footer{position:static;padding:4px 8px;border-top:1px solid #ffffff24;display:grid;gap:2px}
 .studio-actions,.studio-history{display:flex;align-items:center;gap:4px;flex-wrap:nowrap}
 .studio-actions .studio-save{margin-inline-start:auto;background:var(--tl-accent);color:#101820;font-weight:700}
@@ -67,23 +81,16 @@ export const studioCSS = `
   .studio-navigation-row{grid-column:2;grid-row:1}
   .studio-heading .studio-action-icon{grid-column:3;grid-row:1}
 }
-@media(max-width:720px),(max-height:490px){
+@media(max-width:960px),(max-height:490px){
   .studio-nav{display:none}
-  .studio-nav-select{display:block;width:100%;margin-top:3px}
-  .studio-navigation-row{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+  .studio-nav-select{display:block;width:100%}
+  .studio-navigation-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:4px}
 }
 .studio-compact-views{display:none}
 .editor[data-compact="true"] .studio-header{display:block}
 .editor[data-compact="true"] .studio-nav{display:none}
 .editor[data-compact="true"] .studio-nav-select{display:block;width:100%;margin:0;min-height:40px}
 .editor[data-compact="true"] .studio-navigation-row{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
-.editor[data-compact="true"] .studio-preview-controls{
-  display:flex;flex-wrap:wrap;gap:4px;
-}
-.editor[data-compact="true"] .studio-preview-controls label,
-.editor[data-compact="true"] .studio-preview-controls>select{
-  flex:1 1 112px;width:auto;min-width:0;max-width:100%;
-}
 .editor[data-compact="true"] .studio-compact-views:not([hidden]){
   display:flex;gap:4px;
 }
@@ -102,11 +109,20 @@ export const studioCSS = `
   display:none;
 }
 .editor[data-compact="true"] .studio-actions{flex-wrap:wrap}
-@media(max-height:440px) and (min-width:661px){
-  .studio-heading h2{font-size:12px}
-  .studio-header{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2fr);gap:3px 8px}
-  .studio-heading{grid-column:1;grid-row:1}
-  .studio-navigation-row{grid-column:2;grid-row:1;grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+@media(max-height:490px){
+  .editor .studio-header{max-height:36vh;overflow-y:auto;overscroll-behavior:contain}
+  .editor .studio-heading h2{display:none}
+  .editor .studio-heading{display:contents}
+  .editor .studio-heading .studio-action-icon{grid-column:2;grid-row:1}
+  .editor .studio-header,.editor[data-compact="true"] .studio-header{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:start
+  }
+  .editor .studio-navigation-row{grid-column:1;grid-row:1;grid-template-columns:minmax(120px,1fr) minmax(0,3fr)}
+  .editor[data-compact="true"] .studio-navigation-row{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+  .editor[data-compact="true"] .studio-preview-controls{grid-column:1/-1}
+  .studio-footer{display:flex;align-items:center;gap:6px}
+  .studio-status{flex:1;min-width:0}
+  .studio-actions{gap:8px}
 }
 @media(pointer:coarse){
   .editor button,.studio-layer-drag{min-height:44px}
@@ -152,5 +168,66 @@ export function studioWorkspace(editor,body,canvas,panels,views,preview,controls
       editor.dataset.compact=compact;
       refresh();
     },
+  };
+}
+
+// Positions are percentages of the target board, independent of preview zoom.
+export function studioStep(item,key,step){
+  if(!item||item.settings.locked||!item.visible)return null;
+  const horizontal=key==="ArrowLeft"||key==="ArrowRight";
+  if(!horizontal&&key!=="ArrowUp"&&key!=="ArrowDown")return null;
+  const axis=horizontal?"x":"y",start=item.box[axis],limit=100-item.box[horizontal?"w":"h"];
+  const delta=(key==="ArrowLeft"||key==="ArrowUp")?-step:step;
+  const value=Math.max(0,Math.min(limit,Math.round((start+delta)*1e6)/1e6));
+  return Number.isFinite(value)&&Math.abs(value-start)>1e-7?{[axis]:value}:null;
+}
+
+export function studioPlacement(grid,{select,edit,move,layer}){
+  const bar=document.createElement("div"),pick=document.createElement("select");
+  const layers=document.createElement("div"),arrows=document.createElement("div");
+  bar.className="studio-placement";
+  bar.setAttribute("role","group");
+  bar.setAttribute("aria-label","Lag og placering");
+  pick.setAttribute("aria-label","Vælg lag");
+  pick.onchange=()=>select(pick.value);
+  layers.append(pick);
+  const button=(row,text,label,action)=>{
+    const el=document.createElement("button");
+    el.type="button";el.textContent=text;el.title=label;
+    el.setAttribute("aria-label",label);
+    el.onclick=action;row.append(el);
+    return el;
+  };
+  const back=button(layers,"−","Flyt ét lag tilbage",()=>layer(-1));
+  const front=button(layers,"+","Flyt ét lag frem",()=>layer(1));
+  button(layers,"Redigér","Redigér valgt element",edit);
+  grid.setAttribute("aria-label","Flyttetrin");
+  arrows.append(grid);
+  const directions=[["ArrowLeft","←","venstre"],["ArrowUp","↑","op"],["ArrowDown","↓","ned"],["ArrowRight","→","højre"]];
+  for(const [key,glyph,label] of directions){
+    button(arrows,glyph,"Flyt "+label,()=>move(key,Number(grid.value))).dataset.arrow=key;
+  }
+  bar.append(layers,arrows);
+  const coordinates=document.createElement("output");
+  coordinates.className="studio-coordinates";
+  const numbers=new Intl.NumberFormat("da-DK",{maximumFractionDigits:2});
+  return {
+    bar,coordinates,
+    sync(sorted,active){
+      bar.hidden=coordinates.hidden=!active;
+      if(!active)return;
+      const index=sorted.indexOf(active);
+      back.disabled=index===0;front.disabled=index===sorted.length-1;
+      pick.replaceChildren(...[...sorted].reverse().map(item=>new Option(
+        (item.visible?"":"Skjult · ")+(item.settings.locked?"Låst · ":"")+item.name,item.id
+      )));
+      pick.value=active.id;
+      for(const el of arrows.querySelectorAll("button"))el.disabled=!!active.settings.locked||!active.visible;
+      this.position(active);
+    },
+    position(item){
+      const {x,y,w,h}=item.box;
+      coordinates.textContent="X "+numbers.format(x)+" % · Y "+numbers.format(y)+" % · "+numbers.format(w)+" × "+numbers.format(h)+" %";
+    }
   };
 }

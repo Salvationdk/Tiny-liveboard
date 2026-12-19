@@ -25,7 +25,7 @@ Målet er en modulær informations- og betjeningsplatform i Home Assistant. En f
 
 Fuldskærmsvisninger skal kunne åbnes separat, kopieres og ændres i Studio og genbruges som widgets, hvor det giver mening. Ingen madplan, indkøbsliste, familieopslag eller opdigtede datakilder. Den fysiske minimumsplatform er APPC-15DSKP, Android 9, Chrome WebView 96. Ingen GitHub Actions, CI-kreditter eller HACS-release. Direkte, lokalt testede commits på main med `[skip ci]`.
 
-Status for pakke 02a–02d: stabile links, gemt valg pr. registreret skærm, omdøbning og normaliseret læsemodel er implementeret. Læsemodellen bruger kun konfiguration, Home Assistant allerede har frigivet til klienten. Intet lagerformat er ændret; reel flerklienttest på HA og eventuel datamigration er fortsat særskilte. 03a er klar til arbejde uden at blokere på fysisk test. Google 16a har kontotilknytning og frakobling, lokalt testet med simuleret udbyder. Reelt login og tjenestetilladelser er selvstændige kontroller.
+Status for pakke 02a–02d: stabile links, gemt valg pr. registreret skærm, omdøbning og normaliseret læsemodel er implementeret. Læsemodellen bruger kun konfiguration, Home Assistant allerede har frigivet til klienten. Intet lagerformat er ændret; reel flerklienttest på HA og eventuel datamigration er fortsat særskilte. Google 16a har kontotilknytning og frakobling, lokalt testet med simuleret udbyder. Reelt login og tjenestetilladelser er selvstændige kontroller.
 
 Se [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md), [TASKS.md](TASKS.md) og [DECISIONS.md](DECISIONS.md).
 
@@ -33,4 +33,6 @@ Status for pakke 16b: frivillig læseadgang til egen primære Google Kalender og
 
 Status 16c: Studio tilbyder fornyet samtykke ved afvist kalenderadgang, uden at frakoble kontoen. Se README om målgruppe og udløb; reel Google/HA-test er stadig åben.
 
-Status for pakke 03a: Studio kan på smalle flader vise forhåndsvisning og indstillinger én ad gangen uden at nulstille udkastet. Brede flader beholder den todelte editor. 03b fortsætter med touch, tastatur og præcis placering; fysisk telefon/APPC-test udestår.
+Status for pakke 03a: Studio kan på smalle flader vise forhåndsvisning og indstillinger én ad gangen uden at nulstille udkastet. Brede flader beholder den todelte editor. Fysisk telefon/APPC-test udestår.
+
+Status for pakke 03b i 0.1.64. Studio har lagvalg og finjustering i forhåndsvisningen, med touch, tastatur og fortryd for ufuldstændige elementer. Afprøvet i Chromium med simuleret HA. Næste pakke er 04a med redigerbare temaer og bevarelse af eksisterende design.

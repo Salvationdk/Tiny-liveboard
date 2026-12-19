@@ -4,13 +4,14 @@ GitHub er fælles arbejdsgrundlag. Læs main, hovedplan, udviklingsstatus og bes
 
 ## Fælles arbejdskoordination: A.I.O og almindelig ChatGPT
 
-Denne sektion er fælles overdragelseslog. Begge læser den på main før kodeændringer.
+A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden de vælger en opgave. Den aktive reservation skal beskrive funktioner og filer, så den anden kan se præcis, hvad der er taget. Ved afslutning skal leverancen og den næste ledige opgave fremgå her.
 
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
 | 02d – normaliseret læsemodel og kompatibilitet | Ikke reserveret | Leveret i 0.1.62; eksisterende lagerformat bevaret |
 | 03a – responsiv Studio-navigation | Ikke reserveret | Leveret i 0.1.63; virkelig telefon/APPC-test åben |
-| 03b – præcis placering, lag og fortryd | ChatGPT | Reserveret 2026-12-19 12:01 UTC til 12:31 UTC · base `68fe14e` · touch og tastatur, lag og udkast i `display.js`, `studio.js`, frontend-cacheversion, `tests/studio-workspace.test.mjs` og projektdokumentation. A.I.O bedes afvente frigivelse før næste kodepakke. |
+| 03b – præcis placering, lag og fortryd | Ikke reserveret | ChatGPT leverede 0.1.64. Fysisk test udestår. |
+| 04a – designmotor | Ikke tildelt | Klar til reservation. Genbrug de fælles lagkontroller i 03b og bevar gamle temaer. |
 | 05–07 – skift og kontrolcenter | Ikke tildelt | Afventer fundament |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
 | Fysisk HA/APPC-test | Nicolaj | Afventer installation |
@@ -30,6 +31,8 @@ Denne sektion er fælles overdragelseslog. Begge læser den på main før kodeæ
 - 2026-12-19 · A.I.O · 02d afsluttet og reservation frigivet i denne leverancecommit (0.1.62). Ændrede `board-layout.js`, panelkald i `display.js`, frontend-cacheversion, `tests/profiles.test.mjs` og projektdokumentationen. 52 Python-tests, 10 deltests, 29 Node-tests og statiske kontroller bestod. Fysisk HA/APPC og reel Google OAuth udestår. Næste: 03a, responsiv Studio-navigation og redigering på smal skærm, med samme Live Remote Studio.
 
 - 2026-12-19 · A.I.O · 03a afsluttet og reservation frigivet i 0.1.63-leverancecommitten. Ændrede `display.js`, `studio.js`, cacheversion, `tests/studio-workspace.test.mjs` og projektdokumenterne. 52 Python-tests, 10 deltests, 32 Node-tests og statiske kontroller bestod. Ingen kørsel i reel browser, på HA eller på fysisk Android/APPC. Næste: 03b, præcis touch- og tastaturbetjening inden for samme editor.
+
+- 2026-12-19 · ChatGPT · 03b afsluttet og frigivet med 0.1.64. Bygger på A.I.O.s [03a](https://github.com/Salvationdk/Tiny-liveboard/commit/68fe14e29aad565330df23335e57aab63bd7c819) efter [reservation 62b6863](https://github.com/Salvationdk/Tiny-liveboard/commit/62b6863edae47b5fdb3457d3b38b46f19360bfaf). Ændrede `display.js`, `studio.js`, cacheversion, `tests/studio-workspace.test.mjs`, README, hovedplan, udviklingsstatus og denne log. Lagvælger, lag frem/tilbage, touchtrin, tastatur og fortryd af ufærdige widgets er leveret. 52 Python-tests, 10 deltests, 35 Node-tests og statiske kontroller bestod. Chromium 138 med simuleret HA dækkede 16 størrelser og live-gem/annullering. Fysisk HA/APPC og reel Google OAuth udestår. Næste ledige opgave er 04a, temaerne Neon Blue, Purple Glass, Emerald Tech og Midnight med bagudkompatibilitet.
 
 ## Google 16a–16c: konto, privat kalenderpreview og genforbindelse
 
@@ -55,6 +58,9 @@ Denne sektion er fælles overdragelseslog. Begge læser den på main før kodeæ
 - [ ] Flyt først indhold fra den gamle profilstruktur, når tilbagevej og bevarelse af alle referencesæt er verificeret.
 
 ## Verifikation der kræver installation
+
+- [ ] 03a–03b på telefon og APPC. Vælg et Lovelace-kort, skift lag, justér 0,1 %, kontrollér lås og fortryd, skift retning og kontrollér efter genåbning. Prøv både gem og annullér under live-redigering.
+- [ ] 10. Følg op med en ny log ved kamerastop. Den ældre log fra 29. november indeholdt 321 gange `Not Found` ved åbning af HA-stream og seks gange `Stream ended` fordelt på to kameraer. Kontrollér både HA-kilden og panelets genforbindelse. Årsagen på den aktuelle installation er uafklaret.
 
 - [ ] På fysisk APPC: genstart, aktiv adresselås, direktelink til Studio, fjernredigér fra telefon, gem, annullér og genforbind.
 - [ ] Kontrollér to rigtige streams, kamerafokus, billed-i-billed, arkiv og faktisk døgnforbrug.

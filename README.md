@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.53`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.64`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -26,6 +26,12 @@ Højde angives i pixels fra 240 til 2400. `profile` er valgfri. Brug én aktiv v
 ### Brug Studio på telefonen
 
 Åbn **Layout**, og tryk **Forhåndsvisning** eller **Indstillinger** for at skifte visning på en smal skærm. Samme udkast og samme gemmeknap bruges i begge visninger. På en bred skærm er forhåndsvisning og indstillinger synlige samtidig.
+
+Vælg et element direkte i forhåndsvisningen eller i laglisten under den. Listen viser også skjulte elementer og kort, der ligger bag andre kort. **−** flytter det valgte element ét lag tilbage, og **+** flytter det ét lag frem. Tryk **Redigér** for at åbne dets indstillinger.
+
+Brug pilene under forhåndsvisningen til at flytte et synligt, ulåst element. Vælg et trin på **0,1 %, 1 % eller 5 %** af målskærmens layout. Trinet gælder også ved træk. Med tastatur kan du vælge et element med Tab, bruge piletasterne, holde Shift nede for trin på 5 % og åbne indstillinger med Enter. Fortryd med Ctrl+Z og gentag med Ctrl+Shift+Z. På Mac bruges Cmd.
+
+**Fortryd** bevarer også elementer, der mangler en entitet eller kortkode. De findes kun i det åbne udkast. Udfyld dem, før du gemmer.
 
 ### Omdøb et gemt LiveBoard
 
