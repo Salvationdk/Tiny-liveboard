@@ -43,7 +43,7 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 | 04c – skabeloner i Studio | Ikke reserveret | Leveret i 0.1.67. Studio har skitsevisning, anvendelse i udkast og fortryd. |
 | 05a – TimeSwitch, ugeplan og aktivt valg | Ikke reserveret | ChatGPT leverede 0.1.66. Skærmplanen kan gemmes separat. Fysisk test udestår. |
 | 05b – manuelt skift | Ikke reserveret | Leveret af A.I.O i 0.1.68: menu, afgrænset swipe og tilbage til automatisk valg. Fysisk test udestår. |
-| 06a – rotationsgrundlag | Ikke tildelt | Ledig. Afgræns en pakke uden at ændre en anden chats filer. |
+| 06a – rotationsgrundlag | Work1 | Reserveret 2026-12-19T12:38:31.750Z; udløb 2026-12-19T13:38:31.750Z; base 27df0ec302297aea5f6664205408622eb4f34a0e; nyt isoleret rotationsmodul rotation.js og tests/rotation.test.mjs. Ingen display.js eller cacheversion. |
 | 06b–07 – hændelser og kontrolcenter | Ikke tildelt | Afventer rotationsgrundlag |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
 | Fysisk HA/APPC-test | Nicolaj | Afventer installation |
