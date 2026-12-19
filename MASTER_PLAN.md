@@ -58,3 +58,5 @@ Status 08b/15a–15c i 0.1.71: Lovelace-forhåndsvisning kan betjenes, og mediec
 Status 17c.1: kalenderlæsningen skelner komplet, afkortet og ikke tilgængelig. 17d skal koble den til den godkendte skærms aktuelle HA-session og board. Fysisk accept skal bruge APPC's normale konto og må ikke kræve en rolleændring.
 
 Status 18a: lokale driftsscenarier og accept-/tilbagevej dokumenteret. Fysisk APPC, rigtig HA-servicekontekst, tilbagevej med matchende backup og 24 timer er fortsat åbne.
+
+Status 07p: navngivne skærmgrupper kan gemmes privat af en administrator. Næste del er gruppekommando med uafhængig skærmkvittering og adgangskontrol pr. medlem, derefter Studio og fysisk accept.

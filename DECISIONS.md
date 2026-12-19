@@ -43,3 +43,5 @@
 - **Google 17c.1 skelner tom, ufuldstændig og utilgængelig.** En tom [Google Calendar-side](https://developers.google.com/workspace/calendar/api/v3/reference/events/list) kan have en efterfølgende side. Hent højst tre sider i fast vindue med adgangskontrol før og efter hvert kald. Afgræns visningen til 20 intervaller, og vis kun ledig ved komplet tom dækning. Google-fejl eller mistet adgang giver ingen intervaller. Ingen ændring af scope eller kioskrolle.
 
 - **18a adskiller lokal regression fra fysisk driftsaccept.** Genstart og genforbindelse må gendanne gemte layouts, men ikke udkast eller tidligere fjernordrer. Anmodet er ikke anvendt. Fysisk tilbagevej kræver en kendt tidligere version og matchende HA-backup.
+
+- **07p adskiller gruppemedlemskab fra skærmstyring.** Grupperegistret er privat og adskilt fra skærmregisteret. Et gruppenavn eller medlemskab er ikke et adgangsbevis. En gruppeændring kræver den aktuelle revision, og må aldrig ændre aktiv profil, layout eller gruppeadfærd automatisk.

@@ -3,6 +3,12 @@
 
 
 
+## Efter 0.1.71 · 07p: privat lagring af skærmgrupper
+
+Oprettelse, redigering og fjernelse af op til 32 navngivne grupper med 1–16 registrerede skærme. Det private lager er adskilt fra skærmregisteret og bruger revisionskontrol, så forældede redigeringer og dubletnavne afvises. Listen indeholder kun gruppe-ID, navn og skærm-ID'er. Offline skærme kan indgå, men påvirkes ikke af redigering. Allerede gemte medlemmer med midlertidigt ukendt ID på serveren bevares og skal springes over ved et senere gruppeskift. Ingen ændring af eksisterende enkeltstyring, Live Remote, version eller cache.
+
+Admin-WebSocket: `control_groups` henter listen. `control_group_save` kræver `revision`, `name`, `members` og eventuelt eksisterende `group_id`; `control_group_remove` kræver `revision` og `group_id`. Begge skrivekommandoer returnerer ny revision og liste. Ingen gruppefan-out eller Studio-knap endnu. 159 Python-tests, 17 deltests, 141 Node-tests og statisk kontrol bestod; 21 valgfrie browserprøver blev ikke kørt.
+
 ## Efter 0.1.71 · 18a: driftsprøver og tilbagevej
 
 A.I.O. overtog den åbne testpakke fra Work2. Fem sammenhængende prøver dækker koldstart, genforbindelse uden genafspilning af gamle ordre-id'er, gemmefejl, timeout og HASwitch med simuleret Home Assistant-tjenesteregister. 145 Python-tests, 17 deltests og 141 Node-tests bestod; 21 browserprøver ikke kørt. Ingen ændring i driftskode, cache eller version. [Prøver og tilbagevej](tests/operational-recovery.md). Faktisk Home Assistant-servicekontekst, fysisk APPC og 24-timers accept er åbne.

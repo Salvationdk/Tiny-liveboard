@@ -2,6 +2,7 @@
 import asyncio
 from dataclasses import dataclass, field
 import json
+import re
 import secrets
 import time
 
@@ -39,6 +40,10 @@ MIN_UPDATE = .09
 CONTROL_TIMEOUT = 15
 CONTROL_RETENTION = 90
 CONTROL_LIMIT = 128
+GROUP_LIMIT = 32
+GROUP_MEMBER_LIMIT = 16
+GROUP_NAME_LIMIT = 64
+GROUP_ID = re.compile(r"[0-9a-f]{32}\Z")
 
 
 class RemoteError(Exception):
@@ -105,6 +110,10 @@ class Edit:
 class RemoteStudio:
     def __init__(self, hass, config, profile_config, allowed_profile, validate_layout, config_lock):
         self.store = Store(hass, 1, DOMAIN + ".devices", private=True, atomic_writes=True)
+        self.group_store = Store(hass, 1, DOMAIN + ".screen_groups", private=True, atomic_writes=True)
+        self.groups = {}
+        self.group_revision = 0
+        self.group_lock = asyncio.Lock()
         self.config = config
         self.profile_config = profile_config
         self.allowed_profile = allowed_profile
@@ -133,6 +142,79 @@ class RemoteStudio:
                     changed = True
             if changed:
                 await self.store.async_save(self.storage())
+
+        await self.load_groups()
+
+    def group_data(self, name, members, *, require_known=True):
+        name = name.strip() if isinstance(name, str) else ""
+        if not name or len(name) > GROUP_NAME_LIMIT or not name.isprintable():
+            raise RemoteError("invalid_group", "Gruppen skal have et navn på 1–64 tegn.")
+        if (not isinstance(members, list) or not 1 <= len(members) <= GROUP_MEMBER_LIMIT
+                or any(not isinstance(member, str) or not GROUP_ID.fullmatch(member)
+                       or (require_known and member not in self.devices) for member in members)
+                or len(members) != len(set(members))):
+            raise RemoteError("invalid_group", "Vælg 1–16 forskellige registrerede skærme.")
+        return {"name": name, "members": list(members)}
+
+    async def load_groups(self):
+        raw = await self.group_store.async_load()
+        if not isinstance(raw, dict):
+            return
+        revision = raw.get("revision")
+        rows = raw.get("groups")
+        if type(revision) is not int or revision < 0 or not isinstance(rows, dict):
+            return
+        self.group_revision = revision
+        names = set()
+        for key, row in list(rows.items())[:GROUP_LIMIT]:
+            if not isinstance(key, str) or not GROUP_ID.fullmatch(key) or not isinstance(row, dict):
+                continue
+            try:
+                # Previously registered IDs can be temporarily absent after a hard restart.
+                group = self.group_data(row.get("name"), row.get("members"), require_known=False)
+            except RemoteError:
+                continue
+            name = group["name"].casefold()
+            if name not in names:
+                self.groups[key] = group
+                names.add(name)
+
+    def group_snapshot(self):
+        return {"revision": self.group_revision, "groups": [
+            {"id": key, "name": item["name"], "members": list(item["members"])}
+            for key, item in self.groups.items()
+        ]}
+
+    async def update_group(self, msg, *, remove=False):
+        async with self.group_lock:
+            revision = msg["revision"]
+            if type(revision) is not int or revision != self.group_revision:
+                raise RemoteError("conflict", "Skærmgrupperne er ændret. Genindlæs og prøv igen.")
+            key = msg.get("group_id")
+            if (remove or key is not None) and (not isinstance(key, str) or key not in self.groups):
+                raise RemoteError("not_found", "Skærmgruppen blev ikke fundet.")
+            staged = dict(self.groups)
+            if remove:
+                del staged[key]
+            else:
+                item = self.group_data(msg["name"], msg["members"])
+                if any(k != key and v["name"].casefold() == item["name"].casefold()
+                       for k, v in staged.items()):
+                    raise RemoteError("conflict", "Der findes allerede en skærmgruppe med det navn.")
+                if key is None:
+                    if len(staged) >= GROUP_LIMIT:
+                        raise RemoteError("limit", "Der kan gemmes højst 32 skærmgrupper.")
+                    key = secrets.token_hex(16)
+                    if key in staged:
+                        raise RemoteError("conflict", "Gruppen kunne ikke oprettes. Prøv igen.")
+                staged[key] = item
+            try:
+                await self.group_store.async_save({"revision": revision + 1, "groups": staged})
+            except OSError as err:
+                raise RemoteError("storage_error", "Skærmgruppen kunne ikke gemmes.") from err
+            self.groups = staged
+            self.group_revision = revision + 1
+            return self.group_snapshot()
 
     def storage(self):
         return {"devices": self.devices, "primary": self.primary}
@@ -542,7 +624,15 @@ def register_commands(hass, websocket_api, active_response):
                   vol.Required("revision"): vol.All(int, vol.Range(min=0)),
                   vol.Required("base_revision"): vol.All(int, vol.Range(min=0)),
                   vol.Required("layout"): dict}
+    group_revision = {vol.Required("revision"): vol.All(int, vol.Range(min=0))}
     specs = (
+        ("control_groups", {}, True, False, lambda r, *_: r.group_snapshot()),
+        ("control_group_save", {**group_revision, vol.Optional("group_id"): DEVICE,
+                                vol.Required("name"): vol.All(str, vol.Length(min=1, max=64)),
+                                vol.Required("members"): vol.All(vol.Length(min=1, max=16), [DEVICE])},
+         True, False, lambda r, _, m: r.update_group(m)),
+        ("control_group_remove", {**group_revision, vol.Required("group_id"): DEVICE},
+         True, False, lambda r, _, m: r.update_group(m, remove=True)),
         ("local_layout", key, True, False, lambda r, c, m: r.local_layout(c.user, m["device"])),
         ("local_save", local_save, True, False, lambda r, c, m: r.save_local(c.user, m)),
         ("client_watch", wall, False, True, lambda r, c, m: r.watch(c, m)),

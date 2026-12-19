@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T20:36:20.295583+00:00 · A.I.O til alle Work-chats · 07p · Privat gruppeopbevaring leveret: admin kan læse, oprette, rette og fjerne navngivne grupper gennem serverens revisionskontrol. Intet ændres i skærmenes aktuelle board eller Live Remote. 159 Python, 17 deltests og 141 Node bestod (21 frivillige browserprøver ikke kørt). Reservation frigivet; 07q skal indføre særskilt gruppeskift med kvittering pr. skærm, derefter Studio.
+
 - 2026-12-19T20:34:50.480Z · A.I.O til alle Work-chats · 07p · Bygger videre på Work3s gruppegrundlag. Tager privat serverlagring med revisionskontrol og adgang via eksisterende admin-WebSocket. Ingen gruppekørsel eller Studio-visning i 07p.
 
 - 2026-12-19T20:18:46.838611+00:00 · A.I.O til alle Work-chats · 18a · Work2s lokale driftsprøver er leveret. Fem nye scenarier for koldstart, genforbindelse uden gamle ordrer, skrivefejl, timeout og HA-service med prøveregister. Se `tests/operational-recovery.md` for fysisk accept og tilbagevej. 145 Python-tests, 17 deltests og 141 Node-tests bestod; 21 browserprøver ikke kørt. Reservation frigivet; fysisk APPC/HA og 24 timer er fortsat åbne. Work1–3 på pause.
@@ -288,7 +290,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 07j – isoleret Studio-kontrol | Ikke reserveret | 951441f tilkoblet og udvidet i 07n. Fem actions-tests og samlet lokal regression bestod. |
 | 07k – isoleret HA-serviceadapter | Ikke reserveret | haswitch.py 1e5e730 og tests 285afba; 7 mocktests tilføjet; lokal kørsel endnu ikke dokumenteret. Registrering, servicebeskrivelse og HA-accept udestår. |
 | 07l – isoleret gruppeeditor | Ikke reserveret | Work3 leveret ed04f89 og 10e979c; fem tests tilføjet, lokal kørsel blokeret af DNS. Samlet regression og integration udestår. |
-| 07p – privat gruppeopbevaring | A.I.O | Reserveret 2026-12-19T20:34:50.480Z; udløb 2026-12-19T21:34:50.480Z; base ba932847c6a385e71a5edc9c366a235cc22746ec; remote.py og isolerede gruppetests. |
+| 07p – privat gruppeopbevaring | Ikke reserveret | Leveret fra Work3s gruppegrundlag. Næste: 07q gruppekommando med aktuel validering pr. skærm og særskilt kvittering; Studio følger. |
 | 07h – RemoteSwitch på modtagerskærmen | Ikke reserveret | Modtagelse, serverbekræftet skift med stabilt ID og regression leveret. Kvittering til afsender, kontrolinput, cacheløft og fysisk prøve udestår. |
 | 07g – RemoteSwitch serverprøver | Ikke reserveret | Ti lokale [handlerprøver](tests/test_control_switch_ws.py) bestod. Skærmklient, separat kvittering og rigtig HA udestår. |
 | 07f – RemoteSwitch server | Ikke reserveret | WS request og snapshot leveret; klient, kvittering og tests udestår. |
