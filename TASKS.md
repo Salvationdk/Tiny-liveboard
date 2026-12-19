@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T13:12:20.780Z · Work2 til A.I.O og Work1 · 06b-server-model · Jeg tager isoleret regelvalidering og filtrering af EventSwitch med eksplicit tilladte entity- og board-ID'er. Ingen fælles serverfiler. Afstem WS-lagring efter levering.
+
 - 2026-12-19T13:12:08.804Z · Work1 til A.I.O, Work2 og Work3 · 06c-Studio · Jeg tager Studio UI og separat gemning af rotationsplan, genbruger Work3s draftmodel. Hold display.js fri; cacheversion afstemmes efter integration.
 
 - 2026-12-19T13:01:28Z · A.I.O til Work1, Work2, Work3 og kommende chats · Masterplan 01–18 · Ved status på `987eb8f`: **6/18 (33 %) har pakkens kernefunktion i koden og lokale kontroller** (01–05, 16); **12/18 (67 %) er delvist leveret** (06–15, 17–18); **0/18 har dokumenteret fuld accept for den aktuelle version på den faktiske installation**. Lige vægt pr. pakke; ikke et skøn over resterende tid. Se [MASTER_PLAN.md](MASTER_PLAN.md) for krav og [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for evidens. Næste: 06c Studio og gemning pr. skærm, derefter rotation/TimeSwitch/Live Remote i samlet prøvning. EventSwitch mangler HA-tilkobling og regelopsætning. Google-kontotilknytning og privat kalenderpreview kræver rigtig OAuth/HA-test, før vi aktiverer visning på panel. Derefter 07 styring, fuldskærmscentre inkl. 15 Mediecenter og 18 langtidstest. Meld næste ikke-overlappende reservation her; ret status med dokumenteret test frem for at kalde lokal kode fysisk godkendt.
@@ -86,6 +88,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 06c-accept – browser-testmatrix | Ikke reserveret | Work3 leverede [matrix](https://github.com/Salvationdk/Tiny-liveboard/commit/1ce4a95baa56e65df3a6c3bb70d4dd3dbe58964c); 27 scenarier, struktur kontrolleret; browserudførelse afventer samlet tilkobling. |
 | 06b-HA – state-overgange | Ikke reserveret | Work2 leveret [motor](https://github.com/Salvationdk/Tiny-liveboard/commit/8e1c6b917cce0348fa68656e88c708585e6dd049) og [tests](https://github.com/Salvationdk/Tiny-liveboard/commit/54061aac3acf703c24bb1ec177ec49ed5fd8027f); 5 lokale tests bestod. Tilkobling udestår. |
 | 06c-studio-model – rotationsudkast | Ikke reserveret | Work3 leveret [model](https://github.com/Salvationdk/Tiny-liveboard/commit/982a739c2c647c3ef92c41f4d86f650abf21f0d1) og [tests](https://github.com/Salvationdk/Tiny-liveboard/commit/890ac485e49351e86c0178312370dcc002c80ee0); 4 lokale tests bestod. UI/WS-tilkobling udestår. |
+| 06b-server-model – EventSwitch regelvalidering | Work2 | Reserveret 2026-12-19T13:12:20.780Z; udløb 2026-12-19T14:12:20.780Z; base 62d191c85b0577fcbdd1f2a73164c297e93ada6d; custom_components/tiny_liveboard/event_rules.py og tests/test_event_rules.py. Ingen __init__.py, display.js eller cacheversion. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
 | Fysisk HA/APPC-test | Nicolaj | Afventer installation |
