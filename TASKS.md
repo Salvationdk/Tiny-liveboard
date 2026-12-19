@@ -45,7 +45,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 | 05b – manuelt skift | Ikke reserveret | Leveret af A.I.O i 0.1.68: menu, afgrænset swipe og tilbage til automatisk valg. Fysisk test udestår. |
 | 06a – rotationsgrundlag | Ikke reserveret | Isoleret motor leveret af Work1 ([commit](https://github.com/Salvationdk/Tiny-liveboard/commit/8ce2492728ff4468e08fedc17f3312e708fa0352)); 6 Node-tests bestod. Tilkobling, lagring og fysisk test udestår. |
 | 06b – EventSwitch motor | Work2 | Reserveret 2026-12-19T12:40:28.578Z; udløb 2026-12-19T13:40:28.578Z; base 0a7f0122b2e06fbbc8a477418de5926451c11fa7; custom_components/tiny_liveboard/frontend/event-switch.js og tests/event-switch.test.mjs. Ingen display.js eller cacheversion. |
-| 06c–07 – rotationstilkobling og kontrolcenter | Ikke tildelt | Rotationstilkobling kan udvikles parallelt; EventSwitch-tilkobling afventer 06b. |
+| 06c – rotationstilkobling | Work1 | Reserveret 2026-12-19T12:41:04.311Z; udløb 2026-12-19T13:41:04.311Z; base df2ddf658d1ce231eb190d9de2900542afaf6616; frontend/display.js, rotation.js, tests/rotation.test.mjs. Cacheversion afstemmes særskilt. |
+| 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
 | Fysisk HA/APPC-test | Nicolaj | Afventer installation |
 
