@@ -1,5 +1,11 @@
 # Udviklingsstatus
 
+## Efter 0.1.68 · 06d: regression af samlet skiftelogik
+
+Tre prøver af de faktiske displaymetoder med simuleret Home Assistant-forbindelse og kontrolleret tid verificerer, at EventSwitch afbryder rotation og ved udløb bruger den nu gældende TimeSwitch; at Live Remote og manuelt valg kasserer hændelser i stedet for at sætte dem i kø; og at et afvist skift ikke vises, heller ikke ved genforbindelse, før en frisk autoriseret konfiguration og reel state-overgang er modtaget.
+
+På `931ace8` plus de tre nye prøver bestod 71 Python-tests, 10 deltests og 101 Node-tests (inklusive fem særskilte widgetprøver i Chromium 138). Statisk kontrol: 0 fejl. Dette er ikke udførelse af hele browsermatrixen eller fysisk HA/APPC-accept. Ingen runtime- eller cacheændringer. Efter 07c skal den samlede kode genprøves før et koordineret cacheløft.
+
 ## Efter 0.1.68 · 06c-klient: hærdet rotationsafspilning
 
 Bekræftet rotation bevares ved almindelig genlæsning, men ikke når profilen forsvinder fra den filtrerede konfiguration. Serverafvisninger gentages ikke på hvert tick; Live Remote og eksplicitte valg kan holde rotationen tilbage. 59 Python-tests, 10 deltests, 78 Node-tests og statiske kontroller bestod. Work1s serverlagring er inkluderet i regressionen; delpakken ændrer ikke serverens kode eller cacheversion. Studio og fysisk accept udestår.
