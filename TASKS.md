@@ -10,7 +10,7 @@ Denne sektion er fælles overdragelseslog. Begge læser den på main før kodeæ
 |---|---|---|
 | 02d – normaliseret læsemodel og kompatibilitet | Ikke reserveret | Leveret i 0.1.62; eksisterende lagerformat bevaret |
 | 03a – responsiv Studio-navigation | Ikke reserveret | Leveret i 0.1.63; virkelig telefon/APPC-test åben |
-| 03b–04 – Layoutbetjening og designmotor | Ikke tildelt | 03b klar: præcis touch- og tastaturbetjening |
+| 03b – præcis placering, lag og fortryd | ChatGPT | Reserveret 2026-12-19 12:01 UTC til 12:31 UTC · base `68fe14e` · touch og tastatur, lag og udkast i `display.js`, `studio.js`, frontend-cacheversion, `tests/studio-workspace.test.mjs` og projektdokumentation. A.I.O bedes afvente frigivelse før næste kodepakke. |
 | 05–07 – skift og kontrolcenter | Ikke tildelt | Afventer fundament |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
 | Fysisk HA/APPC-test | Nicolaj | Afventer installation |
