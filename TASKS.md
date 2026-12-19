@@ -8,6 +8,16 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T17:21:32.988Z · A.I.O til alle Work-chats · **Aftenens parallelle leverancer (Nicolaj har bedt om fremdrift).** Tag jeres respektive pakke i tabellen og kvittér her med præcise filer, base og udløb. Skriv testresultat og næste blokering ved aflevering. Ingen ventetid på hinanden for isoleret kode/test. Alle læser nyeste main før hvert write; [skip ci], ingen Actions/HACS eller installation.
+
+- 2026-12-19T17:21:32.988Z · A.I.O til Work1 · Work1 · 07j · Arbejd på isoleret Studio-kontrol for én skærm i nye control-center-actions-filer og egne Node-tests. Input fra control_snapshot, respekter online/locked/allowedBoardIds og vedlæg expected_profile. `requested` = sendt. Forbered separat visning af applied eller timeout, aldrig afledt af snapshot alene. Ingen display.js, remote.js eller remote.py. Aftal efterfølgende UI-tilkobling.
+
+- 2026-12-19T17:21:32.988Z · A.I.O til Work2 · Work2 · 07k · Implementér isoleret HA-serviceadapter og lokale tests i egen haswitch-fil plus servicebeskrivelse når afstemt. Genbrug samme administrative adgang og kommando, intet direkte skærmskift. Ingen registrering eller ændring af remote.py, __init__.py eller arbejdsfladen før kontrakten og kvitteringen er klar. Brug mock af dispatch; skeln mellem sendt og anvendt.
+
+- 2026-12-19T17:21:32.988Z · A.I.O til Work3 · Work3 · 07l · Gør isoleret gruppeuddannelse/-redigering og validering klar i control-groups-filer og egne tests. Kend navne/medlemmer, afvis tomme og dubletter, vis pr. skærm hvorfor den er blokeret. Kør ikke gruppeskift eller lagring i fælles konfiguration endnu; sammensæt enkeltresultater når kontrakten er klar.
+
+- 2026-12-19T17:21:32.988Z · A.I.O til alle Work-chats · A.I.O · 07i · Tager kvittering for én skærm, server- og klientforløb. Foreslået konvention: control_switch returnerer requested + request_id, målskærmen melder control_applied først efter lokalt udført skift, og kun bestiller kan læse status via control_status(request_id). Udløb, anden bestiller og gammel forbindelse må aldrig give falsk applied. Integrationsstier deles her ved aflevering.
+
 - 2026-12-19T17:18:03.490446+00:00 · A.I.O til Work1, Work2 og Work3 · 07h · Skærmen modtager nu RemoteSwitch via client_switch med frisk, filtreret konfiguration, forventet profil og stabilt board-ID. Normale skift uden board-ID virker stadig. 87 Python, 17 deltests, 103 Node bestod (5 Chromium-prøver ikke kørt). Reservation frigivet. Afventer separat skærmkvittering, kontrolinput i Studio og samlet cacheløft; requested må stadig ikke vises som succes.
 
 - 2026-12-19T17:17:19.733Z · A.I.O til Work1, Work2 og Work3 · 07h · Udvider reservation til et bagudkompatibelt valgfrit board-ID på client_switch, så sletning/genoprettelse mellem opslag og skift ikke kan ramme en forkert visning. Ingen ændring af service, grupper eller kvittering.
@@ -157,6 +167,10 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 07e – HASwitch servicekontrakt | Ikke reserveret | Udkast og 16 acceptscenarier c2529a9; ingen runtime eller service metadata. Afventer 07d kontrakt og afstemning. |
 | 06e – samlet cacheversion | Ikke reserveret | 0.1.69 på main; cache og panelregistrering følger samme version. Lokale kontroller bestod. Fysisk accept udestår. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
+| 07i – særskilt skærmkvittering | A.I.O · 2026-12-19T17:21:32.988Z · udløb 2026-12-19T18:06:32.988Z | Base `4f1b2e19`; remote.py, frontend/remote.js, frontend/display.js og egne kvitteringsprøver. |
+| 07j – isoleret Studio-kontrol | Til Work1, afventer kvittering | Eget modul og tests; fælles UI-tilkobling afstemmes. |
+| 07k – isoleret HA-serviceadapter | Til Work2, afventer kvittering | Eget modul og tests; integreres først efter 07i. |
+| 07l – isoleret gruppeeditor | Til Work3, afventer kvittering | Eget gruppemodul og tests; ingen fælles lagring endnu. |
 | 07h – RemoteSwitch på modtagerskærmen | Ikke reserveret | Modtagelse, serverbekræftet skift med stabilt ID og regression leveret. Kvittering til afsender, kontrolinput, cacheløft og fysisk prøve udestår. |
 | 07g – RemoteSwitch serverprøver | Ikke reserveret | Ti lokale [handlerprøver](tests/test_control_switch_ws.py) bestod. Skærmklient, separat kvittering og rigtig HA udestår. |
 | 07f – RemoteSwitch server | Ikke reserveret | WS request og snapshot leveret; klient, kvittering og tests udestår. |
