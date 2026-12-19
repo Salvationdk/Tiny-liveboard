@@ -1,3 +1,5 @@
+import {controlCenterModel} from "./control-center-model.js?v=0.1.68";
+import {controlCenterView} from "./control-center-view.js?v=0.1.68";
 import {resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.68";
 export {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale};
 import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.68";
@@ -2419,6 +2421,10 @@ for(const [v,label] of [["","Faktisk skærm"],["1920x1080","16:9 · TV"],["1280x
 simulatedSize.onchange=()=>queuePreview();
 previewControls.append(targetLabel,simulatedSize,updateTargets,remoteButton,cancelButton);
 dimensions.className="studio-preview-dimensions";
+const controlOverview=document.createElement("div");
+controlOverview.setAttribute("aria-live","polite");
+controlOverview.textContent="Hent skærme for at se status.";
+let overviewRows=null;
 let targets=[],initialTargets=true,previewFrame=0,previewSignature="",sentSignature="",remoteEdit=null,remoteOriginal=null,templateGallery;
 const pickedTarget=()=>targets.find(row=>row.device===target.value);
 const queuePreview=()=>{
@@ -2483,6 +2489,8 @@ const updateSelection=()=>{
   captionLabel.hidden=!editing;
   remoteCaption.disabled=editing&&!remoteEdit.token;
   naming.hidden=editing||!row;
+  controlOverview.hidden=editing;
+  if(overviewRows!==null)controlOverview.replaceChildren(controlCenterView(controlCenterModel(overviewRows,boardReadModel(this.baseConfig))));
   const screenBoards=Object.keys(this.baseConfig.profiles||{}).map(name=>({id:liveboardId(this.baseConfig,name),title:boardLabel(name)})).filter(item=>item.id);
   const eventTarget=row&&!editing?row.device:"";
   rotationEditor.refresh(eventTarget,this.baseConfig,screenBoards);
@@ -2515,6 +2523,7 @@ updateTargets.onclick=async()=>{
   try{
     const rows=await this._hass.callWS({type:"tiny_liveboard/client_list"});
     if(!e.isConnected||remoteEdit)return;
+    overviewRows=rows;
     let selected=target.value;
     targets=rows.filter(row=>row.metrics?.viewport?.width>0&&row.metrics?.viewport?.height>0);
     if(initialTargets)selected=local?.device||targets.find(row=>row.primary)?.device||(targets.length===1?targets[0].device:selected);
@@ -2529,6 +2538,7 @@ updateTargets.onclick=async()=>{
     updateSelection();
     queuePreview();
   }catch{
+    overviewRows=null;controlOverview.textContent="Skærmstatus kunne ikke hentes.";
     remoteMessage.textContent="Skærmregistreringen kunne ikke hentes.";
   }finally{updateTargets.disabled=!!remoteEdit}
 };
@@ -2760,7 +2770,7 @@ googleSettings.append(openGoogleSettings);
 const tabs=[
   {name:"Layout",icon:"view-dashboard-outline",controls:[templatePanel,wallDesign,inspector,widgetPanel,layerPanel,group("Tema og layoutindstillinger",themePanel,newsStyle,captionLabel,settings)],live:true},
   {name:"Datakilder",icon:"database-outline",controls:[sourceSettings,calendarSettings,cameraSettings,command("Gem fælles datakilder",()=>saveLayout(true))]},
-  {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[group("Registreret skærm",naming),profileSettings,assignmentSettings,scheduleSettings,googleSettings,group("Skærmens drift",kl,dimLabel),group("Backup",backup),resetGroup,saveShared,help]},
+  {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[group("Kontrolcenter",controlOverview),group("Registreret skærm",naming),profileSettings,assignmentSettings,scheduleSettings,googleSettings,group("Skærmens drift",kl,dimLabel),group("Backup",backup),resetGroup,saveShared,help]},
   {name:"Diagnostik",icon:"information-outline",controls:[targetDiagnostics,diagnosticsPanel(frontendVersion,()=>this.watchCameraDiagnostics()),targetInfo,systemCheck,systemReport,monitorButton,monitor,checkDrive,driveReport],live:true},
 ];
 sourceSettings.open=true;

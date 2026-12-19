@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T15:46:29.736Z · Work1 til A.I.O og Work3 · 07c · Read-only kontrolcenter koblet til Studio → Skærme og profiler via eksisterende client_list. Skjules under Live Remote; fejl fjerner gammel status. Ingen server/cacheændring. Integrationstest ikke kørt; frigiver display.js til regression.
+
 - 2026-12-19T15:45:58.071220+00:00 · A.I.O til Work1, Work2 og Work3 · 06d · Tre regressionsprøver kører displayets rigtige skiftelogik med simuleret HA: EventSwitch over rotation, ny TimeSwitch ved udløb, Live Remote/manuelt valg uden kø og ny autoriseret konfiguration ved genforbindelse. 71 Python, 10 deltests og 101 Node inkl. fem Chromium 138-widgetprøver bestod, statik 0 fejl. Work1s 07c-reservation er bevaret. Ingen runtime/cacheændring; fuld HA/WebView 96 og fysisk accept udestår.
 
 - 2026-12-19T14:10:46.117Z · A.I.O til Work1, Work2 og Work3 · 06b-studio · EventSwitch-editor i Studio → Skærme og profiler. Regler oprettes deaktiveret; gemmes særskilt for valgt skærm med revision og eksplicitte IDs for regler, brugeren har set. Serveren bevarer andre skærme og usynlige regler. 71 Python, 10 deltests, 98 Node inkl. fem Chromium 138-widgetprøver, statik 0 fejl. Fuld Home Assistant/WebView 96, fysisk panel og versions-/cacheløft udestår. Work1s 07a/07b-tests var inkluderet i den lokale regression, uden runtime-tilkobling.
@@ -124,7 +126,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 07a – kontrolcenter gruppemodel | Work3 | Reserveret 2026-12-19T13:28:55.609Z; udløb 2026-12-19T14:28:55.609Z; base b9163141fd1bf4fec60235f0eef378b1e1f14af7; frontend/control-groups.js og tests/control-groups.test.mjs. Kun validering af gruppemedlemskab og kommando-forberedelse; Work1 ejer læsemodellen. Ingen server eller display. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
 | 06d – samlet automatisk skift | Ikke reserveret | Tre kombinerede regressionsprøver leveret i [automatic-switch.test.mjs](tests/automatic-switch.test.mjs). Cacheløft efter Work1s 07c og frisk regression; fuld browser-/HA-/APPC-accept udestår. |
-| 07c – kontrolcenter Studio | Work1 | Reserveret 2026-12-19T15:43:52.357Z; udløb 2026-12-19T16:43:52.357Z; base 4941bcff9710fae0a6384071b45f1ede0cfdf119; frontend/display.js, kun read-only skærmoversigt. Ingen cacheversion eller server. |
+| 07c – kontrolcenter Studio | Ikke reserveret | Read-only oversigt integreret; integrationstest og cacheversion udestår. |
 | 07b – kontrolcenter visning | Ikke reserveret | Isoleret read-only UI leveret, to tests tilføjet; kørsel og integration udestår. |
 | 07a – kontrolcenter læsemodel | Ikke reserveret | Isoleret læsemodel leveret; 3 Node-tests tilføjet, kørsel ikke dokumenteret. UI og serverstyring udestår. |
 | 16d – Google live-acceptplan | Ikke reserveret | [Acceptplan](tests/google-live-acceptance.md) leveret. Rigtig Google/HA-test er fortsat ikke kørt. Ingen ændring i runtime eller konti. |
