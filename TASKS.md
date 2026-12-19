@@ -9,7 +9,8 @@ Denne sektion er fælles overdragelseslog. Begge læser den på main før kodeæ
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
 | 02d – normaliseret læsemodel og kompatibilitet | Ikke reserveret | Leveret i 0.1.62; eksisterende lagerformat bevaret |
-| 03a – responsiv Studio-navigation | A.I.O | Reserveret 2026-12-19 11:59 UTC til 12:30 UTC · base `3a92a2a` · `display.js`, `studio.js`, frontend-cacheversion, tests og projektdokumentation |
+| 03a – responsiv Studio-navigation | Ikke reserveret | Leveret i 0.1.63; virkelig telefon/APPC-test åben |
+| 03b–04 – Layoutbetjening og designmotor | Ikke tildelt | 03b klar: præcis touch- og tastaturbetjening |
 | 05–07 – skift og kontrolcenter | Ikke tildelt | Afventer fundament |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
 | Fysisk HA/APPC-test | Nicolaj | Afventer installation |
@@ -27,6 +28,8 @@ Denne sektion er fælles overdragelseslog. Begge læser den på main før kodeæ
 - 2026-12-19: Fælles protokol etableret af ChatGPT efter Nicolajs ønske. Version 0.1.61 var udgangspunkt ved overdragelsen. Google-live-test må ikke blokere øvrige pakker.
 
 - 2026-12-19 · A.I.O · 02d afsluttet og reservation frigivet i denne leverancecommit (0.1.62). Ændrede `board-layout.js`, panelkald i `display.js`, frontend-cacheversion, `tests/profiles.test.mjs` og projektdokumentationen. 52 Python-tests, 10 deltests, 29 Node-tests og statiske kontroller bestod. Fysisk HA/APPC og reel Google OAuth udestår. Næste: 03a, responsiv Studio-navigation og redigering på smal skærm, med samme Live Remote Studio.
+
+- 2026-12-19 · A.I.O · 03a afsluttet og reservation frigivet i 0.1.63-leverancecommitten. Ændrede `display.js`, `studio.js`, cacheversion, `tests/studio-workspace.test.mjs` og projektdokumenterne. 52 Python-tests, 10 deltests, 32 Node-tests og statiske kontroller bestod. Ingen kørsel i reel browser, på HA eller på fysisk Android/APPC. Næste: 03b, præcis touch- og tastaturbetjening inden for samme editor.
 
 ## Google 16a–16c: konto, privat kalenderpreview og genforbindelse
 

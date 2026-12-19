@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 0.1.63 · pakke 03a: Studio på smalle skærme
+
+Åbn Layout og skift mellem **Forhåndsvisning** og **Indstillinger** på smalle flader. Samme udkast, gemmeknap og Live Remote-session fortsætter. På brede flader er visningerne fortsat side om side. En ugyldig widget åbner indstillinger ved gemning. Lokalt bestod 52 Python-tests, 10 deltests, 32 Node-tests samt statiske kontroller; visuel test i browser, fysisk telefon/APPC og reel HA er ikke udført.
+
 ## 0.1.62 · pakke 02d: fælles valg af visningsprofil
 
 Panelet bruger samme læsemodel til board-link, gammel profil, tidsplan og registreret skærm. Samme prioritet og fallback; et manglende board oprettes ikke igen, og læsemodellen ændrer ikke lagrede layouts eller Live Remote-patches. Lokalt bestod 52 Python-tests, 10 deltests, 29 Node-tests samt statiske kontroller. Fysisk HA/APPC-test udestår. Næste: 03a, responsiv betjening i Studio.

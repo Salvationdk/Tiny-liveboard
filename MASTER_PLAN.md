@@ -32,3 +32,5 @@ Se [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md), [TASKS.md](TASKS.md) og [DECI
 Status for pakke 16b: frivillig læseadgang til egen primære Google Kalender og privat forhåndsvisning i Studio er implementeret. Før visning på et panel: live OAuth-test, særskilt valg pr. board og skærmens adgangskontrol.
 
 Status 16c: Studio tilbyder fornyet samtykke ved afvist kalenderadgang, uden at frakoble kontoen. Se README om målgruppe og udløb; reel Google/HA-test er stadig åben.
+
+Status for pakke 03a: Studio kan på smalle flader vise forhåndsvisning og indstillinger én ad gangen uden at nulstille udkastet. Brede flader beholder den todelte editor. 03b fortsætter med touch, tastatur og præcis placering; fysisk telefon/APPC-test udestår.

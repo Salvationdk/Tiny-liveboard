@@ -72,13 +72,36 @@ export const studioCSS = `
   .studio-nav-select{display:block;width:100%;margin-top:3px}
   .studio-navigation-row{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
 }
-@media(max-width:660px){
-  .studio-card-grid{max-height:125px}
-  .studio-body{display:block;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
-  .studio-panel-stack,.studio-canvas{overflow:visible}
-  .studio-canvas{border:0}
-  .studio-body[data-layout="false"] .studio-canvas{display:none}
+.studio-compact-views{display:none}
+.editor[data-compact="true"] .studio-header{display:block}
+.editor[data-compact="true"] .studio-nav{display:none}
+.editor[data-compact="true"] .studio-nav-select{display:block;width:100%;margin:0;min-height:40px}
+.editor[data-compact="true"] .studio-navigation-row{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+.editor[data-compact="true"] .studio-preview-controls{
+  display:flex;flex-wrap:wrap;gap:4px;
 }
+.editor[data-compact="true"] .studio-preview-controls label,
+.editor[data-compact="true"] .studio-preview-controls>select{
+  flex:1 1 112px;width:auto;min-width:0;max-width:100%;
+}
+.editor[data-compact="true"] .studio-compact-views:not([hidden]){
+  display:flex;gap:4px;
+}
+.editor[data-compact="true"] .studio-compact-views>button{flex:1}
+.editor[data-compact="true"] .studio-compact-views>button[aria-pressed="true"]{
+  border-color:var(--tl-accent);background:var(--tl-accent);color:#101820;font-weight:700;
+}
+.editor[data-compact="true"] .studio-card-grid{max-height:125px}
+.editor[data-compact="true"] .studio-body{
+  grid-template-columns:minmax(0,1fr);
+}
+.editor[data-compact="true"] .studio-canvas{border:0}
+.editor[data-compact="true"] .studio-body[data-layout="false"]>.studio-canvas,
+.editor[data-compact="true"] .studio-body[data-layout="true"][data-view="controls"]>.studio-canvas,
+.editor[data-compact="true"] .studio-body[data-layout="true"][data-view="preview"]>.studio-panel-stack{
+  display:none;
+}
+.editor[data-compact="true"] .studio-actions{flex-wrap:wrap}
 @media(max-height:440px) and (min-width:661px){
   .studio-heading h2{font-size:12px}
   .studio-header{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2fr);gap:3px 8px}
@@ -90,3 +113,44 @@ export const studioCSS = `
   .editor details>summary{min-height:40px}
 }
 `;
+
+
+// Keep the same DOM and editor draft when changing the narrow workspace view.
+export function studioWorkspace(editor,body,canvas,panels,views,preview,controls,refresh){
+  let layout=false,view="preview";
+  const paint=()=>{
+    body.dataset.layout=String(layout);
+    body.dataset.view=view;
+    views.hidden=!layout;
+    preview.setAttribute("aria-pressed",String(view==="preview"));
+    controls.setAttribute("aria-pressed",String(view==="controls"));
+  };
+  const show=next=>{
+    if(!layout||(next!=="preview"&&next!=="controls")||next===view)return;
+    view=next;
+    paint();
+    refresh();
+  };
+  preview.onclick=()=>show("preview");
+  controls.onclick=()=>show("controls");
+  return {
+    show,
+    section(name){
+      layout=name==="Layout";
+      paint();
+      body.scrollTop=0;panels.scrollTop=0;canvas.scrollTop=0;
+    },
+    resize(){
+      const compact=String(editor.clientWidth>0&&editor.clientWidth<=660);
+      if(editor.dataset.compact===compact)return;
+      if(compact==="true"&&layout){
+        const focused=editor.getRootNode()?.activeElement;
+        if(focused&&panels.contains(focused))view="controls";
+        if(focused&&canvas.contains(focused))view="preview";
+        paint();
+      }
+      editor.dataset.compact=compact;
+      refresh();
+    },
+  };
+}

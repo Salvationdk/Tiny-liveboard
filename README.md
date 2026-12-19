@@ -23,6 +23,10 @@ profile: Køkken
 
 Højde angives i pixels fra 240 til 2400. `profile` er valgfri. Brug én aktiv visning af samme kamera pr. skærm, når videoforbruget skal holdes nede.
 
+### Brug Studio på telefonen
+
+Åbn **Layout**, og tryk **Forhåndsvisning** eller **Indstillinger** for at skifte visning på en smal skærm. Samme udkast og samme gemmeknap bruges i begge visninger. På en bred skærm er forhåndsvisning og indstillinger synlige samtidig.
+
 ### Omdøb et gemt LiveBoard
 
 Åbn **Studio → Skærme og profiler → Dashboardprofiler**, vælg en gemt profil, skriv et nyt visningsnavn, og tryk **Omdøb LiveBoard**. Knappen gemmer kun navnet. Selve profilnøglen er uændret, så tidligere links, Lovelace-opsætning, skærmvalg og tidsplaner fortsat virker. Hvis en editor var åben på en anden enhed, kan den skulle genåbnes før næste gemning.
