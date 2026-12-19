@@ -108,6 +108,55 @@ class GoogleLink:
                 "confirm_email": staged.get("email", ""),
                 "redirect": row.get("client", {}).get("redirect", "")}
 
+    @staticmethod
+    def _display_revision(row):
+        revision = row.get("display_revision", 0)
+        return revision if type(revision) is int and revision >= 0 else 0
+
+    @staticmethod
+    def _display_id(value):
+        return isinstance(value, str) and re.fullmatch(r"[a-f0-9]{32}", value) is not None
+
+    def calendar_display_settings(self, owner):
+        """Return safe settings only to the owner's authenticated admin view."""
+        row = self._data.get(owner, {})
+        safe = {"revision": self._display_revision(row), "enabled": False}
+        grant, account = row.get("display_grant"), row.get("account", {})
+        subject = account.get("subject")
+        if (isinstance(grant, dict) and isinstance(subject, str) and subject
+                and account.get("calendar_read") is True and grant.get("subject") == subject
+                and self._display_id(grant.get("board_id")) and self._display_id(grant.get("device_id"))):
+            safe.update(enabled=True, board_id=grant["board_id"], device_id=grant["device_id"])
+        return safe
+
+    async def set_calendar_display(self, owner, *, expected_revision, enabled,
+                                   can_use_target, board_id=None, device_id=None):
+        """Private settings write; the caller must authorize HA owner and target."""
+        async with self.lock:
+            row = self._data.get(owner)
+            if row is None:
+                raise GoogleLinkError("Knyt først din Google-konto til Studio.")
+            revision = self._display_revision(row)
+            if type(expected_revision) is not int or expected_revision != revision:
+                raise GoogleLinkError("Kalendervalget er ændret. Genindlæs og prøv igen.")
+            if type(enabled) is not bool:
+                raise GoogleLinkError("Kalendervalget er ugyldigt.")
+            proposed = {**row, "display_revision": revision + 1}
+            if enabled:
+                account = row.get("account", {})
+                subject = account.get("subject")
+                if account.get("calendar_read") is not True or not isinstance(subject, str) or not subject:
+                    raise GoogleLinkError("Godkend først læseadgang til din Google Kalender.")
+                if (not self._display_id(board_id) or not self._display_id(device_id)
+                        or can_use_target(owner, board_id, device_id) is not True):
+                    raise GoogleLinkError("Vælg en registreret skærm og et LiveBoard, du har adgang til.")
+                # Copy only the confirmed subject and exact target, never event data.
+                proposed["display_grant"] = {"subject": subject, "board_id": board_id, "device_id": device_id}
+            else:
+                proposed.pop("display_grant", None)
+            await self._save(owner, proposed)
+            return self.calendar_display_settings(owner)
+
     async def configure(self, owner, client_id, secret, redirect):
         client = validate_client(client_id, secret, redirect)
         async with self.lock:
@@ -116,7 +165,10 @@ class GoogleLink:
                 raise GoogleLinkError("Frakobl den eksisterende Google-konto først.")
             if owner not in self._data and len(self._data) >= 16:
                 raise GoogleLinkError("Der er ikke plads til flere kontotilknytninger.")
-            await self._save(owner, {"client": client})
+            configured = {"client": client}
+            if "display_revision" in row:
+                configured["display_revision"] = self._display_revision(row) + 1
+            await self._save(owner, configured)
             self.pending.pop(owner, None)
 
     async def begin(self, owner, calendar=False):
@@ -281,7 +333,10 @@ class GoogleLink:
             account = row.get("account")
             if not account:
                 raise GoogleLinkError("Der er ingen tilknyttet Google-konto.")
-            await self._save(owner, {"client": row["client"]})
+            cleared = {"client": row["client"]}
+            if "display_revision" in row:
+                cleared["display_revision"] = self._display_revision(row) + 1
+            await self._save(owner, cleared)
             self.pending.pop(owner, None)
             return await self._revoke(account)
 

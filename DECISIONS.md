@@ -37,3 +37,5 @@
 - **07i adskiller anmodning og kvittering.** Status er pr. anmodning/bestiller og kortlivet. Vent højst 15 s på skærmens kvittering, og vis ved udløb "ikke bekræftet"; genindlæs skærmens status før genforsøg. Ukorreleret, gammel eller genforbundet skærm må ikke bekræfte en tidligere anmodning.
 
 - **Google 17a bruger privat og eksplicit tildeling.** Intet offentliggøres via gemte layouts, eksport eller almindelig Google-login. Første panelvariant er optaget-tider uden titler, kun på én valgt board/skærm-kombination for samme HA-/Google-ejer; dette kan senere udvides med særskilt valg om detaljer og deling. Fremtidigt serverkald kontrollerer aktuel skærm og samtykke igen efter afventet Google-svar.
+
+- **Google 17b gemmer kun særskilt, revisionsstyret panelvalg.** Serveren bestemmer Google-ejer fra HA-login og matcher LiveBoard og registreret skærm. Ukendt revision eller skærm tilhørende en anden bruger afvises. Frakobling sletter tildelingen og ugyldiggør gamle kladder. Konto- og aftaledata er ikke del af svaret for indstillinger.

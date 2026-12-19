@@ -1,6 +1,13 @@
 # Udviklingsstatus
 
 
+
+## Efter 0.1.71 · 17b: privat tildeling af Google Kalender-visning
+
+Kalendervisning kan aktiveres eller fjernes via dedikerede admin-handlinger i den eksisterende Google WebSocket. Tildelingen er som standard slået fra og ligger udelukkende i integrationens private Google-lager, ikke i layout eller eksport. Gemning håndhæver aktuel revision, aktiv administrator, kontosamtykke og den samme ejers registrerede skærm. Afkobling sletter tildelingen; hellere kræve nyt valg end genaktivere efter frakobling. Svar indeholder kun revision, status og valgte board-/skærm-ID'er.
+
+126 Python-tests, 17 deltests, 141 Node-tests og statisk kontrol bestod. 21 opt-in browserprøver ikke kørt i denne runde. Der er endnu ingen Studio-knap, visningsendpoint, rigtig Google-prøve, installation eller ændring af frontendversion.
+
 ## 0.1.71 · Mediecenter, redigerbart mediekort og Lovelace-forhåndsvisning
 
 Work1s 08b, 15a og 15b er samlet med 15c i samme frontendversion. Vælg en tilgængelig afspiller i Studio-mediecentret for at indsætte et almindeligt mediekort i layoutudkastet. Kortet kan flyttes og fortrydes. Det gemmes og afspilles ikke automatisk; indsættelse er blokeret under Live Remote og ved mistet adgang. Skift mellem fuldskærm og Studio bevarer ellers udkastet. Manifest, panelregistrering og frontend-cache er synkroniseret; APPC-adresselåsens version 3 er uændret.

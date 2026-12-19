@@ -267,3 +267,144 @@ def test_calendar_reconnect_preserves_account_and_rejects_other_identity():
         assert not service.status("other-admin")["linked"]
 
     asyncio.run(run())
+
+
+DISPLAY_BOARD, DISPLAY_DEVICE = "a" * 32, "b" * 32
+
+
+def display_allowed(owner, board, device):
+    return (owner, board, device) == ("admin", DISPLAY_BOARD, DISPLAY_DEVICE)
+
+
+async def linked_for_display(service, provider):
+    await service.configure("admin", "example.apps.googleusercontent.com", "client-secret", callback)
+    start = await service.begin("admin", calendar=True)
+    provider.scopes = module["SCOPE"] + " " + module["CALENDAR_SCOPE"]
+    assert await service.complete(parse_qs(urlsplit(start).query)["state"][0], "code", "", admin)
+    await service.confirm("admin")
+
+
+def test_display_grant_stays_in_private_store_and_can_be_removed():
+    async def run():
+        store, provider = Store(), Provider()
+        service = GoogleLink(store, provider)
+        assert service.calendar_display_settings("admin") == {"enabled": False, "revision": 0}
+        await linked_for_display(service, provider)
+        saved = await service.set_calendar_display(
+            "admin", expected_revision=0, enabled=True, board_id=DISPLAY_BOARD,
+            device_id=DISPLAY_DEVICE, can_use_target=display_allowed,
+        )
+        assert saved == {"enabled": True, "revision": 1, "board_id": DISPLAY_BOARD,
+                         "device_id": DISPLAY_DEVICE}
+        assert "display_grant" not in service.status("admin")
+        assert "123" not in repr(saved) and "private-token" not in repr(saved)
+        assert service.calendar_display_settings("other") == {"enabled": False, "revision": 0}
+        restored = GoogleLink(store, provider)
+        await restored.load()
+        assert restored.calendar_display_settings("admin") == saved
+        disabled = await restored.set_calendar_display(
+            "admin", expected_revision=1, enabled=False, can_use_target=display_allowed,
+        )
+        assert disabled == {"enabled": False, "revision": 2}
+        assert "display_grant" not in store.state["owners"]["admin"]
+    asyncio.run(run())
+
+
+def test_display_grant_rejects_stale_draft_and_unauthorized_target():
+    async def run():
+        store, provider = Store(), Provider()
+        service = GoogleLink(store, provider)
+        await linked_for_display(service, provider)
+        before = store.state
+        for kwargs in ({"expected_revision": 9}, {"expected_revision": False},
+                       {"board_id": "wrong"}, {"device_id": "c" * 32},
+                       {"can_use_target": lambda *_: 1}):
+            args = dict(expected_revision=0, enabled=True, board_id=DISPLAY_BOARD,
+                        device_id=DISPLAY_DEVICE, can_use_target=display_allowed)
+            with pytest.raises(LinkError):
+                await service.set_calendar_display("admin", **(args | kwargs))
+            assert store.state is before
+    asyncio.run(run())
+
+
+def test_disconnect_erases_grant_and_old_revision_cannot_reenable_same_account():
+    async def run():
+        store, provider = Store(), Provider()
+        service = GoogleLink(store, provider)
+        await linked_for_display(service, provider)
+        await service.set_calendar_display(
+            "admin", expected_revision=0, enabled=True, board_id=DISPLAY_BOARD,
+            device_id=DISPLAY_DEVICE, can_use_target=display_allowed,
+        )
+        await service.disconnect("admin")
+        assert service.calendar_display_settings("admin") == {"enabled": False, "revision": 2}
+        await linked_for_display(service, provider)
+        with pytest.raises(LinkError):
+            await service.set_calendar_display(
+                "admin", expected_revision=1, enabled=True, board_id=DISPLAY_BOARD,
+                device_id=DISPLAY_DEVICE, can_use_target=display_allowed,
+            )
+        assert service.calendar_display_settings("admin") == {"enabled": False, "revision": 3}
+    asyncio.run(run())
+
+
+def test_display_requires_current_calendar_permission_and_does_not_save_on_write_failure():
+    async def run():
+        store, provider = Store(), Provider()
+        service = GoogleLink(store, provider)
+        await service.configure("admin", "example.apps.googleusercontent.com", "client-secret", callback)
+        args = dict(expected_revision=0, enabled=True, board_id=DISPLAY_BOARD,
+                    device_id=DISPLAY_DEVICE, can_use_target=display_allowed)
+        with pytest.raises(LinkError, match="Google Kalender"):
+            await service.set_calendar_display("admin", **args)
+        await linked_for_display(service, provider)
+        before = store.state
+        async def fail(_):
+            raise OSError("private path")
+        store.async_save = fail
+        with pytest.raises(LinkError, match="ikke gemmes"):
+            await service.set_calendar_display("admin", **args)
+        assert store.state is before
+        assert service.calendar_display_settings("admin") == {"enabled": False, "revision": 0}
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(("active", "admin_user", "device_owner", "permitted"), [
+    (True, True, "admin", True),
+    (False, True, "admin", False),
+    (True, False, "admin", False),
+    (True, True, "another-owner", False),
+])
+def test_display_websocket_uses_live_admin_and_registered_owner(active, admin_user, device_owner, permitted):
+    import ast
+    from types import SimpleNamespace
+    source = Path(__file__).resolve().parents[1] / "custom_components/tiny_liveboard/__init__.py"
+    command = next(node for node in ast.parse(source.read_text()).body
+                   if getattr(node, "name", "") == "google_calendar_display_command")
+    namespace = {"DOMAIN": "tiny_liveboard", "LIVEBOARD_IDS": "_liveboard_ids",
+                 "GoogleLinkError": LinkError, "allowed_profile": lambda config, user, name: name == "Day"}
+    exec(compile(ast.Module(body=[command], type_ignores=[]), str(source), "exec"), namespace)
+    async def run():
+        store, provider = Store(), Provider()
+        service = GoogleLink(store, provider)
+        await linked_for_display(service, provider)
+        responses, errors = [], []
+        async def auth(owner):
+            assert owner == "admin"
+            return SimpleNamespace(is_active=active, is_admin=admin_user)
+        hass = SimpleNamespace(auth=SimpleNamespace(async_get_user=auth), data={"tiny_liveboard": {
+            "config": {"_liveboard_ids": {"Day": DISPLAY_BOARD}},
+            "remote": SimpleNamespace(devices={DISPLAY_DEVICE: {"owner": device_owner}}),
+            "save_lock": asyncio.Lock(),
+        }})
+        connection = SimpleNamespace(user=SimpleNamespace(id="admin"),
+                                     send_result=lambda *args: responses.append(args),
+                                     send_error=lambda *args: errors.append(args))
+        await namespace["google_calendar_display_command"](hass, connection, service, {
+            "id": 8, "action": "display_configure", "display_enabled": True, "display_revision": 0,
+            "display_board": DISPLAY_BOARD, "display_device": DISPLAY_DEVICE,
+        })
+        assert bool(responses) is permitted
+        assert bool(errors) is not permitted
+        assert service.calendar_display_settings("admin")["enabled"] is permitted
+    asyncio.run(run())

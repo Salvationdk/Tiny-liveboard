@@ -535,7 +535,12 @@ class GoogleLinkCallback(HomeAssistantView):
 
 @websocket_api.websocket_command({
     vol.Required("type"): "tiny_liveboard/google_link",
-    vol.Required("action"): vol.In(("status", "configure", "begin", "begin_calendar", "calendar_preview", "confirm", "cancel", "disconnect")),
+    vol.Required("action"): vol.In(("status", "configure", "begin", "begin_calendar", "calendar_preview",
+                                     "confirm", "cancel", "disconnect", "display_status", "display_configure")),
+    vol.Optional("display_revision"): vol.All(int, vol.Range(min=0)),
+    vol.Optional("display_enabled"): bool,
+    vol.Optional("display_board"): vol.Match(r"^[0-9a-f]{32}\Z"),
+    vol.Optional("display_device"): vol.Match(r"^[0-9a-f]{32}\Z"),
     vol.Optional("client_id", default=""): vol.All(str, vol.Length(max=260)),
     vol.Optional("secret", default=""): vol.All(str, vol.Length(max=256)),
     vol.Optional("redirect", default=""): vol.All(str, vol.Length(max=512)),
@@ -548,6 +553,9 @@ async def google_link_command(hass, connection, msg):
         connection.send_error(msg["id"], "google_unavailable", "Google-indstillingerne er ikke tilgængelige.")
         return
     owner, action = connection.user.id, msg["action"]
+    if action in ("display_status", "display_configure"):
+        await google_calendar_display_command(hass, connection, service, msg)
+        return
     result = {}
     try:
         if action == "configure":
@@ -567,6 +575,36 @@ async def google_link_command(hass, connection, msg):
         connection.send_error(msg["id"], code, str(error))
         return
     connection.send_result(msg["id"], {**service.status(owner), **result})
+
+
+async def google_calendar_display_command(hass, connection, service, msg):
+    owner = connection.user.id
+    user = await hass.auth.async_get_user(owner)
+    if not (user and user.is_active and user.is_admin):
+        connection.send_error(msg["id"], "unauthorized", "Kun den aktive ejer kan vælge kalendervisning.")
+        return
+    try:
+        if msg["action"] == "display_status":
+            result = service.calendar_display_settings(owner)
+        else:
+            data = hass.data[DOMAIN]
+            async with data["save_lock"]:
+                def can_use_target(expected_owner, board_id, device_id):
+                    record = data["remote"].devices.get(device_id)
+                    config = data["config"]
+                    name = next((name for name, bid in config.get(LIVEBOARD_IDS, {}).items()
+                                 if bid == board_id), "")
+                    return bool(expected_owner == owner and record and record.get("owner") == owner
+                                and name and allowed_profile(config, user, name))
+                result = await service.set_calendar_display(
+                    owner, expected_revision=msg.get("display_revision"),
+                    enabled=msg.get("display_enabled"), board_id=msg.get("display_board"),
+                    device_id=msg.get("display_device"), can_use_target=can_use_target,
+                )
+    except GoogleLinkError as error:
+        connection.send_error(msg["id"], "google_link", str(error))
+        return
+    connection.send_result(msg["id"], {"calendar_display": result})
 
 
 @websocket_api.websocket_command({
