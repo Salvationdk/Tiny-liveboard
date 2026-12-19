@@ -1,10 +1,8 @@
-# HASwitch – proposed service contract (07e)
+# HASwitch – service contract and acceptance
 
-Draft, not a registered HA action. Confirm with 07d before exposing the action.
+Runtime registration is implemented as response-only actions. `tiny_liveboard.switch_board` requires `device`, `board_id` and `expected_profile`. Pass the returned `request_id` to `tiny_liveboard.switch_status` as the original requester. A request returns `requested`; only the current screen can acknowledge `applied`. No arbitrary entity or service execution. Group fan-out is separate.
 
-Proposed action: `tiny_liveboard.switch_board`, fields `device` (registered device ID), `board` (stable board ID), `expected_profile` (optional compare-and-switch precondition). No arbitrary entity or service execution. Group fan-out is a separate operation; do not silently treat an unknown device as a group.
-
-Authorization: resolve the HA service call context on the server. An identified non-admin must not control another owner's screen. An automation without a user ID must use an explicitly defined trusted automation policy; absent that policy, deny. Always resolve the target owner and check current board access. Reject offline targets and active Live Remote sessions. Reuse 07d's decision model and existing confirmed switch path; no direct frontend mutation. Do not persist a manual assignment unless explicitly requested by a separate action.
+The actual Home Assistant call context must resolve to an active administrator. Anonymous, missing, or inactive contexts are denied. Board access is additionally checked for the target screen. Offline targets and active Live Remote sessions are rejected. The request does not save a permanent assignment.
 
 ## Acceptance matrix
 
@@ -27,4 +25,4 @@ Authorization: resolve the HA service call context on the server. An identified 
 | H15 | Existing client switch and Studio | Regression-free |
 | H16 | Actual HA automation with authorized context | Confirm result on physical screen |
 
-All scenarios pending execution. Service metadata must not be exposed until runtime registration and authorization are implemented. Android 9 / WebView 96 and existing Studio remain unchanged.
+The adapter, remote switch and reconnect are covered by local automated tests (see [18a](operational-recovery.md)). This does not mark the matrix complete on real Home Assistant or physical Android 9 / WebView 96.

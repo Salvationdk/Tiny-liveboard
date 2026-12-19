@@ -41,3 +41,5 @@
 - **Google 17b gemmer kun særskilt, revisionsstyret panelvalg.** Serveren bestemmer Google-ejer fra HA-login og matcher LiveBoard og registreret skærm. Ukendt revision eller skærm tilhørende en anden bruger afvises. Frakobling sletter tildelingen og ugyldiggør gamle kladder. Konto- og aftaledata er ikke del af svaret for indstillinger.
 
 - **Google 17c.1 skelner tom, ufuldstændig og utilgængelig.** En tom [Google Calendar-side](https://developers.google.com/workspace/calendar/api/v3/reference/events/list) kan have en efterfølgende side. Hent højst tre sider i fast vindue med adgangskontrol før og efter hvert kald. Afgræns visningen til 20 intervaller, og vis kun ledig ved komplet tom dækning. Google-fejl eller mistet adgang giver ingen intervaller. Ingen ændring af scope eller kioskrolle.
+
+- **18a adskiller lokal regression fra fysisk driftsaccept.** Genstart og genforbindelse må gendanne gemte layouts, men ikke udkast eller tidligere fjernordrer. Anmodet er ikke anvendt. Fysisk tilbagevej kræver en kendt tidligere version og matchende HA-backup.

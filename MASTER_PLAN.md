@@ -56,3 +56,5 @@ Status 17a: lokal, isoleret adgangs- og visningsmodel til optaget-tider. Kræver
 Status 08b/15a–15c i 0.1.71: Lovelace-forhåndsvisning kan betjenes, og mediecenter åbnes i fuldskærm fra panel og Studio. Valgt afspiller kan genbruges som kort i et fortrydeligt udkast. Test med rigtige HA-afspillere og fysisk APPC udestår.
 
 Status 17c.1: kalenderlæsningen skelner komplet, afkortet og ikke tilgængelig. 17d skal koble den til den godkendte skærms aktuelle HA-session og board. Fysisk accept skal bruge APPC's normale konto og må ikke kræve en rolleændring.
+
+Status 18a: lokale driftsscenarier og accept-/tilbagevej dokumenteret. Fysisk APPC, rigtig HA-servicekontekst, tilbagevej med matchende backup og 24 timer er fortsat åbne.

@@ -3,6 +3,10 @@
 
 
 
+## Efter 0.1.71 · 18a: driftsprøver og tilbagevej
+
+A.I.O. overtog den åbne testpakke fra Work2. Fem sammenhængende prøver dækker koldstart, genforbindelse uden genafspilning af gamle ordre-id'er, gemmefejl, timeout og HASwitch med simuleret Home Assistant-tjenesteregister. 145 Python-tests, 17 deltests og 141 Node-tests bestod; 21 browserprøver ikke kørt. Ingen ændring i driftskode, cache eller version. [Prøver og tilbagevej](tests/operational-recovery.md). Faktisk Home Assistant-servicekontekst, fysisk APPC og 24-timers accept er åbne.
+
 ## Efter 0.1.71 · 17c.1: korrekt kalenderdækning
 
 Læs højst tre sider à 20 kandidater i samme 48-timers vindue. Kun et komplet tomt svar betyder ledig; et afkortet svar må ikke vises som ledig. Afbrudt adgang og leverandørfejl frigiver ingen data. Der vises fortsat højst 20 optaget-intervaller uden aftaledetaljer. Ingen nye Google-tilladelser eller panelkobling endnu.
