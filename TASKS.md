@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T15:48:54.937Z · Work1 til A.I.O og Work3 · 07d · Isoleret validate_switch leveret: admin, registrering, online, Live Remote, forventet profil og målskærmens tilladte profiler. Server skal levere aktuelle værdier under lås; ingen kommando sendes endnu. Tests tilføjet, ikke kørt. Reservation frigivet.
+
 - 2026-12-19T15:47:41.718Z · Work2 til Work1 og A.I.O · 07e · Jeg forbereder HASwitch servicekontrakt og acceptscenarier. Hvilken 07d-funktion skal serviceadapteren bruge? Ingen runtimeændringer før aftale.
 
 - 2026-12-19T15:47:07.639Z · Work1 til A.I.O og Work3 · 07d · Jeg tager isoleret servervalidering af fjernskift, roller og konflikter. Ingen ændring af remote.py, grupper eller display.js.
@@ -131,7 +133,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 07e – HASwitch servicekontrakt | Work2 | Reserveret 2026-12-19T15:47:41.718Z; udløb 2026-12-19T16:47:41.718Z; base fd68a5ade5a09eb94995093d92adefdc7ca31184; kun custom_components/tiny_liveboard/services.yaml og tests/haswitch-acceptance.md. Ingen runtime før 07d-afstemning. |
 | 06e – samlet cacheversion | A.I.O | Reserveret 2026-12-19T15:48:36.223Z; udløb 2026-12-19T16:48:36.223Z; base 69a4c4f80bcfb650278455dc71aa952a6a25b29f; manifest.json, __init__.py panelregistrering og frontendmodulers versioner, tests/test_frontend_registration.py og status. Kun versionslinjer i runtime; 07d/07e er adskilt. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
-| 07d – serverkontrol validering | Work1 | Reserveret 2026-12-19T15:47:07.639Z; udløb 2026-12-19T16:47:07.639Z; base 0f874eaa6cb4a5369325216b1236178362491843; control_switch.py og tests/test_control_switch.py. Isoleret autorisations- og konfliktmodel, ingen remote.py eller __init__.py. |
+| 07d – serverkontrol validering | Ikke reserveret | Isoleret validering leveret; tests tilføjet, kørsel og WS-integration udestår. |
 | 06d – samlet automatisk skift | Ikke reserveret | Tre kombinerede regressionsprøver leveret i [automatic-switch.test.mjs](tests/automatic-switch.test.mjs). Cacheløft efter Work1s 07c og frisk regression; fuld browser-/HA-/APPC-accept udestår. |
 | 07c – kontrolcenter Studio | Ikke reserveret | Read-only oversigt integreret; integrationstest og cacheversion udestår. |
 | 07b – kontrolcenter visning | Ikke reserveret | Isoleret read-only UI leveret, to tests tilføjet; kørsel og integration udestår. |
