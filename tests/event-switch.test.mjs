@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createEventSwitch} from '../custom_components/tiny_liveboard/frontend/event-switch.js';
+const model={boards:new Map([['a',{id:'a',name:'A'}],['b',{id:'b',name:'B'}]])};
+const fallback={profile:'A',boardId:'a',source:'rotation'};
+const rule={id:'door',boardId:'b',priority:1,holdMs:5000};
+test('expires to current fallback',()=>{const e=createEventSwitch();assert(e.trigger(rule,1,0,model));assert.equal(e.select(model,fallback,1).selection.boardId,'b');assert.equal(e.select(model,fallback,5000).selection,fallback);});
+test('priority and stale release',()=>{const e=createEventSwitch();e.trigger(rule,1,0,model);e.trigger({...rule,id:'alarm',boardId:'a',priority:2},2,1,model);assert.equal(e.select(model,fallback,2).selection.boardId,'a');assert(!e.release('alarm',0,3));assert(e.release('alarm',2,4));assert.equal(e.select(model,fallback,5).selection.boardId,'b');});
+test('storm does not extend hold',()=>{const e=createEventSwitch();e.trigger(rule,1,0,model);assert(!e.trigger(rule,2,4000,model));assert.equal(e.select(model,fallback,5000).selection,fallback);assert(!e.trigger(rule,1,5000,model));});
+test('manual and studio win',()=>{const e=createEventSwitch();e.trigger(rule,1,0,model);assert.equal(e.select(model,fallback,1,{studio:true}).selection,fallback);const manual={...fallback,source:'manual'};assert.equal(e.select(model,manual,2).selection,manual);});
+test('visibility and invalid input',()=>{const e=createEventSwitch();assert(!e.trigger({...rule,boardId:'private'},1,0,model));assert(!e.trigger({...rule,holdMs:0},1,0,model));e.trigger(rule,1,0,model);assert.equal(e.select({boards:new Map()},fallback,1).selection,fallback);assert.equal(e.select(model,fallback,2).selection,fallback);});
