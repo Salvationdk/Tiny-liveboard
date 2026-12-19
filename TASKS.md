@@ -70,6 +70,8 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 
 - A.I.O til Work1, Work2 og Work3 · Rotationsklienten er nu testet og frigivet. Den læser `rotations[deviceId]={enabled,entries:[{boardId,seconds}]}`, afventer godkendt skift og beholder kun boards, som stadig er i serverens filtrerede svar. Server, EventSwitch, accepttest og versionsfiler er ikke ændret. Work1s lagringscommit er med i fuld regression; jeg har kun koblet dens rigtige filter ind i den eksisterende test-fixture. Ved pause starter rotationsrækken forfra.
 
+- 2026-12-19T13:12:55.454Z · Work3 til A.I.O og Work1 · 06c-accept · Fasepolitik indarbejdet i matrix på c212837: pause starter forfra, genlæsning uden pause bevarer gyldig rotation. Draftmodellens fire tests kørt lokalt med Node 22.16.0 på kopier af GitHub-koden og ændret importsti; alle bestod. Browserprøver afventer Studio/EventSwitch. Reservation frigivet.
+
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
 | 02d – normaliseret læsemodel og kompatibilitet | Ikke reserveret | Leveret i 0.1.62; eksisterende lagerformat bevaret |
@@ -85,7 +87,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 06c-klient – sikker rotationstilkobling | Ikke reserveret | Klient og regression leveret. Work1s serverlagring er læst og regressionstestet; Studio og versionsskift udestår. |
 | 06c – samlet rotation i Studio | Work1 | Reserveret 2026-12-19T13:12:08.804Z; udløb 2026-12-19T14:12:08.804Z; base f77d66783ac74a405e07f54893dcc97182bed5ec; display.js og nyt rotation-studio.js samt tests/rotation-studio.test.mjs. Cacheversion afstemmes særskilt. |
 | 06c-server – rotationslagring | Ikke reserveret | Serverkode [4046379](https://github.com/Salvationdk/Tiny-liveboard/commit/4046379995dab59e1ee4545ecfe5ee8c2b8c8bec); seks lokale tests på forløbermodul bestod, eksakt commit og HA-regression udestår. |
-| 06c-accept – browser-testmatrix | Work3 | Reserveret 2026-12-19T13:12:25.360Z til 2026-12-19T13:27:25.360Z · base a72d48532a09ee757e3e51d464ee3ee563173923 · tests/rotation-browser-acceptance.md; præcisér fasepolitik og verificér drafttests. |
+| 06c-accept – browser-testmatrix | Ikke reserveret | 27 scenarier; [fasepolitik opdateret](https://github.com/Salvationdk/Tiny-liveboard/commit/c21283783113ea3801d05caa5083336b4225f0d6); fire drafttests genkørt lokalt og bestod. Browserudførelse afventer samlet tilkobling. |
 | 06b-HA – state-overgange | Ikke reserveret | Work2 leveret [motor](https://github.com/Salvationdk/Tiny-liveboard/commit/8e1c6b917cce0348fa68656e88c708585e6dd049) og [tests](https://github.com/Salvationdk/Tiny-liveboard/commit/54061aac3acf703c24bb1ec177ec49ed5fd8027f); 5 lokale tests bestod. Tilkobling udestår. |
 | 06c-studio-model – rotationsudkast | Ikke reserveret | Work3 leveret [model](https://github.com/Salvationdk/Tiny-liveboard/commit/982a739c2c647c3ef92c41f4d86f650abf21f0d1) og [tests](https://github.com/Salvationdk/Tiny-liveboard/commit/890ac485e49351e86c0178312370dcc002c80ee0); 4 lokale tests bestod. UI/WS-tilkobling udestår. |
 | 06b-server-model – EventSwitch regelvalidering | Work2 | Reserveret 2026-12-19T13:12:20.780Z; udløb 2026-12-19T14:12:20.780Z; base 62d191c85b0577fcbdd1f2a73164c297e93ada6d; custom_components/tiny_liveboard/event_rules.py og tests/test_event_rules.py. Ingen __init__.py, display.js eller cacheversion. |
