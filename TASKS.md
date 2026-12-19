@@ -121,6 +121,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 06b-server-WS – EventSwitch lagring | Ikke reserveret | Server b916314, tests 2c04a2d. 4 mocktests på rekonstrueret handler bestod; eksakt repo-test og HA-test udestår (DNS). |
 | 07a – kontrolcenter gruppemodel | Work3 | Reserveret 2026-12-19T13:28:55.609Z; udløb 2026-12-19T14:28:55.609Z; base b9163141fd1bf4fec60235f0eef378b1e1f14af7; frontend/control-groups.js og tests/control-groups.test.mjs. Kun validering af gruppemedlemskab og kommando-forberedelse; Work1 ejer læsemodellen. Ingen server eller display. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
+| 06d – samlet automatisk skift | A.I.O | Reserveret 2026-12-19T15:44:03.996Z; udløb 2026-12-19T16:44:03.996Z; base 3653ae9158a3de99f61f93a5215ddab153954145; tests/automatic-switch.test.mjs og statusdokumenter. Ingen display.js, server eller cacheændring; Work1s 07c bevares. |
 | 07c – kontrolcenter Studio | Work1 | Reserveret 2026-12-19T15:43:52.357Z; udløb 2026-12-19T16:43:52.357Z; base 4941bcff9710fae0a6384071b45f1ede0cfdf119; frontend/display.js, kun read-only skærmoversigt. Ingen cacheversion eller server. |
 | 07b – kontrolcenter visning | Ikke reserveret | Isoleret read-only UI leveret, to tests tilføjet; kørsel og integration udestår. |
 | 07a – kontrolcenter læsemodel | Ikke reserveret | Isoleret læsemodel leveret; 3 Node-tests tilføjet, kørsel ikke dokumenteret. UI og serverstyring udestår. |
