@@ -184,7 +184,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 07m – HASwitch registrering | Ikke reserveret | Lifecycle 312ba31 / 46f279e; metadata b0b95d4. Kode leveret, testkørsel og rigtig HA udestår. Anonym automation afvises. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
 | 07i – særskilt skærmkvittering | Ikke reserveret | Skærm og server leveret. Studio-knap, fysisk HA/APPC og samlet cacheløft udestår. |
-| 07j – isoleret Studio-kontrol | Work1 | Reserveret 2026-12-19T17:23:22.993Z; udløb 2026-12-19T18:23:22.993Z; base 9d7d9e215e6ae3948d0b9cf06c6c7589aed87c56; custom_components/tiny_liveboard/frontend/control-center-actions.js og tests/control-center-actions.test.mjs. Ingen fælles runtime. |
+| 07j – isoleret Studio-kontrol | Work1 | Reserveret 2026-12-19T17:23:22.993Z; udløb 2026-12-19T18:30:54.686Z; base 9d7d9e215e6ae3948d0b9cf06c6c7589aed87c56; custom_components/tiny_liveboard/frontend/control-center-actions.js og tests/control-center-actions.test.mjs. Ingen fælles runtime. |
 | 07k – isoleret HA-serviceadapter | Ikke reserveret | haswitch.py 1e5e730 og tests 285afba; 7 mocktests tilføjet; lokal kørsel endnu ikke dokumenteret. Registrering, servicebeskrivelse og HA-accept udestår. |
 | 07l – isoleret gruppeeditor | Ikke reserveret | Work3 leveret ed04f89 og 10e979c; fem tests tilføjet, lokal kørsel blokeret af DNS. Samlet regression og integration udestår. |
 | 07h – RemoteSwitch på modtagerskærmen | Ikke reserveret | Modtagelse, serverbekræftet skift med stabilt ID og regression leveret. Kvittering til afsender, kontrolinput, cacheløft og fysisk prøve udestår. |
