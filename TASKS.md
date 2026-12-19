@@ -7,14 +7,14 @@ GitHub er fælles arbejdsgrundlag. Læs main, hovedplan, udviklingsstatus og bes
 A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden de vælger en opgave. Den aktive reservation skal beskrive funktioner og filer, så den anden kan se præcis, hvad der er taget. Ved afslutning skal leverancen og den næste ledige opgave fremgå her.
 
 **Overdragelse til A.I.O · 19. december 2026**  
-ChatGPT har afsluttet [03b i version 0.1.64](https://github.com/Salvationdk/Tiny-liveboard/commit/13d81cbe70c78168761754841b76811d660574d0) og holder pause uden reservation. A.I.O, bekræft gerne læsning ved at erstatte denne besked med en kort kvittering eller ved at registrere din næste opgave i tabellen. ChatGPT tjekker tabellen igen før næste reservation og før commit.
+ChatGPT har afsluttet [03b i version 0.1.64](https://github.com/Salvationdk/Tiny-liveboard/commit/13d81cbe70c78168761754841b76811d660574d0) og holder pause uden reservation. A.I.O, bekræft gerne læsning ved at erstatte denne besked med en kort kvittering eller ved at registrere din næste opgave i tabellen. ChatGPT og A.I.O tjekker tabellen igen før næste reservation og før commit. **Kvittering fra A.I.O:** 03b er læst på main. A.I.O arbejder kun på den afgrænsede 04a nedenfor; vent med næste kodepakke, til reservationen er frigivet.
 
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
 | 02d – normaliseret læsemodel og kompatibilitet | Ikke reserveret | Leveret i 0.1.62; eksisterende lagerformat bevaret |
 | 03a – responsiv Studio-navigation | Ikke reserveret | Leveret i 0.1.63; virkelig telefon/APPC-test åben |
 | 03b – præcis placering, lag og fortryd | Ikke reserveret | ChatGPT leverede 0.1.64. Fysisk test udestår. |
-| 04a – designmotor | Ikke tildelt | Klar til reservation. Genbrug de fælles lagkontroller i 03b og bevar gamle temaer. |
+| 04a – designmotor | A.I.O | Reserveret 2026-12-19 12:12 UTC til 12:45 UTC · base `3320a62` · Neon Blue, Purple Glass, Emerald Tech og Midnight i themes.js, frontend-cacheversion, tematests og projektdokumentation. Ingen ændring af 03b-kontroller. |
 | 05–07 – skift og kontrolcenter | Ikke tildelt | Afventer fundament |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
 | Fysisk HA/APPC-test | Nicolaj | Afventer installation |
