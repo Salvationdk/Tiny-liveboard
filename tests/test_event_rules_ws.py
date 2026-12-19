@@ -15,7 +15,8 @@ tree = ast.parse((ROOT / '__init__.py').read_text())
 handler = next(n for n in tree.body if isinstance(n, ast.AsyncFunctionDef) and n.name == 'set_device_event_rules')
 handler.decorator_list = []
 env = dict(DOMAIN='tiny_liveboard', LIVEBOARD_IDS='ids', allowed_profile=lambda c,u,n: n in u.boards,
-           camera_readable=lambda u,e: e in u.entities, validate_rules=rules.validate_rules,
+           camera_readable=lambda u,e: e in u.entities, filter_rules=rules.filter_rules,
+           replace_visible_rules=rules.replace_visible_rules,
            validate_screen_config=lambda c: None)
 exec(compile(ast.Module(body=[handler], type_ignores=[]), '<handler>', 'exec'), env)
 RULE = dict(id='door', enabled=True, entityId='binary_sensor.door', toState='on', boardId='a', priority=1, holdMs=5000)
@@ -50,4 +51,29 @@ class EventRulesWS(IsolatedAsyncioTestCase):
         self.owner.is_active=False
         await self.call()
         self.assertEqual(self.conn.send_error.call_args.args[1],'not_found')
+        self.data['store'].async_save.assert_not_awaited()
+
+
+    async def test_empty_draft_removes_only_seen_rules_and_returns_no_hidden_rule(self):
+        hidden = {**RULE, 'id': 'hidden', 'entityId': 'binary_sensor.private'}
+        other_device = [{**RULE, 'id': 'other'}]
+        self.data['config']['event_rules'] = {'d': [RULE, hidden], 'd2': other_device}
+        await env['set_device_event_rules'](self.hass, self.conn, dict(
+            id=1, device='d', rules=[], replace_ids=['door'], expected_revision=4))
+        self.assertEqual(self.data['config']['event_rules'], {'d': [hidden], 'd2': other_device})
+        self.assertEqual(self.conn.send_result.call_args.args[1]['event_rules'], {'d': []})
+
+    async def test_previously_unseen_rule_not_deleted_after_permissions_change(self):
+        unseen = {**RULE, 'id': 'unseen'}
+        self.data['config']['event_rules'] = {'d': [RULE, unseen]}
+        await env['set_device_event_rules'](self.hass, self.conn, dict(
+            id=1, device='d', rules=[], replace_ids=['door'], expected_revision=4))
+        self.assertEqual(self.data['config']['event_rules']['d'], [unseen])
+
+    async def test_cannot_remove_rule_after_access_is_revoked(self):
+        self.data['config']['event_rules'] = {'d': [RULE]}
+        self.owner.entities.clear()
+        await env['set_device_event_rules'](self.hass, self.conn, dict(
+            id=1, device='d', rules=[], replace_ids=['door'], expected_revision=4))
+        self.assertEqual(self.conn.send_error.call_args.args[1], 'invalid_config')
         self.data['store'].async_save.assert_not_awaited()

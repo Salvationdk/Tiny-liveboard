@@ -43,7 +43,7 @@ from .radar_projection import project_home, project_lightning
 from .radar import SCAN_ID
 from .remote import RemoteStudio, register_commands, without_layout
 from .rotations import filtered_plans, validate_plan
-from .event_rules import validate_rules, filter_rules
+from .event_rules import filter_rules, replace_visible_rules
 
 DOMAIN = "tiny_liveboard"
 _LOGGER = logging.getLogger(__name__)
@@ -652,6 +652,7 @@ async def set_device_rotation(hass, connection, msg):
     vol.Required("type"): "tiny_liveboard/set_device_event_rules",
     vol.Required("device"): vol.Match(r"^[0-9a-f]{32}$"),
     vol.Required("rules"): list,
+    vol.Optional("replace_ids"): [str],
     vol.Required("expected_revision"): vol.All(int, vol.Range(min=0)),
 })
 @websocket_api.require_admin
@@ -673,8 +674,8 @@ async def set_device_event_rules(hass, connection, msg):
         ids = {board for name, board in current.get(LIVEBOARD_IDS, {}).items() if allowed_profile(current, owner, name)}
         try:
             entities = {state.entity_id for state in hass.states.async_all() if camera_readable(owner, state.entity_id)}
-            rules = validate_rules(msg["rules"], ids, entities)
             plans = dict(current.get("event_rules", {}))
+            rules = replace_visible_rules(plans.get(device, []), msg["rules"], ids, entities, msg.get("replace_ids"))
             plans[device] = rules
             config = {**current, "event_rules": plans, "_revision": revision + 1}
             validate_screen_config(config)
@@ -684,7 +685,8 @@ async def set_device_event_rules(hass, connection, msg):
             return
         data["config"] = config
         data["remote"].expire()
-        connection.send_result(msg["id"], {"_revision": config["_revision"], "event_rules": {device: rules}})
+        connection.send_result(msg["id"], {"_revision": config["_revision"],
+                                          "event_rules": {device: filter_rules(rules, ids, entities)}})
 
 
 @websocket_api.websocket_command({

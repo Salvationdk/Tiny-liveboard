@@ -45,3 +45,30 @@ def filter_rules(rules, allowed_boards, allowed_entities):
             result.append(item)
             seen.add(item['id'])
     return result
+
+
+def replace_visible_rules(existing, new, allowed_boards, allowed_entities, replace_ids=None):
+    """Only modify submitted rules and delete IDs explicitly seen by the editor."""
+    if not isinstance(existing, list):
+        raise ValueError("Invalid stored event rule list")
+    validated = validate_rules(new, allowed_boards, allowed_entities)
+    visible = {item["id"] for item in filter_rules(existing, allowed_boards, allowed_entities)}
+    stored = {item.get("id") for item in existing if isinstance(item, dict) and isinstance(item.get("id"), str)}
+    incoming = {item["id"] for item in validated}
+    if replace_ids is None:
+        remove = incoming & stored  # Compatibility: unlisted rules are never implicitly deleted.
+    else:
+        if (not isinstance(replace_ids, list) or len(replace_ids) > 256 or
+                any(not isinstance(ident, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", ident)
+                    for ident in replace_ids)):
+            raise ValueError("Invalid edited event rule IDs")
+        remove = set(replace_ids)
+        if len(remove) != len(replace_ids) or not (incoming & stored) <= remove:
+            raise ValueError("Event editor is outdated")
+    if not remove <= visible:
+        raise ValueError("Cannot replace inaccessible event rules")
+    kept = [item for item in existing if not isinstance(item, dict) or
+            not isinstance(item.get("id"), str) or item["id"] not in remove]
+    if len(kept) + len(validated) > 256:
+        raise ValueError("Too many event rules")
+    return [*kept, *validated]
