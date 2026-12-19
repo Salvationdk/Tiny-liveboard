@@ -91,6 +91,11 @@ export class DisplayConnection {
             this.changed();
             return;
           }
+          if (event.control_switch) {
+            void this.board.receiveControlSwitch?.(event.control_switch, this, generation)
+              ?.catch(error => debugEvent("dashboard", "remote_switch", errorKind(error)));
+            return;
+          }
           if (this.profileSwitch?.profile === event.profile) {
             this.profileSwitch.event = event;
             return;
@@ -129,7 +134,7 @@ export class DisplayConnection {
     }
   }
 
-  async selectProfile(profile, apply) {
+  async selectProfile(profile, apply, boardId) {
     if (!this.stop || this.closed || this.superseded || this.pending || this.profileSwitch ||
         this.connection.connected === false) throw Error("Skærmforbindelsen er ikke klar. Prøv igen.");
     if (this.editing) throw Error("Afslut live-redigeringen før du skifter LiveBoard.");
@@ -139,6 +144,7 @@ export class DisplayConnection {
     try {
       const result = await this.board._hass.callWS(command("client_switch", {
         ...payload, profile, expected_profile: payload.profile,
+        ...(boardId ? {board_id: boardId} : {}),
       }));
       if (generation !== this.generation) throw Error("Skærmforbindelsen blev afbrudt. Prøv igen.");
       const state = pending.event || result;

@@ -1,5 +1,11 @@
 # Udviklingsstatus
 
+
+## Efter 0.1.69 · 07h: RemoteSwitch på modtagerskærmen
+Skærmen læser frisk, adgangsfiltreret konfiguration og sender sit normale `client_switch` med forventet profil og stabilt board-ID. Serveren kontrollerer også ID'et lige før skiftet; ældre klienter kan fortsat skifte uden ID. Direkte URL-valg, Live Remote/Studio, profilkonflikt eller forbindelsesbrud kan afvise skiftet uden at lægge en kommando i kø. Et accepteret skift fungerer som manuelt valg.
+
+87 Python-tests, 17 deltests, 103 Node-tests og statisk kontrol bestod. Fem frivillige Chromium-prøver blev ikke kørt i denne runde. Separat kvittering til afsender, knapper, HA-service, versionsløft og fysisk APPC/WebView-prøve udestår. Ingen installation eller udgivelse.
+
 ## Efter 0.1.69 · 07g: RemoteSwitch serverkontrol
 
 Work1s serverhandlers for snapshot og fjernskift får ti lokale regressionsprøver med simuleret Home Assistant WebSocket. De dækker administratorkrav, målskærmens faktiske adgang, offline, aktuel Live Remote-lås, forældet profil og fjernet board-adgang. En godkendt anmodning leveres kun til målskærmens forbindelse; den ændrer ikke den registrerede profil, før klienten bekræfter via den normale skiftevej.

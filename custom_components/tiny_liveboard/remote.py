@@ -214,6 +214,8 @@ class RemoteStudio:
             raise RemoteError("busy", "Afslut live-redigeringen før du skifter LiveBoard.")
         if watch.profile != msg["expected_profile"]:
             raise RemoteError("conflict", "Skærmens aktive profil er ændret. Prøv igen.")
+        if "board_id" in msg and self.config().get("_liveboard_ids", {}).get(profile) != msg["board_id"]:
+            raise RemoteError("conflict", "LiveBoardets ID er ændret. Prøv igen.")
         # measure() checks profile access and device ownership before updating.
         self.measure(connection, msg)
         return self.snapshot(device, profile)
@@ -475,7 +477,8 @@ def register_commands(hass, websocket_api, active_response):
         ("local_save", local_save, True, False, lambda r, c, m: r.save_local(c.user, m)),
         ("client_watch", wall, False, True, lambda r, c, m: r.watch(c, m)),
         ("client_measure", wall, False, False, lambda r, c, m: r.measure(c, m)),
-        ("client_switch", {**wall, vol.Required("expected_profile"): PROFILE},
+        ("client_switch", {**wall, vol.Required("expected_profile"): PROFILE,
+                           vol.Optional("board_id"): vol.All(str, vol.Length(min=1, max=128))},
          False, False, lambda r, c, m: r.switch_profile(c, m)),
         ("client_list", {}, True, False, lambda r, *_: r.list_devices()),
         ("control_snapshot", {}, True, False, lambda r, *_: r.control_snapshot()),

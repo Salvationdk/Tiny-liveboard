@@ -100,7 +100,7 @@ async tickRotation(){
     this.manualBoardProfile||connection?.editing!==false||this.shadowRoot.querySelector(".editor")){
     this.rotationClock?.reset();return;
   }
-  if(this.syncing||connection.profileSwitch||connection.pending||!connection.stop)return;
+  if(this.syncing||this.controlRequest||connection.profileSwitch||connection.pending||!connection.stop)return;
   const fallback=this.automaticBoardSelection;
   const plans=this.baseConfig?.rotations;
   const plan=plans&&hasOwn(plans,this.registeredDeviceId)?plans[this.registeredDeviceId]:null;
@@ -141,20 +141,49 @@ async chooseBoard(name){
   const automatic=this.automaticProfileName;
   const profile=name===null?automatic:name;
   if(name!==null&&!this.boardModel.profiles.has(name))throw Error("LiveBoardet er ikke tilgængeligt.");
-  await this.displayConnection.selectProfile(profile,patch=>{
+  await this.applyBoardSelection(this.displayConnection,profile,name);
+}
+async receiveControlSwitch(request,connection,generation){
+  if(typeof request?.board_id!=="string"||!/^[0-9a-f]{32}$/.test(request.board_id)||
+      typeof request.expected_profile!=="string"||this.controlRequest)return;
+  const eligible=()=>{
+    const params=new URLSearchParams(location.search);
+    return this.isConnected&&this.ready&&this.panelView&&!!this.registeredDeviceId&&
+      !this.previewMode&&!this.studioRequested&&!this.profileOverride&&
+      !params.has("board")&&!params.has("profile")&&!this.syncing&&!this.shadowRoot?.querySelector(".editor")&&
+      this.displayConnection===connection&&connection.generation===generation&&connection.stop&&
+      !connection.closed&&!connection.superseded&&!connection.pending&&!connection.profileSwitch&&
+      connection.editing===false&&connection.connection.connected!==false&&
+      (this.activeProfile||"")===request.expected_profile;
+  };
+  if(!eligible())return;
+  this.controlRequest=request;
+  try{
+    const previous=this.baseConfig,manual=this.manualBoardProfile;
+    const fresh=await this.requestBoardConfig();
+    if(!eligible()||this.baseConfig!==previous||this.manualBoardProfile!==manual)return;
+    const profile=boardReadModel(fresh).boards.get(request.board_id)?.name;
+    if(!profile)return;
+    // Like a manual selection: hold the board until another selection, Auto or reload.
+    // The device's normal WS request still checks its profile, owner access and live lock.
+    await this.applyBoardSelection(connection,profile,profile,fresh,request.board_id);
+  }finally{this.controlRequest=null;}
+}
+async applyBoardSelection(connection,profile,manual,base=this.baseConfig,boardId){
+  await connection.selectProfile(profile,patch=>{
     // Hold the previously calculated target stable across a possible schedule boundary.
     this.pendingBoardProfile=profile;
     try{
-      this.manualBoardProfile=name;
+      this.manualBoardProfile=manual;
       this.rotationActive=false;this.eventActive=false;this.eventClient?.reset();this.rotationClock?.reset();
       this.closeDetailDialogs();
       clearTimeout(this.returnTimer);
       this.mode="normal";
-      this.setBaseConfig(this.baseConfig);
+      this.setBaseConfig(base);
       this.remoteLayout=patch;
       this.applyConfig(this.setBaseConfig(this.baseConfig));
     }finally{this.pendingBoardProfile=undefined}
-  });
+  },boardId);
 }
 setBaseConfig(base){
   this.baseConfig=base;
@@ -259,7 +288,7 @@ this.timer=setInterval(()=>{
   this.lastVisibleRefresh=now;void this.tickRotation();this.refresh();if(["schedule","auto","sun"].includes(this.cfg.boardTheme))applyTheme(this,this.cfg)
 },1000);if(!this.studioRequested)this.newsTimer=setInterval(()=>{if(!document.hidden)this.updateNews()},60000);this.syncTimer=setInterval(()=>{if(!document.hidden)this.syncConfig()},10000);this.heartbeatTimer=setInterval(()=>this.heartbeat(),30000);this.heartbeat();if(!this.studioRequested)this.updateNews()}
 async heartbeat(){if(this.studioRequested||!this.clientWidth||!this.clientHeight)return;const screen=new URLSearchParams(location.search).get("screen");if(!screen||!this.isConnected||!hasOwn(this.baseConfig?.screens||{},screen)||this.heartbeatBusy)return;this.heartbeatBusy=true;try{await this._hass.callWS({type:"tiny_liveboard/screen_heartbeat",screen,profile:this.activeProfile||"",visible:!document.hidden,revision:this.baseConfig._revision??0,viewport:{width:this.clientWidth,height:this.clientHeight}})}catch{}finally{this.heartbeatBusy=false}}
-async syncConfig(){if(this.syncing||this.displayConnection?.profileSwitch||!this.isConnected||this.shadowRoot.querySelector(".editor"))return;this.syncing=true;const connection=this.displayConnection,generation=connection?.generation;try{const cfg=await this.requestBoardConfig();if(connection!==this.displayConnection||generation!==connection?.generation||!this.isConnected||this.displayConnection?.profileSwitch||this.shadowRoot.querySelector(".editor")||!cfg||typeof cfg!=="object")return;this.eventRulesGeneration=generation;if(JSON.stringify(cfg)!==JSON.stringify(this.baseConfig)||this.activeProfile!==this.profileName){this.applyConfig(this.setBaseConfig(cfg))}}catch{/* Keep last working configuration while disconnected. */}finally{this.syncing=false}}
+async syncConfig(){if(this.syncing||this.controlRequest||this.displayConnection?.profileSwitch||!this.isConnected||this.shadowRoot.querySelector(".editor"))return;this.syncing=true;const connection=this.displayConnection,generation=connection?.generation;try{const cfg=await this.requestBoardConfig();if(connection!==this.displayConnection||generation!==connection?.generation||!this.isConnected||this.displayConnection?.profileSwitch||this.shadowRoot.querySelector(".editor")||!cfg||typeof cfg!=="object")return;this.eventRulesGeneration=generation;if(JSON.stringify(cfg)!==JSON.stringify(this.baseConfig)||this.activeProfile!==this.profileName){this.applyConfig(this.setBaseConfig(cfg))}}catch{/* Keep last working configuration while disconnected. */}finally{this.syncing=false}}
 closeDetailDialogs(){for(const dialog of this.shadowRoot?.querySelectorAll('dialog[open]')||[]){try{dialog.close()}catch{}}}
 disconnectedCallback(){this.rotationActive=false;this.eventActive=false;this.eventClient?.reset();this.rotationClock?.reset();this.closeDetailDialogs();if(this.resumeBoard){document.removeEventListener("visibilitychange",this.resumeBoard);window.removeEventListener("online",this.resumeBoard);window.removeEventListener("pageshow",this.resumeBoard);this.resumeBoard=null}this.debugCameraObserver?.disconnect();this.displayConnection?.close();this.displayConnection=null;this.remoteLayout={};clearTimeout(this.startRetry);this.startRetry=0;this.generation=(this.generation??0)+1;clearInterval(this.syncTimer);clearInterval(this.heartbeatTimer);clearTimeout(this.returnTimer);clearInterval(this.timer);clearInterval(this.newsTimer);this.shadowRoot?.querySelector(".editor")?.dispose?.();this.observer?.disconnect();this.cameras?.forEach(c=>c.close());this.publicPrices?.clear();this.wallOffers?.clear();this.dmiRequests?.clear();this.ready=false;this.studioOpened=false}
 render(){this.closeDetailDialogs();this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.observer?.disconnect();this.cameras?.forEach(c=>c.close());this.shadowRoot.innerHTML=`<style>:host{display:block;position:relative;height:100%;background:#07111e;color:#eef6ff;font:16px system-ui;}.board{position:absolute;inset:0;margin:auto;width:var(--tl-width,100%);height:var(--tl-height,100%);display:grid;grid-template-rows:minmax(0,1fr) clamp(20px,calc(6 * var(--tl-host-height,3px)),52px);overflow:hidden}.stage{position:relative;overflow:hidden}.camera{position:absolute;transition:left .55s cubic-bezier(.22,1,.36,1),top .55s cubic-bezier(.22,1,.36,1),width .55s cubic-bezier(.22,1,.36,1),height .55s cubic-bezier(.22,1,.36,1),opacity .35s ease;overflow:hidden;border-radius:12px;cursor:pointer}.camera{background:#172636}.camera video{width:100%;height:100%;object-fit:contain;display:block}.camera-status{position:absolute;bottom:8px;left:8px;background:#07111ecc;padding:4px 8px;border-radius:4px;font-size:12px;pointer-events:none}.camera-diag{position:absolute;right:8px;bottom:8px;z-index:3;background:#07111ee8;color:white;border:1px solid #ffffff44;border-radius:6px;padding:5px 9px}.camera-metrics{position:absolute;right:8px;bottom:44px;z-index:3;background:#07111eee;padding:10px;border-radius:8px;max-width:85%;font-size:13px;white-space:pre-line;pointer-events:none}.camera-metrics[hidden]{display:none}.temp{font-size:clamp(30px,7vw,110px)}.ticker{display:flex;align-items:center;background:#174e85;overflow:hidden}.ticker b,.date{padding:0 16px;white-space:nowrap}.date{background:#0b192b;height:100%;display:flex;align-items:center}.track{flex:1;overflow:hidden}.news{width:max-content;white-space:nowrap;animation:scroll 25s linear infinite}@media(prefers-reduced-motion:reduce){.camera{transition:none}}@keyframes scroll{from{transform:translateX(var(--ticker-start,50vw))}to{transform:translateX(-100%)}}button,input,select{font:inherit}button{cursor:pointer}.editor{position:absolute;inset:5%;background:#15273b;padding:20px;z-index:20;overflow:auto}.editor label{display:block;margin:12px}.editor select,.editor input{max-width:90%}.day{background:#ffffff12;padding:12px;border-radius:8px}.tools{position:absolute;right:12px;top:12px;z-index:40}.ticker{min-width:0;gap:0}.track{min-width:0}.ticker b,.date{font-size:clamp(10px,1.6vw,16px);padding-inline:clamp(4px,1vw,16px)}.date{flex-shrink:0;font-variant-numeric:tabular-nums}.news{font-size:clamp(12px,1.8vw,19px)}.camera,.ha-widget{box-shadow:0 4px 18px #0003}.tools button,.editor button{border:1px solid #ffffff30;border-radius:8px;background:#233d56;color:#eef6ff;padding:7px 12px}.tools button:focus-visible,.editor button:focus-visible{outline:2px solid #9cd5ff;outline-offset:2px}.editor{box-sizing:border-box;inset:clamp(4px,3%,24px);border:1px solid #ffffff30;border-radius:14px;overscroll-behavior:contain}.editor fieldset{min-width:0;border:1px solid #ffffff25;border-radius:10px;margin:12px 0;padding:12px}.editor input,.editor select,.editor textarea{box-sizing:border-box;background:#0d1c2c;color:#eef6ff;border:1px solid #ffffff40;border-radius:6px;padding:6px;max-width:100%}.editor input[type=checkbox]{accent-color:#77b9ef}.editor textarea{width:100%;min-height:70px}.editor button{margin:3px}.editor button:disabled{opacity:.5;cursor:wait}.camera-status{max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board[data-narrow="true"] .ticker b{overflow:hidden;text-overflow:ellipsis}.board[data-narrow="true"] .date{overflow:hidden}@media(max-width:600px){.editor{padding:10px}.editor label{margin:6px}.tools{top:4px;right:4px}}@media(prefers-reduced-motion:reduce){.news{animation:none;white-space:normal;width:auto;max-height:2.5em;overflow:hidden}.camera{transition:none!important}}${themeCSS}

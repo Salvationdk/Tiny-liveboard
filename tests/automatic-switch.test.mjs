@@ -42,23 +42,30 @@ function fixture() {
     location, { innerWidth: 1024, innerHeight: 600 }, doc, { now: () => monotonic },
     (obj, key) => Object.prototype.hasOwnProperty.call(obj, key));
   const requests = [];
+  const boardIds = [];
+  let editor = false;
+  let report = config;
   let rejectNext = false;
   const connection = {
     editing: false, generation: 1, connection: { connected: true }, stop() {},
-    async selectProfile(profile, apply) {
+    async selectProfile(profile, apply, boardId) {
       requests.push(profile);
+      boardIds.push(boardId);
       if (rejectNext) { rejectNext = false; throw Error("Rejected by test server"); }
       apply({});
     },
   };
   const board = Object.assign(Object.create(proto), {
-    ready: true, panelView: true, registeredDeviceId: "tablet", activeProfile: "Day",
-    shadowRoot: { querySelector: () => null }, baseConfig: config,
+    ready: true, panelView: true, isConnected: true, registeredDeviceId: "tablet", activeProfile: "Day",
+    shadowRoot: { querySelector: () => editor }, baseConfig: config,
     _hass: { config: { time_zone: "Europe/Copenhagen" }, states: {} },
     displayConnection: connection, eventRulesGeneration: 1, cfg: {},
     closeDetailDialogs() {}, applyConfig() {},
+    async requestBoardConfig() { return await report; },
   });
-  return { board, connection, requests,
+  return { board, connection, requests, boardIds, location,
+    report(value) { report = value; },
+    editor(value) { editor = value; },
     rejectNext() { rejectNext = true; },
     async tick(ms, state, time) {
       monotonic = ms;
@@ -110,4 +117,51 @@ test("actual display: rejected event stays invisible and reconnect requires fres
   await f.tick(300, "off");
   assert.equal(await f.tick(350, "on"), "Alert");
   assert.deepEqual(f.requests, ["Alert", "Alert"]);
+});
+
+test("remote delivery uses the fresh authorized model and a confirmed switch on a kiosk", async () => {
+  const f = fixture();
+  f.board.cfg.kiosk = "yes";
+  await f.board.receiveControlSwitch({board_id:id.Night,expected_profile:"Day"},f.connection,1);
+  assert.deepEqual(f.requests, ["Night"]);
+  assert.deepEqual(f.boardIds, [id.Night]);
+  assert.equal(f.board.activeProfile,"Night");
+  assert.equal(await f.tick(12000,"on","2026-01-05T08:30:00Z"),"Night");
+});
+
+test("remote delivery respects stale profile, revoked board, Live Remote, Studio and a direct link", async () => {
+  for (const block of [
+    (f,request)=>request.expected_profile="Alert",
+    f=>f.report({...config,profiles:{Day:{}}}),
+    f=>f.connection.editing=true,
+    f=>f.editor(true),
+    f=>f.location.search="?board="+id.Day,
+  ]) {
+    const f=fixture(),request={board_id:id.Night,expected_profile:"Day"};
+    block(f,request);
+    await f.board.receiveControlSwitch(request,f.connection,1);
+    assert.deepEqual(f.requests,[]);
+    assert.equal(f.board.activeProfile,"Day");
+  }
+});
+
+test("a remote request is not queued or replayed after lost connection", async () => {
+  const f=fixture(),request={board_id:id.Night,expected_profile:"Day"};
+  let resume;
+  f.report(new Promise(resolve=>{resume=resolve;}));
+  const pending=f.board.receiveControlSwitch(request,f.connection,1);
+  await f.board.receiveControlSwitch(request,f.connection,1);
+  f.connection.generation++;
+  resume(config);
+  await pending;
+  assert.deepEqual(f.requests,[]);
+  assert.equal(f.board.activeProfile,"Day");
+});
+
+test("a refused remote client_switch leaves the current layout in place", async () => {
+  const f=fixture();
+  f.rejectNext();
+  await assert.rejects(f.board.receiveControlSwitch({board_id:id.Night,expected_profile:"Day"},f.connection,1));
+  assert.equal(f.board.activeProfile,"Day");
+  assert.equal(f.board.controlRequest,null);
 });

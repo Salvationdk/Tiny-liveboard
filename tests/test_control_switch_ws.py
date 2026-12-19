@@ -19,7 +19,7 @@ definitions = [node for node in tree.body if getattr(node, "name", "") in {
 }]
 remote_class = next(node for node in definitions if getattr(node, "name", "") == "RemoteStudio")
 remote_class.body = [node for node in remote_class.body if getattr(node, "name", "") in {
-    "control_switch", "control_snapshot", "list_devices",
+    "control_switch", "control_snapshot", "list_devices", "switch_profile",
 }]
 domain = "tiny_liveboard"
 namespace = dict(asyncio=asyncio, DOMAIN=domain, DEVICE=str, METRICS=dict, PROFILE=str,
@@ -137,3 +137,21 @@ def test_snapshot_is_admin_only_and_uses_wall_access_not_requester_access(server
         ("first", True, True, ["day", "night"]), ("second", False, False, []),
     ]
     assert not wall.events
+
+
+@pytest.mark.parametrize("board_id", ["night", None, "replaced"])
+def test_client_switch_checks_current_board_identity_without_breaking_legacy(server, board_id):
+    remote, hass, wall, handlers = server
+    measured = []
+    remote.measure = lambda connection, msg: measured.append((connection, msg["profile"]))
+    remote.snapshot = lambda device, profile: {"profile": profile}
+    msg = {"id": 41, "device": "first", "profile": "Night", "expected_profile": "Day"}
+    if board_id is not None:
+        msg["board_id"] = board_id
+    asyncio.run(handlers[f"{domain}/client_switch"](hass, wall, msg))
+    if board_id == "replaced":
+        assert [row[:2] for row in wall.errors] == [(41, "conflict")]
+        assert not measured and not wall.results
+    else:
+        assert measured == [(wall, "Night")]
+        assert wall.results == [(41, {"profile": "Night"})]
