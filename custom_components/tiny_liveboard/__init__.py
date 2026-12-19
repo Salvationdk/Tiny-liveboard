@@ -43,6 +43,7 @@ from .radar_projection import project_home, project_lightning
 from .radar import SCAN_ID
 from .remote import RemoteStudio, register_commands, without_layout
 from .rotations import filtered_plans, validate_plan
+from .event_rules import validate_rules, filter_rules
 
 DOMAIN = "tiny_liveboard"
 _LOGGER = logging.getLogger(__name__)
@@ -281,7 +282,7 @@ def view_config(config, user):
 
     def redact(profile):
         private = {"profiles", "screens", "schedules", "accessUsers", "captureUsers", "themeLibrary",
-                   "go2rtc", "customNewsFeeds", "motionConfig", "rotations", LIVEBOARD_IDS, LIVEBOARD_TITLES, "_liveboard_assignments"}
+                   "go2rtc", "customNewsFeeds", "motionConfig", "rotations", "event_rules", LIVEBOARD_IDS, LIVEBOARD_TITLES, "_liveboard_assignments"}
         result = {key: value for key, value in profile.items()
                   if key not in private and not key.startswith(("captureRtsp", "stream", "motion"))}
         allowed = user.id in {value.strip() for value in str(profile.get("captureUsers", "")).split(",")}
@@ -413,6 +414,7 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, save_config)
         websocket_api.async_register_command(hass, set_device_liveboard)
         websocket_api.async_register_command(hass, set_device_rotation)
+        websocket_api.async_register_command(hass, set_device_event_rules)
         websocket_api.async_register_command(hass, rename_liveboard_command)
         websocket_api.async_register_command(hass, import_config)
         websocket_api.async_register_command(hass, reset_layouts)
@@ -587,6 +589,24 @@ async def get_config(hass, connection, msg):
         record = data["remote"].devices.get(device)
         if record and record.get("owner") == user.id:
             result["rotations"] = filtered_plans(config, set(result.get(LIVEBOARD_IDS, {}).values()), device)
+    result = dict(result)
+    result.pop("event_rules", None)
+    projected = {}
+    stored = config.get("event_rules", {})
+    if isinstance(stored, dict):
+        for key, rules in stored.items():
+            if not user.is_admin and key != device:
+                continue
+            record = data["remote"].devices.get(key)
+            if not record or (not user.is_admin and record.get("owner") != user.id):
+                continue
+            owner = await hass.auth.async_get_user(record.get("owner"))
+            if not owner or not owner.is_active:
+                continue
+            ids = {board for name, board in config.get(LIVEBOARD_IDS, {}).items() if allowed_profile(config, owner, name)}
+            entities = {state.entity_id for state in hass.states.async_all() if camera_readable(owner, state.entity_id)}
+            projected[key] = filter_rules(rules, ids, entities)
+    result["event_rules"] = projected
     connection.send_result(msg["id"], result)
 
 
@@ -626,6 +646,45 @@ async def set_device_rotation(hass, connection, msg):
         data["config"] = config
         data["remote"].expire()
         connection.send_result(msg["id"], config)
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "tiny_liveboard/set_device_event_rules",
+    vol.Required("device"): vol.Match(r"^[0-9a-f]{32}$"),
+    vol.Required("rules"): list,
+    vol.Required("expected_revision"): vol.All(int, vol.Range(min=0)),
+})
+@websocket_api.require_admin
+@active_response
+async def set_device_event_rules(hass, connection, msg):
+    data = hass.data[DOMAIN]
+    async with data["save_lock"]:
+        current = data["config"]
+        revision = current.get("_revision", 0)
+        if revision != msg["expected_revision"]:
+            connection.send_error(msg["id"], "conflict", "Configuration changed; reopen Studio")
+            return
+        device = msg["device"]
+        record = data["remote"].devices.get(device)
+        owner = await hass.auth.async_get_user(record["owner"]) if record else None
+        if not owner or not owner.is_active:
+            connection.send_error(msg["id"], "not_found", "Unknown screen owner")
+            return
+        ids = {board for name, board in current.get(LIVEBOARD_IDS, {}).items() if allowed_profile(current, owner, name)}
+        try:
+            entities = {state.entity_id for state in hass.states.async_all() if camera_readable(owner, state.entity_id)}
+            rules = validate_rules(msg["rules"], ids, entities)
+            plans = dict(current.get("event_rules", {}))
+            plans[device] = rules
+            config = {**current, "event_rules": plans, "_revision": revision + 1}
+            validate_screen_config(config)
+            await data["store"].async_save(config)
+        except (ValueError, TypeError, OSError):
+            connection.send_error(msg["id"], "invalid_config", "Event rules could not be saved")
+            return
+        data["config"] = config
+        data["remote"].expire()
+        connection.send_result(msg["id"], {"_revision": config["_revision"], "event_rules": {device: rules}})
 
 
 @websocket_api.websocket_command({
@@ -821,6 +880,8 @@ async def save_config(hass, connection, msg):
                 config[LIVEBOARD_ASSIGNMENTS] = board_assignments({
                     **config, LIVEBOARD_ASSIGNMENTS: data["config"][LIVEBOARD_ASSIGNMENTS],
                 })
+            config.pop("event_rules", None)
+            config["event_rules"] = data["config"].get("event_rules", {})
             config.pop("rotations", None)
             config["rotations"] = filtered_plans(data["config"], set(config.get(LIVEBOARD_IDS, {}).values()))
             validate_screen_config(config)
