@@ -1,6 +1,12 @@
 # Udviklingsstatus
 
+## Efter 0.1.70 · 08a · Lovelace-kort i Studio og på skærmen
 
+Work1 leverede [e6df111](https://github.com/Salvationdk/Tiny-liveboard/commit/e6df111c5059d4883620bf5ce2c5fa83e7ecdab0). [Vejledningen](docs/lovelace-compatibility.md) beskriver mobilmål, rettigheder og fysisk accept. Kortvælgeren springer ugyldige sektioner over, rydder tidligere valg ved afvist adgang og har trykflader på mindst 44 × 44 CSS-pixels på de afprøvede flader. Kopierede visninger bruger en enkel lodret stak med særskilt fejlvisning og genforsøg for hvert kort. Oprettelsesfejl og synkrone fejl ved opdatering af HA-data stopper ikke nabokortene. Stakke med ekstra indstillinger håndteres fortsat samlet af HA. Allerede registrerede custom cards undgår unødvendige opslag. Ressourcelister deles kun mellem samtidige opslag på samme HA-forbindelse.
+
+11 målrettede prøver bestod, heraf seks i Chromium 138 med den faktiske Studio-kortvælger eller panelkode og simuleret HA-kortmotor. De dækker 320 × 844, 390 × 844 og 1024 × 600, herunder JSON-kopiering uden structuredClone, native kort, et registreret custom card, et testmodul, adgangsafvisning og isoleret genforsøg. Fuld lokal regression gav 144 Node-tests inklusive 13 browserprøver, 118 Python-tests og 17 deltests. Ingen fejl eller oversprungne prøver. Én udfasningsadvarsel i AnyIOs pytest-plugin. Statisk kontrol gav 0 fejl.
+
+**Åbent fund til A.I.O.** Ved 390 px i Chromium opfangede værten klik under **Afprøv kort**. Klassen .preview-board beholder pointer-events sat til none i display.js. Enter i forhåndsvisningen og touch på selve panelet virkede. Ret og test skift mellem afprøvning og placering særskilt. Rigtig HA, konkrete HACS-kort og fysisk APPC/WebView 96 er endnu ikke afprøvet. Ingen ændring af fælles cache eller udgivelse.
 
 ## Efter 0.1.70 · 17a: privat Google Kalender-model til panel
 
