@@ -1,3 +1,4 @@
+import {mediaCenter} from "./media-center.js?v=0.1.70";
 import {controlCenterStudio} from "./control-center-studio.js?v=0.1.70";
 import {controlCenterModel} from "./control-center-model.js?v=0.1.70";
 import {controlCenterView} from "./control-center-view.js?v=0.1.70";
@@ -224,6 +225,7 @@ connectDisplay(){
 }
 set hass(h){
   const roleChanged=this._hass?.user?.is_admin!==h?.user?.is_admin;
+  if(this.mediaView?.dialog.open&&(roleChanged||this._hass?.user?.id!==h?.user?.id))this.mediaView.dialog.close();
   if(this.ready&&(!h?.user?.is_admin||h.user.id!==this._hass?.user?.id)){
     const editor=this.shadowRoot.querySelector(".editor");
     if(editor){editor.dispose();editor.remove();this.studioOpened=false}
@@ -238,8 +240,35 @@ set hass(h){
     }
     this.observeBoardEvents();
     this.refresh();
+    if(this.mediaView?.dialog.open)this.mediaView.refresh();
     this.shadowRoot.querySelector(".editor")?.refreshPreview?.(h);
   }
+}
+mediaButton(){
+  const button=document.createElement("button");
+  button.type="button";
+  button.className="tl-media-open";
+  button.title="Mediecenter";
+  button.setAttribute("aria-label","Mediecenter");
+  button.textContent="♫";
+  const caption=document.createElement("span");
+  caption.textContent=" Medier";
+  button.append(caption);
+  button.onclick=()=>{
+    if(!this.isConnected||!button.isConnected||this.previewMode||this.mediaView?.dialog.open)return;
+    const view=mediaCenter(()=>this._hass);
+    const {dialog}=view;
+    this.mediaView=view;
+    this.shadowRoot.append(dialog);
+    dialog.addEventListener("close",()=>{
+      dialog.remove();
+      if(this.mediaView!==view)return;
+      this.mediaView=null;
+      if(button.isConnected)button.focus({preventScroll:true});
+    },{once:true});
+    dialog.showModal();
+  };
+  return button;
 }
 updateToolbar(){
   const tools=this.shadowRoot.querySelector(".tools");
@@ -307,6 +336,8 @@ render(){this.closeDetailDialogs();this.debugCameraObserver?.disconnect();applyT
 .camera[data-auto-stack="true"]{transition-property:opacity}
 .camera[hidden],.tools[hidden],.camera-diag[hidden]{display:none!important}
 .preview-board[aria-hidden="true"]{pointer-events:none}
+.tl-media-open{min-width:44px;min-height:44px}
+@media(max-width:640px){.tools .tl-media-open span{display:none}}
 .studio-preview-controls{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .studio-preview-window{position:relative;margin:12px auto;max-width:100%;overflow:hidden;background:var(--tl-bg)}
 
@@ -494,6 +525,7 @@ if(this.panelView&&!this.previewMode&&!this.studioRequested){
     }),
     onSelect:name=>this.chooseBoard(name),
   });
+  q(".tools").insertBefore(this.mediaButton(),q("#edit"));
   q(".tools").insertBefore(this.boardSwitch.root,q("#edit"));
 }
 this.updateToolbar();q("#edit").onclick=()=>this.openStudio();q("#schedule-override").onclick=()=>{
@@ -2911,7 +2943,7 @@ statusRow.append(editStatus,profileStatus,remoteMessage);
 footer.append(statusRow,actions);
 layout.prepend(previewHost);
 const previewHeading=document.createElement("div");
-previewHeading.className="studio-preview-heading";previewHeading.append(testCards,dimensions);
+previewHeading.className="studio-preview-heading";previewHeading.append(testCards,this.mediaButton(),dimensions);
 canvas.append(previewHeading,cardLibrary,layout,placement.bar,placement.coordinates);
 body.append(canvas,panels);
 e.replaceChildren(header,body,footer);

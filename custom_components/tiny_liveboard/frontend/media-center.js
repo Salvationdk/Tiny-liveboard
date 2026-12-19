@@ -1,7 +1,7 @@
 // Home Assistant MediaPlayerEntityFeature flags. Commands always target one visible entity.
 const PAUSE=1, VOLUME_SET=4, VOLUME_STEP=1024, SELECT_SOURCE=2048, PLAY=16384;
 const labels=new Map(Object.entries({
-  playing:"Afspiller",paused:"På pause",buffering:"Indlæser",idle:"Klar",on:"Tændt",
+  playing:"Afspiller nu",paused:"På pause",buffering:"Indlæser",idle:"Klar",on:"Tændt",
   off:"Slukket",standby:"Standby",unavailable:"Offline",unknown:"Ukendt status"
 }));
 const text=value=>typeof value==="string"?value.trim():"";
@@ -62,7 +62,7 @@ export async function mediaAction(hass,id,action,value){
 
 const css=`
 dialog.tl-media[open]{display:flex;flex-direction:column;position:fixed;inset:0;margin:0;
-  box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;overflow:auto;
+  box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;max-inline-size:none;max-block-size:none;overflow:auto;
   border:none;padding:clamp(12px,3vw,40px);gap:20px;background:var(--tl-bg,#101722);
   color:var(--tl-text,#f4f8ff);text-align:left;font:16px/1.35 system-ui,sans-serif;overscroll-behavior:contain}
 .tl-media [hidden]{display:none!important}
@@ -75,6 +75,7 @@ dialog.tl-media[open]{display:flex;flex-direction:column;position:fixed;inset:0;
   gap:clamp(14px,4vw,50px);grid-template-columns: minmax(0,2fr) minmax(0,3fr)}
 .tl-media .mc-art{aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:20px;
   background:linear-gradient(135deg,#243851,#142338);color:#c3dfef;font-size:16px;text-align:center}
+.tl-media .mc-art span::before{content:"♫";display:block;font-size:clamp(50px,10vw,110px);line-height:1.2;color:#85cbed;margin-bottom:8px}
 .tl-media .mc-art img{width:100%;height:100%;object-fit:contain;min-height:0}
 .tl-media .mc-main{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
 .tl-media .mc-main label{display:grid;gap:5px;font-weight:600;min-width:0}
@@ -85,7 +86,9 @@ dialog.tl-media[open]{display:flex;flex-direction:column;position:fixed;inset:0;
 .tl-media button:disabled{opacity:.55;cursor:default}
 .tl-media :focus-visible{outline:3px solid var(--tl-accent,#7dd3fc);outline-offset:3px}
 .tl-media .mc-play{background:#a7e4ff;color:#09213a;font-weight:700}
-.tl-media .mc-status{font-size:1.1em;font-weight:600}
+.tl-media .mc-main :is(p,h3):empty{display:none}
+.tl-media .mc-status{font-size:1em;font-weight:600;color:var(--tl-accent,#a7e4ff)}
+.tl-media .mc-play{min-width:110px}
 .tl-media .mc-actions select{flex:1;min-width:100px}
 .tl-media output{min-height:1.4em;overflow-wrap:anywhere}
 @media(max-width:640px){.tl-media .mc-layout{grid-template-columns:minmax(0,1fr)}
@@ -138,11 +141,11 @@ export function mediaCenter(getHass,doc=document){
   function paintCover(url){
     if(lastCover===url)return;
     lastCover=url;
-    art.textContent="Intet cover";
-    if(!url)return;
+    const fallback=()=>art.replaceChildren(el("span","Intet cover"));
+    if(!url){fallback();return;}
     const image=el("img");
     image.alt="";image.referrerPolicy="no-referrer";
-    image.onerror=()=>{if(image.parentNode===art)art.textContent="Intet cover";};
+    image.onerror=()=>{if(image.parentNode===art)fallback();};
     art.replaceChildren(image);
     image.src=url;
   }
@@ -203,6 +206,11 @@ export function mediaCenter(getHass,doc=document){
     }finally{busy=false;refresh();}
   }
   player.onchange=()=>{selected=player.value;notice.textContent="";refresh();};
+  dialog.addEventListener("keydown",event=>{
+    if(["Escape","BrowserBack","GoBack"].includes(event.key)){
+      event.preventDefault();event.stopPropagation();dialog.close();
+    }
+  });
   dialog.addEventListener("close",()=>{closed=true;},{once:true});
   refresh();
   return {dialog,refresh};

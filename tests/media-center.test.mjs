@@ -29,7 +29,7 @@ test("only HA media players visible to the current session are listed",()=>{
 test("current title, artist, selected input and local HA art",()=>{
   const {hass,attributes}=fixture();
   const p=mediaPlayer(hass,id);
-  assert.deepEqual([p.status,p.title,p.artist,p.source,p.volume],["Afspiller","Titel","Kunstner","Radio",35]);
+  assert.deepEqual([p.status,p.title,p.artist,p.source,p.volume],["Afspiller nu","Titel","Kunstner","Radio",35]);
   assert.deepEqual(p.sources,["Radio","TV"]);
   assert.equal(p.cover,attributes.entity_picture);
   for(const url of ["https://example.test/x","//example.test/x","/\\example.test/x","javascript:alert(1)",null]){
@@ -98,7 +98,7 @@ test("HA denial propagates once without a local state change",async()=>{
   hass.callService=async()=>{attempts++;throw Error("unauthorized");};
   await assert.rejects(mediaAction(hass,id,"media_pause"),/unauthorized/);
   assert.equal(attempts,1);
-  assert.equal(mediaPlayer(hass,id).status,"Afspiller");
+  assert.equal(mediaPlayer(hass,id).status,"Afspiller nu");
 });
 
 test("isolated view opens silently, blocks duplicates and clears a removed player",{
