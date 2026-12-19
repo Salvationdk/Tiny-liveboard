@@ -38,7 +38,7 @@ export function rotationStudio({save,blocked}){
       let request;
       try{request=rotationRequest(device,draft,revision)}catch(error){status.textContent=error.message;return}
       busy=true;element.disabled=true;
-      try{const config=await save(request.device,request.plan,request.expected_revision);key="";refresh(request.device,config,boards);status.textContent="Rotation gemt."}
+      try{const config=await save(request.device,request.plan,request.expected_revision);busy=false;key="";refresh(request.device,config,boards);status.textContent="Rotation gemt."}
       catch(error){status.textContent=error?.message||"Kunne ikke gemme rotation. Udkastet er bevaret."}
       finally{busy=false;element.disabled=false}
     });
