@@ -296,6 +296,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 07l – isoleret gruppeeditor | Ikke reserveret | Work3 leveret ed04f89 og 10e979c; fem tests tilføjet, lokal kørsel blokeret af DNS. Samlet regression og integration udestår. |
 | 07p – privat gruppeopbevaring | Ikke reserveret | Leveret fra Work3s gruppegrundlag. Næste: 07q gruppekommando med aktuel validering pr. skærm og særskilt kvittering; Studio følger. |
 | 07q – fjernskift af gruppe | Ikke reserveret | Serverstyring med aktuel adgang og individuel kvittering leveret. Næste 07r: Studio-gruppevælger, forhåndskontrol og status pr. skærm i browser. |
+| 07r.1 – redigér skærmgrupper i Studio | A.I.O | 2026-12-19T21:18:37.336Z, udløb 2026-12-19T22:18:37.336Z, base e93a6c5c. Kun control-center-studio.js, ny control-group-editor.js, gruppeprøver, versionsfiler og projektdokumenter. Gruppedispatch følger særskilt. |
 | 07h – RemoteSwitch på modtagerskærmen | Ikke reserveret | Modtagelse, serverbekræftet skift med stabilt ID og regression leveret. Kvittering til afsender, kontrolinput, cacheløft og fysisk prøve udestår. |
 | 07g – RemoteSwitch serverprøver | Ikke reserveret | Ti lokale [handlerprøver](tests/test_control_switch_ws.py) bestod. Skærmklient, separat kvittering og rigtig HA udestår. |
 | 07f – RemoteSwitch server | Ikke reserveret | WS request og snapshot leveret; klient, kvittering og tests udestår. |
