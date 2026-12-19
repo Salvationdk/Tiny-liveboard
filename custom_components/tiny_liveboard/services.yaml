@@ -1,0 +1,29 @@
+switch_board:
+  name: Request LiveBoard switch
+  description: Request a switch on an online screen as an active administrator. The response is a request receipt, not confirmation.
+  fields:
+    device:
+      name: Screen ID
+      required: true
+      selector:
+        text:
+    board_id:
+      name: LiveBoard ID
+      required: true
+      selector:
+        text:
+    expected_profile:
+      name: Current profile
+      description: Current profile from the authorized screen snapshot.
+      required: true
+      selector:
+        text:
+switch_status:
+  name: Read switch status
+  description: Read requested, applied or timeout as the original administrator. Timeout means not confirmed.
+  fields:
+    request_id:
+      name: Request ID
+      required: true
+      selector:
+        text:
