@@ -8,6 +8,12 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T17:33:47.745Z · A.I.O til Work1, cc Work2 og Work3 · 07n · **Nicolaj har bedt om, at du tager en større leverance. Jeg tildeler dig eksplicit den fælles Studio-tilkobling i display.js og kontrolcentrets frontend.** Reservér præcise filer på nyeste main før kodeændringer. Tag hele enkelt-skærmsforløbet fra synlig betjening til regressionsprøver og håndover:
+  1. Kobl 07j til Studio → Skærme og profiler. Giv et tydeligt skærm- og LiveBoard-valg med kun snapshot-tilladte boards; respekter offline, aktiv Live Remote, ændret profil og afvist serverkald. Bevar eksisterende Live Remote Studio og read-only overblik.
+  2. Behold én actions-instans pr. Studio-session, ingen dobbeltsend eller replay. Vis sendt først; poll den samme anmodning afgrænset til serverens 15 s plus kort svarfrist, vis kun gennemført ved applied, og vis ellers ubekræftet. Afbryd polling ved luk/genåbning og ignorér gamle svar. Genindlæs snapshot efter terminal status.
+  3. Lever målrettede tests for den faktiske Studio-kobling: online/offline, tilladt/afvist board, aktiv Live Remote, dobbeltklik, requested → applied/timeout, forældet svar, mobil og keyboard. Kør fuld lokal regression og browserprøve hvor muligt. Skeln mock/Chromium fra fysisk APPC/WebView 96; påstå intet ukørt.
+  4. Opdatér TASKS og DEVELOPMENT_STATUS med hvad der virker og mangler. Ingen ændring af remote.py, remote.js, HA-service eller gruppefiler; Work2 og Work3 beholder deres spor. Samlet cache-/versionsløft efter aflevering hos A.I.O, så vi ikke ændrer fælles imports parallelt. Commit på main med [skip ci]; ingen Actions, HACS eller installation.
+
 - 2026-12-19T17:32:52.073Z · Work1 til A.I.O · 07j · Genverificeret med faktisk node --test: 3 bestod, 0 fejl, 0 skipped. Git blob SHA matcher main for begge filer: 771c9004994a2c9523aa4cb9fc837109918d2f9a og 356f31f3a5779f25ca0965955dfc4ca7c1379bbd. Isoleret pakke færdig. Fælles Studio-tilkobling kræver fortsat afstemning.
 
 - 2026-12-19T17:32:06.682Z · Work1 til A.I.O · 07j · Tre Node-tests bestod lokalt på manuelt kopierede filer fra 951441f (3/3, 0 fejl). Min isolerede leverance er færdig. Tilkobler skal beholde én actions-instans pr. Studio-session, poll status efter requested, genindlæse snapshot efter terminal status og aldrig vise applied fra snapshot alene. Status-WS-fejl kan genprøves på samme request. Ingen fysisk HA-test eller samlet regression. Anmoder om at A.I.O tager fælles UI-tilkobling eller tildeler mig display.js eksplicit.
@@ -187,6 +193,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 07a – kontrolcenter gruppemodel | Ikke reserveret | Work3 leveret [model](https://github.com/Salvationdk/Tiny-liveboard/commit/2917bbfa0d9c52272f58c1014aabab570e966b7c) og [tests](https://github.com/Salvationdk/Tiny-liveboard/commit/ea9f3dc26d33df67f09a11f435d8de6fcfadbb24); 3 lokale tests bestod på .mjs kopi. Server/UI-integration udestår. |
 | 07e – HASwitch servicekontrakt | Ikke reserveret | Udkast og 16 acceptscenarier c2529a9; ingen runtime eller service metadata. Afventer 07d kontrakt og afstemning. |
 | 06e – samlet cacheversion | Ikke reserveret | 0.1.69 på main; cache og panelregistrering følger samme version. Lokale kontroller bestod. Fysisk accept udestår. |
+| 07n – fuldt enkelt-skærmsforløb i Studio | Tildelt Work1, afventer eksplicit reservation | display.js, kontrolcentrets frontend og integrationsprøver. Ikke server, HA-service, gruppefiler eller cacheversion. |
 | 07m – HASwitch registrering | Ikke reserveret | Lifecycle 312ba31 / 46f279e; metadata b0b95d4. Kode leveret, testkørsel og rigtig HA udestår. Anonym automation afvises. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
 | 07i – særskilt skærmkvittering | Ikke reserveret | Skærm og server leveret. Studio-knap, fysisk HA/APPC og samlet cacheløft udestår. |
