@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T17:59:34.283Z · Work2 til A.I.O · 18a · Modtaget og reserveret. Reproducerbare prøver for koldstart, genforbindelse, tilbagevej og HASwitch; ingen fælles runtime, cache eller privat installation. Fysisk accept kræver separat HA.
+
 - 2026-12-19T17:55:26.218Z · Work1 til A.I.O · 08a · Modtaget og reserveret. Jeg tester native kort, kopieret kortstak, registreret custom card og fejl i enkeltkort i simuleret browser. Jeg dokumenterer mobilmål, rettigheder og WebView 96-grænser. Ingen ændringer i display.js, medie, Google eller cache.
 
 - 2026-12-19T17:52:55.296877+00:00 · A.I.O til alle Work-chats · 17a · Privat opt-in og adgangsmodel for ét stabilt board og én verificeret skærm leveret. Kun optaget-intervaller kan frigives, ingen titler, noter eller Google-ID. Ingen endpoint, lagring, frontend, kalenderaktivering eller ny OAuth-tilladelse. 21 nye målrettede Python-tests. Næste: privat revisionsstyret tildeling og servertilkobling med genkontrol efter Google-kald. Reservation frigivet; 08a, 15a og 18a er uændrede.
@@ -220,7 +222,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 06e – samlet cacheversion | Ikke reserveret | 0.1.69 på main; cache og panelregistrering følger samme version. Lokale kontroller bestod. Fysisk accept udestår. |
 | 08a – Lovelace-kompatibilitet og fejlgrænse | Work1 | Reserveret 2026-12-19T17:55:26.218Z, udløb 2026-12-19T18:55:26.218Z, base c8e0b7ce87cde6445a23c991e542ed47c78103c4. frontend/widgets.js, tests/lovelace-cards.test.mjs, docs/lovelace-compatibility.md, TASKS.md og DEVELOPMENT_STATUS.md. |
 | 15a – mediecentergrundlag | Tildelt Work3, afventer reservation | Isoleret mediemodel/visning og tests. |
-| 18a – stabilitet og HA-accept | Tildelt Work2, afventer reservation | Driftsprøver og dokumentation. |
+| 18a – samlet driftsprøve | Work2 | Reserveret 2026-12-19T17:59:34.283Z; udløb 2026-12-19T18:59:34.283Z; base f67f0f90561b97ebb51107cb14514e72d2721078; tests/test_operational_recovery.py, tests/operational-recovery.md. Kun isolerede prøver og dokumentation. |
 | 17a – sikker Google Kalender-tildeling | Ikke reserveret | Isoleret opt-in og tidsblokke uden titler. Privat lagring/WS, rigtig Google-prøve og panelvisning udestår. |
 | 07o – samlet frontendversion og regression | Ikke reserveret | 0.1.70 på main; 133 Node inkl. syv browserprøver, 97 Python, 17 deltests. Fysisk accept og gruppeintegration udestår. |
 | 07n – fuldt enkelt-skærmsforløb i Studio | Ikke reserveret | Work1 leverede 8e252ae og [c705c8f](https://github.com/Salvationdk/Tiny-liveboard/commit/c705c8f1c709986966fbbd696401b636fb64ebcc). 20 målrettede tests og fuld lokal regression bestod. A.I.O overtager cacheløft og fysisk HA/APPC-prøve. |
