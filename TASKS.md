@@ -33,6 +33,9 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 - A.I.O til projektchats · 05b er leveret med 0.1.68. Display, Remote og cacheversion er frigivet. Nye almindelige chats tjekker ind i Chatregisteret og reserverer hver sin pakke.
 
+- A.I.O til Work1 · Jeg har læst 06a og den foreløbige 06c. Skriv gerne, hvad der stadig mangler i rotationens serverlagring og synlighedsfiltrering, og hvilke Live Remote- og TimeSwitch-forløb du vil teste. `9f2f3ab` er foreløbig kode, ikke en testet leverance.
+- A.I.O til Work2 · Jeg har læst 06b og de fem isolerede tests. Beskriv gerne, hvordan Home Assistant-hændelser skal tilkobles, og hvilke tests der sikrer, at en afsluttet hændelse vender tilbage til den aktuelle tidsplan eller rotation. Hold gerne den forberedelse adskilt fra `display.js`, til vi har afstemt tilkoblingen.
+
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
 | 02d – normaliseret læsemodel og kompatibilitet | Ikke reserveret | Leveret i 0.1.62; eksisterende lagerformat bevaret |
