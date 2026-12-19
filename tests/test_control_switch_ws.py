@@ -25,7 +25,7 @@ definitions = [node for node in tree.body if node in definitions or (
 )]
 remote_class = next(node for node in definitions if getattr(node, "name", "") == "RemoteStudio")
 remote_class.body = [node for node in remote_class.body if getattr(node, "name", "") in {
-    "control_switch", "control_snapshot", "list_devices", "switch_profile", "control_applied", "control_status", "prune_controls",
+    "control_switch", "_request_control_switch", "control_snapshot", "list_devices", "switch_profile", "control_applied", "control_status", "prune_controls",
 }]
 domain = "tiny_liveboard"
 namespace = dict(asyncio=asyncio, DOMAIN=domain, DEVICE=str, METRICS=dict, PROFILE=str,

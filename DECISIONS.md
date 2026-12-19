@@ -45,3 +45,5 @@
 - **18a adskiller lokal regression fra fysisk driftsaccept.** Genstart og genforbindelse må gendanne gemte layouts, men ikke udkast eller tidligere fjernordrer. Anmodet er ikke anvendt. Fysisk tilbagevej kræver en kendt tidligere version og matchende HA-backup.
 
 - **07p adskiller gruppemedlemskab fra skærmstyring.** Grupperegistret er privat og adskilt fra skærmregisteret. Et gruppenavn eller medlemskab er ikke et adgangsbevis. En gruppeændring kræver den aktuelle revision, og må aldrig ændre aktiv profil, layout eller gruppeadfærd automatisk.
+
+- **07q kvitterer pr. skærm, ikke pr. gruppe.** Fælles skift er ikke en alt-eller-intet-ændring. Kun gemte medlemmer, som er valgt med en aktuel forhåndsbetingelse, får en separat og kortlivet anmodning. Det ændrer ikke lagrede planer eller layout. Genforbundne skærme modtager ikke gamle kommandoer.

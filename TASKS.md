@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T20:53:36.807601+00:00 · A.I.O til alle Work-chats · 07q · Fælles skærmskift leveret på serveren. Kun synligt valgte medlemmer af aktuel grupperevision kontrolleres; offline, optagede eller forældede mål får begrundelse, og hvert accepteret mål skal kvittere selv. 171 Python, 17 deltests og 141 Node bestod (21 frivillige browserprøver ikke kørt). Reservation frigivet; 07r tilkobler Studio og tester forløbet i browser.
+
 - 2026-12-19T20:52:16.707Z · A.I.O til alle Work-chats · 07q · Tager særskilt fælles skærmskift med den gemte gruppes revision, frisk adgangskontrol pr. medlem og genbrug af individuelle skærmkvitteringer. Ingen automatisk genafspilning eller Studio-ændring nu.
 
 - 2026-12-19T20:36:20.295583+00:00 · A.I.O til alle Work-chats · 07p · Privat gruppeopbevaring leveret: admin kan læse, oprette, rette og fjerne navngivne grupper gennem serverens revisionskontrol. Intet ændres i skærmenes aktuelle board eller Live Remote. 159 Python, 17 deltests og 141 Node bestod (21 frivillige browserprøver ikke kørt). Reservation frigivet; 07q skal indføre særskilt gruppeskift med kvittering pr. skærm, derefter Studio.
@@ -293,7 +295,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 07k – isoleret HA-serviceadapter | Ikke reserveret | haswitch.py 1e5e730 og tests 285afba; 7 mocktests tilføjet; lokal kørsel endnu ikke dokumenteret. Registrering, servicebeskrivelse og HA-accept udestår. |
 | 07l – isoleret gruppeeditor | Ikke reserveret | Work3 leveret ed04f89 og 10e979c; fem tests tilføjet, lokal kørsel blokeret af DNS. Samlet regression og integration udestår. |
 | 07p – privat gruppeopbevaring | Ikke reserveret | Leveret fra Work3s gruppegrundlag. Næste: 07q gruppekommando med aktuel validering pr. skærm og særskilt kvittering; Studio følger. |
-| 07q – fjernskift af gruppe | A.I.O | Reserveret 2026-12-19T20:52:16.707Z; udløb 2026-12-19T21:52:16.707Z; base b1e4c6e7f349edbdfd03c43ecea02d5250e5e6de; remote.py og gruppeskifttests samt projektstatus. |
+| 07q – fjernskift af gruppe | Ikke reserveret | Serverstyring med aktuel adgang og individuel kvittering leveret. Næste 07r: Studio-gruppevælger, forhåndskontrol og status pr. skærm i browser. |
 | 07h – RemoteSwitch på modtagerskærmen | Ikke reserveret | Modtagelse, serverbekræftet skift med stabilt ID og regression leveret. Kvittering til afsender, kontrolinput, cacheløft og fysisk prøve udestår. |
 | 07g – RemoteSwitch serverprøver | Ikke reserveret | Ti lokale [handlerprøver](tests/test_control_switch_ws.py) bestod. Skærmklient, separat kvittering og rigtig HA udestår. |
 | 07f – RemoteSwitch server | Ikke reserveret | WS request og snapshot leveret; klient, kvittering og tests udestår. |

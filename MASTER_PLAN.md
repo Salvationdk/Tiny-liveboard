@@ -60,3 +60,5 @@ Status 17c.1: kalenderlæsningen skelner komplet, afkortet og ikke tilgængelig.
 Status 18a: lokale driftsscenarier og accept-/tilbagevej dokumenteret. Fysisk APPC, rigtig HA-servicekontekst, tilbagevej med matchende backup og 24 timer er fortsat åbne.
 
 Status 07p: navngivne skærmgrupper kan gemmes privat af en administrator. Næste del er gruppekommando med uafhængig skærmkvittering og adgangskontrol pr. medlem, derefter Studio og fysisk accept.
+
+Status 07q: serveren kan anmode om fælles skift for godkendte medlemmer med individuel kvittering. 07r mangler Studio-valg, tydelig visning af blokerede skærme, browserverifikation og efterfølgende fysisk accept.

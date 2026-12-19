@@ -375,37 +375,81 @@ class RemoteStudio:
 
     async def control_switch(self, user, msg):
         async with self.config_lock:
-            device = msg["device"]
-            watch = self.watchers.get(device)
-            config = self.config()
-            ids = config.get("_liveboard_ids", {})
-            profile = next((name for name, board in ids.items()
-                            if board == msg["board_id"]), "")
-            allowed = {name for name in ids if watch and
-                       self.allowed_profile(config, watch.connection.user, name)}
-            error = validate_switch(
-                admin=user.is_admin, registered=device in self.devices,
-                online=watch is not None, editing=device in self.edits,
-                current_profile=watch.profile if watch else "",
-                expected_profile=msg["expected_profile"],
-                target_profile=profile, allowed_profiles=allowed)
-            if error:
-                raise RemoteError(error, "Fjernskift blev afvist.")
-            now = time.monotonic()
-            self.prune_controls(now)
-            if (len(self.control_requests) >= CONTROL_LIMIT
-                    or any(r.device == device and r.watch is watch and not r.applied and r.deadline > now
-                           for r in self.control_requests.values())):
-                raise RemoteError("busy", "Vent på svar fra fjernskiftet, og prøv igen.")
-            request_id = secrets.token_hex(16)
-            self.control_requests[request_id] = ControlRequest(
-                user.id, device, watch, profile, msg["board_id"], msg["expected_profile"],
-                now + CONTROL_TIMEOUT)
-            # A request is not a confirmed switch; the target must switch and then acknowledge.
+            return self._request_control_switch(user, msg)
+
+    def _request_control_switch(self, user, msg):
+        """Validate and enqueue one request; caller holds config_lock."""
+        device = msg["device"]
+        watch = self.watchers.get(device)
+        config = self.config()
+        ids = config.get("_liveboard_ids", {})
+        profile = next((name for name, board in ids.items()
+                        if board == msg["board_id"]), "")
+        allowed = {name for name in ids if watch and
+                   self.allowed_profile(config, watch.connection.user, name)}
+        error = validate_switch(
+            admin=user.is_admin, registered=device in self.devices,
+            online=watch is not None, editing=device in self.edits,
+            current_profile=watch.profile if watch else "",
+            expected_profile=msg["expected_profile"],
+            target_profile=profile, allowed_profiles=allowed)
+        if error:
+            raise RemoteError(error, "Fjernskift blev afvist.")
+        now = time.monotonic()
+        self.prune_controls(now)
+        if (len(self.control_requests) >= CONTROL_LIMIT
+                or any(r.device == device and r.watch is watch and not r.applied and r.deadline > now
+                       for r in self.control_requests.values())):
+            raise RemoteError("busy", "Vent på svar fra fjernskiftet, og prøv igen.")
+        request_id = secrets.token_hex(16)
+        self.control_requests[request_id] = ControlRequest(
+            user.id, device, watch, profile, msg["board_id"], msg["expected_profile"],
+            now + CONTROL_TIMEOUT)
+        # A request is not a confirmed switch; the target must switch and then acknowledge.
+        try:
             watch.connection.send_event(watch.message_id, {
                 "control_switch": {"board_id": msg["board_id"], "request_id": request_id,
                                    "expected_profile": msg["expected_profile"]}})
-            return {"status": "requested", "device": device, "request_id": request_id}
+        except (OSError, RuntimeError) as err:
+            self.control_requests.pop(request_id, None)
+            raise RemoteError("offline", "Skærmen kunne ikke modtage fjernskiftet.") from err
+        return {"status": "requested", "device": device, "request_id": request_id}
+
+    async def control_group_switch(self, user, msg):
+        async with self.group_lock, self.config_lock:
+            if not (user.is_admin is True and getattr(user, "is_active", False) is True):
+                raise RemoteError("unauthorized", "Kun en aktiv administrator kan skifte skærmgrupper.")
+            revision, key, board = msg["revision"], msg["group_id"], msg["board_id"]
+            if type(revision) is not int or revision != self.group_revision:
+                raise RemoteError("conflict", "Skærmgrupperne er ændret. Genindlæs og prøv igen.")
+            group = self.groups.get(key)
+            if group is None:
+                raise RemoteError("not_found", "Skærmgruppen blev ikke fundet.")
+            members = group["members"]
+            expected = msg["expected_profiles"]
+            if (not isinstance(expected, dict) or not 1 <= len(expected) <= GROUP_MEMBER_LIMIT
+                    or any(device not in members or not isinstance(profile, str) or len(profile) > 64
+                           for device, profile in expected.items())):
+                raise RemoteError("invalid_group", "Skærmvalget svarer ikke til den viste gruppe.")
+            ids = self.config().get("_liveboard_ids", {})
+            if not isinstance(board, str) or not board or not any(name and value == board for name, value in ids.items()):
+                raise RemoteError("not_found", "LiveBoardet blev ikke fundet.")
+            results = []
+            for device in members:
+                if device not in expected:
+                    results.append({"device": device, "status": "blocked", "reason": "not_previewed"})
+                    continue
+                try:
+                    watch = self.watchers.get(device)
+                    if watch and (self.devices.get(device, {}).get("owner") != watch.connection.user.id
+                                  or getattr(watch.connection.user, "is_active", False) is not True):
+                        raise RemoteError("unauthorized", "Målskærmens adgang er ændret.")
+                    results.append(self._request_control_switch(user, {
+                        "device": device, "board_id": board, "expected_profile": expected[device],
+                    }))
+                except RemoteError as err:
+                    results.append({"device": device, "status": "blocked", "reason": err.code})
+            return {"group_id": key, "revision": revision, "board_id": board, "results": results}
 
     def list_devices(self):
         return [{
@@ -633,6 +677,10 @@ def register_commands(hass, websocket_api, active_response):
          True, False, lambda r, _, m: r.update_group(m)),
         ("control_group_remove", {**group_revision, vol.Required("group_id"): DEVICE},
          True, False, lambda r, _, m: r.update_group(m, remove=True)),
+        ("control_group_switch", {**group_revision, vol.Required("group_id"): DEVICE,
+                                  vol.Required("board_id"): vol.All(str, vol.Length(min=1, max=128)),
+                                  vol.Required("expected_profiles"): vol.All(dict, vol.Length(min=1, max=16))},
+         True, False, lambda r, c, m: r.control_group_switch(c.user, m)),
         ("local_layout", key, True, False, lambda r, c, m: r.local_layout(c.user, m["device"])),
         ("local_save", local_save, True, False, lambda r, c, m: r.save_local(c.user, m)),
         ("client_watch", wall, False, True, lambda r, c, m: r.watch(c, m)),

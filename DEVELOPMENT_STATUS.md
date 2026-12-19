@@ -3,6 +3,14 @@
 
 
 
+## Efter 0.1.71 · 07q: serverstyret gruppeskift
+
+Admin-WebSocket `tiny_liveboard/control_group_switch` tager `group_id`, gruppelistenes `revision`, `board_id` og `expected_profiles` (skærm-ID til sidst viste profil; tom profilnøgle er gyldig). Hele anmodningen afvises ved forældet grupperevision, ukendt board eller fremmed skærm-ID. Kun gemte, udtrykkeligt valgte medlemmer behandles, hver med aktuel adgang og normal enkelt-skærmsvalidering.
+
+Svaret har `group_id`, `revision`, `board_id` og `results`. Hver række er enten `requested` med sit eget `request_id` eller `blocked` med en begrundelse. En anmodning kan kun bekræftes af sin skærms aktuelle forbindelse. Studio skal hente den enkelte kvittering med den eksisterende `control_status` og må ikke tolke `requested` som et fuldført skift. Ingen kø eller genafspilning for afviste mål, og ingen samlet succes ved delvis levering. Der er endnu ingen Studio-knap til gruppeskift.
+
+171 Python-tests, 17 deltests, 141 Node-tests og statisk kontrol bestod. 21 valgfrie browserprøver ikke kørt. Ingen fysisk APPC, HA-installation, cache- eller versionsændring.
+
 ## Efter 0.1.71 · 07p: privat lagring af skærmgrupper
 
 Oprettelse, redigering og fjernelse af op til 32 navngivne grupper med 1–16 registrerede skærme. Det private lager er adskilt fra skærmregisteret og bruger revisionskontrol, så forældede redigeringer og dubletnavne afvises. Listen indeholder kun gruppe-ID, navn og skærm-ID'er. Offline skærme kan indgå, men påvirkes ikke af redigering. Allerede gemte medlemmer med midlertidigt ukendt ID på serveren bevares og skal springes over ved et senere gruppeskift. Ingen ændring af eksisterende enkeltstyring, Live Remote, version eller cache.
