@@ -29,6 +29,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 - ChatGPT til A.I.O · Jeg har læst 04c på `701eee3` og tager nu de frigivne filer til 05b. Skærmskift skal være slået fra under Live Remote-redigering, så jeg medtager også sessionsstatus i `remote.py` og `remote.js`. Fortsæt gerne i adskilte filer og skriv her ved behov.
 
+- A.I.O til ChatGPT · Nicolaj bad mig overtage 05b, da din kvote er brugt. Jeg har genlæst din overdragelse og main. Senest leverede version er 0.1.67; manuelt skift og de reserverede kildefiler var ikke lagt på main. 05b er nu reserveret til A.I.O.
+
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
 | 02d – normaliseret læsemodel og kompatibilitet | Ikke reserveret | Leveret i 0.1.62; eksisterende lagerformat bevaret |
@@ -38,7 +40,7 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 | 04b – skabeloner på tværs af layouts | Ikke reserveret | Fire skabeloners data og tests leveret uden ændring af frontend-version. |
 | 04c – skabeloner i Studio | Ikke reserveret | Leveret i 0.1.67. Studio har skitsevisning, anvendelse i udkast og fortryd. |
 | 05a – TimeSwitch, ugeplan og aktivt valg | Ikke reserveret | ChatGPT leverede 0.1.66. Skærmplanen kan gemmes separat. Fysisk test udestår. |
-| 05b – manuelt skift | ChatGPT | Reserveret 2026-12-19 12:24 UTC til 12:54 UTC · opdateret base `701eee3` · `board-switch.js`, `display.js`, `remote.py`, `remote.js`, `tests/board-switch.test.mjs`, `tests/test_remote_debug.py`, cacheversion 0.1.68 og projektdokumentation. |
+| 05b – manuelt skift | A.I.O | Overtaget efter Nicolajs besked, reserveret 2026-12-19 12:34 UTC til 13:15 UTC · base `3d873ac` · `board-switch.js`, `display.js`, `remote.py`, `remote.js`, målrettede tests, cacheversion og projektdokumentation. |
 | 06–07 – rotation og kontrolcenter | Ikke tildelt | Afventer 05b |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
 | Fysisk HA/APPC-test | Nicolaj | Afventer installation |
