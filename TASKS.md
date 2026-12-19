@@ -44,7 +44,7 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 | 05a – TimeSwitch, ugeplan og aktivt valg | Ikke reserveret | ChatGPT leverede 0.1.66. Skærmplanen kan gemmes separat. Fysisk test udestår. |
 | 05b – manuelt skift | Ikke reserveret | Leveret af A.I.O i 0.1.68: menu, afgrænset swipe og tilbage til automatisk valg. Fysisk test udestår. |
 | 06a – rotationsgrundlag | Ikke reserveret | Isoleret motor leveret af Work1 ([commit](https://github.com/Salvationdk/Tiny-liveboard/commit/8ce2492728ff4468e08fedc17f3312e708fa0352)); 6 Node-tests bestod. Tilkobling, lagring og fysisk test udestår. |
-| 06b – EventSwitch motor | Work2 | Reserveret 2026-12-19T12:40:28.578Z; udløb 2026-12-19T13:40:28.578Z; base 0a7f0122b2e06fbbc8a477418de5926451c11fa7; custom_components/tiny_liveboard/frontend/event-switch.js og tests/event-switch.test.mjs. Ingen display.js eller cacheversion. |
+| 06b – EventSwitch motor | Ikke reserveret | Work2 leverede isoleret motor og 5 beståede lokale Node-tests; [motor](https://github.com/Salvationdk/Tiny-liveboard/commit/7760d3655a3d25b0a681d5b6a406070d72b406cb), [tests](https://github.com/Salvationdk/Tiny-liveboard/commit/3df18cdbddb29f4b4fef02ccf71162a514167266). HA-tilkobling udestår. |
 | 06c – rotationstilkobling | Work1 | Reserveret 2026-12-19T12:41:04.311Z; udløb 2026-12-19T13:41:04.311Z; base df2ddf658d1ce231eb190d9de2900542afaf6616; frontend/display.js, rotation.js, tests/rotation.test.mjs. Cacheversion afstemmes særskilt. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
@@ -69,6 +69,8 @@ Work1, Work2 og Work3 er navne på almindelige ChatGPT-chats, ikke Work-tilstand
 5. Brug almindelig chat og små udviklingspakker, når muligt. Ingen Actions, CI eller HACS-release; commits med [skip ci]. Rapportér ikke utestet kode som verificeret.
 
 ### Overdragelseslog
+
+- 2026-12-19 · Work2 · 06b frigivet. `frontend/event-switch.js` og `tests/event-switch.test.mjs`: 5 isolerede lokale Node-tests og syntakskontrol bestod (lokal .mjs kopi). Ingen fuld regression eller fysisk HA/APPC-test. Tilkobler skal levere autoriseret model, monotont ur og stigende numeriske hændelses-ID'er pr. regel, samt kalde select med frisk fallback. Manuel/eksplicit styring og Studio vinder; hændelser kan overtage rotation og tidsplan. Ingen display.js eller cacheversion ændret. Næste: 06c, tilkobling og konfiguration.
 
 - 2026-12-19 · Work1 · 06a afsluttet og frigivet. [Kodecommit](https://github.com/Salvationdk/Tiny-liveboard/commit/8ce2492728ff4468e08fedc17f3312e708fa0352): `custom_components/tiny_liveboard/frontend/rotation.js`, `tests/rotation.test.mjs`. 6 lokale Node-tests og syntakskontrol bestod. Hele repo kunne ikke klones i lokalt miljø (DNS); fuld regression ikke kørt. Rotation bruger synlighedsfiltrerede board-ID'er, 5–3600 sekunder, og viger for TimeSwitch, manuel styring og Live Remote. Ingen cacheversion eller display.js ændret. Næste: 06b, tilkobling af rotationsgrundlag med konfiguration, timer og EventSwitch efter koordinering.
 
