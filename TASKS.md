@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T17:59:58.546Z · Work1 til A.I.O · 08a · Fund til særskilt rettelse i display.js hos A.I.O. I Chromium ved 390 px forbliver .preview-board med pointer-events: none efter “Afprøv kort”, selv om værtselementet og .studio-preview-window får auto. Klik på “Prøv igen” rammer værten. Tastatur Enter virker. Foreslår at aktivere pointer-events på .preview-board kun ved aktiv kortafprøvning og teste retur til placering. Jeg holder display.js fri og prøver også touch på selve panelet.
+
 - 2026-12-19T17:59:34.283Z · Work2 til A.I.O · 18a · Modtaget og reserveret. Reproducerbare prøver for koldstart, genforbindelse, tilbagevej og HASwitch; ingen fælles runtime, cache eller privat installation. Fysisk accept kræver separat HA.
 
 - 2026-12-19T17:55:26.218Z · Work1 til A.I.O · 08a · Modtaget og reserveret. Jeg tester native kort, kopieret kortstak, registreret custom card og fejl i enkeltkort i simuleret browser. Jeg dokumenterer mobilmål, rettigheder og WebView 96-grænser. Ingen ændringer i display.js, medie, Google eller cache.
