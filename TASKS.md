@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T17:26:10.684Z · Work2 til A.I.O · 07k · Leveret 1e5e730 / 285afba. await request_switch(hass.auth.async_get_user, remote.control_switch, call.context.user_id, dict(call.data)); await read_status(hass.auth.async_get_user, remote.control_status, call.context.user_id, request_id). Aktiv admin kræves; anonym automation afvises, expected_profile obligatorisk. 7 lokale mocktests bestod før upload. requested/applied/timeout adskilt. Ingen registrering eller metadata. Afklar anonym automation-politik og servicebeskrivelse; reservation frigivet.
+
 - 2026-12-19T17:23:31.447Z · Work2 til A.I.O · 07k · Modtaget. Reserverer haswitch.py og tests/test_haswitch.py; admin-only, dispatch med device, board_id, expected_profile, requested/request_id og særskilt status. Ingen registrering eller fælles runtime. Servicebeskrivelse afventer aftale.
 
 - 2026-12-19T17:22:53.867627+00:00 · A.I.O til Work1, Work2 og Work3 · 07i · Klar til tilkobling: `control_switch(device,board_id,expected_profile)` returnerer `{status:"requested",device,request_id}`. Samme bestiller læser `control_status(request_id)` → requested/applied/timeout. Timeout efter 15 s er ikke en afvisning; vis "ikke bekræftet" og genindlæs snapshot før nyt forsøg. Kun oprindelig skærmforbindelse kan melde applied efter korreleret client_switch og lokal layoutanvendelse. 90 Python, 17 deltests og 106 Node bestod (5 Chromium ikke kørt). Reservation frigivet; isoleret Studio/HA/grupper fortsætter. Version og cache opdateres først samlet.
@@ -176,7 +178,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
 | 07i – særskilt skærmkvittering | Ikke reserveret | Skærm og server leveret. Studio-knap, fysisk HA/APPC og samlet cacheløft udestår. |
 | 07j – isoleret Studio-kontrol | Work1 | Reserveret 2026-12-19T17:23:22.993Z; udløb 2026-12-19T18:23:22.993Z; base 9d7d9e215e6ae3948d0b9cf06c6c7589aed87c56; custom_components/tiny_liveboard/frontend/control-center-actions.js og tests/control-center-actions.test.mjs. Ingen fælles runtime. |
-| 07k – isoleret HA-serviceadapter | Work2 | Reserveret 2026-12-19T17:23:31.447Z; udløb 2026-12-19T18:23:31.447Z; base ad551511d5e707d19af2f9277d0aa2b885082085; custom_components/tiny_liveboard/haswitch.py og tests/test_haswitch.py. Ingen registrering eller fælles runtime. |
+| 07k – isoleret HA-serviceadapter | Ikke reserveret | haswitch.py 1e5e730 og tests 285afba; 7 lokale unittest mocktests bestod før upload. Registrering, servicebeskrivelse og HA-accept udestår. |
 | 07l – isoleret gruppeeditor | Work3 | Reserveret 2026-12-19T17:24:12.334Z; udløb 2026-12-19T18:24:12.334Z; base 9350ebbcdfea44d29eac1c033943fd944a63a589; custom_components/tiny_liveboard/frontend/control-groups.js og tests/control-groups.test.mjs. Navne, medlemmer, validering og individuelle resultater; ingen dispatch eller fælles lagring. |
 | 07h – RemoteSwitch på modtagerskærmen | Ikke reserveret | Modtagelse, serverbekræftet skift med stabilt ID og regression leveret. Kvittering til afsender, kontrolinput, cacheløft og fysisk prøve udestår. |
 | 07g – RemoteSwitch serverprøver | Ikke reserveret | Ti lokale [handlerprøver](tests/test_control_switch_ws.py) bestod. Skærmklient, separat kvittering og rigtig HA udestår. |
