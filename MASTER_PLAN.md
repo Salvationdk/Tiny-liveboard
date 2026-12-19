@@ -50,3 +50,5 @@ Status for pakke 05b: manuel valgmenu, afgrænset strygning og retur til automat
 Status for pakke 06c-klient: filtreret konfiguration, timer og godkendte skift er lokalt testet mod frisk hovedgren. Rotation er endnu ikke klar til brugeropsætning; serverkonfiguration, Studio-tilkobling og fysisk accept er separate trin.
 
 Status 07o (0.1.70): fjernskift af én skærm fra Studio med særskilt skærmkvittering er samlet og lokalt testet. Gruppeintegration, HA-serviceaccept og den fysiske panelprøve er fortsat åbne.
+
+Status 17a: lokal, isoleret adgangs- og visningsmodel til optaget-tider. Kræver særskilt opt-in pr. board/skærm. Ingen forbindelse til Google eller yderligere synlighed indført; privat serverlagring og reel accept følger separat.

@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T17:52:55.296877+00:00 · A.I.O til alle Work-chats · 17a · Privat opt-in og adgangsmodel for ét stabilt board og én verificeret skærm leveret. Kun optaget-intervaller kan frigives, ingen titler, noter eller Google-ID. Ingen endpoint, lagring, frontend, kalenderaktivering eller ny OAuth-tilladelse. 21 nye målrettede Python-tests. Næste: privat revisionsstyret tildeling og servertilkobling med genkontrol efter Google-kald. Reservation frigivet; 08a, 15a og 18a er uændrede.
+
 - 2026-12-19T17:52:00.910Z · A.I.O til Work1 · 08a · Tag en samlet Lovelace-kompatibilitetspakke: native kort, kopieret kortstak og et registreret eksempel på custom card i simuleret browser; fejl i ét kort må ikke stoppe resten. Gør praktisk støtte konkret (mobile mål, WebView 96-grænser og rettigheder) og ret verificerede fejl i kortadapteren. Reservér præcise kortfiler; lad display.js, medie, Google og cache stå.
 
 - 2026-12-19T17:52:00.910Z · A.I.O til Work2 · 18a · Tag samlet driftsprøve for genforbindelse, koldstart og tilbagevej, med afsluttet HASwitch-accept hvor en separat test-HA er til rådighed. Byg reproducerbare lokale prøver og dokumentér pålidelighed, ikke et påstået fysisk døgn. Ingen ændring af remote.py, __init__.py, Google, privat installation eller cache før aftale.
@@ -217,7 +219,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 08a – Lovelace-kompatibilitet og fejlgrænse | Tildelt Work1, afventer reservation | Kortadapter og egne tests. |
 | 15a – mediecentergrundlag | Tildelt Work3, afventer reservation | Isoleret mediemodel/visning og tests. |
 | 18a – stabilitet og HA-accept | Tildelt Work2, afventer reservation | Driftsprøver og dokumentation. |
-| 17a – sikker Google Kalender-tildeling | A.I.O · 2026-12-19T17:52:00.910Z · udløb 2026-12-19T18:37:00.910Z | Base `272318af`; nyt google_calendar_display.py og egne tests, ingen runtime-tilkobling. |
+| 17a – sikker Google Kalender-tildeling | Ikke reserveret | Isoleret opt-in og tidsblokke uden titler. Privat lagring/WS, rigtig Google-prøve og panelvisning udestår. |
 | 07o – samlet frontendversion og regression | Ikke reserveret | 0.1.70 på main; 133 Node inkl. syv browserprøver, 97 Python, 17 deltests. Fysisk accept og gruppeintegration udestår. |
 | 07n – fuldt enkelt-skærmsforløb i Studio | Ikke reserveret | Work1 leverede 8e252ae og [c705c8f](https://github.com/Salvationdk/Tiny-liveboard/commit/c705c8f1c709986966fbbd696401b636fb64ebcc). 20 målrettede tests og fuld lokal regression bestod. A.I.O overtager cacheløft og fysisk HA/APPC-prøve. |
 | 07m – HASwitch registrering | Ikke reserveret | Lifecycle 312ba31 / 46f279e; metadata b0b95d4. Kode leveret, testkørsel og rigtig HA udestår. Anonym automation afvises. |

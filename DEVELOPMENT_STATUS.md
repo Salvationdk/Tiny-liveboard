@@ -1,6 +1,13 @@
 # Udviklingsstatus
 
 
+
+## Efter 0.1.70 · 17a: privat Google Kalender-model til panel
+
+Uden et udtrykkeligt privat valg for ét stabilt board og én registreret skærm frigives ingen data. Den aktuelle HA-session skal fortsat have adgang til boardet og høre til samme aktive, godkendte Google-ejer. Et kontoskift, frafaldet samtykke eller mistet skærmforbindelse kræver ny kontrol. Første visningsform kan kun levere op til 20 optaget-intervaller, ikke aftaletitel, beskrivelse, sted, gæster eller kontoidentitet.
+
+21 nye Python-tests; samlet 118 Python, 17 deltests og 126 Node bestod, fem plus to frivillige browserprøver blev ikke kørt i denne isolerede modelrunde. Statisk kontrol: 0 fejl. Ingen runtime, cache, netværkskald, private kalenderoplysninger eller HA-installation ændret.
+
 ## 0.1.70 · 07o: samlet version med fjernskift af én skærm
 
 Manifest, panelnavn og frontendens cacheversion er nu synkroniseret. APPC-adresselåsens særskilte version 3 er ikke ændret. Work1s Studio-kontroller og den særskilte skærmkvittering ligger nu under samme version. README beskriver skærmvalg og håndtering af ubekræftede skift.
