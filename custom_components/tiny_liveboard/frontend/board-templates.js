@@ -4,6 +4,7 @@ export const boardTemplates=Object.freeze([
   Object.freeze({id:"today",title:"Dagens overblik",description:"Ur, aftaler og vejr, uden at vise kameraer."}),
   Object.freeze({id:"agenda-focus",title:"Kalender i fokus",description:"Stor kalender med plads til ur og vejret."}),
   Object.freeze({id:"weather-focus",title:"Vejr i fokus",description:"Stor vejrudsigt med ur og mindre kalender."}),
+  Object.freeze({id:"photo-frame",title:"Digital billedramme",description:"Brug lokale billeder uden Google. Vælg billedkortet og indsæt én /local/-sti pr. linje i Indhold."}),
 ]);
 
 const validId=(value,pattern)=>typeof value==="string"&&pattern.test(value)?value:"";
@@ -42,13 +43,19 @@ export function buildBoardTemplate(id,base={},options={}){
   const portrait=options.orientation==="portrait";
   const wx=validId(options.weatherEntity,/^weather\.[a-z0-9_]{1,120}$/);
   const currentNews=Array.isArray(base.widgets)?base.widgets.find(w=>w?.kind==="news"):null;
-  const includeNews=options.includeNews===true||
+  const includeNews=options.includeNews===true||id!=="photo-frame"&&
     (options.includeNews!==false&&(!!currentNews||base.dockNews==="yes"));
   const bottom=includeNews?91:98;
   const active=id==="camera-agenda"?cameraSlots.filter(slot=>hasCamera(base,slot)):[];
   // Both camera rectangles must exist in the layout schema, even when hidden.
   let layout={c0:box(2,12,46,22),c1:box(52,12,46,22)},widgets=[];
-  if(active.length&&portrait){
+  if(id==="photo-frame"){
+    const previous=Array.isArray(base.widgets)?base.widgets.find(w=>w?.kind==="image"&&w.frameImages):null;
+    widgets=[row("image","",box(0,0,100,includeNews?bottom:100),{
+      fullscreen:true,frameImages:previous?.frameImages||"",frameSeconds:previous?.frameSeconds||30,
+      imageFit:previous?.imageFit||"contain",
+    })];
+  }else if(active.length&&portrait){
     const each=active.length===2?24:42;
     active.forEach((slot,index)=>{layout[slot]=box(2,12+index*(each+2),96,each)});
     const start=12+active.length*(each+2);

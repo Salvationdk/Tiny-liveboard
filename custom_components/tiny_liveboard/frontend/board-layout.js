@@ -151,12 +151,12 @@ export function defaultBoardBoxes(width,height,cameras){
   return Object.fromEntries(cameras.map(id=>[id,boxes[id]]));
 }
 
-export function fitCameraStack(boxes, visible, tickers){
+export function fitCameraStack(boxes, visible, tickers, below=[]){
   const first=boxes.c0,second=boxes.c1;
   if(!first||!second||Math.abs(first.x-second.x)>2||Math.abs(first.w-second.w)>2||
     first.y>=second.y||first.y+first.h*.5>=second.y)return boxes;
   if(!visible.length)return boxes;
-  const bottom=Math.min(100,...tickers.filter(bar=>(bar.y>=50||bar.y+bar.h>=98)&&
+  const bottom=Math.min(100,...[...tickers.filter(bar=>bar.y>=50||bar.y+bar.h>=98),...below].filter(bar=>
     visible.some(id=>bar.x<boxes[id].x+boxes[id].w&&bar.x+bar.w>boxes[id].x)).map(bar=>bar.y));
   const top=first.y,gap=Math.max(0,Math.min(1,second.y-first.y-first.h));
   const available=Math.max(0,bottom-top-gap);
@@ -207,4 +207,36 @@ export function boardScale(width,height,requested=100){
   const configured=Math.max(.9,Math.min(1.5,(Number(requested)||100)/100));
   const automatic=Math.max(.9,Math.min(1.3,Math.min(width/1280,height/720)));
   return Math.max(.9,Math.min(1.8,configured*automatic));
+}
+
+// A portrait stack may have a calendar below it. Only grow into unused space.
+export function fitBoardCameras(boxes,visible,widgets){
+  // A collapsed Studio preview has no measured camera rectangles yet.
+  if(!visible.length||visible.some(id=>!boxes[id]))return boxes;
+  const tickers=widgets.filter(row=>row.kind==="news");
+  const lowerEdge=Math.max(...Object.values(boxes).map(box=>box.y+box.h));
+  const below=widgets.filter(row=>row.kind!=="news"&&row.y>=lowerEdge);
+  const fitted=fitCameraStack(boxes,visible,tickers,below);
+  let result=fitted;
+  for(const id of visible){
+    const box=fitted[id];
+    const bottom=Math.min(box.y+box.h,...tickers.filter(row=>row.y>box.y&&
+      row.x<box.x+box.w&&row.x+row.w>box.x).map(row=>row.y));
+    if(bottom<box.y+box.h){
+      if(result===fitted)result={...fitted};
+      result[id]={...box,h:bottom-box.y};
+    }
+  }
+  return result;
+}
+
+export function nightFilter(config,now,zone){
+  const brightness=Number(config.nightBrightness);
+  if(!Number.isFinite(brightness)||brightness<=0||brightness>=100)return "";
+  const from=minuteOf(config.nightStart??"22:00"),to=minuteOf(config.nightEnd??"07:00");
+  if(!Number.isFinite(from)||!Number.isFinite(to)||from===to)return "";
+  const minute=screenClock(now,zone)?.minute;
+  if(!Number.isFinite(minute))return "";
+  const active=from<to?minute>=from&&minute<to:minute>=from||minute<to;
+  return active?"brightness("+Math.max(20,Math.round(brightness))+"%)":"";
 }

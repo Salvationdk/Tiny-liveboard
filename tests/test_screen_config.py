@@ -112,3 +112,34 @@ def test_default_weather_layout_keeps_room_for_camera():
     assert camera["h"] == 98
     legacy = {"widgets": [{"kind": "weather", "x": 5, "y": 5, "w": 25, "h": 25, "z": 5}]}
     assert validate(migrate(legacy))["widgets"][0]["card"]["type"] == "markdown"
+
+
+def test_local_frame_and_night_config():
+    frame = dict(kind="image", x=0, y=0, w=100, h=100, z=2, fullscreen=True,
+                 frameImages="/local/ferie/Blå sø.jpg\n/local/sol.png", frameSeconds=5)
+    valid = dict(widgets=[frame], nightStart="22:30", nightEnd="05:10", nightBrightness="35")
+    assert validate(valid) == valid
+    assert validate({"profiles": {"Nat": valid}})["profiles"]["Nat"] == valid
+    for patch in ({"nightStart": "24:00"}, {"nightEnd": False}, {"nightBrightness": 19}, {"nightBrightness": "101"},
+                  *({"widgets": [dict(frame, frameSeconds=value)]} for value in (True, 4, 301, 5.5)),
+                  *({"widgets": [dict(frame, frameImages=value)]} for value in (
+                      "https://example.org/a.png", "/local/../a.jpg", "/local/%2E%2E/a.jpg",
+                      "/local/a.jpg?token=1", "/local/a.svg", "/local/a\\b.png",
+                      "/local/a.png\n" * 41, "/local/" + "x" * 2048 + ".png", None))):
+        with unittest.TestCase().assertRaises(ValueError):
+            validate({**valid, **patch})
+
+
+def test_frame_and_night_settings_survive_the_device_layout_filter():
+    remote = source.with_name("remote.py")
+    nodes = ast.parse(remote.read_text(encoding="utf-8")).body
+    subset = [node for node in nodes if (
+        isinstance(node, ast.Assign) and getattr(node.targets[0], "id", None) == "VISUAL_KEYS"
+        or isinstance(node, ast.FunctionDef) and node.name == "visual_settings"
+    )]
+    scope = {}
+    exec(compile(ast.Module(body=subset, type_ignores=[]), str(remote), "exec"), scope)
+    layout = dict(nightStart="22:15", nightEnd="07:00", nightBrightness="25",
+                  widgets=[dict(kind="image", frameImages="/local/x.jpg", x=0, y=0, w=100, h=100, z=2)])
+    assert scope["visual_settings"]({**layout, "accessUsers": "private"}) == layout
+    assert validate(layout) == layout

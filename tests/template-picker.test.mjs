@@ -21,7 +21,7 @@ function mounted(){
 }
 test("Studio picker previews format and selected schematic without changing the draft",()=>{
  const f=mounted(),[name,orientation]=f.selectors.children;
- assert.equal(name.children.length,4);
+ assert.equal(name.children.length,5);
  assert.ok(f.diagram.children.some(x=>x.textContent==="Kamera 2"));
  const first=f.diagram.children.find(x=>x.textContent==="Kamera 1").style.width;
  orientation.value="portrait";
@@ -79,4 +79,17 @@ const applyTemplateDraft=patch=>{`) + "\napplyTemplateDraft(patch);return {draft
  assert.notEqual(done.draft,patch.layout);
  assert.match(js,/if\(scheduleSettings.open\)timeSwitch.tick/);
  assert.doesNotMatch(js.slice(a,b),/callWS|saveLayout|remoteEdit\.save/);
+});
+
+test("photo frame previews a single editable local widget without copying camera or feed data",()=>{
+ const f=mounted(),[name]=f.selectors.children;
+ name.value="photo-frame";name.onchange();
+ assert.deepEqual(f.diagram.children.map(item=>item.textContent),["Billedramme"]);
+ f.apply.onclick();
+ const patch=f.calls[0];
+ assert.deepEqual(patch.visibility,{c0:false,c1:false});
+ assert.equal(patch.widgets[0].fullscreen,true);
+ assert.equal(patch.widgets[0].frameImages,"");
+ assert.equal(patch.widgets[0].h,100);
+ assert.equal(patch.widgets.length,1);
 });

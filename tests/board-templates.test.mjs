@@ -1,3 +1,4 @@
+import {fitBoardCameras} from "../custom_components/tiny_liveboard/frontend/board-layout.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {boardTemplates,buildBoardTemplate} from "../custom_components/tiny_liveboard/frontend/board-templates.js";
@@ -8,9 +9,9 @@ const overlaps=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
 const inBounds=r=>r.x>=0&&r.y>=0&&r.w>=3&&r.h>=3&&r.x+r.w<=100&&r.y+r.h<=100;
 const visible=patch=>Object.entries(patch.layout).filter(([id])=>patch.visibility[id]).map(([,box])=>box);
 
-test("four templates fit existing cards and both screen orientations without overlapping",()=>{
- assert.equal(boardTemplates.length,4);
- assert.equal(new Set(boardTemplates.map(t=>t.id)).size,4);
+test("five templates fit existing cards and both screen orientations without overlapping",()=>{
+ assert.equal(boardTemplates.length,5);
+ assert.equal(new Set(boardTemplates.map(t=>t.id)).size,5);
  for(const {id} of boardTemplates){
   for(const orientation of ["landscape","portrait"]){
    for(const base of [{},{camera0:"camera.front"},{camera1:"camera.back"},
@@ -21,6 +22,10 @@ test("four templates fit existing cards and both screen orientations without ove
      assert.ok(p.widgets.every(r=>inBounds(r)&&widgetConfigured(r)));
      const boxes=[...visible(p),...p.widgets];
      assert.ok(boxes.every((r,i)=>boxes.slice(i+1).every(s=>!overlaps(r,s))),id+" "+orientation);
+     const ids=Object.keys(p.visibility).filter(id=>p.visibility[id]);
+     const fitted=fitBoardCameras(p.layout,ids,p.widgets);
+     const actual=[...ids.map(id=>fitted[id]),...p.widgets];
+     assert.ok(actual.every((r,i)=>actual.slice(i+1).every(s=>!overlaps(r,s))),id+" after fitting "+orientation);
      assert.equal(p.widgets.some(w=>w.kind==="news"),includeNews);
      assert.equal(p.widgets.filter(w=>w.kind==="calendar"||w.kind==="wall-weather").every(w=>w.fullscreen),true);
      assert.equal(p.dockNews,"no");

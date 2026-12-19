@@ -1,6 +1,6 @@
 import {boardTemplates,buildBoardTemplate} from "./board-templates.js?v=0.1.73";
 
-const captions={"clock":"Ur","calendar":"Kalender","wall-weather":"Vejr","news":"Nyheder"};
+const captions={image:"Billedramme","clock":"Ur","calendar":"Kalender","wall-weather":"Vejr","news":"Nyheder"};
 const element=(doc,tag,text)=>{
   const node=doc.createElement(tag);
   if(text)node.textContent=text;

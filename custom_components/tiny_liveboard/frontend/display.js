@@ -1,8 +1,9 @@
+import {mountFrame,frameCSS} from "./photo-frame.js?v=0.1.73";
 import {mediaCenter} from "./media-center.js?v=0.1.73";
 import {controlCenterStudio} from "./control-center-studio.js?v=0.1.73";
 import {controlCenterModel} from "./control-center-model.js?v=0.1.73";
 import {controlCenterView} from "./control-center-view.js?v=0.1.73";
-import {resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.73";
+import {fitBoardCameras,nightFilter,resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.73";
 export {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale};
 import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.73";
 import {clipControls, rewindHistory} from "./rewind.js?v=0.1.73";
@@ -397,6 +398,7 @@ render(){this.closeDetailDialogs();this.debugCameraObserver?.disconnect();applyT
 .ha-widget>.widget-content{margin:var(--element-margin,0px)}
 .ha-widget:not(.widget-card)>:not(.element-background):not(.widget-fullscreen),.camera>video,.camera>ha-camera-stream{opacity:var(--element-content-opacity,1)}
 .ha-widget:not(.widget-card){padding:var(--element-content-padding,12px)!important;gap:var(--element-gap,6px)!important}
+${frameCSS}
 .widget-image{display:block;width:100%;height:100%}
 .widget-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .ha-widget[data-kind="news"]{gap:0!important}
@@ -626,6 +628,9 @@ renderContentWidget(el,widget){
     button.className="wall-agenda-open";
     const list=document.createElement("div");list.className="widget-agenda";
     body.append(button,list);return;
+  }
+  if(widget.kind==="image"&&(widget.frameImages?.trim()||widget.frameImages!==undefined&&!widget.imageUrl)){
+    mountFrame(body,widget);return;
   }
   try{
     const url=new URL(widget.imageUrl,location.origin);
@@ -1382,10 +1387,10 @@ layout(){
   const visible=["c0","c1"].filter(id=>this.mainVisible(id));
   const nominal=defaultBoardBoxes(width,height,["c0","c1"]);
   const boxes={...nominal,...this.cfg.layout};
-  const tickers=(this.cfg.widgets||[]).filter(widget=>widget.kind==="news"&&this.scheduledVisible(widget));
+  const activeWidgets=(this.cfg.widgets||[]).filter(widget=>widgetConfigured(widget)&&this.scheduledVisible(widget));
   const fitted=area?Object.fromEntries(Object.entries(boxes).map(([id,box])=>[
     id,{...box,h:Math.max(0,Math.min(box.h,area.bottom-box.y))}
-  ])):fitCameraStack(boxes,visible,tickers);
+  ])):fitBoardCameras(boxes,visible,activeWidgets);
   const focusedCamera=visible.includes(this.mode)?this.mode:null;
   const secondary=focusedCamera==="c0"?"c1":"c0";
   const secondarySlot=Number(secondary.slice(1));
@@ -1581,7 +1586,9 @@ refresh(){if(document.hidden&&!this.previewMode)return;this.syncSchedules();this
     const video=activeVideo(camera);
     if(video&&!video.muted)video.muted=true;
   }
-}if(this.mode==="c0"||this.mode==="c1")this.shadowRoot.querySelector("#"+this.mode+" .capture-tools")?.syncStatus?.();if(!this.shadowRoot?.querySelector(".date"))return;this.refreshNewsWidgets();this.refreshAgendaWidgets();const q=s=>this.shadowRoot.querySelector(s),d=new Date(),zone=this._hass.config?.time_zone||"UTC",hour=Number(d.toLocaleTimeString("en-GB",{hour:"2-digit",hourCycle:"h23",timeZone:zone}));q(".board").style.filter=(hour>=22||hour<7)?"brightness("+Math.max(20,Math.min(100,Number(this.cfg.nightBrightness)||100))+"%)":"";const compact=this.clientWidth<600;q(".date").textContent=d.toLocaleDateString("da-DK",compact?{day:"numeric",month:"short",timeZone:zone}:{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:zone})+"  "+d.toLocaleTimeString("da-DK",{hour:"2-digit",minute:"2-digit",timeZone:zone});for(const el of this.shadowRoot.querySelectorAll(".ha-widget")){if(el.hidden)continue;const st=this._hass.states[el.dataset.entity];if(el.dataset.kind==="lovelace"){
+}if(this.mode==="c0"||this.mode==="c1")this.shadowRoot.querySelector("#"+this.mode+" .capture-tools")?.syncStatus?.();if(!this.shadowRoot?.querySelector(".date"))return;this.refreshNewsWidgets();this.refreshAgendaWidgets();const q=s=>this.shadowRoot.querySelector(s),d=new Date(),zone=this._hass.config?.time_zone||"UTC";
+q(".board").style.filter=nightFilter(this.cfg,d,zone);
+const compact=this.clientWidth<600;q(".date").textContent=d.toLocaleDateString("da-DK",compact?{day:"numeric",month:"short",timeZone:zone}:{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:zone})+"  "+d.toLocaleTimeString("da-DK",{hour:"2-digit",minute:"2-digit",timeZone:zone});for(const el of this.shadowRoot.querySelectorAll(".ha-widget")){if(el.hidden)continue;const st=this._hass.states[el.dataset.entity];if(el.dataset.kind==="lovelace"){
   const content=el.querySelector(".widget-content"),card=content.lovelaceCard;
   if(el.hidden)continue;
   if(!card&&content.lovelaceConfig&&!content.lovelaceMounting&&Date.now()-Number(content.lovelaceAttempt||0)>60000){void this.mountLovelace(content,content.lovelaceConfig);continue}
@@ -1600,6 +1607,7 @@ refresh(){if(document.hidden&&!this.previewMode)return;this.syncSchedules();this
   }
   continue;
 }if(["news","calendar","text","image","clock"].includes(el.dataset.kind)){
+  if(el.dataset.kind==="image")el.querySelector(".widget-content")?.refreshFrame?.();
   if(!el.hidden&&el.dataset.kind==="clock")this.refreshWidgetClock(el.querySelector(".widget-content"),this.cfg.widgets[Number(el.dataset.widgetIndex)]);
   continue;
 }const widget=this.cfg.widgets[Number(el.dataset.widgetIndex)];
@@ -2235,7 +2243,7 @@ const profiles=cloneConfig(this.cfg.profiles||{});const profileName=document.cre
 accessInput.value=v.accessUsers||"";screenFormat.value=v.screenFormat==="16:9"?"16:9":"auto";screenScale.value=String(v.screenScale||100);
 if(v.themeLibrary&&Object.getPrototypeOf(v.themeLibrary)===Object.prototype)Object.assign(themeLibrary,v.themeLibrary);
 for(const k in inputs){
-  const value=v[k]??(k.startsWith("scale")?v[k.toLowerCase()]:undefined);
+  const value=v[k]??(k.startsWith("scale")?v[k.toLowerCase()]:({nightStart:"22:00",nightEnd:"07:00",nightBrightness:100})[k]);
   if(value==null)continue;
   const el=inputs[k];
   if(el.tagName==="SELECT"&&value&&!Array.from(el.options).some(o=>o.value===value))el.add(new Option(value,value));
@@ -2276,7 +2284,21 @@ const drawSchedules=()=>{paintScreens();scheduleLabel.hidden=timeSwitch.draw()};
 screenAssignments.addEventListener("change",drawSchedules);
 schedules.addEventListener("change",drawSchedules);
 drawSchedules();
-const kiosk=document.createElement("select");kiosk.add(new Option("Vis værktøjer",""));kiosk.add(new Option("Skjul værktøjer","yes"));kiosk.value=this.cfg.kiosk||"";inputs.kiosk=kiosk;const kl=document.createElement("label");kl.textContent="Kioskvisning ";kl.append(kiosk);settings.append(kl);const dim=document.createElement("input");dim.type="number";dim.min=20;dim.max=100;dim.value=this.cfg.nightBrightness||100;inputs.nightBrightness=dim;const dimLabel=document.createElement("label");dimLabel.textContent="Natlysstyrke 22–07 (%) ";dimLabel.append(dim);settings.append(dimLabel);const backup=document.createElement("fieldset");backup.innerHTML="<legend>Backup og gendannelse</legend>";const exportAll=document.createElement("button");exportAll.textContent="Eksportér konfiguration";exportAll.onclick=()=>{try{const data={format:"tiny-liveboard",version:1,config:{...capture(),themeLibrary,profiles:cloneConfig(profiles),screens:JSON.parse(screenAssignments.value),schedules:JSON.parse(schedules.value)}};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="tiny-liveboard-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch{profileStatus.textContent="Ret ugyldige skærmtildelinger eller tidsplaner før eksport"}};const file=document.createElement("input");file.type="file";file.accept=".json,application/json";const importAll=document.createElement("button");importAll.textContent="Indlæs backup";importAll.onclick=async()=>{try{const selected=file.files[0];if(!selected||selected.size>1048576)throw Error("file");const data=JSON.parse(await selected.text());if(data.format!=="tiny-liveboard"||data.version!==1)throw Error("version");const valid=v=>{if(!v||typeof v!=="object"||Array.isArray(v)||(v.widgets!=null&&(!Array.isArray(v.widgets)||v.widgets.length>22))||(v.sources!=null&&!Array.isArray(v.sources)))return false;const box=(b,min=10)=>b&&["x","y","w","h"].every(k=>Number.isFinite(b[k]))&&b.x>=0&&b.y>=0&&b.w>=min&&b.h>=min&&b.x+b.w<=100.000001&&b.y+b.h<=100.000001;return (!v.layout||Object.keys(defaults).every(id=>box(v.layout[id])))&&(v.widgets||[]).every(w=>box(w,3)&&Number.isInteger(w.z)&&w.z>=0&&w.z<=29&&widgetConfigured(w))&&["auto","16:9"].includes(v.screenFormat??"auto")&&Number(v.screenScale??100)>=90&&Number(v.screenScale??100)<=150&&Object.keys(inputs).every(k=>v[k]==null||["string","number","boolean"].includes(typeof v[k]))};const v=await this._hass.callWS({type:"tiny_liveboard/import_config",config:data.config});if(!valid(v)||!v.profiles||typeof v.profiles!=="object"||Array.isArray(v.profiles)||Object.keys(v.profiles).length>100||Object.entries(v.profiles).some(([k,p])=>!k||k.length>64||["__proto__","constructor","prototype"].includes(k)||!valid(p)))throw Error("config");const importedScreens=v.screens??{},importedRules=v.schedules??[];if(!importedScreens||typeof importedScreens!=="object"||Array.isArray(importedScreens)||Object.keys(importedScreens).length>100||Object.entries(importedScreens).some(([id,name])=>! /^[a-zA-Z0-9_-]{1,64}$/.test(id)||typeof name!=="string"||!hasOwn(v.profiles,name))||!Array.isArray(importedRules)||importedRules.length>100||importedRules.some(rule=>!rule||!hasOwn(importedScreens,rule.screen)||!hasOwn(v.profiles,rule.profile)||!Array.isArray(rule.days)||!rule.days.length||rule.days.some(d=>!Number.isInteger(d)||d<0||d>6)||![rule.start,rule.end].every(t=>typeof t==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t))||rule.start===rule.end))throw Error("screens");if(!window.confirm("Erstat Studio-konfigurationen med denne backup? Ændringer aktiveres først ved Gem."))return;applyProfile(v);for(const k of Object.keys(profiles))delete profiles[k];for(const [k,p] of Object.entries(v.profiles))Object.defineProperty(profiles,k,{value:p,enumerable:true,writable:true,configurable:true});refreshProfiles();screenAssignments.value=JSON.stringify(importedScreens,null,2);schedules.value=JSON.stringify(importedRules,null,2);drawSchedules();profileStatus.textContent="Backup indlæst – kontrollér entiteter og tryk Gem for at aktivere"}catch{profileStatus.textContent="Backup afvist: ugyldigt format, version eller indhold"}};const backupWarning=document.createElement("p");backupWarning.textContent="En fuld backup kan indeholde private adresser, kamerastreams og brugerindstillinger. Opbevar filen sikkert. Import aktiveres først ved Gem.";
+const kiosk=document.createElement("select");kiosk.add(new Option("Vis værktøjer",""));kiosk.add(new Option("Skjul værktøjer","yes"));kiosk.value=this.cfg.kiosk||"";inputs.kiosk=kiosk;const kl=document.createElement("label");kl.textContent="Kioskvisning ";kl.append(kiosk);settings.append(kl);
+const nightFields=[];
+for(const [key,title,initial] of [["nightStart","Dæmp fra","22:00"],["nightEnd","Dæmp indtil","07:00"],["nightBrightness","Natlysstyrke i % (100 slår fra)",100]]){
+  const field=document.createElement("input"),label=document.createElement("label");
+  field.type=key==="nightBrightness"?"number":"time";
+  if(field.type==="number"){field.min=20;field.max=100}
+  field.value=this.cfg[key]||initial;
+  field.required=true;
+  field.onchange=()=>{
+    if(!field.checkValidity())field.value=initial;
+    queuePreview();
+  };
+  inputs[key]=field;label.textContent=title+" ";label.append(field);nightFields.push(label);
+}
+const backup=document.createElement("fieldset");backup.innerHTML="<legend>Backup og gendannelse</legend>";const exportAll=document.createElement("button");exportAll.textContent="Eksportér konfiguration";exportAll.onclick=()=>{try{const data={format:"tiny-liveboard",version:1,config:{...capture(),themeLibrary,profiles:cloneConfig(profiles),screens:JSON.parse(screenAssignments.value),schedules:JSON.parse(schedules.value)}};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="tiny-liveboard-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch{profileStatus.textContent="Ret ugyldige skærmtildelinger eller tidsplaner før eksport"}};const file=document.createElement("input");file.type="file";file.accept=".json,application/json";const importAll=document.createElement("button");importAll.textContent="Indlæs backup";importAll.onclick=async()=>{try{const selected=file.files[0];if(!selected||selected.size>1048576)throw Error("file");const data=JSON.parse(await selected.text());if(data.format!=="tiny-liveboard"||data.version!==1)throw Error("version");const valid=v=>{if(!v||typeof v!=="object"||Array.isArray(v)||(v.widgets!=null&&(!Array.isArray(v.widgets)||v.widgets.length>22))||(v.sources!=null&&!Array.isArray(v.sources)))return false;const box=(b,min=10)=>b&&["x","y","w","h"].every(k=>Number.isFinite(b[k]))&&b.x>=0&&b.y>=0&&b.w>=min&&b.h>=min&&b.x+b.w<=100.000001&&b.y+b.h<=100.000001;return (!v.layout||Object.keys(defaults).every(id=>box(v.layout[id])))&&(v.widgets||[]).every(w=>box(w,3)&&Number.isInteger(w.z)&&w.z>=0&&w.z<=29&&widgetConfigured(w))&&["auto","16:9"].includes(v.screenFormat??"auto")&&Number(v.screenScale??100)>=90&&Number(v.screenScale??100)<=150&&Object.keys(inputs).every(k=>v[k]==null||["string","number","boolean"].includes(typeof v[k]))};const v=await this._hass.callWS({type:"tiny_liveboard/import_config",config:data.config});if(!valid(v)||!v.profiles||typeof v.profiles!=="object"||Array.isArray(v.profiles)||Object.keys(v.profiles).length>100||Object.entries(v.profiles).some(([k,p])=>!k||k.length>64||["__proto__","constructor","prototype"].includes(k)||!valid(p)))throw Error("config");const importedScreens=v.screens??{},importedRules=v.schedules??[];if(!importedScreens||typeof importedScreens!=="object"||Array.isArray(importedScreens)||Object.keys(importedScreens).length>100||Object.entries(importedScreens).some(([id,name])=>! /^[a-zA-Z0-9_-]{1,64}$/.test(id)||typeof name!=="string"||!hasOwn(v.profiles,name))||!Array.isArray(importedRules)||importedRules.length>100||importedRules.some(rule=>!rule||!hasOwn(importedScreens,rule.screen)||!hasOwn(v.profiles,rule.profile)||!Array.isArray(rule.days)||!rule.days.length||rule.days.some(d=>!Number.isInteger(d)||d<0||d>6)||![rule.start,rule.end].every(t=>typeof t==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t))||rule.start===rule.end))throw Error("screens");if(!window.confirm("Erstat Studio-konfigurationen med denne backup? Ændringer aktiveres først ved Gem."))return;applyProfile(v);for(const k of Object.keys(profiles))delete profiles[k];for(const [k,p] of Object.entries(v.profiles))Object.defineProperty(profiles,k,{value:p,enumerable:true,writable:true,configurable:true});refreshProfiles();screenAssignments.value=JSON.stringify(importedScreens,null,2);schedules.value=JSON.stringify(importedRules,null,2);drawSchedules();profileStatus.textContent="Backup indlæst – kontrollér entiteter og tryk Gem for at aktivere"}catch{profileStatus.textContent="Backup afvist: ugyldigt format, version eller indhold"}};const backupWarning=document.createElement("p");backupWarning.textContent="En fuld backup kan indeholde private adresser, kamerastreams og brugerindstillinger. Opbevar filen sikkert. Import aktiveres først ved Gem.";
 const exportProfile=command("Eksportér valgt profil",()=>{const name=profileSelect.value;if(!hasOwn(profiles,name)){profileStatus.textContent="Vælg en gemt profil";return}const url=URL.createObjectURL(new Blob([JSON.stringify({format:"tiny-liveboard-profile",version:1,name,profile:profiles[name]},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="tiny-liveboard-profile.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 const profileFile=document.createElement("input");profileFile.type="file";profileFile.accept=".json,application/json";
 const importProfile=command("Importér profil",async()=>{try{const selected=profileFile.files[0];if(!selected||selected.size>524288)throw Error();const data=JSON.parse(await selected.text());const name=String(data.name||"").trim();if(data.format!=="tiny-liveboard-profile"||data.version!==1||!name||name.length>64||["__proto__","constructor","prototype"].includes(name)||hasOwn(profiles,name)||!data.profile||typeof data.profile!=="object"||Array.isArray(data.profile))throw Error();const result=await this._hass.callWS({type:"tiny_liveboard/import_config",config:{...capture(),profiles:{[name]:data.profile},screens:{},schedules:[]}});if(!hasOwn(result.profiles||{},name))throw Error();snapshot();Object.defineProperty(profiles,name,{value:result.profiles[name],enumerable:true,writable:true,configurable:true});refreshProfiles();profileSelect.value=name;profileStatus.textContent="Profil importeret – tryk Gem for at aktivere"}catch{profileStatus.textContent="Profil afvist: ugyldig fil eller eksisterende profilnavn"}});
@@ -2869,7 +2891,7 @@ controlPanel.open=true;
 const tabs=[
   {name:"Layout",icon:"view-dashboard-outline",controls:[templatePanel,wallDesign,inspector,widgetPanel,layerPanel,group("Tema og layoutindstillinger",themePanel,newsStyle,captionLabel,settings)],live:true},
   {name:"Datakilder",icon:"database-outline",controls:[sourceSettings,calendarSettings,cameraSettings,command("Gem fælles datakilder",()=>saveLayout(true))]},
-  {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[controlPanel,group("Registreret skærm",naming),profileSettings,assignmentSettings,scheduleSettings,googleSettings,group("Skærmens drift",kl,dimLabel),group("Backup",backup),resetGroup,saveShared,help]},
+  {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[controlPanel,group("Registreret skærm",naming),profileSettings,assignmentSettings,scheduleSettings,googleSettings,group("Skærmens drift",kl,...nightFields),group("Backup",backup),resetGroup,saveShared,help]},
   {name:"Diagnostik",icon:"information-outline",controls:[targetDiagnostics,diagnosticsPanel(frontendVersion,()=>this.watchCameraDiagnostics()),targetInfo,systemCheck,systemReport,monitorButton,monitor,checkDrive,driveReport],live:true},
 ];
 sourceSettings.open=true;

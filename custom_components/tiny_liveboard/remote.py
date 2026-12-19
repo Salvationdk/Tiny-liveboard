@@ -32,7 +32,7 @@ VISUAL_KEYS = frozenset("""
     layout widgets visibility layers elementSettings dockNews screenFormat screenScale news newsColor breakingColor
     newsSpeed boardTheme themebg themesurface themetext themeaccent themeRadius themeGlass
     themeBlur themeFont themeWeight themeBackground themeDay themeNight themeDayStart
-    themeNightStart scaleBoard scaleTicker scaleReader scaleCapture
+    themeNightStart nightStart nightEnd nightBrightness scaleBoard scaleTicker scaleReader scaleCapture
 """.split())
 
 LEASE = 20

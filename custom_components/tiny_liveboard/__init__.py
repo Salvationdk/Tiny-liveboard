@@ -127,6 +127,13 @@ def validate_layout(config):
     if config.get("dockNews", "yes") not in ("yes", "no"):
         raise ValueError("Invalid news dock setting")
 
+    if "nightStart" in config or "nightEnd" in config:
+        brightness = config.get("nightBrightness", 100)
+        if not (number(brightness) or isinstance(brightness, str) and re.fullmatch(r"[0-9]{1,3}", brightness)) or not 20 <= float(brightness) <= 100:
+            raise ValueError("Invalid night brightness")
+    for key in ("nightStart", "nightEnd"):
+        if key in config and (not isinstance(config[key], str) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", config[key])):
+            raise ValueError("Invalid night interval")
     if config.get("screenFormat", "auto") not in ("auto", "16:9"):
         raise ValueError("Invalid screen format")
     scale = config.get("screenScale", 100)
@@ -163,6 +170,20 @@ def validate_layout(config):
             raise ValueError("Invalid clock settings")
         if kind == "image" and widget.get("imageFit","contain") not in ("contain","cover"):
             raise ValueError("Invalid image fit")
+        if "frameImages" in widget:
+            paths = widget["frameImages"]
+            if not isinstance(paths, str) or len(paths) > 2048:
+                raise ValueError("Invalid frame list")
+            entries = [line.strip() for line in paths.split("\n") if line.strip()]
+            if len(entries) > 40 or any(
+                not path.startswith("/local/") or re.search(r"[\\%?#\x00-\x1f\x7f]", path)
+                or not path.lower().endswith((".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"))
+                or any(part in ("", ".", "..") for part in path[7:].split("/"))
+                for path in entries
+            ):
+                raise ValueError("Invalid local frame path")
+        if "frameSeconds" in widget and (type(widget["frameSeconds"]) is not int or not 5 <= widget["frameSeconds"] <= 300):
+            raise ValueError("Invalid frame interval")
         for key in ("text", "imageUrl"):
             if not isinstance(widget.get(key,""),str) or len(widget.get(key,""))>2048:
                 raise ValueError("Invalid widget content")

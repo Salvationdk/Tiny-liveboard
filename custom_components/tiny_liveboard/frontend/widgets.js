@@ -1,3 +1,4 @@
+import {framePaths} from "./photo-frame.js?v=0.1.73";
 import {STORES, WALL_KINDS} from "./wall.js?v=0.1.73";
 import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.73";
 import {cloneConfig} from "./compat.js?v=0.1.73";
@@ -5,7 +6,7 @@ import {cloneConfig} from "./compat.js?v=0.1.73";
 export const widgetKinds = [
   ["lovelace", "Lovelace-kort"], ["news","Nyhedsbjælke"],
   ["wall-status","Vægpanel · dato og ur"],["wall-weather","Vejrudsigt"],["wall-prices","El- og benzinpriser"],["wall-offers","Ugens tilbud"],
-  ["clock","Ur"], ["calendar","Kalender"], ["text","Tekst"], ["image","Billede"], ["state", "Sensor eller status"],
+  ["clock","Ur"], ["calendar","Kalender"], ["text","Tekst"], ["image","Billede eller billedramme"], ["state", "Sensor eller status"],
   ["toggle", "Tænd / sluk"], ["button", "Trykknap"], ["brightness", "Lysstyrke"],
   ["temperature", "Termostat"], ["history", "Historikgraf"], ["gauge", "Måleinstrument"]
 ];
@@ -418,7 +419,14 @@ function contentInputs(widget,change,sources){
       if(type==="url")control.type="text";
       control.maxLength=2048;
     }
+    if(key==="frameImages"){
+      control.rows=4;
+      control.placeholder="/local/ferie/strand.jpg";
+      control.oninput=()=>control.setCustomValidity(framePaths(control.value)?"":"Brug højst 40 billedstier under /local/ uden links eller parametre.");
+    }
+    if(key==="frameSeconds")control.required=true;
     control.onchange=()=>{
+      if(key==="frameImages")control.oninput();
       if(control.reportValidity())change(key,type==="checkbox"?control.checked:type==="number"?Number(control.value):control.value);
     };
     label.append(control);fields.append(label);
@@ -452,6 +460,8 @@ function contentInputs(widget,change,sources){
     field("text","Tekst","textarea","");
   }else if(widget.kind==="image"){
     field("imageUrl","Billedadresse (HTTPS eller /local/…)","url","");
+    field("frameImages","Billedramme · én /local/-sti pr. linje (erstatter enkeltbilledet)","textarea","");
+    field("frameSeconds","Sekunder pr. billede (5–300)","number",30);
     field("imageFit","Tilpas billede",[["contain","Vis hele billedet"],["cover","Fyld feltet"]],"contain");
   }
   return fields;
