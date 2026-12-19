@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 15b · Mediecenter i fuldskærm på panel og i Studio
+
+Work1 [816edf2](https://github.com/Salvationdk/Tiny-liveboard/commit/816edf2ebeebc6d23505e1d8b4cb57e06497f840). 08b → 15a → 15b afsluttet. Åbn ♫ Medier på panelet eller i Studio → Layout → Forhåndsvisning. Tilbage og Escape bevarer layout, udkast og aktiv Live Remote. [Vejledning](docs/media-center.md). Fem nye Chromium-prøver med simuleret HA dækker 320/390/1024 px, touch, Enter, retur, coverfejl, lokale coverbilleder, afvist handling, fjernede enheder, understøttede funktioner og ingen afspilning ved åbning. Efter rettelse af to forventninger til teksten “Afspiller nu” bestod 161/161 Node-tests inklusive 20 Chromium 138-prøver, 118 Python-tests og 17 deltests. Ingen overspring. Statisk kontrol gav 0 fejl. Én udfasningsadvarsel i AnyIO. Server, HA-autorisation og cacheversion uændret. Næste trin for A.I.O er samlet frontendversion og afprøvning på rigtig HA med fysiske afspillere og APPC/WebView 96. Ingen Actions, HACS eller installation.
+
 ## 15a · Mediecenter til Home Assistant
 
 Work1 [fd74f80](https://github.com/Salvationdk/Tiny-liveboard/commit/fd74f80ba97c561e0c3fcab2cface7869fdaea61). Isoleret visning og adapter til media_player med status, titel, lokalt HA-cover, afspil/pause, lydstyrke og kilder efter enhedens funktioner. Hver kommando kontrolleres mod aktuel HA-tilstand. Ingen automatisk afspilning, nye konti eller direkte medieserver. 11/11 målrettede prøver bestod, heraf én i Chromium 138 med simuleret HA. Tom liste, offline, manglende funktioner, fjernet adgang, afvisning og dobbelttryk er testet. Rigtig HA og fysisk APPC udestår. Fortsætter til 15b.
