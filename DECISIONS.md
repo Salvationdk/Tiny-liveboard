@@ -9,3 +9,5 @@
 - **Kompatibilitetslag først.** Serverudstedte ID'er i `_liveboard_ids` er vedvarende aliaser til eksisterende profiler, ikke adgangsbeviser. Serveren bevarer dem for allerede gemte profilnavne. Gamle navnereferencer og Live Remote-patches flyttes ikke i 02a. Omdøbning og særskilt skærmtildeling får en senere, testet ændring.
 
 - **Registreret skærmvalg og Google som selvstændigt spor.** Et gemt skærmvalg bruger board-ID'et, genbruger den registrerede enheds brugerrettigheder og må ikke tilsidesætte eksisterende direkte links eller tidsplaner. Afslut 02b før et selvstændigt OAuth-fundament. Google-konto knyttes til Tiny LiveBoard, ikke til Home Assistants login, og godkendes fra en almindelig browser, ikke vægpanelets WebView.
+
+- **Google 16a beder kun om identitet.** HA-administrator starter flowet og bekræfter kontoens adresse i Studio efter Googles samtykke. Returadressen accepterer kun ét gyldigt, kortlivet state; hemmeligheder opbevares privat pr. administrator, adskilt fra layouts. Kalender, Gmail, Drive og øvrige tjenester bruger senere separate, frivillige tilladelser.

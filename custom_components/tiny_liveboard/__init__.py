@@ -25,6 +25,7 @@ from .offers import Offers, STORE_KEYS
 from .prices import WallPrices
 from .rolling import REWIND_NAME, RollingArchive
 from .drive import DriveUploads
+from .google_link import CALLBACK_PATH as GOOGLE_CALLBACK_PATH, GoogleLink, GoogleLinkError, callback_response
 from .news import SOURCES, NewsEngine, settings
 from .migration import migrate_config, migrate_device_patch
 from .liveboards import ASSIGNMENTS as LIVEBOARD_ASSIGNMENTS
@@ -354,6 +355,15 @@ async def async_setup_entry(hass, entry):
         config[LIVEBOARD_ASSIGNMENTS] = board_assignments(config)
     hass.data[DOMAIN] = {"lightning": Lightning(async_get_clientsession(hass)), "radar": RadarCache(hass, async_get_clientsession(hass)), "dmi": DMIClient(async_get_clientsession(hass)), "media": MediaEngine(hass), "news": NewsEngine(hass), "agenda": Agenda(hass), "offers": Offers(hass, entry), "prices": WallPrices(hass), "archive": Store(hass, 1, DOMAIN + ".news_archive"), "archive_lock": asyncio.Lock(), "store": store, "save_lock": asyncio.Lock(), "screens_live": {}, "config": config}
     data = hass.data[DOMAIN]
+    google = GoogleLink(Store(hass, 1, DOMAIN + ".google_link", private=True, atomic_writes=True),
+                        async_get_clientsession(hass))
+    try:
+        await google.load()
+    except (OSError, ValueError, TypeError):
+        _LOGGER.warning("Tiny LiveBoard Google account storage unavailable")
+    else:
+        data["google_link"] = google
+        entry.async_on_unload(google.close)
     data["rolling"] = RollingArchive(hass, data["media"])
     await data["rolling"].configure(config)
     drive = data["drive"] = DriveUploads(hass, entry, data["media"])
@@ -385,6 +395,8 @@ async def async_setup_entry(hass, entry):
         await hass.http.async_register_static_paths([StaticPathConfig("/tiny_liveboard", str(Path(__file__).parent / "frontend"), False)])
         frontend.add_extra_js_url(hass, "/tiny_liveboard/appc-route.js?v=3")
         hass.http.register_view(PlaybackView(hass))
+        hass.http.register_view(GoogleLinkCallback(hass))
+        websocket_api.async_register_command(hass, google_link_command)
         websocket_api.async_register_command(hass, get_config)
         websocket_api.async_register_command(hass, camera_media)
         websocket_api.async_register_command(hass, media_gallery)
@@ -431,7 +443,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-057", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.57",
+        "name": "tiny-liveboard-panel-058", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.58",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -480,6 +492,66 @@ def active_response(handler):
         finally:
             requests.discard(task)
     return websocket_api.async_response(respond)
+
+
+class GoogleLinkCallback(HomeAssistantView):
+    url = GOOGLE_CALLBACK_PATH
+    name = "api:tiny_liveboard:google_callback"
+    requires_auth = False  # Google returns with a single-use state, not an HA session.
+
+    def __init__(self, hass):
+        self.hass = hass
+
+    async def get(self, request):
+        service = self.hass.data.get(DOMAIN, {}).get("google_link")
+        if not service:
+            return callback_response(False)
+
+        async def authorize(owner):
+            user = await self.hass.auth.async_get_user(owner)
+            return bool(user and user.is_active and user.is_admin)
+
+        try:
+            complete = await service.complete(
+                request.query.get("state", ""), request.query.get("code", ""),
+                request.query.get("error", ""), authorize,
+            )
+        except GoogleLinkError:
+            complete = False
+        return callback_response(complete)
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "tiny_liveboard/google_link",
+    vol.Required("action"): vol.In(("status", "configure", "begin", "confirm", "cancel", "disconnect")),
+    vol.Optional("client_id", default=""): vol.All(str, vol.Length(max=260)),
+    vol.Optional("secret", default=""): vol.All(str, vol.Length(max=256)),
+    vol.Optional("redirect", default=""): vol.All(str, vol.Length(max=512)),
+})
+@websocket_api.require_admin
+@active_response
+async def google_link_command(hass, connection, msg):
+    service = hass.data[DOMAIN].get("google_link")
+    if service is None:
+        connection.send_error(msg["id"], "google_unavailable", "Google-indstillingerne er ikke tilgængelige.")
+        return
+    owner, action = connection.user.id, msg["action"]
+    result = {}
+    try:
+        if action == "configure":
+            await service.configure(owner, msg["client_id"], msg["secret"], msg["redirect"])
+        elif action == "begin":
+            result["authorization_url"] = await service.begin(owner)
+        elif action == "confirm":
+            await service.confirm(owner)
+        elif action == "cancel":
+            result["revoked"] = await service.cancel(owner)
+        elif action == "disconnect":
+            result["revoked"] = await service.disconnect(owner)
+    except GoogleLinkError as error:
+        connection.send_error(msg["id"], "google_link", str(error))
+        return
+    connection.send_result(msg["id"], {**service.status(owner), **result})
 
 
 @websocket_api.websocket_command({

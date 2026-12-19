@@ -1,0 +1,151 @@
+"""Google linking contract; no real consent or outbound requests."""
+import asyncio
+import base64
+import hashlib
+from pathlib import Path
+import runpy
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+
+module = runpy.run_path(str(Path(__file__).resolve().parents[1] /
+                            "custom_components/tiny_liveboard/google_link.py"))
+GoogleLink = module["GoogleLink"]
+LinkError = module["GoogleLinkError"]
+callback = "https://ha.example.org" + module["CALLBACK_PATH"]
+
+
+class Store:
+    state = None
+
+    async def async_load(self):
+        return self.state
+
+    async def async_save(self, state):
+        self.state = state
+
+
+class Response:
+    def __init__(self, value=None, status=200):
+        self.value, self.status = value, status
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_):
+        pass
+
+    async def json(self):
+        return self.value
+
+
+class Provider:
+    def __init__(self):
+        self.requests = []
+        self.scopes = module["SCOPE"]
+        self.revoke_status = 200
+
+    def request(self, method, url, **kwargs):
+        self.requests.append((method, url, kwargs))
+        assert kwargs["allow_redirects"] is False
+        if url == module["TOKEN_URL"]:
+            assert method == "POST"
+            return Response({"access_token": "temporary", "refresh_token": "private-token",
+                             "scope": self.scopes, "token_type": "Bearer"})
+        if url == module["USERINFO_URL"]:
+            assert method == "GET" and kwargs["headers"]["Authorization"] == "Bearer temporary"
+            return Response({"email": "owner@example.test", "email_verified": True, "sub": "123"})
+        if url == module["REVOKE_URL"]:
+            assert method == "POST" and kwargs["data"] == {"token": "private-token"}
+            return Response(status=self.revoke_status)
+        raise AssertionError("Unexpected provider")
+
+async def admin(owner):
+    return owner == "admin"
+
+
+def test_full_authorize_confirm_disconnect_and_redaction():
+    async def run():
+        store, provider = Store(), Provider()
+        service = GoogleLink(store, provider)
+        assert not service.status("admin")["configured"]
+        await service.configure("admin", "example.apps.googleusercontent.com", "client-secret", callback)
+        start = urlsplit(await service.begin("admin"))
+        q = parse_qs(start.query)
+        assert start.netloc == "accounts.google.com" and q["scope"] == ["openid email"]
+        assert q["redirect_uri"] == [callback] and q["code_challenge_method"] == ["S256"]
+        assert "client-secret" not in start.geturl()
+        assert await service.complete(q["state"][0], "google-code", "", admin)
+        sent = provider.requests[0][2]["data"]
+        digest = hashlib.sha256(sent["code_verifier"].encode()).digest()
+        assert base64.urlsafe_b64encode(digest).rstrip(b"=").decode() == q["code_challenge"][0]
+        assert not await service.complete(q["state"][0], "google-code", "", admin)
+        assert "private-token" not in str(store.state)
+        assert service.status("admin")["confirm_email"] == "owner@example.test"
+        assert not service.status("another-admin")["pending"]
+        with pytest.raises(LinkError):
+            await service.confirm("another-admin")
+        await service.confirm("admin")
+        assert "private-token" in str(store.state)
+        assert service.status("admin")["email"] == "owner@example.test"
+        assert not any(word in str(service.status("admin")) for word in ("private-token", "client-secret"))
+        instance = GoogleLink(store, provider)
+        await instance.load()
+        assert instance.status("admin")["linked"]
+        with pytest.raises(LinkError):
+            await instance.configure("admin", "example.apps.googleusercontent.com", "other-secret", callback)
+        provider.revoke_status = 503
+        assert await instance.disconnect("admin") is False
+        assert not instance.status("admin")["linked"]
+        assert "private-token" not in str(store.state)
+    asyncio.run(run())
+
+
+def test_failed_expired_and_overbroad_flows_do_not_link():
+    async def run():
+        clock = [0]
+        store, provider = Store(), Provider()
+        service = GoogleLink(store, provider, lambda: clock[0])
+        with pytest.raises(LinkError):
+            await service.configure("admin", "example.apps.googleusercontent.com", "client-secret", callback.replace("https:", "http:"))
+        await service.configure("admin", "example.apps.googleusercontent.com", "client-secret", callback)
+        state = lambda url: parse_qs(urlsplit(url).query)["state"][0]
+        s = state(await service.begin("admin"))
+        clock[0] = 601
+        assert not await service.complete(s, "stale", "", admin)
+        s = state(await service.begin("admin"))
+        assert not await service.complete(s, "", "access_denied", admin)
+        s = state(await service.begin("admin"))
+        await service.cancel("admin")
+        assert not await service.complete(s, "cancelled", "", admin)
+        s = state(await service.begin("someone-else")) if service.status("someone-else")["configured"] else ""
+        assert not s and not provider.requests
+        s = state(await service.begin("admin"))
+        provider.scopes += " https://mail.google.com/"
+        assert not await service.complete(s, "broad", "", admin)
+        assert len(provider.requests) == 1
+        assert not service.status("admin")["pending"]
+        assert not service.status("admin")["linked"]
+    asyncio.run(run())
+
+
+def test_callback_text_does_not_disclose_identifiers():
+    response = module["callback_response"](True)
+    assert response.status == 200 and response.headers["Cache-Control"] == "no-store"
+    assert response.headers["Referrer-Policy"] == "no-referrer"
+    assert "Studio" in response.text
+
+
+def test_ha_admin_gate_and_optional_panel_loading_are_wired():
+    import ast
+    root = Path(__file__).resolve().parents[1] / "custom_components/tiny_liveboard"
+    module_ast = ast.parse((root / "__init__.py").read_text())
+    command = next(node for node in module_ast.body if getattr(node, "name", "") == "google_link_command")
+    assert any(ast.unparse(d) == "websocket_api.require_admin" for d in command.decorator_list)
+    source = (root / "__init__.py").read_text()
+    assert "hass.http.register_view(GoogleLinkCallback(hass))" in source
+    assert "websocket_api.async_register_command(hass, google_link_command)" in source
+    assert "Tiny LiveBoard Google account storage unavailable" in source
+    display = (root / "frontend/display.js").read_text()
+    assert 'await import("./google-link.js?v=' in display
+    assert 'import {googleAccountPanel}' not in display

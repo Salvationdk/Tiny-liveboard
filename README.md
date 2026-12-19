@@ -206,3 +206,14 @@ python scripts/test-local.py
 | F–G | Lad den fysiske skærm køre et døgn. Genindlæs integrationen og browseren under testen. Kontroller CPU, diskplads og antal videoforbindelser før og efter. | Dashboardet genoptager drift, og antal forbindelser stiger ikke for hver genindlæsning. |
 
 Ved fejlsøgning skal du kontrollere **Indstillinger → System → Logfiler** og Studio → Diagnostik. Tjek HA-brugerens entitetsadgang, skærm-ID og profilnavn, hvis et dashboard mangler indhold. Ved videofejl kontrolleres stream fra samme klient, TLS, FFmpeg og plads på konfigurationsdisken.
+
+
+## Valgfri Google-kontotilknytning
+
+Åbn **Tiny LiveBoard Studio → Skærme og profiler → Google-konto** fra en almindelig browser med en HA-administratorkonto. Opret en OAuth-klient af typen **Web application** i dit Google Cloud-projekt. Registrér din installations eksakte HTTPS-adresse med stien `/api/tiny_liveboard/google/callback` som godkendt returadresse. Brug HTTPS på dit eget HA-domæne, og undgå at logge query-parametre på den rute i proxyen. Følg [Googles vejledning](https://developers.google.com/identity/protocols/oauth2/web-server).
+
+1. Gem klient-id, klienthemmelighed og returadresse i Google-indstillingerne. Del aldrig klienthemmeligheden i GitHub eller i en chat.
+2. Vælg **Forbered Google-login** og åbn Google-godkendelsen i den almindelige browser. Brug ikke vægskærmens indlejrede WebView.
+3. Gå tilbage til Studio, vælg **Tjek kontostatus**, og bekræft den viste konto. Under **Frakobl Google-konto** kan du fjerne tilknytningen igen.
+
+Denne første version beder kun om Google-kontoens identitet og mailadresse. Den synkroniserer endnu ikke Kalender, Gmail eller Drev. Panelet fungerer stadig uden Google.

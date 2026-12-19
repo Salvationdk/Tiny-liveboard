@@ -1,0 +1,214 @@
+"""Optional Google authorization for Tiny LiveBoard, separate from HA sign-in."""
+import asyncio
+import base64
+import hashlib
+import re
+import secrets
+import time
+from urllib.parse import urlencode, urlsplit
+
+from aiohttp import ClientError, ClientTimeout, web
+
+CALLBACK_PATH = "/api/tiny_liveboard/google/callback"
+AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+TOKEN_URL = "https://oauth2.googleapis.com/token"
+REVOKE_URL = "https://oauth2.googleapis.com/revoke"
+USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
+SCOPE = "openid email"
+TTL = 600
+
+
+class GoogleLinkError(Exception):
+    """Fixed message that is safe to show in Studio."""
+
+
+def validate_client(client_id, client_secret, redirect):
+    if not re.fullmatch(r"[a-zA-Z0-9._-]{1,220}\.apps\.googleusercontent\.com", client_id):
+        raise GoogleLinkError("Ugyldigt Google OAuth-klient-id.")
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{1,256}", client_secret):
+        raise GoogleLinkError("Ugyldig klienthemmelighed.")
+    try:
+        url = urlsplit(redirect)
+        valid = (url.scheme == "https" and url.hostname and "." in url.hostname
+                 and not url.username and not url.password and url.port in (None, 443)
+                 and url.path == CALLBACK_PATH and not url.query and not url.fragment
+                 and not any(ch.isspace() for ch in redirect))
+    except ValueError:
+        valid = False
+    if not valid:
+        raise GoogleLinkError("Brug den registrerede HTTPS-adresse med " + CALLBACK_PATH + ".")
+    return {"client_id": client_id, "client_secret": client_secret, "redirect": redirect}
+
+
+class GoogleLink:
+    def __init__(self, store, session, clock=time.monotonic):
+        self.store = store
+        self.session = session
+        self.clock = clock
+        self._data = {}
+        self.pending = {}
+        self.lock = asyncio.Lock()
+
+    async def load(self):
+        value = await self.store.async_load() or {}
+        rows = value.get("owners", {}) if isinstance(value, dict) else None
+        if not isinstance(rows, dict) or any(
+            not isinstance(row, dict) or not isinstance(row.get("client"), dict)
+            or not isinstance(row.get("account", {}), dict) for row in rows.values()
+        ):
+            raise ValueError("Invalid Google account store")
+        self._data = rows
+
+    async def _save(self, owner, row):
+        next_data = {**self._data, owner: row}
+        try:
+            await self.store.async_save({"owners": next_data})
+        except (OSError, ValueError, TypeError) as err:
+            raise GoogleLinkError("Google-indstillingerne kunne ikke gemmes.") from err
+        self._data = next_data
+
+    def _expire(self):
+        now = self.clock()
+        for owner in list(self.pending):
+            if self.pending[owner]["until"] <= now:
+                del self.pending[owner]
+
+    def status(self, owner):
+        self._expire()
+        row = self._data.get(owner, {})
+        linked = row.get("account", {})
+        pending = self.pending.get(owner, {})
+        staged = pending.get("account", {})
+        return {"configured": bool(row.get("client")), "linked": bool(linked),
+                "email": linked.get("email", ""), "pending": bool(pending),
+                "confirm_email": staged.get("email", ""),
+                "redirect": row.get("client", {}).get("redirect", "")}
+
+    async def configure(self, owner, client_id, secret, redirect):
+        client = validate_client(client_id, secret, redirect)
+        async with self.lock:
+            row = self._data.get(owner, {})
+            if row.get("account"):
+                raise GoogleLinkError("Frakobl den eksisterende Google-konto først.")
+            if owner not in self._data and len(self._data) >= 16:
+                raise GoogleLinkError("Der er ikke plads til flere kontotilknytninger.")
+            await self._save(owner, {"client": client})
+            self.pending.pop(owner, None)
+
+    async def begin(self, owner):
+        async with self.lock:
+            self._expire()
+            row = self._data.get(owner, {})
+            client = row.get("client")
+            if not client or row.get("account"):
+                raise GoogleLinkError("Indstil OAuth-klienten, eller frakobl den nuværende konto først.")
+            state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
+            challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest()).rstrip(b"=").decode()
+            self.pending[owner] = {"state": state, "verifier": verifier, "until": self.clock() + TTL}
+            return AUTH_URL + "?" + urlencode({
+                "client_id": client["client_id"], "redirect_uri": client["redirect"],
+                "response_type": "code", "scope": SCOPE, "access_type": "offline", "prompt": "consent",
+                "state": state, "code_challenge": challenge, "code_challenge_method": "S256",
+            })
+
+    async def _json(self, method, url, **kwargs):
+        try:
+            async with self.session.request(method, url, allow_redirects=False,
+                                            timeout=ClientTimeout(total=10), **kwargs) as result:
+                if result.status != 200:
+                    raise GoogleLinkError("Google gennemførte ikke godkendelsen.")
+                data = await result.json()
+        except (ClientError, TimeoutError, ValueError) as err:
+            raise GoogleLinkError("Google svarer ikke eller gav et ugyldigt svar.") from err
+        if not isinstance(data, dict):
+            raise GoogleLinkError("Google gav et ugyldigt svar.")
+        return data
+
+    async def complete(self, state, code, error, authorize):
+        async with self.lock:
+            self._expire()
+            if not re.fullmatch(r"[a-zA-Z0-9_-]{43}", state):
+                return False
+            owner = next((key for key, value in self.pending.items()
+                          if value.get("state") and secrets.compare_digest(value["state"], state)), None)
+            if owner is None:
+                return False
+            request = self.pending.pop(owner)
+            if error or not code or len(code) > 2048 or not await authorize(owner):
+                return False
+            client = self._data[owner]["client"]
+            token = await self._json("POST", TOKEN_URL, data={
+                "grant_type": "authorization_code", "code": code, "code_verifier": request["verifier"],
+                "client_id": client["client_id"], "client_secret": client["client_secret"],
+                "redirect_uri": client["redirect"],
+            })
+            access = token.get("access_token")
+            if (not isinstance(access, str) or not access or len(access) > 4096
+                    or not access.isascii() or any(ch.isspace() for ch in access)
+                    or str(token.get("token_type", "")).lower() != "bearer"):
+                return False
+            scopes = token.get("scope")
+            if not isinstance(scopes, str) or not set(scopes.split()) <= {
+                "openid", "email", "https://www.googleapis.com/auth/userinfo.email"
+            }:
+                return False
+            identity = await self._json("GET", USERINFO_URL, headers={"Authorization": "Bearer " + access})
+            email, subject = identity.get("email"), identity.get("sub")
+            if (identity.get("email_verified") is not True or not isinstance(email, str)
+                    or not re.fullmatch(r"[^\s@]+@[^\s@]+", email) or len(email) > 254
+                    or not isinstance(subject, str) or not subject or len(subject) > 255):
+                return False
+            refresh = token.get("refresh_token")
+            revocable = refresh if isinstance(refresh, str) and 0 < len(refresh) <= 4096 else access
+            self.pending[owner] = {"until": self.clock() + TTL, "account": {
+                "email": email, "subject": subject, "revocation_token": revocable,
+            }}
+            return True
+
+    async def confirm(self, owner):
+        async with self.lock:
+            self._expire()
+            account = self.pending.get(owner, {}).get("account")
+            if not account:
+                raise GoogleLinkError("Der er ingen godkendt konto at bekræfte.")
+            await self._save(owner, {**self._data[owner], "account": account})
+            self.pending.pop(owner, None)
+
+    async def _revoke(self, account):
+        token = account.get("revocation_token")
+        if not token:
+            return False
+        try:
+            async with self.session.request("POST", REVOKE_URL, data={"token": token},
+                                            allow_redirects=False, timeout=ClientTimeout(total=10)) as response:
+                return response.status == 200
+        except (ClientError, TimeoutError):
+            return False
+
+    async def cancel(self, owner):
+        async with self.lock:
+            pending = self.pending.pop(owner, {})
+            account = pending.get("account")
+            return await self._revoke(account) if account else None
+
+    async def disconnect(self, owner):
+        async with self.lock:
+            row = self._data.get(owner, {})
+            account = row.get("account")
+            if not account:
+                raise GoogleLinkError("Der er ingen tilknyttet Google-konto.")
+            await self._save(owner, {"client": row["client"]})
+            return await self._revoke(account)
+
+    def close(self):
+        self.pending.clear()
+
+
+def callback_response(success):
+    message = ("Google svarede. Gå tilbage til Tiny LiveBoard Studio og bekræft kontonavnet."
+               if success else "Tilknytningen blev ikke gennemført. Start igen i Tiny LiveBoard Studio.")
+    return web.Response(text=message, status=200 if success else 400, headers={
+        "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+        "X-Content-Type-Options": "nosniff",
+    })

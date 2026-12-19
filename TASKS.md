@@ -2,11 +2,12 @@
 
 GitHub er fælles arbejdsgrundlag. Læs main, hovedplan, udviklingsstatus og beslutninger før ændringer. Opdatér status og næste afgrænsede opgave i samme commit. Kør lokale kontroller; eskalér kun ved en konkret blokering. Ingen parallelle skrivninger til main og aldrig force-push.
 
-## Næste spor: selvstændig Google-kontotilknytning (16a)
+## Google: konto er 16a, kalender er næste udviklingstrin
 
-- [ ] Få forbindelse til Google ind i Tiny LiveBoard selv som valgfri administratorhandling. Det er ikke et nyt login til Home Assistant eller et krav for at bruge panelet.
-- [ ] Brug Googles [serverbaserede OAuth-flow](https://developers.google.com/identity/protocols/oauth2/web-server) i en almindelig browser. Planlæg klientregistrering og en eksakt HTTPS-callback; [Google tillader ikke tilknytning gennem et indlejret WebView](https://developers.google.com/identity/protocols/oauth2/policies). Vægskærmen skal ikke logge ind.
-- [ ] Første testbare del: start/retur/annullering med serverlagret engangsstate, privat tokenlager, adskilt adgang pr. installeret tjeneste og dokumenteret tilbagekaldelse. Start med mindst mulig adgang. Kørslen uden Google, afbrydelse og udløbet tilladelse skal testes lokalt.
+- [x] Få forbindelse til Google ind i Tiny LiveBoard selv som valgfri administratorhandling. Det er ikke et nyt login til Home Assistant eller et krav for at bruge panelet.
+- [x] Brug Googles [serverbaserede OAuth-flow](https://developers.google.com/identity/protocols/oauth2/web-server) i en almindelig browser. Planlæg klientregistrering og en eksakt HTTPS-callback; [Google tillader ikke tilknytning gennem et indlejret WebView](https://developers.google.com/identity/protocols/oauth2/policies). Vægskærmen skal ikke logge ind.
+- [x] Første testbare del: start/retur/annullering med serverlagret engangsstate, privat tokenlager, adskilt adgang pr. installeret tjeneste og dokumenteret tilbagekaldelse. Start med mindst mulig adgang. Kørslen uden Google, afbrydelse og udløbet tilladelse skal testes lokalt.
+- [ ] Verificér rigtig kontotilknytning i en HA-testinstallation med en godkendt OAuth-klient, en eksakt HTTPS-returadresse og en testkonto.
 - [ ] Først derefter: Kalender med særskilt læse-/skriveadgang i Tiny LiveBoard. Tilføj ikke Gmail, Drive eller andre tilladelser automatisk.
 
 ## I gang: 02, identiteter og migration

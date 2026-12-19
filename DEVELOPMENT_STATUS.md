@@ -1,5 +1,13 @@
 # Udviklingsstatus
 
+## 0.1.58 · pakke 16a: frivillig Google-kontotilknytning
+
+**Studio → Skærme og profiler → Google-konto** åbner Tiny LiveBoards kontostyring. Indtast en Google OAuth-webklient og dens registrerede HTTPS-returadresse; brug den almindelige browser til samtykke. Tilbage i Studio: tjek kontostatus og bekræft den viste konto, før den gemmes. HA-login, panel og eksisterende HA-kalendere er uændrede.
+
+Første trin forbinder og frakobler en konto. Det beder kun om kontoidentitet og mailadresse, ikke adgang til mails, Drev eller kalender. Klienthemmelighed og token ligger i separat privat HA-lagring pr. administrator og findes ikke i dashboardets indstillinger, frontend-svar eller layoutbackup. Frakobling fjerner den lokale tilknytning og forsøger tilbagekaldelse hos Google. Hvis det ikke kan bekræftes, vises en særskilt besked.
+
+Lokalt bestod 48 Python-tests, 10 deltests, 20 Node-tests samt syntaks/modulcheck. Dækket: oprettet flow med en simuleret Google-udbyder, éngangsstate, PKCE, udløb, annullering, separat ejer og samtykke, private svar, frakobling samt registrering af HA-rute og admin-krav. Aktiv HTTPS-adresse, rigtig Google OAuth-klient og reel kontotilknytning i HA er endnu ikke afprøvet.
+
 ## 0.1.57 · pakke 02b: vælg LiveBoard pr. registreret skærm
 
 I Studio vælges målskærmen, derefter **LiveBoard til målskærmen** og **Gem skærmens LiveBoard**. Valget gemmes for skærmens registrerede browser-ID og anvendes via det almindelige Tiny LiveBoard-panel. Eksplicitte `?profile=`, `?board=` og et aktivt valg fra den gamle `?screen=`-rute har fortsat forrang. Valget kan fjernes, så den gamle plan eller standardvisning bruges. En ikke-tilladt profil vises ikke.
