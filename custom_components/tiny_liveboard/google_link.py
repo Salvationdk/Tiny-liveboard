@@ -264,6 +264,19 @@ class GoogleLink:
             await self._save(owner, {**self._data[owner], "account": account})
             self.pending.pop(owner, None)
 
+    async def _calendar_headers(self, client, refresh):
+        token = await self._json("POST", TOKEN_URL, data={
+            "grant_type": "refresh_token", "refresh_token": refresh,
+            "client_id": client["client_id"], "client_secret": client["client_secret"],
+        })
+        headers = bearer(token)
+        scopes = token.get("scope")
+        if scopes is not None and (not isinstance(scopes, str) or
+                CALENDAR_SCOPE not in scopes.split() or
+                not set(scopes.split()) <= IDENTITY_SCOPES | {CALENDAR_SCOPE}):
+            raise GoogleCalendarReconnectError()
+        return headers
+
     async def calendar_preview(self, owner):
         """Read an intentionally small preview; never expose tokens or store event data."""
         async with self.lock:
@@ -273,16 +286,7 @@ class GoogleLink:
             if account.get("calendar_read") is not True or not valid_token(refresh):
                 raise GoogleLinkError("Godkend først læseadgang til Google Kalender.")
             client = row["client"]
-            token = await self._json("POST", TOKEN_URL, data={
-                "grant_type": "refresh_token", "refresh_token": refresh,
-                "client_id": client["client_id"], "client_secret": client["client_secret"],
-            })
-            headers = bearer(token)
-            scopes = token.get("scope")
-            if scopes is not None and (not isinstance(scopes, str) or
-                    CALENDAR_SCOPE not in scopes.split() or
-                    not set(scopes.split()) <= IDENTITY_SCOPES | {CALENDAR_SCOPE}):
-                raise GoogleCalendarReconnectError()
+            headers = await self._calendar_headers(client, refresh)
             now = datetime.now(timezone.utc)
             data = await self._json("GET", CALENDAR_URL, headers=headers, params={
                 "timeMin": now.isoformat(timespec="seconds"),
@@ -306,6 +310,47 @@ class GoogleLink:
                 title = item.get("summary")
                 preview.append({"when": when, "title": title[:180] if isinstance(title, str) and title else "Aftale"})
             return {"items": preview, "more": bool(data.get("nextPageToken"))}
+
+    async def calendar_display_window(self, owner, *, authorize, project):
+        """Read a small busy window for a trusted, current server-side screen.
+
+        No lock is held during the provider calls: a disable or disconnect can
+        take effect immediately. Recheck the exact settings/account row and the
+        screen after each await. The projector must return only the allowed
+        window, never return the provider response to a client.
+        """
+        row = self._data.get(owner)
+        if row is None:
+            return []
+        choice = self.calendar_display_settings(owner)
+        account = row.get("account", {})
+        subject = account.get("subject")
+        refresh = account.get("revocation_token")
+        if not choice["enabled"] or not valid_token(refresh):
+            return []
+
+        def still_allowed():
+            return (self._data.get(owner) is row
+                    and authorize(owner, subject, choice["board_id"], choice["device_id"]) is True)
+
+        if not still_allowed():
+            return []
+        headers = await self._calendar_headers(row["client"], refresh)
+        if not still_allowed():
+            return []
+        now = datetime.now(timezone.utc)
+        data = await self._json("GET", CALENDAR_URL, headers=headers, params={
+            "timeMin": now.isoformat(timespec="seconds"),
+            "timeMax": (now + timedelta(hours=48)).isoformat(timespec="seconds"),
+            "singleEvents": "true", "orderBy": "startTime", "showDeleted": "false",
+            "maxResults": "20", "fields": "items(status,transparency,start(date,dateTime),end(date,dateTime))",
+        })
+        if not still_allowed():
+            return []
+        items = data.get("items", [])
+        if not isinstance(items, list):
+            raise GoogleLinkError("Google Kalender gav et ugyldigt svar.")
+        return project(owner, subject, choice["board_id"], choice["device_id"], items[:20])
 
     async def _revoke(self, account):
         token = account.get("revocation_token")

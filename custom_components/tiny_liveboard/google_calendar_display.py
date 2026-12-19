@@ -30,6 +30,7 @@ class CalendarDisplaySession:
     registered_user: str
     current_watcher: bool
     can_view_board: bool
+    owner_active_admin: bool = False
 
 
 @dataclass(frozen=True)
@@ -101,3 +102,26 @@ def calendar_busy_blocks(grant, session, link, events):
             if len(result) == _MAX_ITEMS:
                 break
     return result
+
+
+async def read_calendar_display(link_service, owner, screen_session):
+    """Server-only entry point; screen_session must inspect the current HA session.
+
+    Its result must be sent only to that same authorized screen. There is no
+    network-facing route in this package.
+    """
+    def context(owner, subject, board_id, device_id):
+        # The link service supplies only a confirmed, current row with consent.
+        grant = CalendarDisplayGrant(True, owner, subject, board_id, device_id)
+        session = screen_session()
+        active = isinstance(session, CalendarDisplaySession) and session.owner_active_admin is True
+        scope = CalendarLinkState(owner, subject, active, True)
+        return grant, session, scope
+
+    def authorize(owner, subject, board_id, device_id):
+        return calendar_display_allowed(*context(owner, subject, board_id, device_id))
+
+    def project(owner, subject, board_id, device_id, items):
+        return calendar_busy_blocks(*context(owner, subject, board_id, device_id), items)
+
+    return await link_service.calendar_display_window(owner, authorize=authorize, project=project)

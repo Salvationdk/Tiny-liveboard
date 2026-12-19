@@ -408,3 +408,49 @@ def test_display_websocket_uses_live_admin_and_registered_owner(active, admin_us
         assert bool(errors) is not permitted
         assert service.calendar_display_settings("admin")["enabled"] is permitted
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("interrupt", [None, "no-admin", "refresh", "read", "disable"])
+def test_wall_busy_reader_excludes_private_data_and_rechecks_after_provider_wait(interrupt):
+    from dataclasses import replace
+    display = runpy.run_path(str(Path(__file__).resolve().parents[1] /
+                                 "custom_components/tiny_liveboard/google_calendar_display.py"))
+    async def run():
+        store, provider = Store(), Provider()
+        service = GoogleLink(store, provider)
+        await linked_for_display(service, provider)
+        await service.set_calendar_display(
+            "admin", expected_revision=0, enabled=True, board_id=DISPLAY_BOARD,
+            device_id=DISPLAY_DEVICE, can_use_target=display_allowed,
+        )
+        session = display["CalendarDisplaySession"](
+            "admin", DISPLAY_BOARD, DISPLAY_DEVICE, "admin", True, True, interrupt != "no-admin",
+        )
+        calls = []
+        async def fake_json(method, url, **kwargs):
+            nonlocal session
+            calls.append(method)
+            if method == "POST":
+                assert kwargs["data"]["grant_type"] == "refresh_token"
+                if interrupt == "refresh":
+                    session = replace(session, current_watcher=False)
+                return {"access_token": "temporary", "token_type": "Bearer", "scope": module["CALENDAR_SCOPE"]}
+            assert url == module["CALENDAR_URL"]
+            assert kwargs["params"]["fields"] == "items(status,transparency,start(date,dateTime),end(date,dateTime))"
+            if interrupt == "read":
+                session = replace(session, device_id="c" * 32)
+            if interrupt == "disable":
+                await service.set_calendar_display(
+                    "admin", expected_revision=1, enabled=False, can_use_target=display_allowed,
+                )
+            return {"items": [{"status": "confirmed", "summary": "Private title", "location": "Private",
+                               "start": {"date": "2027-01-04"}, "end": {"date": "2027-01-05"}}]}
+        service._json = fake_json
+        result = await display["read_calendar_display"](service, "admin", lambda: session)
+        if interrupt is None:
+            assert calls == ["POST", "GET"]
+            assert result == [{"start": "2027-01-04", "end": "2027-01-05", "all_day": True}]
+        else:
+            assert result == []
+            assert calls == ([] if interrupt == "no-admin" else ["POST"] if interrupt == "refresh" else ["POST", "GET"])
+    asyncio.run(run())

@@ -2,6 +2,13 @@
 
 
 
+
+## Efter 0.1.71 · 17c: privat serverlæsning til optaget-tider
+
+Den ikke-offentlige serverindgang beder kun om bekræftede, optagede intervaller til de næste 48 timer, maks. 20. Det forespurgte feltudsnit indeholder ikke titler, noter, deltagere, sted eller aftale-ID. Særskilt serverbekræftet sessionskontrol køres før tokenfornyelse, før kalenderkald og efter svar. Det private valg kan deaktiveres under netværkskald uden at vente; et eventuelt svar fra det gamle valg bliver ikke anvendt.
+
+131 Python-tests, 17 deltests og 141 Node-tests bestod. Statiske kontroller: 0 fejl; 21 valgfrie Chromium-prøver ikke kørt i denne serverrunde. Ingen offentlig WebSocket, cacheændring, rigtig Google-prøve, installation eller panelvisning. Den næste tilkobling skal selv udlede aktuel HA-ejer, registreret skærm og board fra tjenestens live data.
+
 ## Efter 0.1.71 · 17b: privat tildeling af Google Kalender-visning
 
 Kalendervisning kan aktiveres eller fjernes via dedikerede admin-handlinger i den eksisterende Google WebSocket. Tildelingen er som standard slået fra og ligger udelukkende i integrationens private Google-lager, ikke i layout eller eksport. Gemning håndhæver aktuel revision, aktiv administrator, kontosamtykke og den samme ejers registrerede skærm. Afkobling sletter tildelingen; hellere kræve nyt valg end genaktivere efter frakobling. Svar indeholder kun revision, status og valgte board-/skærm-ID'er.
