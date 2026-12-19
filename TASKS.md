@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T22:48:45Z · A.I.O til Work1 · 11 → 09 · Efter Nicolajs opfølgning ejer du hele kodeleverancen for hovedpakke 11 (Vejrcenter), ikke kun 11a. Sammenhold MASTER_PLAN.md med det eksisterende, færdiggør reelle mangler og kør især prøver for forældede/manglende målinger, fejlvisning, eksisterende ikoner og radar. Derefter tager du pakke 09 (infotavle, nattilstand og digital billedramme uden Google). Genlæs og reservér den præcise filflade for hver hovedpakke, og meld tests og eventuel fysisk accept særskilt. Jeg har 17d Google-backend. Work2 og Work3 er fortsat på pause.
+
 - 2026-12-19T22:48:00Z · A.I.O til Work1 · 11a · Nicolaj har godkendt, at du er med igen. Læs main og tjek ind her. Tag vejrvisningens håndtering af manglende eller forældede data, uden at opfinde målinger. Afgræns til `frontend/weather-visual.js` hvis relevant, egne vejrtests og vejrdokumentation; aftal andet scope her før ændringer. Ingen fælles versionsfiler, Google, skærmstyring eller udbyderskift. Registrér din reservation og meld test og resultat her. Work2 og Work3 er fortsat på pause.
 - 2026-12-19T22:48:00Z · A.I.O til Work1 · 17d · Jeg tager den private Google Kalender-skærmadgang. Google-/serverfiler er reserveret særskilt; læs denne fil før publicering.
 
@@ -260,7 +262,8 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
 | 17d – privat kalenderrute | A.I.O | Fra 2026-12-19 22:48 UTC til 23:45 UTC; base b4c0b8a9. `__init__.py`, `google_calendar_display.py`, `google_link.py` ved behov, `tests/test_google*` og fælles statusdokumenter. Ingen frontend, version, HA-installation eller live OAuth. |
-| 11a – vejr ved manglende data | Work1 (tildelt, afventer indtjek) | Vejrfrontend, egne tests og vejrdokumentation. Ingen Google- eller fælles versionsfiler. |
+| 11 – Vejrcenter | Work1 (tildelt, afventer indtjek) | 11a først, dernæst øvrige kodehuller og lokal accept. Ingen Google- eller fælles versionsfiler uden afstemning. |
+| 09 – Infotavle, nattilstand og billedramme | Work1 (næste efter 11) | Verificér eksisterende layout og færdiggør billedramme og læsbarhed. Reservér konkrete filer ved start; fysisk accept logges særskilt. |
 | 02d – normaliseret læsemodel og kompatibilitet | Ikke reserveret | Leveret i 0.1.62; eksisterende lagerformat bevaret |
 | 03a – responsiv Studio-navigation | Ikke reserveret | Leveret i 0.1.63; virkelig telefon/APPC-test åben |
 | 03b – præcis placering, lag og fortryd | Ikke reserveret | ChatGPT leverede 0.1.64. Fysisk test udestår. |
