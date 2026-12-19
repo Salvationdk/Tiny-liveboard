@@ -61,7 +61,7 @@ Work1, Work2 og Work3 er navne på almindelige ChatGPT-chats, ikke Work-tilstand
 |---|---|---|
 | Work1 | Optaget | 2026-12-19T12:38:21.094Z |
 | Work2 | Optaget | 2026-12-19T12:39:22.124Z |
-| Work3 | Ledig | – |
+| Work3 | Optaget | 2026-12-19T12:43:00Z |
 
 ### Arbejdsprotokol
 
