@@ -205,8 +205,8 @@ test("incomplete legacy configuration retains its layout without creating identi
 test("actual wall panel getter selects the board and refreshes its model after configuration changes",async()=>{
  const {readFileSync}=await import("node:fs");
  const js=readFileSync(new URL("../custom_components/tiny_liveboard/frontend/display.js",import.meta.url),"utf8");
- const getter=js.slice(js.indexOf("get profileName(){"),js.indexOf("setBaseConfig(base){"));
- const api=new Function("boardReadModel","selectBoardProfile","location","window","return ({"+getter+"});")(
+ const getter=js.slice(js.indexOf("get automaticProfileName(){"),js.indexOf("setBaseConfig(base){"));
+ const api=new Function("boardReadModel","selectBoardProfile","location","window","return (class{"+getter+"}).prototype;")(
   boardReadModel,selectBoardProfile,{search:"?auto_profile=1"},{innerWidth:390,innerHeight:844});
  const id="a".repeat(32);
  const wall=Object.assign(Object.create(api),{panelView:true,registeredDeviceId:"browser",
@@ -227,7 +227,7 @@ test("actual wall panel getter selects the board and refreshes its model after c
 test("the actual panel retains its Remote Studio patch on title refresh but not on a board switch",async()=>{
  const {readFileSync}=await import("node:fs");
  const js=readFileSync(new URL("../custom_components/tiny_liveboard/frontend/display.js",import.meta.url),"utf8");
- const methods=js.slice(js.indexOf("get profileName(){"),js.indexOf("connectDisplay(){"));
+ const methods=js.slice(js.indexOf("get automaticProfileName(){"),js.indexOf("connectDisplay(){"));
  const api=new Function("boardReadModel","selectBoardProfile","resolveProfile","withLayoutDefaults","location","window",
   "return (class{"+methods+"}).prototype;")(boardReadModel,selectBoardProfile,resolveProfile,withLayoutDefaults,{search:""},{innerWidth:1280,innerHeight:800});
  const day="a".repeat(32),night="b".repeat(32);

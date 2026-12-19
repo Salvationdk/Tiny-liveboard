@@ -27,3 +27,5 @@
 - **04b holder skabeloner adskilt fra gemning.** Skabelonbyggeren returnerer kun nye layoutfelter, kort og synlighed, med eksisterende tilladte kameravalg og aktiv nyhedskonfiguration. Ingen nye kilder, skærmvalg eller rettigheder tilføjes. Studio skal tilbyde skabelonen som et udkast, der kan fortrydes; ingen automatisk publikation.
 
 - **04c lader brugeren vælge og anvende hver skabelon i to trin.** Skitsen bruger udelukkende lokale layoutfelter; et klik ændrer kun det eksisterende Studio-udkast efter et fortrydelsespunkt. Under en Live Remote-redigering anvendes ingen skabelon automatisk. Navne, rettigheder, skærmtilknytninger og TimeSwitch gemmes stadig via deres egne flows.
+
+- **05b gør manuel prioritet midlertidig og lokal.** Ingen ændring af gemte skærmplaner, tildelinger eller profilrettigheder. Brug altid den tilsluttede skærms egen forbindelse og serverens atomiske bekræftelse af profil og sessionsstatus. Strygning aktiveres kun i det viste skiftefelt, ikke på video, kort eller Studio. Kioskregler bevares.

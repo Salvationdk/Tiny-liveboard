@@ -1,7 +1,7 @@
-import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.67";
+import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.68";
 
 // Only JSON messages cross the Home Assistant WebSocket.
-export const frontendVersion = "0.1.67";
+export const frontendVersion = "0.1.68";
 
 export function deviceId() {
   const key = "tiny-liveboard-device";
@@ -49,10 +49,12 @@ export class DisplayConnection {
     this.device = board.registeredDeviceId || deviceId();
     this.generation = 0;
     this.saved = {};
+    this.editing = true;
     this.changed = () => {
       debugEvent("dashboard", "remote_connection", "disconnected");
       this.detach();
       this.onLayout(this.saved);
+      this.board.updateToolbar?.();
     };
     this.ready = () => this.measure();
     this.connection.addEventListener("disconnected", this.changed);
@@ -66,7 +68,7 @@ export class DisplayConnection {
   }
 
   async measure() {
-    if (this.closed || this.superseded || this.pending || this.connection.connected === false) return;
+    if (this.closed || this.superseded || this.pending || this.profileSwitch || this.connection.connected === false) return;
     const payload = this.payload();
     const signature = JSON.stringify(payload);
     if (this.stop && signature === this.lastMeasure && Date.now() - this.lastSeen < 20000) return;
@@ -89,7 +91,13 @@ export class DisplayConnection {
             this.changed();
             return;
           }
+          if (this.profileSwitch?.profile === event.profile) {
+            this.profileSwitch.event = event;
+            return;
+          }
           if (event.profile !== (this.board.activeProfile || "")) return;
+          this.editing = event.editing !== false;
+          this.board.updateToolbar?.();
           this.saved = event.saved;
           if(event.layouts_reset)void this.board.syncConfig();
           const applied = this.onLayout({...event.saved, ...event.live});
@@ -101,6 +109,7 @@ export class DisplayConnection {
           return;
         }
         this.stop = stop;
+        this.board.updateToolbar?.();
         debugEvent("dashboard", "remote_subscription", "confirmed");
       } else {
         await this.board._hass.callWS(command("client_measure", payload));
@@ -120,8 +129,34 @@ export class DisplayConnection {
     }
   }
 
+  async selectProfile(profile, apply) {
+    if (!this.stop || this.closed || this.superseded || this.pending || this.profileSwitch ||
+        this.connection.connected === false) throw Error("Skærmforbindelsen er ikke klar. Prøv igen.");
+    if (this.editing) throw Error("Afslut live-redigeringen før du skifter LiveBoard.");
+    const generation = this.generation, pending = {profile};
+    this.profileSwitch = pending;
+    const payload = this.payload();
+    try {
+      const result = await this.board._hass.callWS(command("client_switch", {
+        ...payload, profile, expected_profile: payload.profile,
+      }));
+      if (generation !== this.generation) throw Error("Skærmforbindelsen blev afbrudt. Prøv igen.");
+      const state = pending.event || result;
+      if (state?.profile !== profile) throw Error("Skiftet kunne ikke bekræftes.");
+      this.editing = state.editing !== false;
+      apply({...state.saved, ...state.live});
+      this.saved = state.saved || {};
+      this.lastMeasure = JSON.stringify(this.payload());
+      this.lastSeen = Date.now();
+    } finally {
+      if (this.profileSwitch === pending) this.profileSwitch = null;
+      this.board.updateToolbar?.();
+    }
+  }
+
   detach() {
     this.generation++;
+    this.editing = true;
     void unsubscribe(this.stop);
     this.stop = null;
     this.lastMeasure = "";

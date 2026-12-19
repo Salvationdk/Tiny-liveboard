@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 0.1.68 · pakke 05b: skift LiveBoard manuelt
+
+På panelet kan man bruge **LiveBoard**, vælge en tilladt profil eller stryge i menuens særskilte felt. **Følg automatisk** giver valget tilbage til den eksisterende tidsstyring, og genindlæsning gør det samme. Kiosk begrænses som før. Serveren afviser skift ved manglende adgang, forældet profil eller aktiv Live Remote-redigering. 53 Python-tests, 10 deltests, 54 Node-tests og statiske kontroller bestod. Afprøvning i rigtig browser/HA/APPC udestår.
+
 ## 0.1.67 · pakke 04c: layoutskabeloner i Studio
 
 Under **Studio → Layout → Layoutskabeloner** vises en skitse af det valgte layout i stående eller liggende format. **Anvend i udkast** erstatter kort og placeringer lokalt, og **Fortryd** fører tilbage. Gemning er særskilt, og knappen er inaktiv under Live Remote-redigering. TimeSwitch og dens uafhængige ugeplansgemning er uændrede. 52 Python-tests, 10 deltests, 50 Node-tests og statiske kontroller bestod. Visuel test i browser og på fysisk HA/APPC udestår.

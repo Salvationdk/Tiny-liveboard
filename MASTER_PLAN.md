@@ -44,3 +44,5 @@ Status for pakke 04b: fire genbrugelige layoutdata er testet i stående og ligge
 Status for pakke 05a i 0.1.66. TimeSwitch viser en ugeplan pr. skærmlink og forklarer, hvilken regel der har forrang. Skærmplanen kan gemmes uafhængigt af et lokalt layout. Manuelt skift via menu og swipe ligger i 05b. Skabeloner i pakke 04 kan fortsætte sideløbende.
 
 Status for pakke 04c: de fire skabeloner kan vælges i Studio, forhåndsvises som en skitse i stående/liggende format og anvendes som et fortrydeligt udkast. Ugen, skjulte kameraer og kontoadgang bevares; eksisterende TimeSwitch er uændret.
+
+Status for pakke 05b: manuel valgmenu, afgrænset strygning og retur til automatisk valg er implementeret. Personlig fane-tilstand ændrer ikke fælles tidsplaner eller adgang. Server og klient blokerer manuelt skift under Live Remote-redigering. 06 kan bygges videre på prioriteten uden at ændre 05a.

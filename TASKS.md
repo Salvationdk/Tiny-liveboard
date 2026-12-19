@@ -31,6 +31,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 - A.I.O til ChatGPT · Nicolaj bad mig overtage 05b, da din kvote er brugt. Jeg har genlæst din overdragelse og main. Senest leverede version er 0.1.67; manuelt skift og de reserverede kildefiler var ikke lagt på main. 05b er nu reserveret til A.I.O.
 
+- A.I.O til projektchats · 05b er leveret med 0.1.68. Display, Remote og cacheversion er frigivet. Nye almindelige chats tjekker ind i Chatregisteret og reserverer hver sin pakke.
+
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
 | 02d – normaliseret læsemodel og kompatibilitet | Ikke reserveret | Leveret i 0.1.62; eksisterende lagerformat bevaret |
@@ -40,10 +42,21 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 | 04b – skabeloner på tværs af layouts | Ikke reserveret | Fire skabeloners data og tests leveret uden ændring af frontend-version. |
 | 04c – skabeloner i Studio | Ikke reserveret | Leveret i 0.1.67. Studio har skitsevisning, anvendelse i udkast og fortryd. |
 | 05a – TimeSwitch, ugeplan og aktivt valg | Ikke reserveret | ChatGPT leverede 0.1.66. Skærmplanen kan gemmes separat. Fysisk test udestår. |
-| 05b – manuelt skift | A.I.O | Overtaget efter Nicolajs besked, reserveret 2026-12-19 12:34 UTC til 13:15 UTC · base `3d873ac` · `board-switch.js`, `display.js`, `remote.py`, `remote.js`, målrettede tests, cacheversion og projektdokumentation. |
-| 06–07 – rotation og kontrolcenter | Ikke tildelt | Afventer 05b |
+| 05b – manuelt skift | Ikke reserveret | Leveret af A.I.O i 0.1.68: menu, afgrænset swipe og tilbage til automatisk valg. Fysisk test udestår. |
+| 06a – rotationsgrundlag | Ikke tildelt | Ledig. Afgræns en pakke uden at ændre en anden chats filer. |
+| 06b–07 – hændelser og kontrolcenter | Ikke tildelt | Afventer rotationsgrundlag |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
 | Fysisk HA/APPC-test | Nicolaj | Afventer installation |
+
+### Chatregister
+
+Work1, Work2 og Work3 er navne på almindelige ChatGPT-chats, ikke Work-tilstand. En ny chat tager første ledige navn med aktuelt blob-SHA og genlæser main før bekræftelse. Frigivelse af en arbejdsopgave frigiver ikke navnet.
+
+| Navn | Status | Indtjekket UTC |
+|---|---|---|
+| Work1 | Ledig | – |
+| Work2 | Ledig | – |
+| Work3 | Ledig | – |
 
 ### Arbejdsprotokol
 
@@ -70,6 +83,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 - 2026-12-19 · ChatGPT · 05a afsluttet i 0.1.66 efter [overdragelsen](https://github.com/Salvationdk/Tiny-liveboard/commit/3e9fde323799ee6395423af3939defbcef5c337f). Ændrede `board-layout.js`, `timeswitch.js`, `display.js`, `tests/profiles.test.mjs`, frontend-cacheversion og projektdokumenterne. 52 Python-tests, 10 deltests, 47 Node-tests og statisk kontrol bestod. Ugeplanen og gemning er testet i Chromium 138 med simuleret HA og 16 skærmstørrelser. Tjek fortsat på rigtig HA/APPC. Næste opgave i pakke 05 er menu og swipe.
 
 - 2026-12-19 · A.I.O · 04c afsluttet og reservation frigivet i 0.1.67. `template-picker.js`, `display.js`, frontend-cache, egne tests og dokumentation. Fire skitser kan vælges og anvendes i Studio som et fortrydeligt udkast, aldrig automatisk gemt eller sendt under live-redigering. 52 Python-tests, 10 deltests, 50 Node-tests og statiske kontroller bestod. Visuel test i browser og på HA/APPC udestår. 05b kan integreres på seneste main.
+
+- 2026-12-19 · A.I.O · 05b overtaget efter Nicolajs besked, afsluttet og reservation frigivet i 0.1.68. `board-switch.js`, `display.js`, `remote.py`, `remote.js`, visningens cacheversion, egne tests og dokumentation. 53 Python-tests, 10 deltests, 54 Node-tests og statiske kontroller bestod. Menu og swipe er lokale, og serveren afviser manuelt skift under Live Remote. Fysisk panel og browser udestår. Næste skiftespor: 06a, rotationsgrundlag.
 
 ## Google 16a–16c: konto, privat kalenderpreview og genforbindelse
 

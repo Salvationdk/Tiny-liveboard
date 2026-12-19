@@ -153,7 +153,8 @@ class RemoteStudio:
         saved = self.effective_saved(self.devices[device]).get(profile, {})
         edit = self.edits.get(device)
         live = edit.live if edit and edit.profile == profile else None
-        return {"saved": saved, "live": live, "profile": profile}
+        return {"saved": saved, "live": live, "profile": profile,
+                "editing": bool(edit and edit.profile == profile)}
 
     def publish(self, device, layouts_reset=False):
         watch = self.watchers.get(device)
@@ -163,7 +164,7 @@ class RemoteStudio:
                 state["layouts_reset"] = True
             watch.connection.send_event(watch.message_id, state)
         elif watch:
-            watch.connection.send_event(watch.message_id, {"saved": {}, "live": None, "profile": watch.profile})
+            watch.connection.send_event(watch.message_id, {"saved": {}, "live": None, "profile": watch.profile, "editing": True})
 
     def watch(self, connection, msg):
         device, profile = msg["device"], msg["profile"]
@@ -201,6 +202,19 @@ class RemoteStudio:
                 edit.connection.send_event(edit.message_id, {
                     "type": "target", "viewport": record["metrics"]["viewport"],
                 })
+
+    def switch_profile(self, connection, msg):
+        device, profile = msg["device"], msg["profile"]
+        watch = self.watchers.get(device)
+        if not watch or watch.connection is not connection:
+            raise RemoteError("offline", "Skærmforbindelsen skal genetableres.")
+        if device in self.edits:
+            raise RemoteError("busy", "Afslut live-redigeringen før du skifter LiveBoard.")
+        if watch.profile != msg["expected_profile"]:
+            raise RemoteError("conflict", "Skærmens aktive profil er ændret. Prøv igen.")
+        # measure() checks profile access and device ownership before updating.
+        self.measure(connection, msg)
+        return self.snapshot(device, profile)
 
     def list_devices(self):
         return [{
@@ -278,6 +292,7 @@ class RemoteStudio:
             "viewport": record["metrics"]["viewport"], "layout": visual, "keys": sorted(VISUAL_KEYS),
             "kiosk": current.get("kiosk"), "camera0": current.get("camera0"), "camera1": current.get("camera1"),
         })
+        self.publish(device)
 
     def get_edit(self, connection, msg):
         device = msg["device"]
@@ -421,6 +436,8 @@ def register_commands(hass, websocket_api, active_response):
         ("local_save", local_save, True, False, lambda r, c, m: r.save_local(c.user, m)),
         ("client_watch", wall, False, True, lambda r, c, m: r.watch(c, m)),
         ("client_measure", wall, False, False, lambda r, c, m: r.measure(c, m)),
+        ("client_switch", {**wall, vol.Required("expected_profile"): PROFILE},
+         False, False, lambda r, c, m: r.switch_profile(c, m)),
         ("client_list", {}, True, False, lambda r, *_: r.list_devices()),
         ("client_name", {**key, vol.Required("name"): vol.All(str, vol.Length(max=64)),
                          vol.Required("primary"): bool},
