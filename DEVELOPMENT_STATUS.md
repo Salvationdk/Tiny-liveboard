@@ -1,5 +1,13 @@
 # Udviklingsstatus
 
+## 0.1.66 · 05a · TimeSwitch i Studio
+
+**Skærme og profiler → Automatiske profilskift · TimeSwitch** viser syv dage, skærmens faste valg, den planlagte profil nu og forklaringer ved overlap. En dagsrække kan åbnes for præcise intervaller. Regler kan prioriteres pr. skærm. **Gem kun skærmplan** tager udgangspunkt i den gemte konfiguration med kontrol af revisionen. Ufærdige layoutændringer gemmes ikke med. Eksisterende skærmlinks, lagring og eksplicitte board-links er bevaret.
+
+Lokale test på grundlag af 04b og den fælles opgaveliste bestod med 52 Python-tests, 10 deltests, 47 Node-tests og statisk kontrol. Python viste en advarsel fra AnyIO om en udfaset pytest-type. Chromium 138 med simuleret HA dækkede 16 skærmstørrelser, regelrækkefølge på to skærme, redigering af tider og dage, fortryd, konflikt, separat og fælles gemning samt Live Remote. Selve panelets profilvalg blev kontrolleret ved syv simulerede skift og tidspunkter. Node-test dækker bl.a. midnat og begge danske sommertidsskift.
+
+Rigtig HA, fysisk telefon, APPC med WebView 96 og reel Google OAuth udestår. 05b omfatter menu og swipe. Skabeloner fra 04b koordineres separat med A.I.O.
+
 ## Efter 0.1.65 · pakke 04b: skabelondata klar til Studio
 
 Fire redigerbare skabeloners layoutdata er klar i stående og liggende format uden kamera-/nyhedsoverlap. De ændrer ikke det eksisterende udkast, enhedstildelinger eller kilder ved opbygning. 52 Python-tests, 10 deltests, 42 Node-tests og statiske kontroller bestod. 48 kombinationer blev godkendt af integrationens layoutvalidator. Skabelonerne er ikke brugervendte endnu: Studio-tilkoblingen hører til 04c efter 05a.

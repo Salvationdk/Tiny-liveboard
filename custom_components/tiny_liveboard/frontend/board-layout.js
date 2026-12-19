@@ -32,12 +32,13 @@ export function boardReadModel(config){
   for(const [name,profile] of Object.entries(object(base.screens))){
     if(name&&profiles.has(profile))screenFor(name).fallback=profiles.get(profile);
   }
-  for(const rule of Array.isArray(base.schedules)?base.schedules:[]){
+  const schedules=Array.isArray(base.schedules)?base.schedules:[];
+  for(const [index,rule] of schedules.entries()){
     if(!rule||typeof rule.screen!=="string"||!rule.screen||!profiles.has(rule.profile)||!Array.isArray(rule.days))continue;
     const start=minuteOf(rule.start),end=minuteOf(rule.end);
     if(!Number.isFinite(start)||!Number.isFinite(end)||start===end)continue;
     const days=rule.days.filter(day=>Number.isInteger(day)&&day>=0&&day<=6);
-    if(days.length)screenFor(rule.screen).rules.push({profile:profiles.get(rule.profile),start,end,days});
+    if(days.length)screenFor(rule.screen).rules.push({profile:profiles.get(rule.profile),start,end,days,number:index+1});
   }
   const devices=new Map();
   for(const [name,id] of Object.entries(object(base._liveboard_assignments))){
@@ -46,26 +47,63 @@ export function boardReadModel(config){
   return {profiles,boards,screens,devices};
 }
 
+// The schedule follows HA wall time, including the missing/repeated hour at DST.
+let clockFormatter,clockZone;
+function screenClock(now,zone){
+  try{
+    if(!clockFormatter||clockZone!==zone){
+      clockFormatter=new Intl.DateTimeFormat("en-GB",{timeZone:zone,weekday:"short",hour:"2-digit",
+        minute:"2-digit",hourCycle:"h23"});
+      clockZone=zone;
+    }
+    const parts=clockFormatter.formatToParts(now);
+    const read=key=>parts.find(p=>p.type===key)?.value;
+    const day=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(read("weekday"));
+    const minute=Number(read("hour"))*60+Number(read("minute"));
+    if(day>=0&&minute>=0&&minute<1440)return {day,minute};
+  }catch{/* An invalid time zone leaves the fixed screen assignment in effect. */}
+  return null;
+}
+
+function ruleMatches({start,end,days},day,minute){
+  if(start<end)return days.includes(day)&&minute>=start&&minute<end;
+  return (days.includes(day)&&minute>=start)||(days.includes((day+6)%7)&&minute<end);
+}
+
 function screenSelection(model,screen,now,zone){
   const row=model.screens.get(screen);
   if(!row)return null;
-  if(row.rules.length){
-    let parts;
-    try{parts=new Intl.DateTimeFormat("en-GB",{timeZone:zone,weekday:"short",hour:"2-digit",
-      minute:"2-digit",hourCycle:"h23"}).formatToParts(now)}catch{/* Keep the legacy screen default. */}
-    if(parts){
-      const read=key=>parts.find(p=>p.type===key)?.value;
-      const day=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(read("weekday"));
-      const time=Number(read("hour"))*60+Number(read("minute"));
-      for(const rule of row.rules){
-        const {start,end,days}=rule;
-        const matches=start<end?days.includes(day)&&time>=start&&time<end:
-          (days.includes(day)&&time>=start)||(days.includes((day+6)%7)&&time<end);
-        if(matches)return {profile:rule.profile,source:"schedule"};
-      }
-    }
+  const local=row.rules.length&&screenClock(now,zone);
+  if(local){
+    const rule=row.rules.find(r=>ruleMatches(r,local.day,local.minute));
+    if(rule)return {profile:rule.profile,source:"schedule"};
   }
   return row.fallback?{profile:row.fallback,source:"screen"}:null;
+}
+
+// Studio uses the same normalized rules and first-match priority as the live screen.
+// Split only at boundaries. A rule crossing midnight belongs to its starting day.
+export function screenWeek(model,screen,now=new Date(),zone="UTC"){
+  const row=model.screens.get(screen);
+  if(!row)return null;
+  const local=screenClock(now,zone);
+  const days=Array.from({length:7},(_,day)=>{
+    const edges=new Set([0,1440]);
+    for(const rule of row.rules){
+      if(rule.days.includes(day))edges.add(rule.start);
+      const startDay=rule.start<rule.end?day:(day+6)%7;
+      if(rule.days.includes(startDay))edges.add(rule.end);
+    }
+    const times=[...edges].sort((a,b)=>a-b);
+    return times.slice(0,-1).map((start,i)=>{
+      const matches=row.rules.filter(rule=>ruleMatches(rule,day,start));
+      return {start,end:times[i+1],profile:matches[0]?.profile||row.fallback,
+        rules:matches.map(rule=>rule.number)};
+    });
+  });
+  const current=local?days[local.day].find(slot=>slot.start<=local.minute&&local.minute<slot.end):
+    {profile:row.fallback,rules:[]};
+  return {local,days,current,fallback:row.fallback};
 }
 export function scheduledProfile(base,screen,now=new Date(),zone="UTC"){
   return screenSelection(boardReadModel(base),screen,now,zone)?.profile.name||"";

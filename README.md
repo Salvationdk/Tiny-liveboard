@@ -13,7 +13,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.64`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.66`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -36,6 +36,16 @@ Vælg et element direkte i forhåndsvisningen eller i laglisten under den. Liste
 Brug pilene under forhåndsvisningen til at flytte et synligt, ulåst element. Vælg et trin på **0,1 %, 1 % eller 5 %** af målskærmens layout. Trinet gælder også ved træk. Med tastatur kan du vælge et element med Tab, bruge piletasterne, holde Shift nede for trin på 5 % og åbne indstillinger med Enter. Fortryd med Ctrl+Z og gentag med Ctrl+Shift+Z. På Mac bruges Cmd.
 
 **Fortryd** bevarer også elementer, der mangler en entitet eller kortkode. De findes kun i det åbne udkast. Udfyld dem, før du gemmer.
+
+### Skift automatisk mellem LiveBoards med TimeSwitch
+
+1. Åbn **Studio → Skærme og profiler → Skærmtilknytning**. Vælg et skærm-ID og en allerede gemt profil. Den er skærmens faste valg uden for de planlagte tidsrum.
+2. Åbn **Automatiske profilskift · TimeSwitch**. Vælg skærmen og tryk **Tilføj tidsplan**. Vælg LiveBoard, ugedage og tider i Home Assistants tidszone. Fra mandag kl. 22 til kl. 7 betyder mandag aften til tirsdag morgen.
+3. Tryk på en dag i ugeoversigten for at læse tidsrum og begrundelser. **Planlagt nu** beregnes ud fra udkastet. Skravering viser overlap. Den første regel vinder. Brug **Flyt op** og **Flyt ned** til at ændre prioriteten på den valgte skærm.
+4. Tryk **Gem kun skærmplan**. Det gemmer skærmtilknytninger og ugeplaner for alle skærme. Andre layoutændringer forbliver i dit udkast. Nye profiler skal først gemmes med **Gem som fælles standard**. **Gem på skærm** gemmer kun et lokalt layout.
+5. Åbn skærmlinket, fx `/tiny-liveboard?screen=stue`, på den fysiske skærm. En direkte profil eller et direkte board-link har forrang. Ugeoversigten viser planen, mens enhedens faktiske visning også afhænger af forbindelse og brugeradgang.
+
+Regler starter på det valgte minuttal og slutter umiddelbart før sluttidspunktet. Når uret stilles frem, springes de manglende lokale minutter over. Når uret stilles tilbage, gælder reglerne begge gange. Et ugyldigt tidszonenavn giver skærmens faste valg.
 
 ### Omdøb et gemt LiveBoard
 

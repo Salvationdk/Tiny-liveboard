@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {boardReadModel,selectBoardProfile,scheduledProfile,resolveProfile,liveboardProfile,liveboardId,liveboardTitle,assignedLiveboardProfile,defaultBoardBoxes,boardScale,withLayoutDefaults,fitCameraStack,scaleWidget,cameraInsetBox} from "../custom_components/tiny_liveboard/frontend/board-layout.js";
+import {boardReadModel,screenWeek,selectBoardProfile,scheduledProfile,resolveProfile,liveboardProfile,liveboardId,liveboardTitle,assignedLiveboardProfile,defaultBoardBoxes,boardScale,withLayoutDefaults,fitCameraStack,scaleWidget,cameraInsetBox} from "../custom_components/tiny_liveboard/frontend/board-layout.js";
 import {elementVisible,localSlot} from "../custom_components/tiny_liveboard/frontend/layout.js";
 const base={screens:{kitchen:"Day"},profiles:{Day:{news:"day"},Night:{news:"night"}},schedules:[{screen:"kitchen",profile:"Night",days:[1],start:"22:00",end:"07:00"}],_revision:4};
 const pick=t=>scheduledProfile(base,"kitchen",new Date(t),"Europe/Copenhagen");
@@ -239,4 +239,82 @@ test("the actual panel retains its Remote Studio patch on title refresh but not 
  assert.equal(wall.displayConnection.saved.news,"lokal rettelse");
  assert.equal(wall.setBaseConfig({...config,_liveboard_assignments:{browser:night}}).news,"night");
  assert.deepEqual(wall.displayConnection.saved,{});
+});
+
+test("TimeSwitch week and live choice agree across Sunday midnight and overlapping rules",()=>{
+ const config={profiles:{Base:{},Night:{},Morning:{}},screens:{wall:"Base",other:"Night"},
+  schedules:[
+   {screen:"other",profile:"Night",days:[1],start:"02:00",end:"06:00"},
+   {screen:"wall",profile:"Night",days:[0],start:"23:00",end:"03:00"},
+   {screen:"wall",profile:"Morning",days:[1],start:"02:30",end:"07:00"},
+  ]};
+ const model=boardReadModel(config);
+ const week=screenWeek(model,"wall",new Date("2026-11-23T01:45:00Z"),"Europe/Copenhagen");
+ assert.deepEqual(week.days[1].map(s=>[s.start,s.end,s.profile.name,s.rules]),[
+  [0,150,"Night",[2]],[150,180,"Night",[2,3]],[180,420,"Morning",[3]],[420,1440,"Base",[]]
+ ]);
+ assert.equal(week.current,week.days[1][1]);
+ for(let day=0;day<7;day++){
+  for(const slot of week.days[day]){
+   for(const minute of [slot.start,slot.end-1]){
+    const now=new Date(Date.UTC(2026,10,22+day,0,minute));
+    assert.equal(selectBoardProfile(model,{screen:"wall",now}).profile,slot.profile.name);
+   }
+  }
+ }
+ assert.equal(screenWeek(model,"other").days[0].length,1);
+});
+
+test("TimeSwitch follows Copenhagen wall time through the skipped and repeated Sunday hour",()=>{
+ const model=boardReadModel({...base,schedules:[
+  {screen:"kitchen",profile:"Night",days:[0],start:"02:15",end:"02:45"}
+ ]});
+ for(const [instant,profile,minute] of [
+  ["2026-03-29T00:59Z","Day",119],["2026-03-29T01:00Z","Day",180],
+  ["2026-10-25T00:15Z","Night",135],["2026-10-25T00:45Z","Day",165],
+  ["2026-10-25T01:15Z","Night",135],["2026-10-25T01:45Z","Day",165]
+ ]){
+  const now=new Date(instant),zone="Europe/Copenhagen";
+  const week=screenWeek(model,"kitchen",now,zone);
+  assert.deepEqual(week.local,{day:0,minute});
+  assert.equal(week.current.profile.name,profile);
+  assert.equal(selectBoardProfile(model,{screen:"kitchen",now,zone}).profile,profile);
+ }
+});
+
+test("TimeSwitch excludes unavailable profiles, keeps edited titles and handles an invalid time zone",()=>{
+ const id="a".repeat(32);
+ const cfg={...base,_liveboard_ids:{Day:id},_liveboard_titles:{[id]:"Køkken"},
+  schedules:[...base.schedules,{...base.schedules[0],profile:"Removed"}]};
+ const model=boardReadModel(cfg),now=new Date("2026-11-23T22:30Z");
+ const week=screenWeek(model,"kitchen",now,"invalid");
+ assert.equal(week.local,null);
+ assert.equal(week.current.profile.title,"Køkken");
+ assert.equal(JSON.stringify(week).includes("Removed"),false);
+ assert.equal(screenWeek(model,"kitchen",now,"UTC").current.profile.name,"Night");
+ assert.equal(screenWeek(model,"missing"),null);
+ assert.equal(screenWeek(model,"kitchen",new Date(NaN)).current.profile.name,"Day");
+});
+
+test("TimeSwitch saves only the two shared schedule fields at the checked revision",async()=>{
+ const {scheduleUpdate}=await import("../custom_components/tiny_liveboard/frontend/timeswitch.js");
+ const server={...base,widgets:[{kind:"clock",x:60}],_liveboard_assignments:{abc:"board"}};
+ const before=JSON.stringify(server);
+ const screenText=JSON.stringify({kitchen:"Night"});
+ const request=scheduleUpdate(server,screenText,"[]");
+ assert.deepEqual(request,{type:"tiny_liveboard/save",expected_revision:4,
+  config:{...server,screens:{kitchen:"Night"},schedules:[]}});
+ assert.equal(JSON.stringify(server),before);
+});
+
+test("TimeSwitch rejects dangling or incomplete references before saving",async()=>{
+ const {scheduleUpdate}=await import("../custom_components/tiny_liveboard/frontend/timeswitch.js");
+ const rule=base.schedules[0];
+ for(const invalid of [{screen:"deleted"},{profile:"unsaved"},{profile:"constructor"},
+    {start:"24:00"},{end:"22:00"},{days:[]},{days:[-1]},{days:[7]}]){
+  assert.throws(()=>scheduleUpdate(base,JSON.stringify(base.screens),JSON.stringify([{...rule,...invalid}])));
+ }
+ assert.throws(()=>scheduleUpdate(base,'{"wall":"Missing"}',"[]"));
+ assert.throws(()=>scheduleUpdate(base,'null',"[]"));
+ assert.throws(()=>scheduleUpdate(base,'{}',"{"));
 });

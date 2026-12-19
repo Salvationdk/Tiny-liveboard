@@ -35,8 +35,10 @@ Status 16c: Studio tilbyder fornyet samtykke ved afvist kalenderadgang, uden at 
 
 Status for pakke 03a: Studio kan på smalle flader vise forhåndsvisning og indstillinger én ad gangen uden at nulstille udkastet. Brede flader beholder den todelte editor. Fysisk telefon/APPC-test udestår.
 
-Status for pakke 03b i 0.1.64. Studio har lagvalg og finjustering i forhåndsvisningen, med touch, tastatur og fortryd for ufuldstændige elementer. Afprøvet i Chromium med simuleret HA. Næste pakke er 04a med redigerbare temaer og bevarelse af eksisterende design.
+Status for pakke 03b i 0.1.64. Studio har lagvalg og finjustering i forhåndsvisningen, med touch, tastatur og fortryd for ufuldstændige elementer. Afprøvet i Chromium med simuleret HA.
 
 Status for pakke 04a: fire redigerbare designforvalg med farver, typografi og flader i den eksisterende Studio-temaeditor. Bevarer ældre layout, tema-ID'er og renderer. Genbrugelige layoutskabeloner og videre designarbejde hører til næste underpakke.
 
 Status for pakke 04b: fire genbrugelige layoutdata er testet i stående og liggende format: Kamera og kalender, Dagens overblik, Kalender i fokus og Vejr i fokus. 04c tilkobler Studio for valg, forhåndsvisning og fortrydelse efter koordinering med den samtidige 05a-pakke.
+
+Status for pakke 05a i 0.1.66. TimeSwitch viser en ugeplan pr. skærmlink og forklarer, hvilken regel der har forrang. Skærmplanen kan gemmes uafhængigt af et lokalt layout. Manuelt skift via menu og swipe ligger i 05b. Skabeloner i pakke 04 kan fortsætte sideløbende.
