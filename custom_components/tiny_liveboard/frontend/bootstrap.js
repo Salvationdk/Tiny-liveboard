@@ -1,20 +1,20 @@
 import "./appc-route.js?v=3";
 // This small entry can report an unavailable editor even if its imports fail.
 try {
-  await import("./display.js?v=0.1.61");
+  await import("./display.js?v=0.1.62");
 } catch (error) {
   let diagnostics;
   try {
-    diagnostics = await import("./diagnostics.js?v=0.1.61");
+    diagnostics = await import("./diagnostics.js?v=0.1.62");
     diagnostics.debugEvent("client", "frontend_import", diagnostics.errorKind(error));
   } catch {}
-  if (!customElements.get("tiny-liveboard-panel-061")) {
-    customElements.define("tiny-liveboard-panel-061", class extends HTMLElement {
+  if (!customElements.get("tiny-liveboard-panel-062")) {
+    customElements.define("tiny-liveboard-panel-062", class extends HTMLElement {
       connectedCallback() {
         this.style.position = "relative";
-        this.textContent = "Tiny LiveBoard 0.1.61 kunne ikke indlæse frontend (" +
+        this.textContent = "Tiny LiveBoard 0.1.62 kunne ikke indlæse frontend (" +
           (error.name || "Error") + "). Genindlæs Home Assistant.";
-        diagnostics?.installDebugPanel(this, "0.1.61");
+        diagnostics?.installDebugPanel(this, "0.1.62");
       }
     });
   }

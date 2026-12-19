@@ -25,7 +25,7 @@ Målet er en modulær informations- og betjeningsplatform i Home Assistant. En f
 
 Fuldskærmsvisninger skal kunne åbnes separat, kopieres og ændres i Studio og genbruges som widgets, hvor det giver mening. Ingen madplan, indkøbsliste, familieopslag eller opdigtede datakilder. Den fysiske minimumsplatform er APPC-15DSKP, Android 9, Chrome WebView 96. Ingen GitHub Actions, CI-kreditter eller HACS-release. Direkte, lokalt testede commits på main med `[skip ci]`.
 
-Status for pakke 02a–02c: stabile links, gemt valg pr. registreret skærm og omdøbning af det synlige navn er implementeret. Fuld adskillelse af de gamle datastrukturer er stadig åben. Google 16a har kontotilknytning og frakobling, lokalt testet med simuleret udbyder. Reelt login og tjenestetilladelser er selvstændige kontroller.
+Status for pakke 02a–02d: stabile links, gemt valg pr. registreret skærm, omdøbning og normaliseret læsemodel er implementeret. Læsemodellen bruger kun konfiguration, Home Assistant allerede har frigivet til klienten. Intet lagerformat er ændret; reel flerklienttest på HA og eventuel datamigration er fortsat særskilte. 03a er klar til arbejde uden at blokere på fysisk test. Google 16a har kontotilknytning og frakobling, lokalt testet med simuleret udbyder. Reelt login og tjenestetilladelser er selvstændige kontroller.
 
 Se [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md), [TASKS.md](TASKS.md) og [DECISIONS.md](DECISIONS.md).
 

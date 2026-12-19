@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 0.1.62 · pakke 02d: fælles valg af visningsprofil
+
+Panelet bruger samme læsemodel til board-link, gammel profil, tidsplan og registreret skærm. Samme prioritet og fallback; et manglende board oprettes ikke igen, og læsemodellen ændrer ikke lagrede layouts eller Live Remote-patches. Lokalt bestod 52 Python-tests, 10 deltests, 29 Node-tests samt statiske kontroller. Fysisk HA/APPC-test udestår. Næste: 03a, responsiv betjening i Studio.
+
 ## 0.1.61 · pakke 02c: omdøb et gemt LiveBoard
 
 Omdøb det synlige navn fra Dashboardprofiler. Eksisterende board-link, profilnøgle, skærmtildelinger, tidsplaner, rettigheder og Live Remote-justeringer ændres ikke. En editor med en forældet revision skal genåbnes. Verificeret lokalt; rigtig HA-/APPC-test udestår.

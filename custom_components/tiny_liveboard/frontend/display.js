@@ -1,17 +1,17 @@
-import {resolveProfile,scheduledProfile,liveboardProfile,liveboardId,liveboardTitle,assignedLiveboardProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.61";
+import {resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.62";
 export {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale};
-import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.61";
-import {clipControls, rewindHistory} from "./rewind.js?v=0.1.61";
-import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.61";
-import {shareDialog} from "./share.js?v=0.1.61";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.61";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.61";
-import {cloneConfig} from "./compat.js?v=0.1.61";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.61";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.61";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.61";
-import {studioCSS} from "./studio.js?v=0.1.61";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.61";
+import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.62";
+import {clipControls, rewindHistory} from "./rewind.js?v=0.1.62";
+import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.62";
+import {shareDialog} from "./share.js?v=0.1.62";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.62";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.62";
+import {cloneConfig} from "./compat.js?v=0.1.62";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.62";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.62";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.62";
+import {studioCSS} from "./studio.js?v=0.1.62";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.62";
 const EMPTY_NEWS=[];
 const hasOwn=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
 class TinyLiveboard extends HTMLElement {
@@ -51,17 +51,18 @@ get studioRequested(){
 get profileName(){
   if(this.studioRequested)return "";
   const params=new URLSearchParams(location.search);
-  const screen=params.get("screen");
-  const base=this.baseConfig||{};
-  let selected=this.profileOverride||params.get("profile")||liveboardProfile(base,params.get("board"))||(screen?scheduledProfile(base,screen,new Date(),this._hass?.config?.time_zone||"UTC"):"")||
-    (this.panelView&&!this.previewMode?assignedLiveboardProfile(base,this.registeredDeviceId):"");
-  if(!selected&&params.get("auto_profile")==="1"&&!this.previewMode){
-    const w=this.clientWidth||window.innerWidth,h=this.clientHeight||window.innerHeight;
-    const portrait=h>w,short=Math.min(w,h);
-    const candidate=short<600?(portrait?"Telefon stående":"Telefon liggende"):short<1000?(portrait?"Tablet stående":"Tablet liggende"):portrait?"Tablet stående":"TV 16-9";
-    if(hasOwn(base.profiles||{},candidate))selected=candidate;
+  const base=this.baseConfig;
+  if(!this.boardModel||this.boardModelBase!==base){
+    this.boardModel=boardReadModel(base);
+    this.boardModelBase=base;
   }
-  return hasOwn(this.baseConfig?.profiles||{},selected)?selected:"";
+  return selectBoardProfile(this.boardModel,{
+    override:this.profileOverride,profile:params.get("profile"),board:params.get("board"),
+    screen:params.get("screen"),device:this.panelView&&!this.previewMode?this.registeredDeviceId:"",
+    auto:!this.previewMode&&params.get("auto_profile")==="1",
+    width:this.clientWidth||window.innerWidth,height:this.clientHeight||window.innerHeight,
+    zone:this._hass?.config?.time_zone||"UTC",
+  }).profile;
 }
 setBaseConfig(base){
   this.baseConfig=base;
@@ -2454,7 +2455,7 @@ const googleSettings=details("Google-konto");
 const openGoogleSettings=command("Åbn Google-indstillinger",async()=>{
   openGoogleSettings.disabled=true;
   try{
-    const module=await import("./google-link.js?v=0.1.61");
+    const module=await import("./google-link.js?v=0.1.62");
     if(!e.isConnected)return;
     openGoogleSettings.replaceWith(module.googleAccountPanel(this._hass));
   }catch{openGoogleSettings.textContent="Google-indstillinger kunne ikke åbnes. Prøv igen.";
@@ -2568,7 +2569,7 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-if(!customElements.get("tiny-liveboard-panel-061"))customElements.define("tiny-liveboard-panel-061",class extends TinyLiveboardPanel {});
+if(!customElements.get("tiny-liveboard-panel-062"))customElements.define("tiny-liveboard-panel-062",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);

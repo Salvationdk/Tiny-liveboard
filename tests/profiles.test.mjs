@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {scheduledProfile,resolveProfile,liveboardProfile,liveboardId,liveboardTitle,assignedLiveboardProfile,defaultBoardBoxes,boardScale,withLayoutDefaults,fitCameraStack,scaleWidget,cameraInsetBox} from "../custom_components/tiny_liveboard/frontend/board-layout.js";
+import {boardReadModel,selectBoardProfile,scheduledProfile,resolveProfile,liveboardProfile,liveboardId,liveboardTitle,assignedLiveboardProfile,defaultBoardBoxes,boardScale,withLayoutDefaults,fitCameraStack,scaleWidget,cameraInsetBox} from "../custom_components/tiny_liveboard/frontend/board-layout.js";
 import {elementVisible,localSlot} from "../custom_components/tiny_liveboard/frontend/layout.js";
 const base={screens:{kitchen:"Day"},profiles:{Day:{news:"day"},Night:{news:"night"}},schedules:[{screen:"kitchen",profile:"Night",days:[1],start:"22:00",end:"07:00"}],_revision:4};
 const pick=t=>scheduledProfile(base,"kitchen",new Date(t),"Europe/Copenhagen");
@@ -149,4 +149,94 @@ test("Studio's rename button sends only board ID, title and the checked revision
  assert.equal(local.base_revision,5);
  assert.equal(assignedLiveboardProfile(context.baseConfig,"other"),"");
  assert.equal(liveboardTitle(context.baseConfig,"Day"),"Nyt navn");
+});
+
+test("normalized view keeps screen, device and board references distinct without storage migration",()=>{
+ const day="a".repeat(32),night="b".repeat(32),orphan="c".repeat(32);
+ const config={...base,_liveboard_ids:{Day:day,Night:night,Missing:orphan},
+  _liveboard_titles:{[day]:"Køkken",[orphan]:"Ikke synlig"},
+  _liveboard_assignments:{first:day,second:day,third:orphan},
+  screens:{...base.screens,den:"Night",deleted:"Missing"}};
+ const before=JSON.stringify(config);
+ const m=boardReadModel(config);
+ assert.deepEqual(boardReadModel(config),m);
+ assert.equal(JSON.stringify(config),before);
+ assert.equal(m.devices.get("first"),m.devices.get("second"));
+ assert.equal(m.devices.get("first"),m.boards.get(day));
+ assert.equal(m.screens.get("kitchen").fallback,m.profiles.get("Day"));
+ assert.equal(m.boards.get(day).title,"Køkken");
+ assert.equal(m.profiles.has("Missing"),false);
+ assert.equal(m.screens.has("deleted"),false);
+ assert.equal(m.devices.has("third"),false);
+ assert.equal(m.boards.has(orphan),false);
+ assert.equal(JSON.stringify([...m.profiles]).includes("Ikke synlig"),false);
+});
+
+test("view selection preserves the order of override, URL, plan, assigned board and format",()=>{
+ const day="a".repeat(32),night="b".repeat(32);
+ const model=boardReadModel({...base,profiles:{...base.profiles,"Telefon stående":{}},
+  _liveboard_ids:{Day:day,Night:night},_liveboard_assignments:{registered:day}});
+ const env={now:new Date("2026-11-23T21:00:00Z"),zone:"Europe/Copenhagen",
+  profile:"Day",board:night,screen:"kitchen",device:"registered",auto:true,width:390,height:844};
+ const p=options=>selectBoardProfile(model,{...env,...options});
+ assert.deepEqual(p({studio:true}),{profile:"",boardId:"",source:"default"});
+ assert.deepEqual(p({override:"Night"}),{profile:"Night",boardId:night,source:"override"});
+ assert.deepEqual(p({}),{profile:"Day",boardId:day,source:"profile"});
+ assert.deepEqual(p({profile:""}),{profile:"Night",boardId:night,source:"board"});
+ assert.deepEqual(p({profile:"",board:"invalid"}),{profile:"Night",boardId:night,source:"schedule"});
+ assert.deepEqual(p({profile:"",board:"",zone:"invalid"}),{profile:"Day",boardId:day,source:"screen"});
+ assert.deepEqual(p({profile:"",board:"",screen:"unknown"}),{profile:"Day",boardId:day,source:"device"});
+ assert.deepEqual(p({profile:"",board:"",screen:"",device:"unknown"}),{profile:"Telefon stående",boardId:"",source:"format"});
+ assert.deepEqual(p({profile:"not allowed"}),{profile:"",boardId:"",source:"default"});
+});
+
+test("incomplete legacy configuration retains its layout without creating identifiers",()=>{
+ const existing={profiles:{Day:{news:"legacy"}},screens:{kitchen:"Day",broken:"Hidden"},
+  schedules:[null,{screen:"kitchen",profile:"Hidden",days:[1],start:"12:00",end:"13:00"}],
+  _liveboard_ids:{Hidden:"a".repeat(32),Day:"bad"}};
+ assert.deepEqual(selectBoardProfile(boardReadModel(existing),{screen:"kitchen"}),
+  {profile:"Day",boardId:"",source:"screen"});
+ assert.equal(resolveProfile(existing,selectBoardProfile(boardReadModel(existing),{screen:"kitchen"}).profile).news,"legacy");
+ assert.deepEqual(selectBoardProfile(boardReadModel(existing),{screen:"broken"}),
+  {profile:"",boardId:"",source:"default"});
+ assert.deepEqual(selectBoardProfile(boardReadModel(null)),{profile:"",boardId:"",source:"default"});
+});
+
+test("actual wall panel getter selects the board and refreshes its model after configuration changes",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const js=readFileSync(new URL("../custom_components/tiny_liveboard/frontend/display.js",import.meta.url),"utf8");
+ const getter=js.slice(js.indexOf("get profileName(){"),js.indexOf("setBaseConfig(base){"));
+ const api=new Function("boardReadModel","selectBoardProfile","location","window","return ({"+getter+"});")(
+  boardReadModel,selectBoardProfile,{search:"?auto_profile=1"},{innerWidth:390,innerHeight:844});
+ const id="a".repeat(32);
+ const wall=Object.assign(Object.create(api),{panelView:true,registeredDeviceId:"browser",
+  baseConfig:{profiles:{Day:{},"Telefon stående":{}},_liveboard_ids:{Day:id},_liveboard_assignments:{browser:id}}});
+ assert.equal(wall.profileName,"Day");
+ const m=wall.boardModel;
+ assert.equal(wall.profileName,"Day");
+ assert.equal(wall.boardModel,m);
+ wall.baseConfig={profiles:{"Telefon stående":{}},_liveboard_assignments:{browser:id}};
+ assert.equal(wall.profileName,"Telefon stående");
+ assert.notEqual(wall.boardModel,m);
+ wall.previewMode=true;
+ assert.equal(wall.profileName,"");
+ wall.studioRequested=true;
+ assert.equal(wall.profileName,"");
+});
+
+test("the actual panel retains its Remote Studio patch on title refresh but not on a board switch",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const js=readFileSync(new URL("../custom_components/tiny_liveboard/frontend/display.js",import.meta.url),"utf8");
+ const methods=js.slice(js.indexOf("get profileName(){"),js.indexOf("connectDisplay(){"));
+ const api=new Function("boardReadModel","selectBoardProfile","resolveProfile","withLayoutDefaults","location","window",
+  "return (class{"+methods+"}).prototype;")(boardReadModel,selectBoardProfile,resolveProfile,withLayoutDefaults,{search:""},{innerWidth:1280,innerHeight:800});
+ const day="a".repeat(32),night="b".repeat(32);
+ const config={profiles:{Day:{news:"day"},Night:{news:"night"}},_liveboard_ids:{Day:day,Night:night},
+  _liveboard_assignments:{browser:day}};
+ const wall=Object.assign(Object.create(api),{panelView:true,registeredDeviceId:"browser",activeProfile:"Day",
+  remoteLayout:{news:"lokal rettelse"},displayConnection:{saved:{news:"lokal rettelse"}}});
+ assert.equal(wall.setBaseConfig({...config,_liveboard_titles:{[day]:"Det nye navn"}}).news,"lokal rettelse");
+ assert.equal(wall.displayConnection.saved.news,"lokal rettelse");
+ assert.equal(wall.setBaseConfig({...config,_liveboard_assignments:{browser:night}}).news,"night");
+ assert.deepEqual(wall.displayConnection.saved,{});
 });

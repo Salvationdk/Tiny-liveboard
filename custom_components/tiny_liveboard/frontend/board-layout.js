@@ -1,34 +1,111 @@
 const hasOwn=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
-export function resolveProfile(base,name){const profile=name&&hasOwn(base.profiles||{},name)?base.profiles[name]:null;return profile&&typeof profile==="object"&&!Array.isArray(profile)?{...base,...profile,profiles:base.profiles,_revision:base._revision}:base}
+const object=value=>value!==null&&typeof value==="object"&&!Array.isArray(value)?value:{};
+const get=(row,key)=>hasOwn(row,key)?row[key]:undefined;
+const boardId=value=>typeof value==="string"&&/^[0-9a-f]{32}$/.test(value)?value:"";
+const minuteOf=value=>typeof value==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(value)?
+  Number(value.slice(0,2))*60+Number(value.slice(3)):NaN;
+
+export function resolveProfile(base,name){
+  const profile=name&&get(object(base.profiles),name);
+  return profile&&typeof profile==="object"&&!Array.isArray(profile)?
+    {...base,...profile,profiles:base.profiles,_revision:base._revision}:base;
+}
+
+// Derived solely from the visibility-filtered HA response. Never use as storage,
+// never build new IDs, and never admit a reference to a profile absent in that response.
+export function boardReadModel(config){
+  const base=object(config),profiles=new Map(),boards=new Map(),screens=new Map();
+  const ids=object(base._liveboard_ids),titles=object(base._liveboard_titles);
+  for(const [name,value] of Object.entries(object(base.profiles))){
+    if(!name||!value||typeof value!=="object"||Array.isArray(value))continue;
+    const id=boardId(get(ids,name)),title=id&&get(titles,id);
+    profiles.set(name,{name,id,title:typeof title==="string"&&title?title:name});
+  }
+  for(const [name,id] of Object.entries(ids)){
+    const row=profiles.get(name);
+    if(row?.id===id&&id&&!boards.has(id))boards.set(id,row);
+  }
+  const screenFor=name=>{
+    if(!screens.has(name))screens.set(name,{fallback:null,rules:[]});
+    return screens.get(name);
+  };
+  for(const [name,profile] of Object.entries(object(base.screens))){
+    if(name&&profiles.has(profile))screenFor(name).fallback=profiles.get(profile);
+  }
+  for(const rule of Array.isArray(base.schedules)?base.schedules:[]){
+    if(!rule||typeof rule.screen!=="string"||!rule.screen||!profiles.has(rule.profile)||!Array.isArray(rule.days))continue;
+    const start=minuteOf(rule.start),end=minuteOf(rule.end);
+    if(!Number.isFinite(start)||!Number.isFinite(end)||start===end)continue;
+    const days=rule.days.filter(day=>Number.isInteger(day)&&day>=0&&day<=6);
+    if(days.length)screenFor(rule.screen).rules.push({profile:profiles.get(rule.profile),start,end,days});
+  }
+  const devices=new Map();
+  for(const [name,id] of Object.entries(object(base._liveboard_assignments))){
+    if(name&&boards.has(id))devices.set(name,boards.get(id));
+  }
+  return {profiles,boards,screens,devices};
+}
+
+function screenSelection(model,screen,now,zone){
+  const row=model.screens.get(screen);
+  if(!row)return null;
+  if(row.rules.length){
+    let parts;
+    try{parts=new Intl.DateTimeFormat("en-GB",{timeZone:zone,weekday:"short",hour:"2-digit",
+      minute:"2-digit",hourCycle:"h23"}).formatToParts(now)}catch{/* Keep the legacy screen default. */}
+    if(parts){
+      const read=key=>parts.find(p=>p.type===key)?.value;
+      const day=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(read("weekday"));
+      const time=Number(read("hour"))*60+Number(read("minute"));
+      for(const rule of row.rules){
+        const {start,end,days}=rule;
+        const matches=start<end?days.includes(day)&&time>=start&&time<end:
+          (days.includes(day)&&time>=start)||(days.includes((day+6)%7)&&time<end);
+        if(matches)return {profile:rule.profile,source:"schedule"};
+      }
+    }
+  }
+  return row.fallback?{profile:row.fallback,source:"screen"}:null;
+}
 export function scheduledProfile(base,screen,now=new Date(),zone="UTC"){
- const fallback=hasOwn(base.screens||{},screen)?base.screens[screen]:"";
- let parts;try{parts=new Intl.DateTimeFormat("en-GB",{timeZone:zone,weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(now)}catch{return fallback}
- const get=k=>parts.find(p=>p.type===k)?.value;
- const day=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(get("weekday")),minute=Number(get("hour"))*60+Number(get("minute"));
- const parse=v=>typeof v==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v)?Number(v.slice(0,2))*60+Number(v.slice(3)):NaN;
- for(const rule of Array.isArray(base.schedules)?base.schedules:[]){
- if(!rule||rule.screen!==screen||!hasOwn(base.profiles||{},rule.profile)||!Array.isArray(rule.days))continue;
- const a=parse(rule.start),b=parse(rule.end);if(!Number.isFinite(a)||!Number.isFinite(b)||a===b)continue;
- if(a<b?rule.days.includes(day)&&minute>=a&&minute<b:(rule.days.includes(day)&&minute>=a)||(rule.days.includes((day+6)%7)&&minute<b))return rule.profile;
- }return fallback;
+  return screenSelection(boardReadModel(base),screen,now,zone)?.profile.name||"";
 }
-// IDs select an already-authorized legacy profile; never grant access on their own.
-export function liveboardProfile(base,id){
-  if(typeof id!=="string"||! /^[0-9a-f]{32}$/.test(id))return "";
-  return Object.entries(base._liveboard_ids||{}).find(([name,key])=>
-    id===key&&hasOwn(base.profiles||{},name))?.[0]||"";
-}
+export function liveboardProfile(base,id){return boardReadModel(base).boards.get(id)?.name||""}
 export function liveboardId(base,name){
-  const ids=base._liveboard_ids||{};
-  return hasOwn(base.profiles||{},name)&&hasOwn(ids,name)&&/^[0-9a-f]{32}$/.test(ids[name])?ids[name]:"";
+  const profile=get(object(base.profiles),name);
+  return profile&&typeof profile==="object"&&!Array.isArray(profile)?
+    boardId(get(object(base._liveboard_ids),name)):"";
 }
 export function liveboardTitle(base,name){
-  const id=liveboardId(base,name),titles=base._liveboard_titles||{};
-  return id&&hasOwn(titles,id)&&typeof titles[id]==="string"&&titles[id]?titles[id]:name;
+  const id=liveboardId(base,name),title=id&&get(object(base._liveboard_titles),id);
+  return typeof title==="string"&&title?title:name;
 }
-export function assignedLiveboardProfile(base,device){
-  const assignments=base._liveboard_assignments||{};
-  return device&&hasOwn(assignments,device)?liveboardProfile(base,assignments[device]):"";
+export function assignedLiveboardProfile(base,device){return boardReadModel(base).devices.get(device)?.name||""}
+
+const selected=(row,source)=>row?{profile:row.name,boardId:row.id,source}:
+  {profile:"",boardId:"",source:"default"};
+
+export function selectBoardProfile(model,{
+  studio=false,override="",profile="",board="",screen="",device="",auto=false,
+  width=0,height=0,now=new Date(),zone="UTC",
+}={}){
+  if(studio)return selected(null);
+  // An explicit legacy name, even if stale or unauthorized, still goes to the
+  // default instead of silently overriding the user's request with another board.
+  if(override||profile)return selected(model.profiles.get(override||profile),override?"override":"profile");
+  const direct=model.boards.get(board);
+  if(direct)return selected(direct,"board");
+  const legacy=screen&&screenSelection(model,screen,now,zone);
+  if(legacy)return selected(legacy.profile,legacy.source);
+  const assignment=model.devices.get(device);
+  if(assignment)return selected(assignment,"device");
+  if(auto){
+    const portrait=height>width,short=Math.min(width,height);
+    const name=short<600?(portrait?"Telefon stående":"Telefon liggende"):
+      short<1000?(portrait?"Tablet stående":"Tablet liggende"):portrait?"Tablet stående":"TV 16-9";
+    return selected(model.profiles.get(name),"format");
+  }
+  return selected(null);
 }
 export function defaultBoardBoxes(width,height,cameras){
   if(width<=0||height<=0)return {};

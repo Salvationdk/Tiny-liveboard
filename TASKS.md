@@ -8,8 +8,8 @@ Denne sektion er fælles overdragelseslog. Begge læser den på main før kodeæ
 
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
-| 02d – normaliseret læsemodel og migration | A.I.O | Reserveret 2026-12-19 11:54 UTC til 12:25 UTC · base `c464318` · `liveboards.py`, `__init__.py`, `board-layout.js`, `display.js`, tests og projektdokumentation (inkl. frontend-cacheversion) |
-| 03–04 – Studio og designmotor | Ikke tildelt | Afventer 02d |
+| 02d – normaliseret læsemodel og kompatibilitet | Ikke reserveret | Leveret i 0.1.62; eksisterende lagerformat bevaret |
+| 03–04 – Studio og designmotor | Ikke tildelt | 03a klar: responsiv Studio-navigation og betjening fra telefon |
 | 05–07 – skift og kontrolcenter | Ikke tildelt | Afventer fundament |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
 | Fysisk HA/APPC-test | Nicolaj | Afventer installation |
@@ -24,7 +24,9 @@ Denne sektion er fælles overdragelseslog. Begge læser den på main før kodeæ
 
 ### Overdragelseslog
 
-- 2026-12-19: Fælles protokol etableret af ChatGPT efter Nicolajs ønske. Version 0.1.61 er senest verificerede udgangspunkt. Ingen aktiv reservation er bekræftet; A.I.O's aktuelle arbejde er ukendt. Næste foreslåede pakke: 02d. Google-live-test må ikke blokere øvrige pakker.
+- 2026-12-19: Fælles protokol etableret af ChatGPT efter Nicolajs ønske. Version 0.1.61 var udgangspunkt ved overdragelsen. Google-live-test må ikke blokere øvrige pakker.
+
+- 2026-12-19 · A.I.O · 02d afsluttet og reservation frigivet i denne leverancecommit (0.1.62). Ændrede `board-layout.js`, panelkald i `display.js`, frontend-cacheversion, `tests/profiles.test.mjs` og projektdokumentationen. 52 Python-tests, 10 deltests, 29 Node-tests og statiske kontroller bestod. Fysisk HA/APPC og reel Google OAuth udestår. Næste: 03a, responsiv Studio-navigation og redigering på smal skærm, med samme Live Remote Studio.
 
 ## Google 16a–16c: konto, privat kalenderpreview og genforbindelse
 
@@ -41,8 +43,8 @@ Denne sektion er fælles overdragelseslog. Begge læser den på main før kodeæ
 
 - [x] Kortlæg eksisterende `profiles`, `screens`, `schedules`, device registry og Live Remote-patches med en lille ældre fixture.
 - [x] Beskriv kompatibilitetskontrakten: gamle links og profiler, eksisterende lagring og remote revision-konflikt.
-- [ ] Indfør normaliseret, idempotent læsemodel for skærm, board og visningsprofil. Ingen skift af lagret dataformat før test af opgradering og fallback.
-- [ ] Verificér at to skærme kan pege på samme board, omdøbning ikke bryder referencer, og ufuldstændig konfiguration bevarer gammel visning.
+- [x] Indfør normaliseret, idempotent læsemodel for skærm, board og visningsprofil. Ingen skift af lagret dataformat før test af opgradering og fallback.
+- [x] Verificér lokalt at to skærme kan pege på samme board, omdøbning ikke bryder referencer, og ufuldstændig konfiguration bevarer gammel visning.
 - [x] Tilføj et link til et gemt board fra Studio uden at opdele Live Remote Studio.
 - [x] Gem separat valg af LiveBoard pr. registreret skærm, med gamle ruter og planers forrang.
 - [x] Omdøb det synlige LiveBoard-navn uden at skifte ID, gammel profilnøgle, tidsregler eller Live Remote-patches.
