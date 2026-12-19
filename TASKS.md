@@ -8,7 +8,7 @@ Denne sektion er fælles overdragelseslog. Begge læser den på main før kodeæ
 
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
-| 02d – normaliseret læsemodel og migration | Ikke tildelt | Klar til reservation |
+| 02d – normaliseret læsemodel og migration | A.I.O | Reserveret 2026-12-19 11:54 UTC til 12:25 UTC · base `c464318` · `liveboards.py`, `__init__.py`, `board-layout.js`, `display.js`, tests og projektdokumentation (inkl. frontend-cacheversion) |
 | 03–04 – Studio og designmotor | Ikke tildelt | Afventer 02d |
 | 05–07 – skift og kontrolcenter | Ikke tildelt | Afventer fundament |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
