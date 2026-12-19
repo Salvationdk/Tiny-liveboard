@@ -5,6 +5,7 @@ import hashlib
 import re
 import secrets
 import time
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode, urlsplit
 
 from aiohttp import ClientError, ClientTimeout, web
@@ -15,6 +16,9 @@ TOKEN_URL = "https://oauth2.googleapis.com/token"
 REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 SCOPE = "openid email"
+IDENTITY_SCOPES = {"openid", "email", "https://www.googleapis.com/auth/userinfo.email"}
+CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events.owned.readonly"
+CALENDAR_URL = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
 TTL = 600
 
 
@@ -38,6 +42,17 @@ def validate_client(client_id, client_secret, redirect):
     if not valid:
         raise GoogleLinkError("Brug den registrerede HTTPS-adresse med " + CALLBACK_PATH + ".")
     return {"client_id": client_id, "client_secret": client_secret, "redirect": redirect}
+
+
+def valid_token(value):
+    return isinstance(value, str) and bool(re.fullmatch(r"[!-~]{1,4096}", value))
+
+
+def bearer(response):
+    access = response.get("access_token")
+    if not valid_token(access) or str(response.get("token_type", "")).lower() != "bearer":
+        raise GoogleLinkError("Google gav ikke en gyldig adgang.")
+    return {"Authorization": "Bearer " + access}
 
 
 class GoogleLink:
@@ -81,6 +96,8 @@ class GoogleLink:
         staged = pending.get("account", {})
         return {"configured": bool(row.get("client")), "linked": bool(linked),
                 "email": linked.get("email", ""), "pending": bool(pending),
+                "calendar_linked": linked.get("calendar_read") is True,
+                "calendar_pending": pending.get("calendar") is True,
                 "confirm_email": staged.get("email", ""),
                 "redirect": row.get("client", {}).get("redirect", "")}
 
@@ -95,19 +112,24 @@ class GoogleLink:
             await self._save(owner, {"client": client})
             self.pending.pop(owner, None)
 
-    async def begin(self, owner):
+    async def begin(self, owner, calendar=False):
         async with self.lock:
             self._expire()
             row = self._data.get(owner, {})
             client = row.get("client")
-            if not client or row.get("account"):
+            previous = row.get("account", {})
+            if not client or (previous and not calendar):
                 raise GoogleLinkError("Indstil OAuth-klienten, eller frakobl den nuværende konto først.")
+            if owner in self.pending:
+                raise GoogleLinkError("Afslut eller annullér den ventende godkendelse først.")
             state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
             challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest()).rstrip(b"=").decode()
-            self.pending[owner] = {"state": state, "verifier": verifier, "until": self.clock() + TTL}
+            self.pending[owner] = {"state": state, "verifier": verifier,
+                                   "calendar": calendar, "until": self.clock() + TTL}
             return AUTH_URL + "?" + urlencode({
                 "client_id": client["client_id"], "redirect_uri": client["redirect"],
-                "response_type": "code", "scope": SCOPE, "access_type": "offline", "prompt": "consent",
+                "response_type": "code", "scope": SCOPE + (" " + CALENDAR_SCOPE if calendar else ""),
+                "access_type": "offline", "prompt": "consent",
                 "state": state, "code_challenge": challenge, "code_challenge_method": "S256",
             })
 
@@ -142,26 +164,30 @@ class GoogleLink:
                 "client_id": client["client_id"], "client_secret": client["client_secret"],
                 "redirect_uri": client["redirect"],
             })
-            access = token.get("access_token")
-            if (not isinstance(access, str) or not access or len(access) > 4096
-                    or not access.isascii() or any(ch.isspace() for ch in access)
-                    or str(token.get("token_type", "")).lower() != "bearer"):
+            headers = bearer(token)
+            granted = token.get("scope")
+            scopes = set(granted.split()) if isinstance(granted, str) else set()
+            calendar = request["calendar"]
+            allowed = IDENTITY_SCOPES | ({CALENDAR_SCOPE} if calendar else set())
+            if not scopes or not scopes <= allowed or (calendar and CALENDAR_SCOPE not in scopes):
                 return False
-            scopes = token.get("scope")
-            if not isinstance(scopes, str) or not set(scopes.split()) <= {
-                "openid", "email", "https://www.googleapis.com/auth/userinfo.email"
-            }:
-                return False
-            identity = await self._json("GET", USERINFO_URL, headers={"Authorization": "Bearer " + access})
+            identity = await self._json("GET", USERINFO_URL, headers=headers)
             email, subject = identity.get("email"), identity.get("sub")
             if (identity.get("email_verified") is not True or not isinstance(email, str)
                     or not re.fullmatch(r"[^\s@]+@[^\s@]+", email) or len(email) > 254
                     or not isinstance(subject, str) or not subject or len(subject) > 255):
                 return False
+            previous = self._data[owner].get("account", {})
+            if previous and subject != previous.get("subject"):
+                return False
             refresh = token.get("refresh_token")
-            revocable = refresh if isinstance(refresh, str) and 0 < len(refresh) <= 4096 else access
-            self.pending[owner] = {"until": self.clock() + TTL, "account": {
+            if calendar and not valid_token(refresh):
+                return False
+            revocable = refresh if valid_token(refresh) else token["access_token"]
+            self.pending[owner] = {"until": self.clock() + TTL, "calendar": calendar,
+                                   "upgrade": bool(previous), "account": {
                 "email": email, "subject": subject, "revocation_token": revocable,
+                "calendar_read": calendar,
             }}
             return True
 
@@ -173,6 +199,49 @@ class GoogleLink:
                 raise GoogleLinkError("Der er ingen godkendt konto at bekræfte.")
             await self._save(owner, {**self._data[owner], "account": account})
             self.pending.pop(owner, None)
+
+    async def calendar_preview(self, owner):
+        """Read an intentionally small preview; never expose tokens or store event data."""
+        async with self.lock:
+            row = self._data.get(owner, {})
+            account = row.get("account", {})
+            refresh = account.get("revocation_token")
+            if account.get("calendar_read") is not True or not valid_token(refresh):
+                raise GoogleLinkError("Godkend først læseadgang til Google Kalender.")
+            client = row["client"]
+            token = await self._json("POST", TOKEN_URL, data={
+                "grant_type": "refresh_token", "refresh_token": refresh,
+                "client_id": client["client_id"], "client_secret": client["client_secret"],
+            })
+            headers = bearer(token)
+            scopes = token.get("scope")
+            if scopes is not None and (not isinstance(scopes, str) or
+                    CALENDAR_SCOPE not in scopes.split() or
+                    not set(scopes.split()) <= IDENTITY_SCOPES | {CALENDAR_SCOPE}):
+                raise GoogleLinkError("Google Kalender-adgangen skal godkendes igen.")
+            now = datetime.now(timezone.utc)
+            data = await self._json("GET", CALENDAR_URL, headers=headers, params={
+                "timeMin": now.isoformat(timespec="seconds"),
+                "timeMax": (now + timedelta(days=14)).isoformat(timespec="seconds"),
+                "singleEvents": "true", "orderBy": "startTime", "showDeleted": "false",
+                "maxResults": "20", "fields": "nextPageToken,items(status,summary,start(date,dateTime))",
+            })
+            items = data.get("items", [])
+            if not isinstance(items, list):
+                raise GoogleLinkError("Google Kalender gav et ugyldigt svar.")
+            preview = []
+            for item in items[:20]:
+                if not isinstance(item, dict) or item.get("status") == "cancelled":
+                    continue
+                start = item.get("start")
+                if not isinstance(start, dict):
+                    continue
+                when = start.get("dateTime") or start.get("date")
+                if not isinstance(when, str) or not re.fullmatch(r"[0-9T:Z+.-]{10,40}", when):
+                    continue
+                title = item.get("summary")
+                preview.append({"when": when, "title": title[:180] if isinstance(title, str) and title else "Aftale"})
+            return {"items": preview, "more": bool(data.get("nextPageToken"))}
 
     async def _revoke(self, account):
         token = account.get("revocation_token")
@@ -189,6 +258,9 @@ class GoogleLink:
         async with self.lock:
             pending = self.pending.pop(owner, {})
             account = pending.get("account")
+            # Revocation can revoke the existing Google grant too; do not do this on upgrade cancellation.
+            if account and pending.get("upgrade"):
+                return False
             return await self._revoke(account) if account else None
 
     async def disconnect(self, owner):
@@ -198,6 +270,7 @@ class GoogleLink:
             if not account:
                 raise GoogleLinkError("Der er ingen tilknyttet Google-konto.")
             await self._save(owner, {"client": row["client"]})
+            self.pending.pop(owner, None)
             return await self._revoke(account)
 
     def close(self):

@@ -443,7 +443,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-058", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.58",
+        "name": "tiny-liveboard-panel-059", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.59",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -523,7 +523,7 @@ class GoogleLinkCallback(HomeAssistantView):
 
 @websocket_api.websocket_command({
     vol.Required("type"): "tiny_liveboard/google_link",
-    vol.Required("action"): vol.In(("status", "configure", "begin", "confirm", "cancel", "disconnect")),
+    vol.Required("action"): vol.In(("status", "configure", "begin", "begin_calendar", "calendar_preview", "confirm", "cancel", "disconnect")),
     vol.Optional("client_id", default=""): vol.All(str, vol.Length(max=260)),
     vol.Optional("secret", default=""): vol.All(str, vol.Length(max=256)),
     vol.Optional("redirect", default=""): vol.All(str, vol.Length(max=512)),
@@ -540,8 +540,10 @@ async def google_link_command(hass, connection, msg):
     try:
         if action == "configure":
             await service.configure(owner, msg["client_id"], msg["secret"], msg["redirect"])
-        elif action == "begin":
-            result["authorization_url"] = await service.begin(owner)
+        elif action in ("begin", "begin_calendar"):
+            result["authorization_url"] = await service.begin(owner, calendar=action == "begin_calendar")
+        elif action == "calendar_preview":
+            result["calendar_preview"] = await service.calendar_preview(owner)
         elif action == "confirm":
             await service.confirm(owner)
         elif action == "cancel":

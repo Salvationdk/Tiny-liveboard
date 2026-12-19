@@ -33,11 +33,13 @@ export function googleAccountPanel(hass) {
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   link.hidden = true;
+  const preview = element("ul");
   let state = null, busy = false;
 
   async function send(action, values = {}) {
     if (busy) return null;
     busy = true;
+    preview.replaceChildren();
     try {
       const result = await hass.callWS({type:"tiny_liveboard/google_link", action, ...values});
       state = result;
@@ -55,10 +57,10 @@ export function googleAccountPanel(hass) {
     secret.input.value = "";
     await send("configure", values);
   });
-  const start = button("Forbered Google-login", async () => {
+  async function prepare(action) {
     link.hidden = true;
     link.removeAttribute("href");
-    const result = await send("begin");
+    const result = await send(action);
     if (!result?.authorization_url) return;
     try {
       const url = new URL(result.authorization_url);
@@ -66,11 +68,28 @@ export function googleAccountPanel(hass) {
       link.href = url.href;
       link.hidden = false;
     } catch { output.textContent = "Google-adressen kunne ikke verificeres."; }
+  }
+  const start = button("Forbered Google-login", () => prepare("begin"));
+  const enableCalendar = button("Godkend læseadgang til Google Kalender", () => prepare("begin_calendar"));
+  const showCalendar = button("Se de næste 14 dage", async () => {
+    const result = await send("calendar_preview");
+    const calendar = result?.calendar_preview;
+    if (!calendar) return;
+    if (!calendar.items.length) output.textContent = "Ingen aftaler i din primære Google Kalender de næste 14 dage.";
+    for (const item of calendar.items) {
+      let when = item.when;
+      if (when.length !== 10) {
+        const date = new Date(when);
+        if (!Number.isNaN(date.getTime())) when = date.toLocaleString("da-DK", {dateStyle:"medium", timeStyle:"short"});
+      }
+      preview.append(element("li", when + ": " + item.title));
+    }
+    if (calendar.more) output.textContent = "Viser de første 20 aftaler.";
   });
   const confirm = button("Bekræft denne Google-konto", () => send("confirm"));
   const cancel = button("Annullér tilknytning", async () => {
     const result = await send("cancel");
-    if (result?.revoked === false) output.textContent = "Tilknytningen er annulleret. Fjern om nødvendigt adgangen på din Google-konto.";
+    if (result?.revoked === false) output.textContent = "Annulleret i Studio. Kontrollér eventuel tildelt adgang hos Google.";
   });
   const disconnect = button("Frakobl Google-konto", async () => {
     if (!window.confirm("Vil du fjerne tilknytningen til Google i Tiny LiveBoard?")) return;
@@ -79,6 +98,8 @@ export function googleAccountPanel(hass) {
   });
   function refreshView() {
     start.hidden = !state?.configured || !!state?.linked || !!state?.pending;
+    enableCalendar.hidden = !state?.configured || !!state?.pending || !!state?.calendar_linked;
+    showCalendar.hidden = !state?.calendar_linked || !!state?.pending;
     cancel.hidden = !state?.pending;
     confirm.hidden = !state?.confirm_email;
     disconnect.hidden = !state?.linked;
@@ -88,14 +109,15 @@ export function googleAccountPanel(hass) {
       link.removeAttribute("href");
     }
     if (state?.redirect && !redirect.input.value) redirect.input.value = state.redirect;
-    output.textContent = state?.linked ? "Tilknyttet: " + state.email :
-      state?.confirm_email ? "Kontrollér og bekræft: " + state.confirm_email :
+    output.textContent = state?.confirm_email ? "Kontrollér og bekræft: " + state.confirm_email :
       state?.pending ? "Afventer Google. Åbn godkendelsen, og vælg derefter Tjek kontostatus." :
+      state?.linked ? "Tilknyttet: " + state.email + (state.calendar_linked ? " · Kalender: læseadgang" : "") :
       state?.configured ? "OAuth-klienten er klar. Ingen Google-konto er tilknyttet." :
       "Ingen Google-konto tilknyttet.";
   }
   config.append(summary, id.wrapper, secret.wrapper, redirect.wrapper, save);
-  panel.append(info, check, config, start, link, confirm, cancel, disconnect, output);
+  panel.append(info, check, config, start, enableCalendar, link, confirm, cancel, disconnect, showCalendar, output, preview,
+    element("p", "Kalendervisningen er kun til dig i Studio. Der vises ikke Google-aftaler på vægpanelet endnu."));
   refreshView();
   return panel;
 }

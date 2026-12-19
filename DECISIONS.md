@@ -11,3 +11,5 @@
 - **Registreret skærmvalg og Google som selvstændigt spor.** Et gemt skærmvalg bruger board-ID'et, genbruger den registrerede enheds brugerrettigheder og må ikke tilsidesætte eksisterende direkte links eller tidsplaner. Afslut 02b før et selvstændigt OAuth-fundament. Google-konto knyttes til Tiny LiveBoard, ikke til Home Assistants login, og godkendes fra en almindelig browser, ikke vægpanelets WebView.
 
 - **Google 16a beder kun om identitet.** HA-administrator starter flowet og bekræfter kontoens adresse i Studio efter Googles samtykke. Returadressen accepterer kun ét gyldigt, kortlivet state; hemmeligheder opbevares privat pr. administrator, adskilt fra layouts. Kalender, Gmail, Drive og øvrige tjenester bruger senere separate, frivillige tilladelser.
+
+- **Google 16b viser kun i adminens eget Studio.** Frivillig kalenderlæseadgang begrænses til egne kalenderaftaler hos Google; integrationen forespørger kun den primære kalender. Ingen offentliggørelse til skærme, ingen lagring af events, ingen mail-/drevscope. Annullering af en udvidelse ændrer ikke den eksisterende lokale kontotilknytning.

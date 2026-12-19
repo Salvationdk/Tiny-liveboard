@@ -149,3 +149,58 @@ def test_ha_admin_gate_and_optional_panel_loading_are_wired():
     display = (root / "frontend/display.js").read_text()
     assert 'await import("./google-link.js?v=' in display
     assert 'import {googleAccountPanel}' not in display
+
+
+def test_calendar_read_is_explicit_owner_scoped_and_preview_is_minimal():
+    class CalendarProvider(Provider):
+        subject = "123"
+
+        def request(self, method, url, **kwargs):
+            if url == module["USERINFO_URL"]:
+                return Response({"email": "owner@example.test", "email_verified": True, "sub": self.subject})
+            if url == module["CALENDAR_URL"]:
+                self.requests.append((method, url, kwargs))
+                assert method == "GET" and kwargs["allow_redirects"] is False
+                assert kwargs["headers"] == {"Authorization": "Bearer temporary"}
+                assert kwargs["params"]["maxResults"] == "20"
+                assert kwargs["params"]["singleEvents"] == "true"
+                return Response({"nextPageToken": "not-returned", "items": [
+                    {"start": {"date": "2026-12-20"}, "summary": "Aftale", "location": "not-returned"},
+                    {"status": "cancelled", "start": {"date": "2026-12-20"}},
+                    {"start": "malformed"},
+                ]})
+            return super().request(method, url, **kwargs)
+
+    async def run():
+        store, provider = Store(), CalendarProvider()
+        service = GoogleLink(store, provider)
+        await service.configure("admin", "example.apps.googleusercontent.com", "client-secret", callback)
+        state = lambda url: parse_qs(urlsplit(url).query)["state"][0]
+        s = state(await service.begin("admin"))
+        assert await service.complete(s, "login", "", admin)
+        await service.confirm("admin")
+        assert not service.status("admin")["calendar_linked"]
+        with pytest.raises(LinkError):
+            await service.calendar_preview("admin")
+        q = parse_qs(urlsplit(await service.begin("admin", calendar=True)).query)
+        assert module["CALENDAR_SCOPE"] in q["scope"][0].split()
+        # The provider is allowed to grant identity only; no durable calendar access then.
+        assert not await service.complete(q["state"][0], "no-calendar", "", admin)
+        provider.scopes += " " + module["CALENDAR_SCOPE"]
+        provider.subject = "different-google-account"
+        assert not await service.complete(state(await service.begin("admin", calendar=True)), "wrong", "", admin)
+        provider.subject = "123"
+        assert await service.complete(state(await service.begin("admin", calendar=True)), "calendar", "", admin)
+        with pytest.raises(LinkError):
+            await service.calendar_preview("admin")
+        await service.confirm("admin")
+        with pytest.raises(LinkError):
+            await service.calendar_preview("other-admin")
+        actual = await service.calendar_preview("admin")
+        assert actual == {"items": [{"when": "2026-12-20", "title": "Aftale"}], "more": True}
+        assert provider.requests[-2][2]["data"]["grant_type"] == "refresh_token"
+        assert "Aftale" not in repr(store.state)
+        assert await service.disconnect("admin")
+        with pytest.raises(LinkError):
+            await service.calendar_preview("admin")
+    asyncio.run(run())

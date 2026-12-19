@@ -1,5 +1,11 @@
 # Udviklingsstatus
 
+## 0.1.59 · pakke 16b: privat forhåndsvisning af Google Kalender
+
+**Studio → Skærme og profiler → Google-konto → Godkend læseadgang til Google Kalender** bruger den almindelige browser og separat, frivilligt samtykke. Tilbage i Studio: tjek kontostatus, bekræft kontoen og vælg **Se de næste 14 dage**. Ved udvidelse af en eksisterende forbindelse accepteres kun samme Google-konto. Google Calendar API skal være slået til i OAuth-projektet. Se [Googles dokumentation for adgang og API](https://developers.google.com/workspace/calendar/api/v3/reference/events/list).
+
+Forhåndsvisningen viser op til 20 aftaler fra den primære kalender. Den læser kun titler og starttidspunkter, uden at gemme aftaledata, ændre aftaler eller give skærme, Gmail eller Drev adgang. HA-kalendere og Live Remote Studio er uændrede. Rigtig kontotilknytning og panelvisning er endnu ikke verificeret. Lokale kontroller bestod: 49 Python-tests, 10 deltests, 21 Node-tests og statisk kontrol. Google blev simuleret.
+
 ## 0.1.58 · pakke 16a: frivillig Google-kontotilknytning
 
 **Studio → Skærme og profiler → Google-konto** åbner Tiny LiveBoards kontostyring. Indtast en Google OAuth-webklient og dens registrerede HTTPS-returadresse; brug den almindelige browser til samtykke. Tilbage i Studio: tjek kontostatus og bekræft den viste konto, før den gemmes. HA-login, panel og eksisterende HA-kalendere er uændrede.

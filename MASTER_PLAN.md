@@ -28,3 +28,5 @@ Fuldskærmsvisninger skal kunne åbnes separat, kopieres og ændres i Studio og 
 Status for pakke 02a–02b: stabile links og gemt valg pr. registreret skærm er implementeret. Sikker omdøbning og fuld adskillelse er stadig åbne. Google 16a har kontotilknytning og frakobling, lokalt testet med simuleret udbyder. Reelt login og tjenestetilladelser er selvstændige kontroller; næste del er kalender.
 
 Se [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md), [TASKS.md](TASKS.md) og [DECISIONS.md](DECISIONS.md).
+
+Status for pakke 16b: frivillig læseadgang til egen primære Google Kalender og privat forhåndsvisning i Studio er implementeret. Før visning på et panel: live OAuth-test, særskilt valg pr. board og skærmens adgangskontrol.
