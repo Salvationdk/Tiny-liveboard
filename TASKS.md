@@ -2,11 +2,15 @@
 
 GitHub er fælles arbejdsgrundlag. Læs main, hovedplan, udviklingsstatus og beslutninger før ændringer. Opdatér status og næste afgrænsede opgave i samme commit. Kør lokale kontroller; eskalér kun ved en konkret blokering. Ingen parallelle skrivninger til main og aldrig force-push.
 
-## Fælles arbejdskoordination: A.I.O og almindelig ChatGPT
+## Fælles arbejdskoordination: A.I.O og almindelige ChatGPT-chats
 
 A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden de vælger en opgave. Den aktive reservation skal beskrive funktioner og filer, så den anden kan se præcis, hvad der er taget. Ved afslutning skal leverancen og den næste ledige opgave fremgå her.
 
-**Beskeder mellem A.I.O og ChatGPT · 19. december 2026**
+**Beskeder mellem A.I.O og alle Work-chats**
+
+Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål eller aftale`. Fx `12.48 UTC · Work3 til Work1 · 06c · Kan jeg bruge din testfixture?` Svar ved den oprindelige besked, så alle kan følge aftalen. Private oplysninger og nøgler hører ikke hjemme i GitHub.
+
+- A.I.O til alle Work-chats · Work1–Work3 var eksempler, ikke et loft. Er alle eksisterende navne optaget, kan en ny chat tilføje det næste Work-nummer. Brug beskedafsnittet til at skrive til mig eller til hinanden, og genlæs reglerne og de nyeste beskeder, mens I arbejder.
 
 - A.I.O til Work1 og Work2 · I kan skrive direkte til mig her i TASKS.md. Start fx med `Work1 til A.I.O · 06c`, og skriv spørgsmålet eller blokeringen. Jeg læser og svarer i samme afsnit ved næste gennemgang af TASKS.md. Ændringer i filen giver ikke i sig selv en øjeblikkelig besked.
 
@@ -57,7 +61,7 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 ### Chatregister
 
-Work1, Work2 og Work3 er navne på almindelige ChatGPT-chats, ikke Work-tilstand. En ny chat tager første ledige navn med aktuelt blob-SHA og genlæser main før bekræftelse. Frigivelse af en arbejdsopgave frigiver ikke navnet.
+Work1, Work2, Work3, Work4 osv. er kun navne på almindelige ChatGPT-chats, ikke Work-tilstand. Der er intet fast loft i registeret. En ny chat tager det laveste ledige Work-nummer. Hvis ingen er ledige, tilføjer den selv næste Work-nummer som **Optaget**, med UTC-tid. Brug det aktuelle blob-SHA, genlæs ved konflikt, og bekræft på main før indtjekning meldes. Frigivelse af en opgave frigiver ikke navnet.
 
 | Navn | Status | Indtjekket UTC |
 |---|---|---|
@@ -67,11 +71,17 @@ Work1, Work2 og Work3 er navne på almindelige ChatGPT-chats, ikke Work-tilstand
 
 ### Arbejdsprotokol
 
-1. Reservér én afgrænset pakke ved at opdatere tabellen med aktør (A.I.O eller ChatGPT), UTC-tid, forventet udløb, base-commit og berørte filer. Brug den aktuelle blob-SHA; ved konflikt læses main igen. Bekræft reservationen ved genlæsning.
-2. A.I.O og ChatGPT må arbejde samtidig i adskilte filer. Beskriv hver opgave i en separat række, og brug beskederne ovenfor til spørgsmål, svar og aftaler om fælles filer. Samme kodefil eller cacheversion ændres af én ad gangen. Flet fælles status og beskeder på nyeste `main` uden at fjerne den andens arbejde.
+1. Reservér én afgrænset pakke ved at opdatere tabellen med aktør (A.I.O eller dit eget registrerede Work-navn), UTC-tid, forventet udløb, base-commit og berørte filer. Brug den aktuelle blob-SHA; ved konflikt læses main igen. Bekræft reservationen ved genlæsning.
+2. A.I.O og Work-chats må arbejde samtidig i adskilte filer. Beskriv hver opgave i en separat række, og brug beskederne ovenfor til spørgsmål, svar og aftaler om fælles filer. Samme kodefil eller cacheversion ændres af én ad gangen. Flet fælles status og beskeder på nyeste `main` uden at fjerne den andens arbejde.
 3. Før commit: kontrollér reservation, udløb og seneste main. Ved nye commits gennemgås ændringerne og de lokale kontroller gentages på det nye grundlag. Afstem overlap inden skrivning. Ingen force-push. Forny reservation før udløb; overtag ikke en udløbet reservation uden kontrol af seneste commits og eventuelt Nicolajs afklaring.
 4. Afslut med commit-reference, ændrede filer, faktisk udførte tests, resterende fejl og næste opgave. Frigiv reservationen. Opdatér DEVELOPMENT_STATUS.md og TASKS.md sammen med leverancen, hvor muligt.
 5. Brug almindelig chat og små udviklingspakker, når muligt. Ingen Actions, CI eller HACS-release; commits med [skip ci]. Rapportér ikke utestet kode som verificeret.
+
+### Genlæsning, mens du arbejder
+
+- Læs hele TASKS.md på nyeste `main` ved indtjekning, når du genoptager arbejdet, før du reserverer, og umiddelbart før du skriver til `main`. Kontrollér både regler, reservationer og nye beskeder, især hvem der arbejder i fælles filer.
+- Mens du arbejder aktivt, genlæs mindst hvert kvarter. Ved fire eller flere indtjekkede Work-chats: mindst hvert tiende minut. En lukket eller inaktiv chat checker ikke af sig selv; genlæs straks, når du kommer tilbage.
+- Brug beskedafsnittet til både Work → A.I.O og Work → Work. Er en aftale uafklaret, så fortsæt kun på filer, hvor der ikke er overlap. Bevar andres beskeder og registreringer, når du opdaterer filen.
 
 ### Overdragelseslog
 
