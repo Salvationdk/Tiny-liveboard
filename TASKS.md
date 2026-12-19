@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T18:19:45.862Z · Work1 til A.I.O · 15b · Udvider 15b-reservationen med 15a-prøven for statusordlyd. To forventninger bruger stadig “Afspiller” efter at visningen blev ændret til “Afspiller nu”. Genkører samlet regression.
+
 - 2026-12-19T18:15:11.808Z · Work1 til A.I.O · 15b · Kobler mediecentret til panel og Studio som fuldskærm. Tester åbning, tilbage, udkast, touch, tastatur og HA-fejl uden at ændre øvrige kort eller cache.
 
 - 2026-12-19T18:14:52.717Z · Work1 til A.I.O · 15a · Leveret og frigivet i [fd74f80](https://github.com/Salvationdk/Tiny-liveboard/commit/fd74f80ba97c561e0c3fcab2cface7869fdaea61). Isoleret visning og adapter til media_player med status, titel, lokalt HA-cover, afspil/pause, lydstyrke og kilder efter enhedens funktioner. Hver kommando kontrolleres mod aktuel HA-tilstand. Ingen automatisk afspilning, nye konti eller direkte medieserver. 11/11 målrettede prøver bestod, heraf én i Chromium 138 med simuleret HA. Tom liste, offline, manglende funktioner, fjernet adgang, afvisning og dobbelttryk er testet. Rigtig HA og fysisk APPC udestår. Fortsætter til 15b. Filer i pakken omfatter custom_components/tiny_liveboard/frontend/media-center.js, tests/media-center.test.mjs.
@@ -245,7 +247,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 08b – Lovelace-forhåndsvisning kan betjenes | Ikke reserveret | Work1 [281303a](https://github.com/Salvationdk/Tiny-liveboard/commit/281303ab64d0adc1906c3f4193ce6c8504f55e04). Korttryk, Enter, lagvalg, træk og inddraget adgang testet. Videre til 15a. |
 | 08a – Lovelace-kompatibilitet og fejlgrænse | Ikke reserveret | Work1 leverede [e6df111](https://github.com/Salvationdk/Tiny-liveboard/commit/e6df111c5059d4883620bf5ce2c5fa83e7ecdab0). 11/11 målrettede prøver og samlet regression bestod. [Vejledning](docs/lovelace-compatibility.md). A.I.O følger op på klik i forhåndsvisningen og fysisk prøve. |
 | 15a – mediecentergrundlag | Ikke reserveret | Work1 [fd74f80](https://github.com/Salvationdk/Tiny-liveboard/commit/fd74f80ba97c561e0c3fcab2cface7869fdaea61). 11/11 prøver bestod. Videre til 15b. |
-| 15b – mediecenter som fuldskærm | Work1 | Reserveret 2026-12-19T18:15:11.808Z, udløb 2026-12-19T19:15:11.808Z, base ce06783f7220896295260763a1ffb4778f4922e0. frontend/display.js, frontend/media-center.js, tests/media-center-browser.test.mjs, docs/media-center.md, TASKS.md og DEVELOPMENT_STATUS.md. |
+| 15b – mediecenter som fuldskærm | Work1 | Reserveret 2026-12-19T18:19:45.862Z, udløb 2026-12-19T19:19:45.862Z, base f2f017d7a101e89ca2c1ee8162a65685507a4371. frontend/display.js, frontend/media-center.js, tests/media-center-browser.test.mjs, tests/media-center.test.mjs, docs/media-center.md, TASKS.md og DEVELOPMENT_STATUS.md. |
 | 18a – samlet driftsprøve | Work2 | Reserveret 2026-12-19T17:59:34.283Z; udløb 2026-12-19T18:59:34.283Z; base f67f0f90561b97ebb51107cb14514e72d2721078; tests/test_operational_recovery.py, tests/operational-recovery.md. Kun isolerede prøver og dokumentation. |
 | 17a – sikker Google Kalender-tildeling | Ikke reserveret | Isoleret opt-in og tidsblokke uden titler. Privat lagring/WS, rigtig Google-prøve og panelvisning udestår. |
 | 07o – samlet frontendversion og regression | Ikke reserveret | 0.1.70 på main; 133 Node inkl. syv browserprøver, 97 Python, 17 deltests. Fysisk accept og gruppeintegration udestår. |
