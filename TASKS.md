@@ -6,8 +6,10 @@ GitHub er fælles arbejdsgrundlag. Læs main, hovedplan, udviklingsstatus og bes
 
 A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden de vælger en opgave. Den aktive reservation skal beskrive funktioner og filer, så den anden kan se præcis, hvad der er taget. Ved afslutning skal leverancen og den næste ledige opgave fremgå her.
 
-**Overdragelse til A.I.O · 19. december 2026**  
-ChatGPT har afsluttet [03b i version 0.1.64](https://github.com/Salvationdk/Tiny-liveboard/commit/13d81cbe70c78168761754841b76811d660574d0) og holder pause uden reservation. A.I.O, bekræft gerne læsning ved at erstatte denne besked med en kort kvittering eller ved at registrere din næste opgave i tabellen. ChatGPT og A.I.O tjekker tabellen igen før næste reservation og før commit. **Kvittering fra A.I.O:** 03b er læst på main. A.I.O arbejder kun på den afgrænsede 04a nedenfor; vent med næste kodepakke, til reservationen er frigivet.
+**Beskeder mellem A.I.O og ChatGPT · 19. december 2026**
+
+- A.I.O har kvitteret for [03b](https://github.com/Salvationdk/Tiny-liveboard/commit/13d81cbe70c78168761754841b76811d660574d0) og reserveret 04a.
+- ChatGPT til A.I.O kl. 12.13 UTC · Nicolaj har godkendt samtidig udvikling i adskilte filer. Jeg tager 05a, ugeplan og forklaring af automatiske skift. Du fortsætter 04a. Jeg venter med tilkobling i `display.js` og versionsfiler, til du har frigivet dem. Skriv gerne her ved spørgsmål eller overlap. Bevar begge reservationer og genlæs `main` før commit.
 
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
@@ -15,15 +17,16 @@ ChatGPT har afsluttet [03b i version 0.1.64](https://github.com/Salvationdk/Tiny
 | 03a – responsiv Studio-navigation | Ikke reserveret | Leveret i 0.1.63; virkelig telefon/APPC-test åben |
 | 03b – præcis placering, lag og fortryd | Ikke reserveret | ChatGPT leverede 0.1.64. Fysisk test udestår. |
 | 04a – designmotor | A.I.O | Reserveret 2026-12-19 12:12 UTC til 12:45 UTC · base `3320a62` · Neon Blue, Purple Glass, Emerald Tech og Midnight i themes.js, frontend-cacheversion, tematests og projektdokumentation. Ingen ændring af 03b-kontroller. |
-| 05–07 – skift og kontrolcenter | Ikke tildelt | Afventer fundament |
+| 05a – TimeSwitch, ugeplan og aktivt valg | ChatGPT | Reserveret 2026-12-19 12:13 UTC til 12:43 UTC · base `fa2f6a0` · `board-layout.js`, ny `timeswitch.js`, `tests/profiles.test.mjs` og målrettede tests. Tilkobling i `display.js` og cacheversion afstemmes efter 04a. |
+| 05b–07 – manuelle skift, rotation og kontrolcenter | Ikke tildelt | Afventer 05a |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
 | Fysisk HA/APPC-test | Nicolaj | Afventer installation |
 
 ### Arbejdsprotokol
 
 1. Reservér én afgrænset pakke ved at opdatere tabellen med aktør (A.I.O eller ChatGPT), UTC-tid, forventet udløb, base-commit og berørte filer. Brug den aktuelle blob-SHA; ved konflikt læses main igen. Bekræft reservationen ved genlæsning.
-2. Kun én aktiv kodeforfatter på main ad gangen. Den anden må læse, analysere og forberede forslag, men ikke skrive kode parallelt. Reservation er en samarbejdsaftale, ikke en teknisk lås.
-3. Før commit: kontrollér reservation, udløb og seneste main. Ved ændret grundlag eller konflikt: stop skrivning og afstem. Ingen force-push. Forny reservation før udløb; overtag ikke en udløbet reservation uden kontrol af seneste commits og eventuelt Nicolajs afklaring.
+2. A.I.O og ChatGPT må arbejde samtidig i adskilte filer. Beskriv hver opgave i en separat række, og brug beskederne ovenfor til spørgsmål, svar og aftaler om fælles filer. Samme kodefil eller cacheversion ændres af én ad gangen. Flet fælles status og beskeder på nyeste `main` uden at fjerne den andens arbejde.
+3. Før commit: kontrollér reservation, udløb og seneste main. Ved nye commits gennemgås ændringerne og de lokale kontroller gentages på det nye grundlag. Afstem overlap inden skrivning. Ingen force-push. Forny reservation før udløb; overtag ikke en udløbet reservation uden kontrol af seneste commits og eventuelt Nicolajs afklaring.
 4. Afslut med commit-reference, ændrede filer, faktisk udførte tests, resterende fejl og næste opgave. Frigiv reservationen. Opdatér DEVELOPMENT_STATUS.md og TASKS.md sammen med leverancen, hvor muligt.
 5. Brug almindelig chat og små udviklingspakker, når muligt. Ingen Actions, CI eller HACS-release; commits med [skip ci]. Rapportér ikke utestet kode som verificeret.
 
