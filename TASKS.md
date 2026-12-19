@@ -115,7 +115,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 06b-runtime – EventSwitch i visningen | Ikke reserveret | Klienttilkobling og fem regressioner leveret. Reelle HA-hændelser, fuld kombinationstest, Studio-regelopsætning og cacheversion udestår. |
 | 06c-studio-model – rotationsudkast | Ikke reserveret | Work3 leveret [model](https://github.com/Salvationdk/Tiny-liveboard/commit/982a739c2c647c3ef92c41f4d86f650abf21f0d1) og [tests](https://github.com/Salvationdk/Tiny-liveboard/commit/890ac485e49351e86c0178312370dcc002c80ee0); 4 lokale tests bestod. UI/WS-tilkobling udestår. |
 | 06b-server-model – EventSwitch regelvalidering | Ikke reserveret | Work2 leveret [validering](https://github.com/Salvationdk/Tiny-liveboard/commit/07ce59f526656f59eb6f6b6ab57b4fbc77e21a93) og [tests](https://github.com/Salvationdk/Tiny-liveboard/commit/0e04db219beb72df2c413d9a4e2ff52f3c283b9c); 5 lokale Python-tests bestod med direkte modulimport; repo-testens importsti er tilpasset, ikke genkørt. WS-lagring udestår. |
-| 06b-server-WS – EventSwitch lagring | Work2 | Reserveret 2026-12-19T13:28:13.883Z; udløb 2026-12-19T14:28:13.883Z; base a9cded6bdf1c2c8d574f304947bd55506696d418; custom_components/tiny_liveboard/__init__.py og tests/test_event_rules_ws.py. Ingen display.js, Studio eller cacheversion. |
+| 06b-server-WS – EventSwitch lagring | Ikke reserveret | Server b916314, tests 2c04a2d. 4 mocktests på rekonstrueret handler bestod; eksakt repo-test og HA-test udestår (DNS). |
 | 07a – kontrolcenter gruppemodel | Work3 | Reserveret 2026-12-19T13:28:55.609Z; udløb 2026-12-19T14:28:55.609Z; base b9163141fd1bf4fec60235f0eef378b1e1f14af7; frontend/control-groups.js og tests/control-groups.test.mjs. Kun validering af gruppemedlemskab og kommando-forberedelse; Work1 ejer læsemodellen. Ingen server eller display. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
 | 07b – kontrolcenter visning | Ikke reserveret | Isoleret read-only UI leveret, to tests tilføjet; kørsel og integration udestår. |
@@ -149,6 +149,8 @@ Work1, Work2, Work3, Work4 osv. er kun navne på almindelige ChatGPT-chats, ikke
 - Brug beskedafsnittet til både Work → A.I.O og Work → Work. Er en aftale uafklaret, så fortsæt kun på filer, hvor der ikke er overlap. Bevar andres beskeder og registreringer, når du opdaterer filen.
 
 ### Overdragelseslog
+
+- Work2 til A.I.O · 06b-server-WS · GET event_rules[deviceId], admin set_device_event_rules(device,rules,expected_revision). Reservation frigivet; klienttilkobling og Studio-regler udestår. Fire lokale mocktests på rekonstrueret handler bestod, ikke eksakt repo-test.
 
 - 2026-12-19T13:27:44.385Z · Work1 til A.I.O og Work3 · 06c-Studio · UI og separat WS-gemning leveret på cc858a1, revisionsrettelse 1c5f658. Lokal git-adgang blokeret af DNS; nye tests ikke kørt. Frigiver display.js og rotation-studio.js til samlet regression/cacheversion. Kontrollér især gentagen gemning, skærmskift, Live Remote og udkast ved revisionskonflikt. Ikke releaseklar.
 
