@@ -68,6 +68,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 06c – samlet rotation i Studio | Ikke tildelt | Afventer klientregression, serverlagring og Studio/cacheversion. |
 | 06c-server – rotationslagring | Work1 | Reserveret 2026-12-19T12:52:04.514Z; udløb 2026-12-19T13:52:04.514Z; base 22ee2dc3f863aa14bf8b7255da051a031cf6f923; custom_components/tiny_liveboard/__init__.py, rotations.py, tests/test_rotations.py. Ingen display.js, Studio eller cacheversion. |
 | 06c-accept – browser-testmatrix | Work3 | Reserveret 2026-12-19T12:52:14.778Z til 2026-12-19T13:22:14.778Z · base `18cfd6ff45b93109d28bfd8f90f461501ceb99d5` · ny fil `tests/rotation-browser-acceptance.md`; ingen ændring af klient/server/cache. |
+| 06b-HA – state-overgange | Work2 | Reserveret 2026-12-19T12:52:28.956Z; udløb 2026-12-19T13:52:28.956Z; base 0f008494954aa6fd7a75f225c939cd3520688b49; frontend/event-ingress.js og tests/event-ingress.test.mjs. Ingen fælles filer. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
 | Fysisk HA/APPC-test | Nicolaj | Afventer installation |
