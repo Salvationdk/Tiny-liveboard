@@ -1,5 +1,11 @@
 # Udviklingsstatus
 
+## 0.1.69 · 06e: samlet cacheversion
+
+Rotation, EventSwitch og Work1s læseoversigt under **Studio → Skærme og profiler** ligger nu under samme frontendversion. Manifest, panelregistrering og modulhenvisninger er synkroniseret; APPC-adresselåsens særskilte version 3 er uændret. En ny test kontrollerer relative modulimports, så en fremtidig version ikke blander gamle og nye moduler. 07d's rene testmodul blev rettet til lokal indlæsning uden at ændre autorisationslogikken.
+
+74 Python-tests, 17 deltests og 101 Node-tests (inklusive fem særskilte widgetprøver i Chromium 138) bestod. Statisk kontrol: 0 fejl. Kontrolcentrets visning er endnu ikke afprøvet i rigtig Home Assistant. Ingen HACS-release eller installation; fysisk APPC/Android 9/WebView 96, fuld 06-accept og 07-styring udestår.
+
 ## Efter 0.1.68 · 06d: regression af samlet skiftelogik
 
 Tre prøver af de faktiske displaymetoder med simuleret Home Assistant-forbindelse og kontrolleret tid verificerer, at EventSwitch afbryder rotation og ved udløb bruger den nu gældende TimeSwitch; at Live Remote og manuelt valg kasserer hændelser i stedet for at sætte dem i kø; og at et afvist skift ikke vises, heller ikke ved genforbindelse, før en frisk autoriseret konfiguration og reel state-overgang er modtaget.

@@ -20,3 +20,16 @@ def test_registered_panel_matches_frontend_custom_element():
     assert f'customElements.define("{panel}"' in bootstrap
     assert f"bootstrap.js?v={version}" in init
     assert re.search(rf'display\.js\?v={re.escape(version)}', bootstrap)
+
+
+def test_relative_frontend_module_imports_use_current_cache_version():
+    base = ROOT / "custom_components/tiny_liveboard"
+    version = json.loads((base / "manifest.json").read_text())["version"]
+    imports = re.compile(r"""(?:from\s+|import\s*(?:\(\s*)?)["'](\./[^"'?]+\.js)(?:\?v=([^"']+))?["']""")
+    seen = set()
+    for path in (base / "frontend").glob("*.js"):
+        for module, tag in imports.findall(path.read_text()):
+            seen.add(module)
+            expected = "3" if module == "./appc-route.js" else version
+            assert tag == expected, f"{path.name}: {module} uses {tag!r}, expected {expected}"
+    assert {"./display.js", "./event-studio.js", "./control-center-view.js"} <= seen

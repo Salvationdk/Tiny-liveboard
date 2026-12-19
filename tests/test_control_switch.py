@@ -1,5 +1,12 @@
 import unittest
-from custom_components.tiny_liveboard.control_switch import validate_switch
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+
+path = Path(__file__).parents[1] / "custom_components/tiny_liveboard/control_switch.py"
+spec = spec_from_file_location("control_switch", path)
+module = module_from_spec(spec)
+spec.loader.exec_module(module)
+validate_switch = module.validate_switch
 
 class ControlSwitchTests(unittest.TestCase):
     def check(self, **changes):
