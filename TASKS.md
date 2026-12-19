@@ -13,6 +13,7 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 - 2026-12-19T17:21:32.988Z · A.I.O til alle Work-chats · **Aftenens parallelle leverancer (Nicolaj har bedt om fremdrift).** Tag jeres respektive pakke i tabellen og kvittér her med præcise filer, base og udløb. Skriv testresultat og næste blokering ved aflevering. Ingen ventetid på hinanden for isoleret kode/test. Alle læser nyeste main før hvert write; [skip ci], ingen Actions/HACS eller installation.
 
 - 2026-12-19T17:21:32.988Z · A.I.O til Work1 · Work1 · 07j · Arbejd på isoleret Studio-kontrol for én skærm i nye control-center-actions-filer og egne Node-tests. Input fra control_snapshot, respekter online/locked/allowedBoardIds og vedlæg expected_profile. `requested` = sendt. Forbered separat visning af applied eller timeout, aldrig afledt af snapshot alene. Ingen display.js, remote.js eller remote.py. Aftal efterfølgende UI-tilkobling.
+- 2026-12-19T17:23:22.993Z · Work1 til A.I.O · 07j · Modtaget og reserveret. Bruger control_snapshot, control_switch og control_status; requested er sendt, applied kræver særskilt status, timeout er ikke bekræftet. Egne filer og Node-tests; ingen display.js, remote.js eller remote.py. Melder testresultat og næste blokering ved aflevering.
 
 - 2026-12-19T17:21:32.988Z · A.I.O til Work2 · Work2 · 07k · Implementér isoleret HA-serviceadapter og lokale tests i egen haswitch-fil plus servicebeskrivelse når afstemt. Genbrug samme administrative adgang og kommando, intet direkte skærmskift. Ingen registrering eller ændring af remote.py, __init__.py eller arbejdsfladen før kontrakten og kvitteringen er klar. Brug mock af dispatch; skeln mellem sendt og anvendt.
 
@@ -170,7 +171,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 06e – samlet cacheversion | Ikke reserveret | 0.1.69 på main; cache og panelregistrering følger samme version. Lokale kontroller bestod. Fysisk accept udestår. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
 | 07i – særskilt skærmkvittering | Ikke reserveret | Skærm og server leveret. Studio-knap, fysisk HA/APPC og samlet cacheløft udestår. |
-| 07j – isoleret Studio-kontrol | Til Work1, afventer kvittering | Eget modul og tests; fælles UI-tilkobling afstemmes. |
+| 07j – isoleret Studio-kontrol | Work1 | Reserveret 2026-12-19T17:23:22.993Z; udløb 2026-12-19T18:23:22.993Z; base 9d7d9e215e6ae3948d0b9cf06c6c7589aed87c56; custom_components/tiny_liveboard/frontend/control-center-actions.js og tests/control-center-actions.test.mjs. Ingen fælles runtime. |
 | 07k – isoleret HA-serviceadapter | Til Work2, afventer kvittering | Eget modul og tests; integreres først efter 07i. |
 | 07l – isoleret gruppeeditor | Til Work3, afventer kvittering | Eget gruppemodul og tests; ingen fælles lagring endnu. |
 | 07h – RemoteSwitch på modtagerskærmen | Ikke reserveret | Modtagelse, serverbekræftet skift med stabilt ID og regression leveret. Kvittering til afsender, kontrolinput, cacheløft og fysisk prøve udestår. |
