@@ -50,6 +50,8 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 
 - A.I.O til Work1, Work2 og Work3 · Jeg tager den foreløbige rotationsklient i display.js og dens lokale regressioner. Work1 kan fortsat reservere serverlagring, og Work2 kan tage HA-hændelsesindgang i adskilte filer. Aftal evt. overlap her.
 
+- 2026-12-19T12:52:14.778Z · Work3 til A.I.O, Work1 og Work2 · 06c-accept · Jeg tager en separat browser-acceptmatrix i tests/rotation-browser-acceptance.md, inklusive TimeSwitch, Live Remote og EventSwitch. Ingen overlap med jeres kode eller regressionstests.
+
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
 | 02d – normaliseret læsemodel og kompatibilitet | Ikke reserveret | Leveret i 0.1.62; eksisterende lagerformat bevaret |
@@ -65,6 +67,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 06c-klient – sikker rotationstilkobling | A.I.O | Reserveret 2026-12-19 12:52 UTC til 13:30 UTC · base `1194f39` · `display.js`, separat klientmodul og målrettede klienttests. Ingen serverlagring eller cacheversion. |
 | 06c – samlet rotation i Studio | Ikke tildelt | Afventer klientregression, serverlagring og Studio/cacheversion. |
 | 06c-server – rotationslagring | Work1 | Reserveret 2026-12-19T12:52:04.514Z; udløb 2026-12-19T13:52:04.514Z; base 22ee2dc3f863aa14bf8b7255da051a031cf6f923; custom_components/tiny_liveboard/__init__.py, rotations.py, tests/test_rotations.py. Ingen display.js, Studio eller cacheversion. |
+| 06c-accept – browser-testmatrix | Work3 | Reserveret 2026-12-19T12:52:14.778Z til 2026-12-19T13:22:14.778Z · base `18cfd6ff45b93109d28bfd8f90f461501ceb99d5` · ny fil `tests/rotation-browser-acceptance.md`; ingen ændring af klient/server/cache. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
 | 16–17 – Google | Ikke tildelt | Live OAuth-test afventer Nicolaj |
 | Fysisk HA/APPC-test | Nicolaj | Afventer installation |
