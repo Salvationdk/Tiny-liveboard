@@ -42,3 +42,5 @@ Status for pakke 04a: fire redigerbare designforvalg med farver, typografi og fl
 Status for pakke 04b: fire genbrugelige layoutdata er testet i stående og liggende format: Kamera og kalender, Dagens overblik, Kalender i fokus og Vejr i fokus. 04c tilkobler Studio for valg, forhåndsvisning og fortrydelse efter koordinering med den samtidige 05a-pakke.
 
 Status for pakke 05a i 0.1.66. TimeSwitch viser en ugeplan pr. skærmlink og forklarer, hvilken regel der har forrang. Skærmplanen kan gemmes uafhængigt af et lokalt layout. Manuelt skift via menu og swipe ligger i 05b. Skabeloner i pakke 04 kan fortsætte sideløbende.
+
+Status for pakke 04c: de fire skabeloner kan vælges i Studio, forhåndsvises som en skitse i stående/liggende format og anvendes som et fortrydeligt udkast. Ugen, skjulte kameraer og kontoadgang bevares; eksisterende TimeSwitch er uændret.

@@ -1,18 +1,19 @@
-import {resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.66";
+import {resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.67";
 export {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale};
-import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.66";
-import {clipControls, rewindHistory} from "./rewind.js?v=0.1.66";
-import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.66";
-import {shareDialog} from "./share.js?v=0.1.66";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.66";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.66";
-import {cloneConfig} from "./compat.js?v=0.1.66";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.66";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.66";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.66";
-import {timeSwitchCSS,timeSwitchEditor,scheduleUpdate} from "./timeswitch.js?v=0.1.66";
-import {studioCSS,studioWorkspace,studioStep,studioPlacement} from "./studio.js?v=0.1.66";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.66";
+import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.67";
+import {clipControls, rewindHistory} from "./rewind.js?v=0.1.67";
+import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.67";
+import {shareDialog} from "./share.js?v=0.1.67";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.67";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.67";
+import {cloneConfig} from "./compat.js?v=0.1.67";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.67";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.67";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.67";
+import {timeSwitchCSS,timeSwitchEditor,scheduleUpdate} from "./timeswitch.js?v=0.1.67";
+import {templatePicker,templatePickerCSS} from "./template-picker.js?v=0.1.67";
+import {studioCSS,studioWorkspace,studioStep,studioPlacement} from "./studio.js?v=0.1.67";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.67";
 const EMPTY_NEWS=[];
 const hasOwn=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
 class TinyLiveboard extends HTMLElement {
@@ -252,6 +253,7 @@ render(){this.closeDetailDialogs();this.debugCameraObserver?.disconnect();applyT
 .ha-widget>.widget-fullscreen{position:absolute;top:0;left:0;z-index:4;min-width:44px;min-height:42px;border:1px solid #a3c6e177;border-radius:8px;color:var(--tl-text);background:#081522e8;font-size:18px;cursor:pointer}
 @media(pointer:coarse){.news-calendar button{min-height:44px}}
 ${studioCSS}
+${templatePickerCSS}
 ${timeSwitchCSS}
 ${wallCSS}
 .ha-widget{min-width:0;min-height:0;box-sizing:border-box}.ha-widget>.widget-content{min-width:0;min-height:0;max-width:100%;box-sizing:border-box;overscroll-behavior:contain}.ha-widget>.widget-title{max-width:100%;flex-shrink:0;overflow-wrap:anywhere}.ha-widget .widget-content :is(img,canvas,video){max-width:100%;box-sizing:border-box}.ha-widget .widget-content :is(button,input,select){max-width:100%;box-sizing:border-box}
@@ -2268,7 +2270,7 @@ for(const [v,label] of [["","Faktisk skærm"],["1920x1080","16:9 · TV"],["1280x
 simulatedSize.onchange=()=>queuePreview();
 previewControls.append(targetLabel,simulatedSize,updateTargets,remoteButton,cancelButton);
 dimensions.className="studio-preview-dimensions";
-let targets=[],initialTargets=true,previewFrame=0,previewSignature="",sentSignature="",remoteEdit=null,remoteOriginal=null;
+let targets=[],initialTargets=true,previewFrame=0,previewSignature="",sentSignature="",remoteEdit=null,remoteOriginal=null,templateGallery;
 const pickedTarget=()=>targets.find(row=>row.device===target.value);
 const queuePreview=()=>{
   if(previewFrame)return;
@@ -2321,6 +2323,7 @@ live.afterLayout=(width,height,boxes)=>{
 };
 const updateSelection=()=>{
   const row=pickedTarget(), editing=!!remoteEdit;
+  templateGallery?.refresh();
   target.disabled=editing;
   simulatedSize.disabled=editing;
   updateTargets.disabled=editing;
@@ -2554,6 +2557,33 @@ const resetButton=command("Nulstil alle layouts",async()=>{
 resetConfirm.onchange=()=>{resetButton.disabled=!resetConfirm.checked};
 resetButton.disabled=true;
 resetGroup.append(resetExplanation,resetLabel,resetButton,resetResult);
+const templatePanel=details("Layoutskabeloner");
+const applyTemplateDraft=patch=>{
+  if(remoteEdit)return;
+  snapshot();
+  draft=cloneConfig(patch.layout);
+  custom.checked=true;
+  dockNews.value=patch.dockNews;
+  widgets.splice(0,widgets.length,...cloneConfig(patch.widgets));
+  for(const [id,visible] of Object.entries(patch.visibility))layerInputs[id].visible.checked=visible;
+  multiSelection.clear();
+  selection=widgets.length?"w0":"c0";
+  drawWidgets();
+  queuePreview();
+};
+templateGallery=templatePicker(document,{
+  readDraft:()=>capture(true),
+  readWeather:()=>{
+    const available=id=>typeof id==="string"&&id.startsWith("weather.")&&
+      !!this._hass.states[id]&&!["unknown","unavailable"].includes(this._hass.states[id].state);
+    return widgets.find(w=>w.kind==="wall-weather"&&available(w.entity))?.entity||
+      Object.keys(this._hass.states).find(available)||"";
+  },
+  canApply:()=>!remoteEdit,
+  onApply:applyTemplateDraft,
+});
+templatePanel.append(templateGallery.root);
+templatePanel.ontoggle=()=>{if(templatePanel.open)templateGallery.refresh()};
 const wallDesign=details("Vægpanel fra dine billeder");
 const wallHelp=document.createElement("p");
 wallHelp.textContent="To kameraer side om side, fire informationskort, dato og ur øverst og nyheder nederst. Valget ændrer Studio-udkastet og kan fortrydes.";
@@ -2567,7 +2597,7 @@ const googleSettings=details("Google-konto");
 const openGoogleSettings=command("Åbn Google-indstillinger",async()=>{
   openGoogleSettings.disabled=true;
   try{
-    const module=await import("./google-link.js?v=0.1.66");
+    const module=await import("./google-link.js?v=0.1.67");
     if(!e.isConnected)return;
     openGoogleSettings.replaceWith(module.googleAccountPanel(this._hass));
   }catch{openGoogleSettings.textContent="Google-indstillinger kunne ikke åbnes. Prøv igen.";
@@ -2575,7 +2605,7 @@ const openGoogleSettings=command("Åbn Google-indstillinger",async()=>{
 });
 googleSettings.append(openGoogleSettings);
 const tabs=[
-  {name:"Layout",icon:"view-dashboard-outline",controls:[wallDesign,inspector,widgetPanel,layerPanel,group("Tema og layoutindstillinger",themePanel,newsStyle,captionLabel,settings)],live:true},
+  {name:"Layout",icon:"view-dashboard-outline",controls:[templatePanel,wallDesign,inspector,widgetPanel,layerPanel,group("Tema og layoutindstillinger",themePanel,newsStyle,captionLabel,settings)],live:true},
   {name:"Datakilder",icon:"database-outline",controls:[sourceSettings,calendarSettings,cameraSettings,command("Gem fælles datakilder",()=>saveLayout(true))]},
   {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[group("Registreret skærm",naming),profileSettings,assignmentSettings,scheduleSettings,googleSettings,group("Skærmens drift",kl,dimLabel),group("Backup",backup),resetGroup,saveShared,help]},
   {name:"Diagnostik",icon:"information-outline",controls:[targetDiagnostics,diagnosticsPanel(frontendVersion,()=>this.watchCameraDiagnostics()),targetInfo,systemCheck,systemReport,monitorButton,monitor,checkDrive,driveReport],live:true},
@@ -2605,6 +2635,7 @@ const openTab=name=>{
   }
   navSelect.value=name;
   workspace.section(name);
+  if(name==="Layout"&&templatePanel.open)templateGallery.refresh();
   if(scheduleSettings.open)timeSwitch.tick();
   queuePreview();
 };
@@ -2693,7 +2724,7 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-if(!customElements.get("tiny-liveboard-panel-066"))customElements.define("tiny-liveboard-panel-066",class extends TinyLiveboardPanel {});
+if(!customElements.get("tiny-liveboard-panel-067"))customElements.define("tiny-liveboard-panel-067",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);

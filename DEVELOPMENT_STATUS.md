@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 0.1.67 · pakke 04c: layoutskabeloner i Studio
+
+Under **Studio → Layout → Layoutskabeloner** vises en skitse af det valgte layout i stående eller liggende format. **Anvend i udkast** erstatter kort og placeringer lokalt, og **Fortryd** fører tilbage. Gemning er særskilt, og knappen er inaktiv under Live Remote-redigering. TimeSwitch og dens uafhængige ugeplansgemning er uændrede. 52 Python-tests, 10 deltests, 50 Node-tests og statiske kontroller bestod. Visuel test i browser og på fysisk HA/APPC udestår.
+
 ## 0.1.66 · 05a · TimeSwitch i Studio
 
 **Skærme og profiler → Automatiske profilskift · TimeSwitch** viser syv dage, skærmens faste valg, den planlagte profil nu og forklaringer ved overlap. En dagsrække kan åbnes for præcise intervaller. Regler kan prioriteres pr. skærm. **Gem kun skærmplan** tager udgangspunkt i den gemte konfiguration med kontrol af revisionen. Ufærdige layoutændringer gemmes ikke med. Eksisterende skærmlinks, lagring og eksplicitte board-links er bevaret.

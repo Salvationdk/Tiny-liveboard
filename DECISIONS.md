@@ -25,3 +25,5 @@
 - **04a tilføjer temaer uden at overtage ældre valg.** Neon Blue, Purple Glass og Emerald Tech får særskilte ID'er; Midnight bevarer sine farver og oprindelige standarder. Forvalg og egne paletter bruger eksisterende redigerbare temafelter og samme preview/gemmeflow, uden ny lagerstruktur eller tvungen animation.
 
 - **04b holder skabeloner adskilt fra gemning.** Skabelonbyggeren returnerer kun nye layoutfelter, kort og synlighed, med eksisterende tilladte kameravalg og aktiv nyhedskonfiguration. Ingen nye kilder, skærmvalg eller rettigheder tilføjes. Studio skal tilbyde skabelonen som et udkast, der kan fortrydes; ingen automatisk publikation.
+
+- **04c lader brugeren vælge og anvende hver skabelon i to trin.** Skitsen bruger udelukkende lokale layoutfelter; et klik ændrer kun det eksisterende Studio-udkast efter et fortrydelsespunkt. Under en Live Remote-redigering anvendes ingen skabelon automatisk. Navne, rettigheder, skærmtilknytninger og TimeSwitch gemmes stadig via deres egne flows.

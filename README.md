@@ -27,6 +27,10 @@ Højde angives i pixels fra 240 til 2400. `profile` er valgfri. Brug én aktiv v
 
 Under **Layout → Tema og layoutindstillinger → Dashboardtemaer** kan du vælge **Neon Blue**, **Purple Glass**, **Emerald Tech** eller **Midnight**. **Tilpas paletten** kopierer farverne til et brugerdefineret tema, som du kan redigere. Tryk **Gem** for at anvende udkastet. Temavalget ændrer ikke placering af kort, skærmvalg eller tidsplaner.
 
+### Brug en layoutskabelon
+
+Åbn **Studio → Layout → Layoutskabeloner**. Vælg en skabelon og **Liggende** eller **Stående** for at se kortenes placering. **Anvend i udkast** erstatter kort og placeringer i det aktuelle udkast; brug **Fortryd** for at gå tilbage, eller **Gem** for at beholde ændringen. Afslut en aktiv Live Remote-redigering, før du anvender skabelonen.
+
 ### Brug Studio på telefonen
 
 Åbn **Layout**, og tryk **Forhåndsvisning** eller **Indstillinger** for at skifte visning på en smal skærm. Samme udkast og samme gemmeknap bruges i begge visninger. På en bred skærm er forhåndsvisning og indstillinger synlige samtidig.

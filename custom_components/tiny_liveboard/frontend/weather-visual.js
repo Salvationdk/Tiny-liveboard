@@ -1,4 +1,4 @@
-import {el} from "./wall-utils.js?v=0.1.66";
+import {el} from "./wall-utils.js?v=0.1.67";
 const WEATHER = {
   sunny: ["☀", "Sol"], clear: ["☀", "Klart"], "clear-night": ["☾", "Klart"],
   partlycloudy: ["🌤", "Delvist skyet"], cloudy: ["☁", "Overskyet"],
