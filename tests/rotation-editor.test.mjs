@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRotationDraft} from '../custom_components/tiny_liveboard/frontend/rotation-editor.js';
+test('legacy defaults and isolated snapshots',()=>{const d=createRotationDraft(undefined,['a','b']);assert.deepEqual(d.snapshot(),{enabled:false,entries:[]});const saved={enabled:true,entries:[{boardId:'a',seconds:5}]};const x=createRotationDraft(saved,['a','b']);x.snapshot().entries[0].seconds=99;x.edit(0,'b',10);assert.equal(saved.entries[0].seconds,5);assert.equal(x.snapshot().entries[0].seconds,10);});
+test('add reorder remove and invalid index',()=>{const d=createRotationDraft(null,['a','b']);assert.equal(d.add('c'),false);d.add('a');d.add('b',5);assert.equal(d.move(0,1),true);assert.deepEqual(d.snapshot().entries.map(e=>e.boardId),['b','a']);assert.equal(d.remove(-1),false);assert.equal(d.remove(1),true);});
+test('validate intervals and two distinct allowed boards',()=>{const d=createRotationDraft({enabled:true,entries:[{boardId:'a',seconds:4},{boardId:'a',seconds:3601},{boardId:'c',seconds:5.5}]},['a','b']);assert.deepEqual(d.validate().map(e=>e.code),['seconds','seconds','board','seconds','minimum']);d.edit(0,'a',5);d.edit(1,'b',3600);d.remove(2);assert.deepEqual(d.validate(),[]);});
+test('disabled empty plan is valid',()=>{const d=createRotationDraft(null,[]);assert.deepEqual(d.validate(),[]);d.setEnabled(true);assert.equal(d.validate()[0].code,'minimum');});
