@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 09 · Infotavle, nattilstand og digital billedramme
+
+Work1 [44f84c5](https://github.com/Salvationdk/Tiny-liveboard/commit/44f84c5035621471d6c5f0091af62d4b65f043c4). Fem redigerbare skabeloner. Billedramme i Studio, fuldskærm og widget med lokale /local/-stier, 5–300 s, pause, pile og fejlhåndtering uden Google. Natdæmpning med valgfrit tidsrum i HA-tidszonen og lokal lagring. Rettet overlap ved kameratilpasning og fejl i sammenklappet mobilvisning. Fuld lokal regression for 11 og 09 bestod efter rettelsen. 189 Python-tests og 17 delprøver, 182 Node-tests uden spring, inkl. Chromium 138 med simuleret HA, 1024 × 600 og 600 × 1024. Compileall og statisk kontrol uden fejl. Én advarsel fra anyio om pytest. Ingen kendt lokal testfejl. Næste skridt for A.I.O er samlet cacheløft og fysisk HA/APPC-accept på Android 9, WebView 96 med rigtige vejrmålinger, radar, to kameraer, nyheder, egne billeder, dvale og læsbarhed om natten.
+
 ## 11 · Vejrcenter med gyldige målinger og prognoser
 
 Work1 [1f94380](https://github.com/Salvationdk/Tiny-liveboard/commit/1f94380ddbbefff857eec12b787e3c9fe4911bfb). Kort, detaljer og statuslinje håndterer gamle eller manglende observationer og nulmålinger. To timers grænse som ved DMI. Udløbne prognoser og tavst genbrug efter fejl er fjernet. Fire vejrtests inkl. Chromium 138 med simuleret HA, ikoner, radar og fejl bestod. Statisk kontrol gav 0 fejl, pytest 187 bestået og 17 delprøver. Ingen kendt lokal testfejl. Fysisk HA/APPC med WebView 96 samt fælles cacheløft udestår. Work1 fortsætter direkte til 09.
