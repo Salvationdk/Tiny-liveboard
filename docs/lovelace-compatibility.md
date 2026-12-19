@@ -29,7 +29,7 @@ Prøverne åbner det rigtige Studio-panel og dets kortvælger i Chromium 138. HA
 | 1024 × 600 | Kopiering med tastatur, fejl ved oprettelse og opdatering, fortsatte data til nabokort. |
 | 390 × 844, selvstændigt panel | Touch på **Prøv igen** med begrænset bruger og manglende entitet. |
 
-Kortvælgerens synlige knapper, søgefelt og valgfelter blev målt til mindst 44 × 44 CSS-pixels ved alle tre bredder. Forhåndsvisningens skalering kan gøre selve kortets kontroller mindre. I 08a-prøven ved 390 px opfangede forhåndsvisningens vært klik på **Prøv igen** efter **Afprøv kort**. Enter virkede. Fejlen er meldt til A.I.O. til særskilt rettelse i `display.js`.
+Kortvælgerens synlige knapper, søgefelt og valgfelter blev målt til mindst 44 × 44 CSS-pixels ved alle tre bredder. Forhåndsvisningens skalering kan gøre selve kortets kontroller mindre. I 08b skifter **Afprøv kort** til interaktiv tilstand. Vælg **Redigér placering** for at vælge lag og trække kort igen. Mister brugeren administratoradgang, lukkes Studio og dets ugemte udkast af hensyn til adgangskontrollen.
 
 På APPC-15DSKP med Android 9 og WebView 96 skal følgende kontrolleres fysisk. Browserprøverne slår `structuredClone` fra for at afprøve JSON-kopiering. De emulerer ikke hele WebView 96.
 
@@ -48,4 +48,4 @@ python scripts/test-local.py
 python scripts/check_local.py
 ```
 
-Uden `TLB_CHROMIUM` springes de seks browserprøver i kortpakken over.
+Uden `TLB_CHROMIUM` springes de syv browserprøver i kortpakken over.

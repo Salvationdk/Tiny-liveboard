@@ -188,7 +188,9 @@ for(const width of [320,390,1024])test("Studio picker, copy and isolated Lovelac
   assert.doesNotMatch(await stack.textContent(),/private setup error/);
   assert.equal(await stack.getByRole("button",{name:"Prøv igen"}).count(),1);
   await page.evaluate(()=>{window.recovered=true;source[0].cards[0].entity="sensor.changed";});
-  await stack.getByRole("button",{name:"Prøv igen"}).press("Enter");
+  const retry=stack.getByRole("button",{name:"Prøv igen"});
+  if(width<600)await retry.tap();
+  else await retry.click();
   await preview.locator("hui-broken-card").waitFor({state:"attached"});
   await page.evaluate(()=>{panel.hass={...session,states:{"sensor.room":{state:"22"}}};});
   assert.equal(await tile.textContent(),"22");
@@ -199,6 +201,41 @@ for(const width of [320,390,1024])test("Studio picker, copy and isolated Lovelac
   assert.equal(await custom.textContent(),"Ingen adgang");
   assert.doesNotMatch(await stack.textContent(),/private update error|redaktør/);
   assert.equal(await stack.getByRole("button",{name:"Prøv igen"}).count(),1);
+  await page.evaluate(()=>{panel.hass={...session,states:{"sensor.room":{state:"25"}}};});
+  await retry.press("Enter");
+  await tile.waitFor({state:"attached"});
+  assert.equal(await tile.textContent(),"25");
+  const index=await preview.locator(".ha-widget[data-kind=lovelace]").getAttribute("data-widget-index");
+  const layer=page.locator('.layout-element[data-element="w'+index+'"]');
+  assert.ok(await layer.isHidden());
+  await page.getByRole("button",{name:"Redigér placering",exact:true}).click();
+  await page.locator('.layout-element[data-element="w0"]').click();
+  assert.equal(await layer.getAttribute("data-selected"),"false");
+  await layer.scrollIntoViewIfNeeded();
+  const before=await layer.boundingBox();
+  await page.mouse.move(before.x+8,before.y+8);
+  await page.mouse.down();
+  await page.mouse.move(before.x+40,before.y+16,{steps:5});
+  await page.mouse.up();
+  assert.equal(await layer.getAttribute("data-selected"),"true");
+  assert.ok((await layer.boundingBox()).x>before.x+5);
+  assert.equal(await preview.locator(".board").getAttribute("aria-hidden"),"true");
+  assert.equal(await preview.locator("sample-card").count(),1);
+  assert.deepEqual(errors,[]);
+});
+
+test("revoked admin access closes the interactive preview and blocks reopening",options,async t=>{
+  const {page,picker,preview,errors}=await studio(t,390);
+  await picker.getByRole("button",{name:"Tilføj Rum",exact:true}).tap();
+  await preview.locator("hui-tile-card").waitFor({state:"attached"});
+  await page.getByRole("button",{name:"Afprøv kort",exact:true}).tap();
+  await page.evaluate(()=>{
+    panel.hass={...session,user:{id:"editor",is_admin:false},states:{}};
+    panel.board.openStudio();
+  });
+  assert.equal(await page.locator(".editor").count(),0);
+  assert.equal(await preview.count(),0);
+  assert.ok(await page.locator("#edit").isHidden());
   assert.deepEqual(errors,[]);
 });
 

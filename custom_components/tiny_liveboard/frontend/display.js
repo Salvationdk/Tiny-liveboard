@@ -224,6 +224,10 @@ connectDisplay(){
 }
 set hass(h){
   const roleChanged=this._hass?.user?.is_admin!==h?.user?.is_admin;
+  if(this.ready&&(!h?.user?.is_admin||h.user.id!==this._hass?.user?.id)){
+    const editor=this.shadowRoot.querySelector(".editor");
+    if(editor){editor.dispose();editor.remove();this.studioOpened=false}
+  }
   this._hass=h;
   if(!this.ready&&this.isConnected)this.start();
   if(this.ready){
@@ -302,7 +306,7 @@ render(){this.closeDetailDialogs();this.debugCameraObserver?.disconnect();applyT
 
 .camera[data-auto-stack="true"]{transition-property:opacity}
 .camera[hidden],.tools[hidden],.camera-diag[hidden]{display:none!important}
-.preview-board{pointer-events:none}
+.preview-board[aria-hidden="true"]{pointer-events:none}
 .studio-preview-controls{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .studio-preview-window{position:relative;margin:12px auto;max-width:100%;overflow:hidden;background:var(--tl-bg)}
 
@@ -505,9 +509,9 @@ if(!this.previewMode){
   this.watchCameraDiagnostics();
 }
 if(this.previewMode){
-  q(".board").setAttribute("aria-hidden","true");
+  q(".board").setAttribute("aria-hidden",String(!this.previewInteractive));
   q(".board").classList.add("preview-board");
-  q(".board").querySelectorAll("button,input,select,a").forEach(el=>el.tabIndex=-1);
+
   this.renderNews([],this.cfg.news||"Henter nyheder…");
   void this.updateNews();
 }else if(!this.studioRequested){
@@ -2323,6 +2327,12 @@ const savePlan=command("Gem kun skærmplan",async()=>{
 e.append(save);const close=document.createElement("button");close.textContent="Luk";close.onclick=()=>{e.dispose();e.remove();this.boardSwitch?.refresh()};e.append(close);
 const live=document.createElement("tiny-liveboard-board-047");
 live.previewMode=true;
+live.toggleAttribute("inert",true);
+// WebView 96 lacks inert. Keep focus and activation with layout controls there.
+live.addEventListener("focusin",()=>{if(!live.previewInteractive)testCards.focus({preventScroll:true})});
+live.addEventListener("click",event=>{
+  if(!live.previewInteractive){event.preventDefault();event.stopImmediatePropagation()}
+},true);
 live.mode="normal";
 live.previewRatios=this.cameras?.map(camera=>camera.ratio);
 
@@ -2337,6 +2347,8 @@ testCards.onclick=()=>{
   placement.bar.hidden=placement.coordinates.hidden=active||!entries().length;
   testCards.setAttribute("aria-pressed",String(active));
   testCards.textContent=active?"Redigér placering":"Afprøv kort";
+  live.previewInteractive=active;
+  live.toggleAttribute("inert",!active);
   live.style.pointerEvents=active?"auto":"none";
   const board=live.shadowRoot.querySelector(".board");
   if(board)board.setAttribute("aria-hidden",String(!active));
