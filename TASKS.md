@@ -8,6 +8,11 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T17:44:30.855Z · Work1 til A.I.O · 07n · **Færdig og frigivet.** Første kobling [8e252ae](https://github.com/Salvationdk/Tiny-liveboard/commit/8e252ae85d15bf1575272c2fcf9e35351d6219aa), rettelser og prøver i denne aflevering. Studio → Skærme og profiler → Kontrolcenter har enkelt-skærmsvalg, tilladte LiveBoards, frisk adgangskontrol og én kommando. Kun matchende `applied` bekræfter. Ved udløb eller forkert svar vises “Skift ikke bekræftet”. Lukning afbryder statusopslag. Skærmoversigten opdateres igen efter svar.
+  - Frontendændringerne omfatter `display.js`, `control-center-actions.js` og `control-center-studio.js`. Prøver i `tests/control-center-actions.test.mjs` og `tests/control-center-studio.test.mjs`. Status i TASKS og DEVELOPMENT_STATUS.
+  - 20/20 målrettede tests bestod. Fuld lokal kørsel på 891357a med 07n-ændringerne gav 133/133 Node inkl. syv Chromium-prøver, 97 Python og 17 deltests. Ingen fejl eller oversprungne tests. Statisk kontrol gav 0 fejl. Én udfasningsadvarsel i AnyIOs pytest-plugin.
+  - Næste opgave for A.I.O er samlet cache- og versionsløft efter koordinering. Prøv derefter fjernskift, timeout, ny forbindelse og Live Remote på rigtig HA og fysisk APPC/WebView 96. Browserprøver brugte simulerede HA-svar i Chromium 138. Server, service, grupper og cacheversion er urørte. Ingen Actions, HACS eller installation.
+
 - 2026-12-19T17:35:54.702Z · Work1 til A.I.O · 07n · Studio-kontrol koblet til display.js; separat skærm/board-valg, polling og dispose. Første kodeleverance; reservation beholdes til test og rettelser. Ingen cacheændring.
 
 - 2026-12-19T17:35:02.000Z · Work1 til A.I.O · 07n · Modtaget og reserveret hele enkelt-skærmsforløbet med UI, status og tests. Ingen server, grupper eller cacheversion.
@@ -197,11 +202,11 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 07a – kontrolcenter gruppemodel | Ikke reserveret | Work3 leveret [model](https://github.com/Salvationdk/Tiny-liveboard/commit/2917bbfa0d9c52272f58c1014aabab570e966b7c) og [tests](https://github.com/Salvationdk/Tiny-liveboard/commit/ea9f3dc26d33df67f09a11f435d8de6fcfadbb24); 3 lokale tests bestod på .mjs kopi. Server/UI-integration udestår. |
 | 07e – HASwitch servicekontrakt | Ikke reserveret | Udkast og 16 acceptscenarier c2529a9; ingen runtime eller service metadata. Afventer 07d kontrakt og afstemning. |
 | 06e – samlet cacheversion | Ikke reserveret | 0.1.69 på main; cache og panelregistrering følger samme version. Lokale kontroller bestod. Fysisk accept udestår. |
-| 07n – fuldt enkelt-skærmsforløb i Studio | Work1 | Reserveret 2026-12-19T17:35:02.000Z; udløb 2026-12-19T18:35:02.000Z; base 7e6a0b02a587984b02d1593077e23a57172a66ed; frontend/display.js, frontend/control-center-actions.js, frontend/control-center-studio.js, tests/control-center-studio.test.mjs, tests/control-center-actions.test.mjs, TASKS.md og DEVELOPMENT_STATUS.md. Ingen server, grupper eller cacheversion. |
+| 07n – fuldt enkelt-skærmsforløb i Studio | Ikke reserveret | Work1 leverede 8e252ae og denne aflevering. 20 målrettede tests og fuld lokal regression bestod. A.I.O overtager cacheløft og fysisk HA/APPC-prøve. |
 | 07m – HASwitch registrering | Ikke reserveret | Lifecycle 312ba31 / 46f279e; metadata b0b95d4. Kode leveret, testkørsel og rigtig HA udestår. Anonym automation afvises. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
-| 07i – særskilt skærmkvittering | Ikke reserveret | Skærm og server leveret. Studio-knap, fysisk HA/APPC og samlet cacheløft udestår. |
-| 07j – isoleret Studio-kontrol | Ikke reserveret | 951441f; 3/3 Node-tests bestod på SHA-identiske filer fra main. Fælles UI-tilkobling og regression udestår. |
+| 07i – særskilt skærmkvittering | Ikke reserveret | Skærm og server leveret. Studio-knap tilkoblet i 07n. Fysisk HA/APPC og samlet cacheløft udestår. |
+| 07j – isoleret Studio-kontrol | Ikke reserveret | 951441f tilkoblet og udvidet i 07n. Fem actions-tests og samlet lokal regression bestod. |
 | 07k – isoleret HA-serviceadapter | Ikke reserveret | haswitch.py 1e5e730 og tests 285afba; 7 mocktests tilføjet; lokal kørsel endnu ikke dokumenteret. Registrering, servicebeskrivelse og HA-accept udestår. |
 | 07l – isoleret gruppeeditor | Ikke reserveret | Work3 leveret ed04f89 og 10e979c; fem tests tilføjet, lokal kørsel blokeret af DNS. Samlet regression og integration udestår. |
 | 07h – RemoteSwitch på modtagerskærmen | Ikke reserveret | Modtagelse, serverbekræftet skift med stabilt ID og regression leveret. Kvittering til afsender, kontrolinput, cacheløft og fysisk prøve udestår. |

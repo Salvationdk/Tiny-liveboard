@@ -2458,8 +2458,21 @@ controlOverview.setAttribute("aria-live","polite");
 controlOverview.textContent="Hent skærme for at se status.";
 let overviewRows=null;
 let targets=[],initialTargets=true,previewFrame=0,previewSignature="",sentSignature="",remoteEdit=null,remoteOriginal=null,templateGallery;
-const controlActions=controlCenterStudio({callWS:msg=>this._hass.callWS(msg),boards:()=>Object.keys(this.baseConfig.profiles||{}).map(name=>({id:liveboardId(this.baseConfig,name),title:boardLabel(name)})),active:()=>e.isConnected});
-const previousDispose=e.dispose;e.dispose=()=>{controlActions.dispose();previousDispose?.()};
+const studioUser=this._hass.user.id;
+const showOverview=rows=>{
+  overviewRows=rows;
+  controlOverview.replaceChildren(controlCenterView(controlCenterModel(rows,boardReadModel(this.baseConfig))));
+};
+const controlActions=controlCenterStudio({
+  callWS:msg=>{
+    if(this._hass.connection?.connected===false)throw Error("disconnected");
+    return this._hass.callWS(msg);
+  },
+  boards:()=>boardReadModel(this.baseConfig).boards.values(),
+  active:()=>e.isConnected&&this._hass.user?.is_admin===true&&this._hass.user.id===studioUser,
+  localDevice:this.displayConnection?deviceId():null,
+  onSnapshot:showOverview
+});
 const pickedTarget=()=>targets.find(row=>row.device===target.value);
 const queuePreview=()=>{
   if(previewFrame)return;
@@ -2524,9 +2537,8 @@ const updateSelection=()=>{
   remoteCaption.disabled=editing&&!remoteEdit.token;
   naming.hidden=editing||!row;
   controlOverview.hidden=editing;
-  controlActions.root.hidden=editing;
   controlActions.setLocked(editing);
-  if(overviewRows!==null)controlOverview.replaceChildren(controlCenterView(controlCenterModel(overviewRows,boardReadModel(this.baseConfig))));
+  if(overviewRows!==null)showOverview(overviewRows);
   const screenBoards=Object.keys(this.baseConfig.profiles||{}).map(name=>({id:liveboardId(this.baseConfig,name),title:boardLabel(name)})).filter(item=>item.id);
   const eventTarget=row&&!editing?row.device:"";
   rotationEditor.refresh(eventTarget,this.baseConfig,screenBoards);
@@ -2556,10 +2568,11 @@ target.onchange=()=>{targetLogStatus.textContent="";deviceBoardStatus.textConten
 updateTargets.onclick=async()=>{
   if(remoteEdit)return;
   updateTargets.disabled=true;
+  const previousOverview=overviewRows;
   try{
     const rows=await this._hass.callWS({type:"tiny_liveboard/client_list"});
     if(!e.isConnected||remoteEdit)return;
-    overviewRows=rows;
+    if(overviewRows===previousOverview)overviewRows=rows;
     let selected=target.value;
     targets=rows.filter(row=>row.metrics?.viewport?.width>0&&row.metrics?.viewport?.height>0);
     if(initialTargets)selected=local?.device||targets.find(row=>row.primary)?.device||(targets.length===1?targets[0].device:selected);
@@ -2574,7 +2587,7 @@ updateTargets.onclick=async()=>{
     updateSelection();
     queuePreview();
   }catch{
-    overviewRows=null;controlOverview.textContent="Skærmstatus kunne ikke hentes.";
+    if(overviewRows===previousOverview){overviewRows=null;controlOverview.textContent="Skærmstatus kunne ikke hentes."}
     remoteMessage.textContent="Skærmregistreringen kunne ikke hentes.";
   }finally{updateTargets.disabled=!!remoteEdit}
 };
@@ -2586,6 +2599,7 @@ nameSave.onclick=async()=>{
   }catch(error){remoteMessage.textContent=error?.message||"Skærmnavnet kunne ikke gemmes."}
 };
 remoteButton.onclick=()=>{
+  if(controlActions.switching){remoteMessage.textContent="Vent på svar fra fjernskiftet.";return}
   if(remoteEdit||renameBoard.disabled||!pickedTarget()?.online||pickedTarget().device===local?.device)return;
   remoteOriginal={...editorState(),cleanSignature};
   remoteMessage.textContent="Forbinder til målskærmen…";
@@ -2631,7 +2645,7 @@ previewObserver.observe(this);
 previewObserver.observe(e);previewObserver.observe(layout);
 const dispose=e.dispose;
 let weekTimer;
-e.dispose=()=>{clearInterval(weekTimer);remoteEdit?.cancel();dispose();previewObserver.disconnect();cancelAnimationFrame(previewFrame);previewHost.remove()};
+e.dispose=()=>{controlActions.dispose();clearInterval(weekTimer);remoteEdit?.cancel();dispose();previewObserver.disconnect();cancelAnimationFrame(previewFrame);previewHost.remove()};
 e.addEventListener("input",queuePreview);
 e.addEventListener("change",queuePreview);
 e.addEventListener("click",queuePreview);
@@ -2803,10 +2817,12 @@ const openGoogleSettings=command("Åbn Google-indstillinger",async()=>{
     openGoogleSettings.disabled=false;}
 });
 googleSettings.append(openGoogleSettings);
+const controlPanel=group("Kontrolcenter",controlActions.root,controlOverview);
+controlPanel.open=true;
 const tabs=[
   {name:"Layout",icon:"view-dashboard-outline",controls:[templatePanel,wallDesign,inspector,widgetPanel,layerPanel,group("Tema og layoutindstillinger",themePanel,newsStyle,captionLabel,settings)],live:true},
   {name:"Datakilder",icon:"database-outline",controls:[sourceSettings,calendarSettings,cameraSettings,command("Gem fælles datakilder",()=>saveLayout(true))]},
-  {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[group("Kontrolcenter",controlOverview,controlActions.root),group("Registreret skærm",naming),profileSettings,assignmentSettings,scheduleSettings,googleSettings,group("Skærmens drift",kl,dimLabel),group("Backup",backup),resetGroup,saveShared,help]},
+  {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[controlPanel,group("Registreret skærm",naming),profileSettings,assignmentSettings,scheduleSettings,googleSettings,group("Skærmens drift",kl,dimLabel),group("Backup",backup),resetGroup,saveShared,help]},
   {name:"Diagnostik",icon:"information-outline",controls:[targetDiagnostics,diagnosticsPanel(frontendVersion,()=>this.watchCameraDiagnostics()),targetInfo,systemCheck,systemReport,monitorButton,monitor,checkDrive,driveReport],live:true},
 ];
 sourceSettings.open=true;
@@ -2834,6 +2850,7 @@ const openTab=name=>{
   }
   navSelect.value=name;
   workspace.section(name);
+  if(name==="Skærme og profiler")void controlActions.refresh();
   if(name==="Layout"&&templatePanel.open)templateGallery.refresh();
   if(scheduleSettings.open)timeSwitch.tick();
   queuePreview();

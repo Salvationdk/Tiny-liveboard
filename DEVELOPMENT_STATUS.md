@@ -1,6 +1,14 @@
 # Udviklingsstatus
 
+## Efter 0.1.69 · 07n · Fjernskift fra Studio
 
+Work1 har koblet 07j til **Studio → Skærme og profiler → Kontrolcenter**. Vælg en registreret skærm og et LiveBoard fra de ID'er, som både den aktuelle konfiguration og skærmens adgangsliste indeholder. Før afsendelse kontrollerer Studio skærmens status, Live Remote-lås, profil og adgang igen. Serveren kontrollerer fortsat den forventede profil. Afvisning kræver et nyt valg.
+
+Én Studio-session sender højst én anmodning ad gangen og gentager kun statusopslag. “Sendt” afventer en særskilt kvittering med samme skærm og anmodnings-ID. Kun `applied` giver “Skift bekræftet”. Ventetiden fra afsendelse er højst 17 sekunder inklusive serverens 15 sekunder. Ved manglende eller forkert kvittering vises “Skift ikke bekræftet”. Studio henter skærmstatus igen og nulstiller boardvalget. Fejl ved genindlæsning spærrer næste skift og bevarer resultatet. Lukning afbryder ventetiden, og gamle svar kan ikke opdatere en ny editor.
+
+På 891357a med 07n-rettelser bestod `python scripts/test-local.py` med 97 Python-tests, 17 deltests og 133 Node-tests uden fejl eller overspring. Der kom én udfasningsadvarsel fra AnyIOs pytest-plugin. `python scripts/check_local.py` gav 0 fejl. De 20 målrettede tests omfatter to prøver af det faktiske Studio-panel i Chromium 138 med simuleret Home Assistant, touch ved 390 × 844 og tastatur ved 1280 × 844. Blandt de afprøvede forløb er dobbeltklik, adgangstab, profilkonflikt, Live Remote, timeout, forsinkede svar og luk/genåbn. Alle syv browserprøver indgår i Node-tallet.
+
+**Næste trin** er A.I.O.s samlede cache- og versionsløft og derefter accept på rigtig Home Assistant med fysisk APPC/WebView 96. Kontrollér billedskift, manglende kvittering, genforbindelse uden genafsendelse og start/annullering af Live Remote. Skærmkvitteringen dokumenterer klientens svar. Fysisk billedoutput er endnu ikke verificeret. Ingen release eller installation.
 
 ## Efter 0.1.69 · 07i: særskilt skærmkvittering
 

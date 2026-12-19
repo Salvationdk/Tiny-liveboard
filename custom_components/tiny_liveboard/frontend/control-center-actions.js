@@ -1,9 +1,9 @@
 // Single-screen Studio control; server remains the authority.
 export function switchBlock(row, boardId) {
-  if (!row || !row.device || !row.online) return "offline";
-  if (row.locked) return "busy";
+  if (!row || typeof row.device !== "string" || !row.device || row.online !== true) return "offline";
+  if (row.locked !== false) return "busy";
   if (typeof row.profile !== "string") return "conflict";
-  if (!boardId || !Array.isArray(row.allowedBoardIds) || !row.allowedBoardIds.includes(boardId)) return "unauthorized";
+  if (typeof boardId !== "string" || !boardId || !Array.isArray(row.allowedBoardIds) || !row.allowedBoardIds.includes(boardId)) return "unauthorized";
   return null;
 }
 export function createControlActions(callWS) {
@@ -23,9 +23,9 @@ export function createControlActions(callWS) {
       busy = true;
       try {
         const result = await callWS({type:"tiny_liveboard/control_switch",device:row.device,board_id:boardId,expected_profile:row.profile});
-        if (!result || result.status !== "requested" || !result.request_id || result.device !== row.device) throw new Error("invalid_response");
-        pending = result.request_id;
-        return {status:"requested",request_id:pending};
+        if (!result || result.status !== "requested" || typeof result.request_id !== "string" || !result.request_id.trim() || result.device !== row.device) throw new Error("invalid_response");
+        pending = {id:result.request_id, device:row.device};
+        return {status:"requested",request_id:pending.id};
       } catch (error) {
         refreshRequired = true;
         throw error;
@@ -35,10 +35,11 @@ export function createControlActions(callWS) {
     async status() {
       if (busy || !pending) throw new Error("no_pending_request");
       busy = true;
-      const id = pending;
+      const {id,device} = pending;
       try {
         const result = await callWS({type:"tiny_liveboard/control_status",request_id:id});
-        if (!result || !["requested","applied","timeout"].includes(result.status)) throw new Error("invalid_response");
+        if (result?.request_id !== id || result.device !== device ||
+            !["requested","applied","timeout"].includes(result.status)) throw new Error("invalid_response");
         if (result.status !== "requested") {
           pending = null;
           refreshRequired = true;
