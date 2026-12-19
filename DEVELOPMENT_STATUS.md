@@ -1,5 +1,11 @@
 # Udviklingsstatus
 
+## Efter 0.1.69 · 07g: RemoteSwitch serverkontrol
+
+Work1s serverhandlers for snapshot og fjernskift får ti lokale regressionsprøver med simuleret Home Assistant WebSocket. De dækker administratorkrav, målskærmens faktiske adgang, offline, aktuel Live Remote-lås, forældet profil og fjernet board-adgang. En godkendt anmodning leveres kun til målskærmens forbindelse; den ændrer ikke den registrerede profil, før klienten bekræfter via den normale skiftevej.
+
+84 Python-tests, 17 deltests og 99 Node-tests bestod; fem browserprøver var ikke kørt i denne serverrunde. Statisk kontrol: 0 fejl. Skærmmodtagelse, kvittering, gruppekommandoer, service og rigtig HA/APPC udestår.
+
 ## 0.1.69 · 06e: samlet cacheversion
 
 Rotation, EventSwitch og Work1s læseoversigt under **Studio → Skærme og profiler** ligger nu under samme frontendversion. Manifest, panelregistrering og modulhenvisninger er synkroniseret; APPC-adresselåsens særskilte version 3 er uændret. En ny test kontrollerer relative modulimports, så en fremtidig version ikke blander gamle og nye moduler. 07d's rene testmodul blev rettet til lokal indlæsning uden at ændre autorisationslogikken.
