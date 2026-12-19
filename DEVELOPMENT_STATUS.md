@@ -1,5 +1,12 @@
 # Udviklingsstatus
 
+
+## 0.1.71 · Mediecenter, redigerbart mediekort og Lovelace-forhåndsvisning
+
+Work1s 08b, 15a og 15b er samlet med 15c i samme frontendversion. Vælg en tilgængelig afspiller i Studio-mediecentret for at indsætte et almindeligt mediekort i layoutudkastet. Kortet kan flyttes og fortrydes. Det gemmes og afspilles ikke automatisk; indsættelse er blokeret under Live Remote og ved mistet adgang. Skift mellem fuldskærm og Studio bevarer ellers udkastet. Manifest, panelregistrering og frontend-cache er synkroniseret; APPC-adresselåsens version 3 er uændret.
+
+162 Node-tests, heraf 21 Chromium 138 med simuleret Home Assistant, 118 Python-tests og 17 deltests bestod. Statisk kontrol: 0 fejl. Ingen Actions, HACS-udgivelse, fysisk test eller installation. HA-serviceaccept, grupper og fysisk afspilning udestår.
+
 ## 15b · Mediecenter i fuldskærm på panel og i Studio
 
 Work1 [816edf2](https://github.com/Salvationdk/Tiny-liveboard/commit/816edf2ebeebc6d23505e1d8b4cb57e06497f840). 08b → 15a → 15b afsluttet. Åbn ♫ Medier på panelet eller i Studio → Layout → Forhåndsvisning. Tilbage og Escape bevarer layout, udkast og aktiv Live Remote. [Vejledning](docs/media-center.md). Fem nye Chromium-prøver med simuleret HA dækker 320/390/1024 px, touch, Enter, retur, coverfejl, lokale coverbilleder, afvist handling, fjernede enheder, understøttede funktioner og ingen afspilning ved åbning. Efter rettelse af to forventninger til teksten “Afspiller nu” bestod 161/161 Node-tests inklusive 20 Chromium 138-prøver, 118 Python-tests og 17 deltests. Ingen overspring. Statisk kontrol gav 0 fejl. Én udfasningsadvarsel i AnyIO. Server, HA-autorisation og cacheversion uændret. Næste trin for A.I.O er samlet frontendversion og afprøvning på rigtig HA med fysiske afspillere og APPC/WebView 96. Ingen Actions, HACS eller installation.

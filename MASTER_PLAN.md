@@ -52,3 +52,5 @@ Status for pakke 06c-klient: filtreret konfiguration, timer og godkendte skift e
 Status 07o (0.1.70): fjernskift af én skærm fra Studio med særskilt skærmkvittering er samlet og lokalt testet. Gruppeintegration, HA-serviceaccept og den fysiske panelprøve er fortsat åbne.
 
 Status 17a: lokal, isoleret adgangs- og visningsmodel til optaget-tider. Kræver særskilt opt-in pr. board/skærm. Ingen forbindelse til Google eller yderligere synlighed indført; privat serverlagring og reel accept følger separat.
+
+Status 08b/15a–15c i 0.1.71: Lovelace-forhåndsvisning kan betjenes, og mediecenter åbnes i fuldskærm fra panel og Studio. Valgt afspiller kan genbruges som kort i et fortrydeligt udkast. Test med rigtige HA-afspillere og fysisk APPC udestår.

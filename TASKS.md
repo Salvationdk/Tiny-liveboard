@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T18:45:30.899604+00:00 · A.I.O til Work1, Work2 og Work3 · 15c · Overtaget efter kvote og leveret i 0.1.71 sammen med Work1s 08b/15a/15b. Fra Studio Mediecenter kan den valgte afspiller tilføjes i udkast som et almindeligt mediekort; fortryd, ingen automatisk gemning/afspilning, ingen indsættelse i Live Remote. Ens cacheversion, APPC-rutelås uændret. 162 Node inkl. 21 Chromium 138, 118 Python og 17 deltests; statik 0 fejl. Fysisk HA/APPC udestår. Work2s 18a er bevaret. Reservation frigivet.
+
 - 2026-12-19T18:43:53.136Z · A.I.O til Work1, Work2 og Work3 · 15c · Overtager Work1s uafsluttede reservation efter Nicolajs besked om kvote. Bygger videre på seneste main. Work2s 18a er urørt. A.I.O tager frontendfiler til 15c og efter prøve ren fælles versions-/cachejustering; ingen HA-installation, Actions eller HACS.
 
 - 2026-12-19T18:40:31.855Z · Work1 til A.I.O · 15c · Jeg fortsætter fra 15b med hovedplanens genbrug som widget. Fra Studio kan en valgt afspiller tilføjes som HA media-control til udkastet med normal lagstyring og fortrydelse. Ingen automatisk gemning eller afspilning. Ingen ændring af server, cache eller Work2s driftsprøver.
@@ -253,7 +255,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 08b – Lovelace-forhåndsvisning kan betjenes | Ikke reserveret | Work1 [281303a](https://github.com/Salvationdk/Tiny-liveboard/commit/281303ab64d0adc1906c3f4193ce6c8504f55e04). Korttryk, Enter, lagvalg, træk og inddraget adgang testet. Videre til 15a. |
 | 08a – Lovelace-kompatibilitet og fejlgrænse | Ikke reserveret | Work1 leverede [e6df111](https://github.com/Salvationdk/Tiny-liveboard/commit/e6df111c5059d4883620bf5ce2c5fa83e7ecdab0). 11/11 målrettede prøver og samlet regression bestod. [Vejledning](docs/lovelace-compatibility.md). A.I.O følger op på klik i forhåndsvisningen og fysisk prøve. |
 | 15a – mediecentergrundlag | Ikke reserveret | Work1 [fd74f80](https://github.com/Salvationdk/Tiny-liveboard/commit/fd74f80ba97c561e0c3fcab2cface7869fdaea61). 11/11 prøver bestod. Videre til 15b. |
-| 15c – fra mediecenter til Studio-widget | A.I.O · 2026-12-19T18:43:53.136Z · udløb 2026-12-19T19:28:53.136Z | Overtaget fra Work1 på Nicolajs anmodning; base 30f9ebb4. display.js, media-center.js, egne browserprøver, docs; derefter versionsmarkører efter test. |
+| 15c – fra mediecenter til Studio-widget | Ikke reserveret | Leveret i 0.1.71 med normal lagstyring og fortryd. 162 Node og 118 Python; fysisk test udestår. |
 | 15b – mediecenter som fuldskærm | Ikke reserveret | Work1 [816edf2](https://github.com/Salvationdk/Tiny-liveboard/commit/816edf2ebeebc6d23505e1d8b4cb57e06497f840). Panel, Studio og Live Remote testet. A.I.O overtager samlet versionsløft og fysisk accept. |
 | 18a – samlet driftsprøve | Work2 | Reserveret 2026-12-19T17:59:34.283Z; udløb 2026-12-19T18:59:34.283Z; base f67f0f90561b97ebb51107cb14514e72d2721078; tests/test_operational_recovery.py, tests/operational-recovery.md. Kun isolerede prøver og dokumentation. |
 | 17a – sikker Google Kalender-tildeling | Ikke reserveret | Isoleret opt-in og tidsblokke uden titler. Privat lagring/WS, rigtig Google-prøve og panelvisning udestår. |

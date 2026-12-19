@@ -1,4 +1,4 @@
-import {createControlActions, switchBlock, controlStatusText} from "./control-center-actions.js?v=0.1.70";
+import {createControlActions, switchBlock, controlStatusText} from "./control-center-actions.js?v=0.1.71";
 
 const reasons = new Map([
   ["offline", "Skærmen er offline."],

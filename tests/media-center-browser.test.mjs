@@ -31,6 +31,17 @@ async function panel(t,width,studio=false){
   await page.evaluate(async admin=>{
     await import("/display.js");
     window.commands=[];
+    window.draftCards=[];
+    window.layoutWrites=[];
+    window.loadCardHelpers=async()=>({createCardElement(config){
+      const element=document.createElement("div");
+      if(config.type==="media-control"){
+        element.className="test-media-card";
+        element.textContent=config.entity;
+        draftCards.push(config.entity);
+      }
+      return element;
+    }});
     const viewport={width:1024,height:600};
     const connection=new EventTarget();
     connection.subscribeMessage=async (listener,msg)=>{
@@ -50,6 +61,7 @@ async function panel(t,width,studio=false){
     },config:{time_zone:"Europe/Copenhagen"},
     callService:async(...args)=>{commands.push(args);if(window.deny)throw {code:"unauthorized",message:"internal details"};},
     callWS:async msg=>{
+      if(/\/(?:save|local_save|remote_save)$/.test(msg.type))layoutWrites.push(msg.type);
       if(msg.type==="tiny_liveboard/get")return {profiles:{},news:"Test"};
       if(msg.type==="tiny_liveboard/local_layout")return null;
       if(msg.type==="tiny_liveboard/client_list")return [{device:"panel",name:"Køkken",profile:"A",
@@ -150,6 +162,7 @@ test("returning to Live Remote neither saves nor cancels and leaves the same edi
   await cancel.waitFor();
   await open.press("Enter");
   await dialog.waitFor();
+  assert.ok(await dialog.getByRole("button",{name:"Tilføj afspiller som kort i udkast"}).isDisabled());
   await dialog.getByRole("button",{name:/Tilbage/}).press("Enter");
   await dialog.waitFor({state:"detached"});
   assert.ok(await cancel.isVisible());
@@ -157,5 +170,27 @@ test("returning to Live Remote neither saves nor cancels and leaves the same edi
   await cancel.click();
   assert.ok(await page.evaluate(()=>remote.includes("tiny_liveboard/remote_cancel")));
   assert.deepEqual(await page.evaluate(()=>commands),[]);
+  assert.deepEqual(errors,[]);
+});
+
+test("Studio inserts a selected player as an undoable draft card without saving or playback",options,async t=>{
+  const {page,open,dialog,errors}=await panel(t,390,true);
+  await open.tap();
+  await dialog.waitFor();
+  const choice=dialog.getByLabel("Afspiller",{exact:true});
+  const add=dialog.getByRole("button",{name:"Tilføj afspiller som kort i udkast"});
+  await choice.selectOption("media_player.away");
+  assert.ok(await add.isDisabled());
+  await choice.selectOption("media_player.radio");
+  assert.ok(await add.isEnabled());
+  await add.tap();
+  await dialog.waitFor({state:"detached"});
+  const card=page.locator(".studio-preview-window .test-media-card");
+  await card.waitFor({state:"attached"});
+  assert.equal(await card.textContent(),"media_player.radio");
+  assert.ok(await page.evaluate(()=>draftCards.every(entity=>entity==="media_player.radio")));
+  await page.getByRole("button",{name:"Fortryd",exact:true}).click();
+  await card.waitFor({state:"detached"});
+  assert.deepEqual(await page.evaluate(()=>[commands,layoutWrites]),[[],[]]);
   assert.deepEqual(errors,[]);
 });

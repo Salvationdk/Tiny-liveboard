@@ -96,7 +96,7 @@ dialog.tl-media[open]{display:flex;flex-direction:column;position:fixed;inset:0;
 @media(max-height:460px){.tl-media .mc-art{display:none}.tl-media .mc-layout{grid-template-columns:minmax(0,1fr)}}
 `;
 
-export function mediaCenter(getHass,doc=document){
+export function mediaCenter(getHass,doc=document,widgetActions){
   const el=(tag,content="",cls="")=>{
     const node=doc.createElement(tag);
     node.textContent=content;
@@ -133,7 +133,17 @@ export function mediaCenter(getHass,doc=document){
   source.setAttribute("aria-label","Kilde");
   const choose=button("Vælg kilde",()=>send("select_source",source.value));
   sources.append(source,choose);
-  main.append(label,state,title,artist,controls,levelLabel,sourceName,sources,notice);
+  const widget=widgetActions&&button("Tilføj afspiller som kort i udkast",()=>{
+    if(closed||busy||!widgetActions.canAddWidget()||getHass()?.connection?.connected===false||
+        !mediaPlayer(getHass(),selected)?.available){
+      notice.textContent="Afspilleren kan ikke tilføjes nu.";refresh();return;
+    }
+    if(widgetActions.addWidget(selected))dialog.close();
+    else{notice.textContent="Kortet kunne ikke tilføjes.";refresh();}
+  });
+  main.append(label,state,title,artist,controls,levelLabel,sourceName,sources);
+  if(widget)main.append(widget);
+  main.append(notice);
   body.append(art,main);
   dialog.append(el("style",css),head,body);
 
@@ -163,7 +173,8 @@ export function mediaCenter(getHass,doc=document){
     }
     const p=rows.find(row=>row.id===selected);
     const connected=hass?.connection?.connected!==false;
-    const key=JSON.stringify([p,busy,connected,rows.length]);
+    const canAdd=widget&&widgetActions.canAddWidget();
+    const key=JSON.stringify([p,busy,connected,rows.length,canAdd]);
     if(key===lastState)return;
     lastState=key;
     label.hidden=!rows.length;
@@ -192,6 +203,7 @@ export function mediaCenter(getHass,doc=document){
     }
     for(const action of [play,pause,quieter,louder,level,source,choose])action.disabled=busy||!connected;
     choose.disabled=busy||!connected||!source.value||source.value===p?.source;
+    if(widget)widget.disabled=!canAdd||busy||!connected||!p?.available;
     source.onchange=()=>{choose.disabled=busy||!connected||!source.value||source.value===p?.source;};
   }
   async function send(action,value){

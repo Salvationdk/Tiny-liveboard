@@ -33,3 +33,7 @@ python scripts/check_local.py
 ```
 
 Inden fysisk godkendelse skal du med den tiltænkte skærmbruger afprøve et rigtigt tv eller en højttaler, kontrollere lydstyrken ved lavt niveau og sammenligne kilde og status med HA. Prøv også tab af forbindelse, afvist handling og genåbning på APPC med Android 9 og WebView 96. Kontrollér, at ingen kommando afspilles efter genforbindelse. De lokale Chromium-prøver dækker ikke disse fysiske forhold.
+
+
+### Tilføj en afspiller som kort
+I **Studio → Layout → Forhåndsvisning → Mediecenter**, vælg en tilgængelig afspiller og tryk **Tilføj afspiller som kort i udkast**. Et almindeligt Home Assistant-mediekort tilføjes og vælges i layoutet. Brug lagstyring og **Fortryd** som for andre kort. Ingen afspilning eller gemning sker automatisk. Tilføjelse er slået fra under Live Remote, efter tab af adgang/forbindelse og når layoutet allerede har 22 elementer.
