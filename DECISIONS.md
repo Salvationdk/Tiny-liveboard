@@ -13,3 +13,5 @@
 - **Google 16a beder kun om identitet.** HA-administrator starter flowet og bekræfter kontoens adresse i Studio efter Googles samtykke. Returadressen accepterer kun ét gyldigt, kortlivet state; hemmeligheder opbevares privat pr. administrator, adskilt fra layouts. Kalender, Gmail, Drive og øvrige tjenester bruger senere separate, frivillige tilladelser.
 
 - **Google 16b viser kun i adminens eget Studio.** Frivillig kalenderlæseadgang begrænses til egne kalenderaftaler hos Google; integrationen forespørger kun den primære kalender. Ingen offentliggørelse til skærme, ingen lagring af events, ingen mail-/drevscope. Annullering af en udvidelse ændrer ikke den eksisterende lokale kontotilknytning.
+
+- **Google 16c skelner afvist kalenderadgang fra midlertidige fejl.** Kun eksplicit afvist refresh grant eller utilstrækkeligt scope kræver nyt samtykke; gem kun ny tilladelse efter bekræftelse af samme Google-identitet. Dokumentér syv dages grænse for External Testing og Personal mode for én oprettende konto. Bak op om nuværende primære egen kalender; adgang til delte kalendere kræver separat beslutning.

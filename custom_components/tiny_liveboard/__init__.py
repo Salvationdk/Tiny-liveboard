@@ -25,7 +25,8 @@ from .offers import Offers, STORE_KEYS
 from .prices import WallPrices
 from .rolling import REWIND_NAME, RollingArchive
 from .drive import DriveUploads
-from .google_link import CALLBACK_PATH as GOOGLE_CALLBACK_PATH, GoogleLink, GoogleLinkError, callback_response
+from .google_link import CALLBACK_PATH as GOOGLE_CALLBACK_PATH
+from .google_link import GoogleCalendarReconnectError, GoogleLink, GoogleLinkError, callback_response
 from .news import SOURCES, NewsEngine, settings
 from .migration import migrate_config, migrate_device_patch
 from .liveboards import ASSIGNMENTS as LIVEBOARD_ASSIGNMENTS
@@ -443,7 +444,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-059", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.59",
+        "name": "tiny-liveboard-panel-060", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.60",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -551,7 +552,8 @@ async def google_link_command(hass, connection, msg):
         elif action == "disconnect":
             result["revoked"] = await service.disconnect(owner)
     except GoogleLinkError as error:
-        connection.send_error(msg["id"], "google_link", str(error))
+        code = "google_calendar_reconnect" if isinstance(error, GoogleCalendarReconnectError) else "google_link"
+        connection.send_error(msg["id"], code, str(error))
         return
     connection.send_result(msg["id"], {**service.status(owner), **result})
 

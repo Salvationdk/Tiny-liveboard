@@ -34,7 +34,7 @@ export function googleAccountPanel(hass) {
   link.rel = "noopener noreferrer";
   link.hidden = true;
   const preview = element("ul");
-  let state = null, busy = false;
+  let state = null, busy = false, calendarReconnect = false;
 
   async function send(action, values = {}) {
     if (busy) return null;
@@ -43,10 +43,16 @@ export function googleAccountPanel(hass) {
     try {
       const result = await hass.callWS({type:"tiny_liveboard/google_link", action, ...values});
       state = result;
+      if (!state?.calendar_linked || action === "confirm" || action === "calendar_preview") calendarReconnect = false;
       refreshView();
       return result;
     } catch (error) {
-      output.textContent = error?.message || "Google-indstillingerne kunne ikke åbnes.";
+      if (action === "calendar_preview" && error?.code === "google_calendar_reconnect") {
+        calendarReconnect = true;
+        refreshView();
+      } else {
+        output.textContent = error?.message || "Google-indstillingerne kunne ikke åbnes.";
+      }
       return null;
     } finally { busy = false; }
   }
@@ -98,8 +104,9 @@ export function googleAccountPanel(hass) {
   });
   function refreshView() {
     start.hidden = !state?.configured || !!state?.linked || !!state?.pending;
-    enableCalendar.hidden = !state?.configured || !!state?.pending || !!state?.calendar_linked;
-    showCalendar.hidden = !state?.calendar_linked || !!state?.pending;
+    enableCalendar.textContent = calendarReconnect ? "Godkend Google Kalender igen" : "Godkend læseadgang til Google Kalender";
+    enableCalendar.hidden = !state?.configured || !!state?.pending || (!!state?.calendar_linked && !calendarReconnect);
+    showCalendar.hidden = !state?.calendar_linked || !!state?.pending || calendarReconnect;
     cancel.hidden = !state?.pending;
     confirm.hidden = !state?.confirm_email;
     disconnect.hidden = !state?.linked;
@@ -111,7 +118,8 @@ export function googleAccountPanel(hass) {
     if (state?.redirect && !redirect.input.value) redirect.input.value = state.redirect;
     output.textContent = state?.confirm_email ? "Kontrollér og bekræft: " + state.confirm_email :
       state?.pending ? "Afventer Google. Åbn godkendelsen, og vælg derefter Tjek kontostatus." :
-      state?.linked ? "Tilknyttet: " + state.email + (state.calendar_linked ? " · Kalender: læseadgang" : "") :
+      state?.linked ? "Tilknyttet: " + state.email + (calendarReconnect ? " · Kalender: godkend igen" :
+        state.calendar_linked ? " · Kalender: læseadgang" : "") :
       state?.configured ? "OAuth-klienten er klar. Ingen Google-konto er tilknyttet." :
       "Ingen Google-konto tilknyttet.";
   }

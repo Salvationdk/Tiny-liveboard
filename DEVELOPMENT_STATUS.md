@@ -1,5 +1,11 @@
 # Udviklingsstatus
 
+## 0.1.60 · pakke 16c: genforbindelse til Google Kalender
+
+Et afvist Google-kalendersamtykke kan fornyes i Studio med samme konto. Netværks- og almindelige serverfejl behandles ikke som udløb. En afbrudt fornyelse ændrer ikke den eksisterende tilknytning. README beskriver Google Cloud-målgruppe, syv dages udløb i External Testing og grænserne for Personal mode. Ingen ændring af HA-kalendere, skærmadgang eller Live Remote Studio.
+
+Lokale kontroller: 50 Python-tests, 10 deltests, 22 Node-tests og statisk kontrol bestod. Kun simuleret Google, ingen reel HA-/APPC-installation eller kontotilknytning.
+
 ## 0.1.59 · pakke 16b: privat forhåndsvisning af Google Kalender
 
 **Studio → Skærme og profiler → Google-konto → Godkend læseadgang til Google Kalender** bruger den almindelige browser og separat, frivilligt samtykke. Tilbage i Studio: tjek kontostatus, bekræft kontoen og vælg **Se de næste 14 dage**. Ved udvidelse af en eksisterende forbindelse accepteres kun samme Google-konto. Google Calendar API skal være slået til i OAuth-projektet. Se [Googles dokumentation for adgang og API](https://developers.google.com/workspace/calendar/api/v3/reference/events/list).

@@ -2,13 +2,15 @@
 
 GitHub er fælles arbejdsgrundlag. Læs main, hovedplan, udviklingsstatus og beslutninger før ændringer. Opdatér status og næste afgrænsede opgave i samme commit. Kør lokale kontroller; eskalér kun ved en konkret blokering. Ingen parallelle skrivninger til main og aldrig force-push.
 
-## Google 16a–16b: konto og privat kalenderpreview
+## Google 16a–16c: konto, privat kalenderpreview og genforbindelse
 
 - [x] Få forbindelse til Google ind i Tiny LiveBoard selv som valgfri administratorhandling. Det er ikke et nyt login til Home Assistant eller et krav for at bruge panelet.
 - [x] Brug Googles [serverbaserede OAuth-flow](https://developers.google.com/identity/protocols/oauth2/web-server) i en almindelig browser. Planlæg klientregistrering og en eksakt HTTPS-callback; [Google tillader ikke tilknytning gennem et indlejret WebView](https://developers.google.com/identity/protocols/oauth2/policies). Vægskærmen skal ikke logge ind.
 - [x] Første testbare del: start/retur/annullering med serverlagret engangsstate, privat tokenlager, adskilt adgang pr. installeret tjeneste og dokumenteret tilbagekaldelse. Start med mindst mulig adgang. Kørslen uden Google, afbrydelse og udløbet tilladelse skal testes lokalt.
 - [ ] Verificér rigtig kontotilknytning i en HA-testinstallation med en godkendt OAuth-klient, en eksakt HTTPS-returadresse og en testkonto.
 - [x] Frivillig, særskilt kalenderlæseadgang og privat primær-kalenderpreview i Studio.
+- [x] Håndtér afvist kalenderadgang i Studio med samme konto, og dokumentér projektmålgruppe.
+- [ ] Ved live test: verificér samtykke, forhåndsvisning, afvisning og fornyelse uden at ændre HA-login eller panel.
 - [ ] Efter live OAuth-test: aktivér visning på udvalgte boards eksplicit og test adgang pr. skærm. Ingen skriveadgang, Gmail eller Drive uden separat behov.
 
 ## I gang: 02, identiteter og migration

@@ -39,3 +39,41 @@ test("Studio asks separately for Google Calendar and renders data as text", asyn
   await check.onclick();
   assert.equal(list.children.length, 0);
 });
+
+test("expired Calendar access offers same-account re-consent without unlinking", async () => {
+  class Element {
+    constructor(tag) { this.tag = tag; this.children = []; this.textContent = ""; }
+    append(...children) { this.children.push(...children); }
+    replaceChildren() { this.children = []; }
+    removeAttribute(key) { delete this[key]; }
+    setAttribute(key, value) { this[key] = value; }
+  }
+  globalThis.document = {createElement: tag => new Element(tag)};
+  let failure = "google_link";
+  const linked = {configured: true, linked: true, calendar_linked: true, email: "private@example.test"};
+  const calls = [];
+  const panel = googleAccountPanel({async callWS({action}) {
+    calls.push(action);
+    if (action === "calendar_preview" && failure) throw {code: failure, message: "Forsøg igen senere"};
+    if (action === "begin_calendar") return {...linked, pending: true,
+      authorization_url: "https://accounts.google.com/o/oauth2/v2/auth?state=test"};
+    return {...linked, calendar_preview: {items: []}};
+  }});
+  const get = text => panel.children.find(x => x.textContent === text);
+  const check = get("Tjek kontostatus"), show = get("Se de næste 14 dage");
+  const button = get("Godkend læseadgang til Google Kalender");
+  await check.onclick();
+  await show.onclick();
+  assert.equal(show.hidden, false);
+  assert.equal(button.hidden, true);
+  failure = "google_calendar_reconnect";
+  await show.onclick();
+  assert.equal(show.hidden, true);
+  assert.equal(button.hidden, false);
+  assert.equal(button.textContent, "Godkend Google Kalender igen");
+  await check.onclick();
+  assert.equal(button.hidden, false);
+  await button.onclick();
+  assert.match(panel.children.find(x => x.tag === "a").href, /^https:\/\/accounts\.google\.com\//);
+  assert.deepEqual(calls, ["status", "calendar_preview", "calendar_preview", "status", "begin_calendar"]);
+});

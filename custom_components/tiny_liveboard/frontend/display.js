@@ -1,17 +1,17 @@
-import {resolveProfile,scheduledProfile,liveboardProfile,liveboardId,assignedLiveboardProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.59";
+import {resolveProfile,scheduledProfile,liveboardProfile,liveboardId,assignedLiveboardProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.60";
 export {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale};
-import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.59";
-import {clipControls, rewindHistory} from "./rewind.js?v=0.1.59";
-import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.59";
-import {shareDialog} from "./share.js?v=0.1.59";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.59";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.59";
-import {cloneConfig} from "./compat.js?v=0.1.59";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.59";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.59";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.59";
-import {studioCSS} from "./studio.js?v=0.1.59";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.59";
+import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.60";
+import {clipControls, rewindHistory} from "./rewind.js?v=0.1.60";
+import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.60";
+import {shareDialog} from "./share.js?v=0.1.60";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.60";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.60";
+import {cloneConfig} from "./compat.js?v=0.1.60";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.60";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.60";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.60";
+import {studioCSS} from "./studio.js?v=0.1.60";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.60";
 const EMPTY_NEWS=[];
 const hasOwn=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
 class TinyLiveboard extends HTMLElement {
@@ -2427,7 +2427,7 @@ const googleSettings=details("Google-konto");
 const openGoogleSettings=command("Åbn Google-indstillinger",async()=>{
   openGoogleSettings.disabled=true;
   try{
-    const module=await import("./google-link.js?v=0.1.59");
+    const module=await import("./google-link.js?v=0.1.60");
     if(!e.isConnected)return;
     openGoogleSettings.replaceWith(module.googleAccountPanel(this._hass));
   }catch{openGoogleSettings.textContent="Google-indstillinger kunne ikke åbnes. Prøv igen.";
@@ -2541,7 +2541,7 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-if(!customElements.get("tiny-liveboard-panel-059"))customElements.define("tiny-liveboard-panel-059",class extends TinyLiveboardPanel {});
+if(!customElements.get("tiny-liveboard-panel-060"))customElements.define("tiny-liveboard-panel-060",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);

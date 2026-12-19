@@ -204,3 +204,66 @@ def test_calendar_read_is_explicit_owner_scoped_and_preview_is_minimal():
         with pytest.raises(LinkError):
             await service.calendar_preview("admin")
     asyncio.run(run())
+
+
+def test_calendar_reconnect_preserves_account_and_rejects_other_identity():
+    class RenewalProvider(Provider):
+        subject = "123"
+        refresh_error = None
+        issued_refresh = "initial-grant"
+
+        def request(self, method, url, **kwargs):
+            if url == module["TOKEN_URL"]:
+                if kwargs["data"]["grant_type"] == "refresh_token":
+                    assert kwargs["data"]["refresh_token"] == self.issued_refresh
+                    if self.refresh_error:
+                        return Response({"error": "invalid_grant", "error_description": "private provider detail"},
+                                        status=self.refresh_error)
+                return Response({"access_token": "temporary", "refresh_token": self.issued_refresh,
+                                 "scope": self.scopes, "token_type": "Bearer"})
+            if url == module["USERINFO_URL"]:
+                return Response({"email": "owner@example.test", "email_verified": True, "sub": self.subject})
+            if url == module["CALENDAR_URL"]:
+                return Response({"items": []})
+            raise AssertionError("Unexpected provider")
+
+    async def run():
+        store, provider = Store(), RenewalProvider()
+        provider.scopes += " " + module["CALENDAR_SCOPE"]
+        service = GoogleLink(store, provider)
+        await service.configure("admin", "example.apps.googleusercontent.com", "client-secret", callback)
+
+        async def consent():
+            url = await service.begin("admin", calendar=True)
+            return await service.complete(parse_qs(urlsplit(url).query)["state"][0], "code", "", admin)
+
+        assert await consent()
+        await service.confirm("admin")
+        saved = store.state
+        provider.refresh_error = 400
+        with pytest.raises(module["GoogleCalendarReconnectError"]) as err:
+            await service.calendar_preview("admin")
+        assert "private provider detail" not in str(err.value)
+        assert store.state is saved and service.status("admin")["calendar_linked"]
+        provider.refresh_error = 503
+        with pytest.raises(LinkError) as err:
+            await service.calendar_preview("admin")
+        assert not isinstance(err.value, module["GoogleCalendarReconnectError"])
+        assert store.state is saved
+        provider.subject = "different-google-account"
+        assert not await consent()
+        assert store.state is saved
+        provider.subject, provider.issued_refresh = "123", "new-grant"
+        assert await consent()
+        assert await service.cancel("admin") is False
+        assert store.state is saved
+        assert await consent()
+        assert store.state is saved
+        await service.confirm("admin")
+        provider.refresh_error = None
+        assert await service.calendar_preview("admin") == {"items": [], "more": False}
+        assert store.state["owners"]["admin"]["account"]["revocation_token"] == "new-grant"
+        assert "new-grant" not in str(service.status("admin"))
+        assert not service.status("other-admin")["linked"]
+
+    asyncio.run(run())

@@ -26,6 +26,13 @@ class GoogleLinkError(Exception):
     """Fixed message that is safe to show in Studio."""
 
 
+class GoogleCalendarReconnectError(GoogleLinkError):
+    """The owner must explicitly renew the existing calendar grant."""
+
+    def __init__(self):
+        super().__init__("Godkend Google Kalender igen for at se dine aftaler.")
+
+
 def validate_client(client_id, client_secret, redirect):
     if not re.fullmatch(r"[a-zA-Z0-9._-]{1,220}\.apps\.googleusercontent\.com", client_id):
         raise GoogleLinkError("Ugyldigt Google OAuth-klient-id.")
@@ -138,6 +145,11 @@ class GoogleLink:
             async with self.session.request(method, url, allow_redirects=False,
                                             timeout=ClientTimeout(total=10), **kwargs) as result:
                 if result.status != 200:
+                    if (result.status == 400 and method == "POST" and url == TOKEN_URL
+                            and kwargs.get("data", {}).get("grant_type") == "refresh_token"):
+                        error = await result.json()
+                        if isinstance(error, dict) and error.get("error") == "invalid_grant":
+                            raise GoogleCalendarReconnectError()
                     raise GoogleLinkError("Google gennemførte ikke godkendelsen.")
                 data = await result.json()
         except (ClientError, TimeoutError, ValueError) as err:
@@ -218,7 +230,7 @@ class GoogleLink:
             if scopes is not None and (not isinstance(scopes, str) or
                     CALENDAR_SCOPE not in scopes.split() or
                     not set(scopes.split()) <= IDENTITY_SCOPES | {CALENDAR_SCOPE}):
-                raise GoogleLinkError("Google Kalender-adgangen skal godkendes igen.")
+                raise GoogleCalendarReconnectError()
             now = datetime.now(timezone.utc)
             data = await self._json("GET", CALENDAR_URL, headers=headers, params={
                 "timeMin": now.isoformat(timespec="seconds"),

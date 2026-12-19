@@ -25,8 +25,10 @@ Målet er en modulær informations- og betjeningsplatform i Home Assistant. En f
 
 Fuldskærmsvisninger skal kunne åbnes separat, kopieres og ændres i Studio og genbruges som widgets, hvor det giver mening. Ingen madplan, indkøbsliste, familieopslag eller opdigtede datakilder. Den fysiske minimumsplatform er APPC-15DSKP, Android 9, Chrome WebView 96. Ingen GitHub Actions, CI-kreditter eller HACS-release. Direkte, lokalt testede commits på main med `[skip ci]`.
 
-Status for pakke 02a–02b: stabile links og gemt valg pr. registreret skærm er implementeret. Sikker omdøbning og fuld adskillelse er stadig åbne. Google 16a har kontotilknytning og frakobling, lokalt testet med simuleret udbyder. Reelt login og tjenestetilladelser er selvstændige kontroller; næste del er kalender.
+Status for pakke 02a–02b: stabile links og gemt valg pr. registreret skærm er implementeret. Sikker omdøbning og fuld adskillelse er stadig åbne. Google 16a har kontotilknytning og frakobling, lokalt testet med simuleret udbyder. Reelt login og tjenestetilladelser er selvstændige kontroller.
 
 Se [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md), [TASKS.md](TASKS.md) og [DECISIONS.md](DECISIONS.md).
 
 Status for pakke 16b: frivillig læseadgang til egen primære Google Kalender og privat forhåndsvisning i Studio er implementeret. Før visning på et panel: live OAuth-test, særskilt valg pr. board og skærmens adgangskontrol.
+
+Status 16c: Studio tilbyder fornyet samtykke ved afvist kalenderadgang, uden at frakoble kontoen. Se README om målgruppe og udløb; reel Google/HA-test er stadig åben.

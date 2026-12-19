@@ -216,4 +216,11 @@ Ved fejlsøgning skal du kontrollere **Indstillinger → System → Logfiler** o
 2. Vælg **Forbered Google-login** og åbn Google-godkendelsen i den almindelige browser. Brug ikke vægskærmens indlejrede WebView.
 3. Gå tilbage til Studio, vælg **Tjek kontostatus**, og bekræft den viste konto. Under **Frakobl Google-konto** kan du fjerne tilknytningen igen.
 
-Denne første version beder kun om Google-kontoens identitet og mailadresse. Den synkroniserer endnu ikke Kalender, Gmail eller Drev. Panelet fungerer stadig uden Google.
+Google-login alene beder kun om kontoidentitet og mailadresse. Vil du se kalenderen i Studio, skal du også aktivere **Google Calendar API** i Cloud-projektet og vælge **Godkend læseadgang til Google Kalender** i Studio. Gennemfør det særskilte samtykke i browseren, tjek kontostatus, og bekræft den samme konto. **Se de næste 14 dage** viser op til 20 aftaler fra din egen primære kalender. Delte kalendere, sekundære kalendere, Gmail og Drev læses ikke. Der ændres ingen aftaler, og forhåndsvisningen vises ikke på vægpanelet. Home Assistants kalender og panelet fungerer stadig uden denne forbindelse.
+
+Vælg OAuth-projektets målgruppe, før du sætter den i drift:
+
+- **Personal mode** er et valg for et nyt projekt, når kun den oprettende Google-konto skal give samtykke. Tilstanden kan ikke skiftes til eller fra External/Internal og har ikke den syv dages testgrænse. Andre kan stadig bruge Home Assistant uden at være Google-brugere af den forbindelse. Se [Googles vejledning til Personal mode](https://support.google.com/cloud/answer/15544987?hl=en#personal).
+- **External → Testing** kan bruges til en prøve med registrerede testbrugere, men tilladelse til Kalender udløber efter syv dage. Identitet alene kan virke længere. Se [Googles regler for målgruppe og testudløb](https://support.google.com/cloud/answer/15549945?hl=en).
+
+Hvis Google afviser det eksisterende kalendersamtykke, tilbyder Studio **Godkend Google Kalender igen**. Brug samme Google-konto, og bekræft den i Studio. En almindelig serverfejl udløser ikke dette krav. Forbindelsen med en rigtig Google-konto og Home Assistant-installation mangler stadig praktisk verifikation.
