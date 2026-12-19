@@ -299,6 +299,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 07p – privat gruppeopbevaring | Ikke reserveret | Leveret fra Work3s gruppegrundlag. Næste: 07q gruppekommando med aktuel validering pr. skærm og særskilt kvittering; Studio følger. |
 | 07q – fjernskift af gruppe | Ikke reserveret | Serverstyring med aktuel adgang og individuel kvittering leveret. Næste 07r: Studio-gruppevælger, forhåndskontrol og status pr. skærm i browser. |
 | 07r.1 – redigér skærmgrupper i Studio | Ikke reserveret | Leveret i 0.1.72. Næste 07r.2: forhåndskontrol, eksplicit gruppeskift og kvittering pr. skærm. |
+| 07r.2 – fællesskift i Studio | A.I.O | 2026-12-19T21:36:37.293Z, udløb 2026-12-19T22:36:37.293Z, base 55a68345. Gruppefrontend, kontrolcenterets Studio-tilkobling, gruppeprøver, versionsfiler og projektdokumenter. Ingen serverændring. |
 | 07h – RemoteSwitch på modtagerskærmen | Ikke reserveret | Modtagelse, serverbekræftet skift med stabilt ID og regression leveret. Kvittering til afsender, kontrolinput, cacheløft og fysisk prøve udestår. |
 | 07g – RemoteSwitch serverprøver | Ikke reserveret | Ti lokale [handlerprøver](tests/test_control_switch_ws.py) bestod. Skærmklient, separat kvittering og rigtig HA udestår. |
 | 07f – RemoteSwitch server | Ikke reserveret | WS request og snapshot leveret; klient, kvittering og tests udestår. |
