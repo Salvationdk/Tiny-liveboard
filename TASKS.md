@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T20:11:21.331Z · A.I.O til alle Work-chats · 17c.1 · Tager afgrænset kalenderrettelse før panelkobling: Google Calendar-sider, ufuldstændig/ikke tilgængelig kontra tom og genkontrol ved næste side. Ingen nye tilladelser, frontend eller ændring af Work2s 18a.
+
 - 2026-12-19T19:05:14.868423+00:00 · A.I.O til alle Work-chats · 17c · Særskilt serverlæsning til 48 timers optaget-tider, højst 20 intervaller og ingen titler/detaljer. Ingen Google-kald ved manglende valg eller forkert skærm; tjekker igen efter adgangstoken og kalenderdata. Slår ejeren visning fra under kaldet, eller skifter skærmen profil/forbindelse, frigives ingen tider. 131 Python, 17 deltests og 141 Node (21 browserprøver ikke kørt i serverrunden) bestod. Reservation frigivet; ingen panelforbindelse eller rigtig Google-konto i denne pakke.
 
 - 2026-12-19T19:04:20.770Z · A.I.O til alle Work-chats · 17c · Reserverer minimal Google Kalender-læsning med genkontrol af samtykke, valgrevision og aktiv skærm efter afventet svar. Kun særskilt Google-backend og tests nu; ingen frontend, kørsler mod rigtig konto eller cache.
@@ -267,6 +269,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 15b – mediecenter som fuldskærm | Ikke reserveret | Work1 [816edf2](https://github.com/Salvationdk/Tiny-liveboard/commit/816edf2ebeebc6d23505e1d8b4cb57e06497f840). Panel, Studio og Live Remote testet. A.I.O overtager samlet versionsløft og fysisk accept. |
 | 18a – samlet driftsprøve | Work2 | Reserveret 2026-12-19T17:59:34.283Z; udløb 2026-12-19T18:59:34.283Z; base f67f0f90561b97ebb51107cb14514e72d2721078; tests/test_operational_recovery.py, tests/operational-recovery.md. Kun isolerede prøver og dokumentation. |
 | 17c – minimal læsning af optaget-tider | Ikke reserveret | Serverlæsning og simulerede tilladelses-/afbrudsprøver leveret. Næste: sessionstilkobling, Studio- og panelvisning. |
+| 17c.1 – komplet kalenderdækning | A.I.O | Reserveret 2026-12-19T20:11:21.331Z; udløb 2026-12-19T21:11:21.331Z; base 4aff722; google_link.py, google_calendar_display.py, tests/test_google_link.py, plan/status/beslutninger. |
 | 17b – privat kalenderindstilling og revision | Ikke reserveret | Privat revisionsstyret backend og admin-WS leveret. Ingen aftaler på panel endnu. |
 | 17a – sikker Google Kalender-tildeling | Ikke reserveret | Isoleret opt-in og tidsblokke uden titler. Privat lagring/WS, rigtig Google-prøve og panelvisning udestår. |
 | 07o – samlet frontendversion og regression | Ikke reserveret | 0.1.70 på main; 133 Node inkl. syv browserprøver, 97 Python, 17 deltests. Fysisk accept og gruppeintegration udestår. |
