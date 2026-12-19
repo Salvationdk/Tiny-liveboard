@@ -48,3 +48,45 @@ async def read_status(resolve_user, status_reader, user_id, request_id):
         raise HASwitchError("Invalid status response")
     return {"status": result["status"], "request_id": request_id,
             "device": _field(result.get("device"), "device")}
+
+
+def register_services(hass, domain, data):
+    """Expose response-only actions while this integration is active."""
+    import voluptuous as vol
+    from homeassistant.core import SupportsResponse
+    from homeassistant.exceptions import HomeAssistantError
+
+    def remote():
+        if data.get("closing"):
+            raise HomeAssistantError("Tiny LiveBoard is reloading")
+        return data["remote"]
+
+    async def switch(call):
+        try:
+            return await request_switch(hass.auth.async_get_user,
+                                        remote().control_switch,
+                                        call.context.user_id, dict(call.data))
+        except HASwitchError as error:
+            raise HomeAssistantError(str(error)) from error
+
+    async def status(call):
+        try:
+            return await read_status(hass.auth.async_get_user,
+                                     remote().control_status,
+                                     call.context.user_id, call.data["request_id"])
+        except HASwitchError as error:
+            raise HomeAssistantError(str(error)) from error
+
+    hass.services.async_register(domain, "switch_board", switch,
+        schema=vol.Schema({vol.Required("device"): str,
+                           vol.Required("board_id"): str,
+                           vol.Required("expected_profile"): str}),
+        supports_response=SupportsResponse.ONLY)
+    hass.services.async_register(domain, "switch_status", status,
+        schema=vol.Schema({vol.Required("request_id"): str}),
+        supports_response=SupportsResponse.ONLY)
+
+
+def unregister_services(hass, domain):
+    for service in ("switch_board", "switch_status"):
+        hass.services.async_remove(domain, service)
