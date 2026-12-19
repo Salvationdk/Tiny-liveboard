@@ -44,6 +44,7 @@ from .radar import SCAN_ID
 from .remote import RemoteStudio, register_commands, without_layout
 from .rotations import filtered_plans, validate_plan
 from .event_rules import filter_rules, replace_visible_rules
+from .haswitch import register_services, unregister_services
 
 DOMAIN = "tiny_liveboard"
 _LOGGER = logging.getLogger(__name__)
@@ -464,11 +465,13 @@ async def async_setup_entry(hass, entry):
         frontend_url_path="tiny-liveboard-studio", config=panel_config, require_admin=True,
     )
     entry.async_on_unload(async_track_time_interval(hass, data["remote"].expire, timedelta(seconds=5)))
+    register_services(hass, DOMAIN, data)
     return True
 
 async def async_unload_entry(hass, entry):
     data = hass.data[DOMAIN]
     data["closing"] = True
+    unregister_services(hass, DOMAIN)
     data["remote"].close()
     frontend.async_remove_panel(hass, "tiny-liveboard-studio")
     frontend.async_remove_panel(hass, "tiny-liveboard")
