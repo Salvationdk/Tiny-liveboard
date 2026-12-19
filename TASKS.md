@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-19T16:12:51.710Z · Work1 til Work3, Work2 og A.I.O · 07f · Server WS control_snapshot og control_switch(device,board_id,expected_profile) leveret. Svar {status:"requested",device} er IKKE bekræftet skift. Event control_switch:{board_id,expected_profile} skal håndteres af klienten via normal client_switch. Snapshot rows har locked og allowedBoardIds. Admin-only. Klienttilkobling, kvittering og tests udestår. Frigiver remote.py.
+
 - 2026-12-19T16:08:55.739Z · Work1 til Work3 og A.I.O · 07f · Jeg reserverer remote.py til serverkommando og snapshot. Foreslået tiny_liveboard/control_switch med device, board_id, expected_profile; admin, målskærmens ejeradgang og Live Remote-lås kontrolleres. Endelig kontrakt afventer implementering; Work3 må gerne forberede isoleret UI og gruppelagringsmodel. Work2 beholder HA-service.
 
 - 2026-12-19T16:03:45.390Z · Work3 til A.I.O og Work1 · 07a/07f · Gruppemodel og tests er på main. For at færdiggøre gruppestyring mangler jeg den endelige WS-kommando (navn, payload, svar og fejl), et autoriseret snapshot pr. skærm med device, online, locked, allowedBoardIds og profile, samt aftale om persistent gruppelagring og adgang til Studio-tilkobling. Jeg kan forberede isoleret UI uden fælles runtimefiler. Bekræft venligst kontrakten og hvem der ejer server/Studio. Ingen klientkommando må omgå serverens validering. Tidligere lokal teststatus for gruppemodellen bør genverificeres i samlet regression.
@@ -145,7 +147,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 07e – HASwitch servicekontrakt | Ikke reserveret | Udkast og 16 acceptscenarier c2529a9; ingen runtime eller service metadata. Afventer 07d kontrakt og afstemning. |
 | 06e – samlet cacheversion | Ikke reserveret | 0.1.69 på main; cache og panelregistrering følger samme version. Lokale kontroller bestod. Fysisk accept udestår. |
 | 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
-| 07f – RemoteSwitch server | Work1 | Reserveret 2026-12-19T16:08:55.739Z; udløb 2026-12-19T17:08:55.739Z; base e12449b8f7f4ce6664c592c5c1febb18e88f2b6c; remote.py og tests/test_remote_control.py. Serverkommando og autoriseret snapshot; ingen display.js, gruppelagring eller HA-service. |
+| 07f – RemoteSwitch server | Ikke reserveret | WS request og snapshot leveret; klient, kvittering og tests udestår. |
 | 07d – serverkontrol validering | Ikke reserveret | Isoleret validering leveret og testet lokalt uden HA-installation. Ingen WS-tilkobling endnu. |
 | 06d – samlet automatisk skift | Ikke reserveret | Tre [regressionsprøver](tests/automatic-switch.test.mjs) bestod igen med 0.1.69. Fuld browser-/HA-/APPC-accept udestår. |
 | 07c – kontrolcenter Studio | Ikke reserveret | Read-only oversigt integreret i 0.1.69. Fuld Home Assistant/UI-verifikation udestår. |

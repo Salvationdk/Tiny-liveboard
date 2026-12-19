@@ -9,6 +9,8 @@ from homeassistant.core import callback
 from homeassistant.helpers.storage import Store
 import voluptuous as vol
 
+from .control_switch import validate_switch
+
 DOMAIN = "tiny_liveboard"
 DEVICE = vol.Match(r"^[0-9a-f]{32}\Z")
 PROFILE = vol.All(str, vol.Length(max=64))
@@ -215,6 +217,43 @@ class RemoteStudio:
         # measure() checks profile access and device ownership before updating.
         self.measure(connection, msg)
         return self.snapshot(device, profile)
+
+    def control_snapshot(self):
+        config = self.config()
+        ids = config.get("_liveboard_ids", {})
+        rows = self.list_devices()
+        for row in rows:
+            watch = self.watchers.get(row["device"])
+            row["locked"] = row["device"] in self.edits
+            row["allowedBoardIds"] = [
+                board for name, board in ids.items()
+                if watch and self.allowed_profile(config, watch.connection.user, name)
+            ]
+        return rows
+
+    async def control_switch(self, user, msg):
+        async with self.config_lock:
+            device = msg["device"]
+            watch = self.watchers.get(device)
+            config = self.config()
+            ids = config.get("_liveboard_ids", {})
+            profile = next((name for name, board in ids.items()
+                            if board == msg["board_id"]), "")
+            allowed = {name for name in ids if watch and
+                       self.allowed_profile(config, watch.connection.user, name)}
+            error = validate_switch(
+                admin=user.is_admin, registered=device in self.devices,
+                online=watch is not None, editing=device in self.edits,
+                current_profile=watch.profile if watch else "",
+                expected_profile=msg["expected_profile"],
+                target_profile=profile, allowed_profiles=allowed)
+            if error:
+                raise RemoteError(error, "Fjernskift blev afvist.")
+            # A request is not a confirmed switch. The target must use client_switch.
+            watch.connection.send_event(watch.message_id, {
+                "control_switch": {"board_id": msg["board_id"],
+                                   "expected_profile": msg["expected_profile"]}})
+            return {"status": "requested", "device": device}
 
     def list_devices(self):
         return [{
@@ -439,6 +478,10 @@ def register_commands(hass, websocket_api, active_response):
         ("client_switch", {**wall, vol.Required("expected_profile"): PROFILE},
          False, False, lambda r, c, m: r.switch_profile(c, m)),
         ("client_list", {}, True, False, lambda r, *_: r.list_devices()),
+        ("control_snapshot", {}, True, False, lambda r, *_: r.control_snapshot()),
+        ("control_switch", {**key, vol.Required("board_id"): vol.All(str, vol.Length(min=1, max=128)),
+                            vol.Required("expected_profile"): PROFILE},
+         True, False, lambda r, c, m: r.control_switch(c.user, m)),
         ("client_name", {**key, vol.Required("name"): vol.All(str, vol.Length(max=64)),
                          vol.Required("primary"): bool},
          True, False, lambda r, c, m: r.name_device(m["device"], m["name"], m["primary"])),
