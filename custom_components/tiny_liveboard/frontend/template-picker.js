@@ -12,6 +12,36 @@ const setBox=(el,box)=>Object.assign(el.style,{
   left:box.x+"%",top:box.y+"%",width:box.w+"%",height:box.h+"%",
 });
 
+// Local schematic artwork: previews never request images or read live state.
+const miniLines={
+  camera:"M4 35 25 17 42 29 60 11 96 37 M3 41h94 M74 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0",
+  image:"M6 38 26 17 40 29 61 10 94 38Z M75 13a5 5 0 1 0 10 0 5 5 0 1 0-10 0",
+  "wall-weather":"M15 27h30a7 7 0 0 0 0-14 10 10 0 0 0-18-4 9 9 0 0 0-14 9 5 5 0 0 0 2 9Z M60 10h26 M60 18h33 M14 39h14m7 0h14m7 0h14m7 0h14",
+  "wall-radar":"M16 7 39 15 52 7 84 15v25l-26-8-17 8-25-10Z M38 15v25m19-8V8 M64 17c7-9 24-1 16 8s-24 4-16-8Z",
+  "wall-prices":"M7 39h86M12 37l13-10 12 4 14-16 13 7 15-12 11 6M13 11h20",
+  "wall-offers":"M7 7h24v34H7ZM38 7h24v34H38ZM69 7h24v34H69ZM14 26l5-9 6 9m20 0l5-9 6 9m20 0l5-9 6 9M12 34h14m17 0h14m17 0h14",
+  "wall-time-profiles":"M23 7h65v6H23Zm0 10h65v6H23Zm0 10h65v6H23ZM12 9v23m0 8h76M23 38v4m23-4v4m25-4v4",
+  "wall-morning-controls":"M10 8h35v13H10Zm45 0h35v13H55ZM10 27h35v13H10Zm45 0h35v13H55Z M16 14h12m33 0h12M16 33h12m33 0h12",
+  "wall-status":"M10 13h20m10 0h13m7 0h13m7 0h10M10 34h80",
+  calendar:"M18 7h65v35H18ZM18 17h65M32 6v8m36-8v8M29 24h43m-43 7h43m-43 7h43",
+  news:"M10 8h30v32H10Zm40 3h37m-37 8h42m-42 9h33m-33 9h39M12 30l8-7 6 5 5-6 7 8",
+  clock:"M27 8a16 16 0 1 0 0 32 16 16 0 1 0 0-32Zm0 5v11l10 3M56 19h32m-32 10h22",
+};
+function miniatureArtwork(doc,kind){
+  const line=miniLines[kind];
+  if(!line)return null;
+  const ns="http://www.w3.org/2000/svg";
+  const picture=doc.createElementNS(ns,"svg"),path=doc.createElementNS(ns,"path");
+  picture.setAttribute("class","tl-mini-drawing");
+  picture.setAttribute("viewBox","0 0 100 48");
+  picture.setAttribute("preserveAspectRatio","xMidYMid meet");
+  picture.setAttribute("focusable","false");
+  picture.setAttribute("aria-hidden","true");
+  path.setAttribute("d",line);
+  picture.append(path);
+  return picture;
+}
+
 export function templatePicker(doc,{readDraft,readWeather,canApply,onApply}){
   const root=element(doc,"div"),controls=element(doc,"div"),diagram=element(doc,"div");
   const help=element(doc,"p","Vælg en skabelon og se placeringen af kortene. Anvend erstatter kort og placeringer i udkastet, ikke det gemte layout. Du kan fortryde.");
@@ -44,7 +74,7 @@ export function templatePicker(doc,{readDraft,readWeather,canApply,onApply}){
   const browse=element(doc,"button","Åbn designbibliotek");
   const gallery=element(doc,"div"),grid=element(doc,"div"),close=element(doc,"button","Tilbage");
   const heading=element(doc,"strong","Designbibliotek");
-  const intro=element(doc,"p","Vælg en forhåndsvisning. Kun Anvend i udkast ændrer tavlen.");
+  const intro=element(doc,"p","Miniaturevisninger viser skabelonernes placering, ikke kameraer eller private data. Kun Anvend i udkast ændrer tavlen.");
   gallery.className="tl-library";
   grid.className="tl-library-grid";
   gallery.hidden=true;
@@ -72,15 +102,22 @@ export function templatePicker(doc,{readDraft,readWeather,canApply,onApply}){
       mini.dataset.orientation=orientation.value;
       mini.setAttribute("aria-hidden","true");
       mini.style.backgroundColor=patch.theme?.themebg||"#031224";
-      const draw=(box,kind,title)=>{
-        const cell=element(doc,"i",title);
+      const cameras=Object.keys(patch.layout).filter(id=>patch.visibility[id]);
+      const inset=overviewCameraInset(patch.layout,cameras);
+      const draw=(box,kind,title,overlay=false)=>{
+        const cell=element(doc,"i");
         cell.dataset.kind=kind;
         setBox(cell,box);
         cell.style.borderColor=patch.theme?.themeaccent||"#308bba";
+        if(overlay)cell.style.zIndex="1";
+        if(title)cell.title=title;
+        const drawing=miniatureArtwork(doc,kind);
+        if(drawing){cell.append(drawing)}
+        else if(title)cell.textContent=title;
         mini.append(cell);
       };
-      for(const id of Object.keys(patch.layout)){
-        if(patch.visibility[id])draw(patch.layout[id],"camera","◉");
+      for(const id of cameras){
+        draw(patch.layout[id],"camera",id===inset?.secondary?"Billed-i-billede":id==="c0"?"Kamera 1":"Kamera 2",id===inset?.secondary);
       }
       for(const w of patch.widgets){
         draw(w,w.kind,w.morningNews?"Billednyheder":captions[w.kind]||w.title);
@@ -163,6 +200,13 @@ export const templatePickerCSS=`
 .tl-mini i[data-kind=wall-prices],.tl-mini i[data-kind=wall-morning-controls]{background:linear-gradient(140deg,#094f50,#061627)}
 .tl-mini i[data-kind=wall-offers]{background:linear-gradient(140deg,#674020,#161c37)}
 .tl-mini i[data-kind=news]{background:linear-gradient(140deg,#413364,#111d39)}
+.tl-mini .tl-mini-drawing{display:block;width:100%;height:100%;max-width:100%;max-height:100%;padding:1px;box-sizing:border-box;pointer-events:none;color:#b9eaff;opacity:.88}
+.tl-mini .tl-mini-drawing path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.tl-mini i[data-kind=wall-prices] .tl-mini-drawing,.tl-mini i[data-kind=wall-morning-controls] .tl-mini-drawing{color:#8eebc5}
+.tl-mini i[data-kind=wall-offers] .tl-mini-drawing{color:#ffda8b}
+.tl-mini i[data-kind=news] .tl-mini-drawing{color:#e1c4ff}
+.tl-mini i[data-kind=wall-time-profiles] .tl-mini-drawing{color:#8fdefd}
+
 .studio-template-picker p{margin:0;overflow-wrap:anywhere}
 .studio-template-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:4px}
 .studio-template-controls select{width:100%;min-width:0}

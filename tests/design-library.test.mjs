@@ -44,6 +44,14 @@ test("Studio library previews layouts in both orientations before explicit use",
   const grid=root.locator(".tl-library-grid");
   await grid.scrollIntoViewIfNeeded();
   assert.equal(await grid.locator("button").count(),11);
+  assert.equal(await grid.locator("button").filter({has:page.locator("svg.tl-mini-drawing")}).count(),11);
+  assert.equal(await grid.locator("img,video,iframe,canvas,svg image").count(),0);
+  assert.ok(await grid.locator("svg.tl-mini-drawing").first().evaluate(svg=>{
+    const art=svg.getBoundingClientRect(),cell=svg.parentElement.getBoundingClientRect();
+    return svg.getAttribute("preserveAspectRatio")==="xMidYMid meet"&&art.width>0&&art.height>0&&
+      art.right<=cell.right+1&&art.bottom<=cell.bottom+1;
+  }));
+
   assert.ok(await grid.evaluate(el=>el.clientWidth>0&&el.scrollWidth<=el.clientWidth+1));
   if(process.env.TLB_CAPTURE_DIR)await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/library"+width+".png"});
   await root.getByLabel("Skabelonens skærmretning").selectOption("portrait");

@@ -1,5 +1,11 @@
 # Udviklingsstatus
 
+## 04e.21 · Genkendelige miniaturer i designbiblioteket
+
+De 11 valgbare kort viser nu tegnet indhold, der gør kamera, vejr, radar, kalender, priser og andre elementer genkendelige, med skabelonens faktiske geometri og valgte retning. Illustrationerne skaleres inden for deres egne rammer. Skjulte kameraer vises ikke; der hentes ingen kamerabilleder, private data eller eksterne billeder. Anvend stadig kun med et særskilt valg i udkastet.
+
+223 lokale JavaScript-tests, ingen spring, statik 0. Bibliotekets læsbarhed og valgbare visninger kontrolleret i Chromium ved tre størrelser, herunder 390 px, uden implicit gemning. Ikke en fysisk APPC- eller HA-prøve. Ingen cacheændring, Actions eller HACS-release.
+
 ## 04e.20 · Kalender-, vejr- og energikort i Dansk morgenoverblik
 
 Kalenderen har dato, selvstændige tidsfelter og linjeskift til lange aftaler. Vejrkortet viser tilgængelige målinger og op til syv døgn. Energi og brændstof har hver sin ramme med læsbare kildelinjer. I stående layout fordeles pladsen, så kalender og energi har mere højde; tidligere gemte layouts er uændrede. Ingen nye kilder eller demoindhold i produktet.

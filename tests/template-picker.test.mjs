@@ -4,12 +4,13 @@ import {readFileSync} from "node:fs";
 import {templatePicker} from "../custom_components/tiny_liveboard/frontend/template-picker.js";
 
 function fakeDoc(){
- return {createElement:tag=>({
+ const createElement=tag=>({
   tag,children:[],style:{},dataset:{},attrs:{},textContent:"",
   append(...nodes){this.children.push(...nodes)},
   replaceChildren(...nodes){this.children=nodes},
   setAttribute(name,value){this.attrs[name]=value},
- })};
+ });
+ return {createElement,createElementNS:(_ns,tag)=>createElement(tag)};
 }
 function mounted(){
  let permitted=true; const calls=[];
@@ -130,6 +131,8 @@ test("library previews all layouts and leaves actual changes to the draft button
  browse.onclick();
  const grid=gallery.children[2];
  assert.equal(grid.children.length,11);
+ const picture=grid.children.find(t=>t.children[0].textContent==="Energi og priser").children[1];
+ assert.equal(picture.children.find(el=>el.dataset.kind==="wall-prices").children[0].tag,"svg");
  grid.children.find(t=>t.children[0].textContent==="Energi og priser").onclick();
  assert.ok(gallery.hidden);
  assert.equal(f.calls.length,0);
