@@ -27,7 +27,7 @@ import {createPanelEventClient} from "./event-client.js?v=0.1.78";
 import {boardSwitchControls,boardSwitchCSS,manualBoardChoices} from "./board-switch.js?v=0.1.78";
 import {timeSwitchCSS,timeSwitchEditor,scheduleUpdate} from "./timeswitch.js?v=0.1.78";
 import {templatePicker,templatePickerCSS} from "./template-picker.js?v=0.1.78";
-import {studioCSS,studioWorkspace,studioStep,studioPlacement} from "./studio.js?v=0.1.78";
+import {studioCSS,studioShortcuts,studioWorkspace,studioStep,studioPlacement} from "./studio.js?v=0.1.78";
 import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.78";
 const EMPTY_NEWS=[];
 const hasOwn=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
@@ -2632,6 +2632,7 @@ const controlOverview=document.createElement("div");
 controlOverview.setAttribute("aria-live","polite");
 controlOverview.textContent="Hent skærme for at se status.";
 let overviewRows=null;
+let shortcuts;
 let targets=[],initialTargets=true,previewFrame=0,previewSignature="",sentSignature="",remoteEdit=null,remoteOriginal=null,templateGallery;
 const studioUser=this._hass.user.id,studioConnection=this._hass.connection;
 const showOverview=rows=>{
@@ -2682,9 +2683,21 @@ const queuePreview=()=>{
   });
 };
 const editStatus=document.createElement("output");editStatus.setAttribute("role","status");let cleanSignature;
+const fitButton=document.createElement("button");
+fitButton.type="button";
+let fitPortrait=true;
+fitButton.onclick=()=>{fitPortrait=!fitPortrait;fitLayoutPreview()};
 const fitLayoutPreview=()=>{
   const stage=live.shadowRoot.querySelector(".stage"),board=live.shadowRoot.querySelector(".board");
   if(!stage?.clientWidth||!layout.clientWidth)return;
+  const compactPortrait=e.dataset.compact==="true"&&stage.clientHeight>stage.clientWidth;
+  fitButton.hidden=!compactPortrait;
+  fitButton.textContent=fitPortrait?"Forstør":"Hele tavlen";
+  fitButton.setAttribute("aria-label",fitPortrait?"Forstør forhåndsvisning":"Vis hele tavlen");
+  const freeHeight=canvas.clientHeight-previewHeading.offsetHeight-cardLibrary.offsetHeight-36;
+  const bound=Math.max(100,Math.floor(freeHeight*stage.clientWidth/stage.clientHeight));
+  layout.style.maxWidth=compactPortrait&&fitPortrait?bound+"px":"960px";
+  layout.style.marginInline=compactPortrait?"auto":"";
   const scale=layout.clientWidth/stage.clientWidth;
   live.style.transform="translate("+(-board.offsetLeft*scale)+"px,"+(-board.offsetTop*scale)+"px) scale("+scale+")";
   const sameSize=stage.clientWidth===live.clientWidth&&stage.clientHeight===live.clientHeight;
@@ -2703,6 +2716,7 @@ const updateSelection=()=>{
   const row=pickedTarget(), editing=!!remoteEdit;
   templateGallery?.refresh();
   target.disabled=editing;
+  shortcuts?.refresh();
   simulatedSize.disabled=editing;
   updateTargets.disabled=editing;
   openTargetLog.disabled=!row?.online||openingTargetLog;
@@ -3047,6 +3061,7 @@ const openTab=name=>{
   }
   navSelect.value=name;
   workspace.section(name);
+  shortcuts?.select(name==="Layout"?"layout":name==="Skærme og profiler"?"screens":"");
   if(name==="Skærme og profiler")void controlActions.refresh();
   else {controlActions.closeGroups();privateGooglePanel?.clearPrivatePreview();}
   if(name==="Layout"&&templatePanel.open)templateGallery.refresh();
@@ -3109,9 +3124,30 @@ const studioMedia=this.mediaButton({
     return true;
   },
 });
-previewHeading.className="studio-preview-heading";previewHeading.append(testCards,studioMedia,dimensions);
+previewHeading.className="studio-preview-heading";previewHeading.append(testCards,studioMedia,fitButton,dimensions);
 canvas.append(previewHeading,cardLibrary,layout,placement.bar,placement.coordinates);
 body.append(canvas,panels);
+shortcuts=studioShortcuts({target,body,footer,go:id=>{
+  const screens=["screens","profiles","plan"].includes(id);
+  if(remoteEdit&&(screens||id==="design"))return;
+  openTab(screens?"Skærme og profiler":"Layout");
+  const panel={profiles:profileSettings,plan:scheduleSettings,design:templatePanel,
+    layers:layerPanel,properties:inspector,screens:controlPanel}[id];
+  if(id==="layout"){templatePanel.open=false;workspace.show("preview")}
+  if(panel){
+    if(!screens)workspace.show("controls");
+    panel.open=true;
+    if(id==="design"){
+      templateGallery.refresh();
+      const gallery=templateGallery.root.querySelector(".tl-library");
+      if(gallery.hidden)templateGallery.root.querySelector('button[aria-expanded]').click();
+    }
+    requestAnimationFrame(()=>{
+      if(panel.isConnected)(id==="design"?templateGallery.root.querySelector(".tl-library"):panel).scrollIntoView({block:"start"});
+    });
+  }
+  shortcuts.select(id);
+}});
 e.replaceChildren(header,body,footer);
 this.shadowRoot.append(e);
 this.boardSwitch?.refresh();
@@ -3120,6 +3156,7 @@ if(local){
   applyProfile({...this.cfg,...local.layout,camera0:local.camera0||"",camera1:local.camera1||""},false);
   target.replaceChildren(new Option((local.name||"Denne skærm")+" (her)",local.device));
   target.value=local.device;
+  shortcuts.refresh();
 }
 if(this.layoutResetMessage){
   profileStatus.textContent=this.layoutResetMessage;

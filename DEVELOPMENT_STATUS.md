@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.13 · Design 9 og 10 – Studio på desktop og mobil
+
+Work4 efter [0b2df64](https://github.com/Salvationdk/Tiny-liveboard/commit/0b2df6443f2012224ad3170695fff594f342aa51). [Studio 9 og 10](docs/design/04e13/README.md) med målskærme, lærred og egenskaber på desktop samt mobilnavigation og tilpasning af høj tavle. 38 lokale frontendtests bestod. Fysisk Live Remote udestår. Næste pakke er design 2, økonomi. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.
+
 ## 04e.12 · Design 8 – skærmkort og TimeSwitch
 
 Work4 efter [25b5d79](https://github.com/Salvationdk/Tiny-liveboard/commit/25b5d799f6cf68190895f071d073e6f4926206d9). [Design 8](docs/design/04e12/README.md) med skærmkort og navne på ugeplanens intervaller. Studio-test bestod på tre størrelser med offline skærm, dagsvalg og uden afsendt skift eller gemning. Ingen live-miniaturer. Næste pakke er Studio i design 9 og 10. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.

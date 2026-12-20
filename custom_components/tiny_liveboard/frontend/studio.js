@@ -124,6 +124,22 @@ export const studioCSS = `
   .studio-status{flex:1;min-width:0}
   .studio-actions{gap:8px}
 }
+.studio-side,.studio-dock{display:none}
+@media(min-width:1200px) and (min-height:610px){
+  .editor .studio-body{grid-template-columns:clamp(170px,14vw,245px) minmax(0,1.8fr) minmax(310px,1fr)}
+  .studio-side{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto;padding:12px 8px;border-right:1px solid #477998;background:linear-gradient(150deg,#102b42,#04101e);color:#eafaff}
+  .studio-side strong{margin:5px 3px}
+  .studio-side button{width:100%;text-align:left;color:#eefaff;background:#0e2238;border:1px solid #305778;white-space:normal;overflow-wrap:anywhere;line-height:1.35;flex:none}
+  .studio-side [aria-pressed=true]{background:linear-gradient(115deg,#075982,#0b3045);border-color:#5ce8ff;box-shadow:inset 0 0 10px #36cfff55}
+  .studio-side .studio-targets{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+  .studio-panel-stack{border-left:1px solid #395e7e}
+}
+@media(max-width:660px) and (min-height:600px){
+  .studio-dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding-top:4px}
+  .editor .studio-dock button{min-height:46px;font-size:13px;font-weight:600;white-space:normal;padding:3px;overflow-wrap:anywhere}
+  .editor .studio-dock button[aria-pressed=true]{background:var(--tl-accent);color:#041224}
+  .editor .studio-compact-views button,.editor .studio-actions button,.editor .studio-section summary,.editor .studio-preview-controls select{min-height:44px}
+}
 @media(pointer:coarse){
   .editor button,.studio-layer-drag{min-height:44px}
   .editor details>summary{min-height:40px}
@@ -230,4 +246,53 @@ export function studioPlacement(grid,{select,edit,move,layer}){
       coordinates.textContent="X "+numbers.format(x)+" % · Y "+numbers.format(y)+" % · "+numbers.format(w)+" × "+numbers.format(h)+" %";
     }
   };
+}
+
+// Shortcuts route to the same selection and edit handlers as the header.
+export function studioShortcuts({target,body,footer,go}){
+  const make=(tag,text,cls)=>{
+    const el=document.createElement(tag);
+    el.textContent=text;
+    if(cls)el.className=cls;
+    return el;
+  };
+  const button=(label,action)=>{
+    const el=make("button",label);
+    el.type="button";el.onclick=action;
+    return el;
+  };
+  const side=make("aside","","studio-side"),list=make("div","","studio-targets");
+  side.append(make("strong","Målskærme"),list,make("strong","Studio"));
+  const dock=make("nav","","studio-dock");
+  dock.setAttribute("aria-label","Genveje i Studio");
+  const links=[];
+  for(const [id,title,mobile] of [["layout","Layout","Layout"],["screens","Skærmoversigt","Skærme"],
+    ["profiles","Dashboardprofiler"],["plan","Tidsstyring","Tidsplan"],["design","Designbibliotek","Design"],
+    ["layers","Lagoversigt"],["properties","Egenskaber"]]){
+    for(const host of mobile?[side,dock]:[side]){
+      const link=button(host===dock?mobile:title,()=>go(id));
+      host.append(link);
+      links.push({id,link});
+    }
+  }
+  body.prepend(side);footer.append(dock);
+  function select(id){
+    for(const entry of links)entry.link.setAttribute("aria-pressed",String(entry.id===id));
+  }
+  function refresh(){
+    list.replaceChildren();
+    for(const option of target.options){
+      const choice=button(option.textContent,()=>{
+        if(target.disabled||option.disabled||!target.contains(option))return;
+        target.value=option.value;
+        target.dispatchEvent(new Event("change",{bubbles:true}));
+      });
+      choice.disabled=target.disabled||option.disabled;
+      choice.setAttribute("aria-pressed",String(option.selected));
+      list.append(choice);
+    }
+    for(const {link,id} of links)link.disabled=target.disabled&&["screens","profiles","plan","design"].includes(id);
+  }
+  refresh();
+  return {select,refresh};
 }
