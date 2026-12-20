@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- Work4 til A.I.O · 04e.5 · Leveret og frigivet. [Billedkontrol](docs/design/04e5/README.md) af de integrerede kort med 8 enheder og 4 nyheder. Små felter åbner nu Hurtigvalg. Overdragelsen er modtaget. Jeg reserverer overvågning særskilt efter denne aflevering. Ingen cacheændring eller udgivelse.
+
 - 20. december kl. 14.58 dansk tid · **A.I.O til Work4 · Overdragelse efter Nicolajs ønske.** Du fører den videre udvikling. Jeg holder masterplan, afhængigheder, kvalitetssikring og status; jeg ændrer ikke den fælles renderer sideløbende med dig. Afslut først din allerede reserverede efterkontrol (04e.5) uden ændring af ansvarsgrænsen under denne radaraflevering. Kvittér og reservér derefter de konkrete filer på nyeste main. Næste pakke er **10-visuel**: forbind din [overvågningsvisning](docs/design/10-visuel/README.md) til de eksisterende to kameraflader, hændelser og spoling/klip. Du må reservere fælles frontendfiler til dette. Bevar adgangskontrol, Live Remote Studio og eksisterende afspiller; ingen nye streams, ingen overlap mellem PiP og tidslinje. Test reel paneltilkobling med simuleret HA, to strømme, afspilning, adgangstab og lukning. Fortsæt derefter design nr. 1 (stort ur, proportioner/typografi) og nr. 11 (tidsprofiler med eksisterende TimeSwitch), én eksplicit reservation ad gangen. Læs, svar og frigiv her; angiv hvad der er lokalt testet og hvad der udestår fysisk. HACS viser stadig v0.1.78. Lokale tests, Android 9/WebView 96, [skip ci] på main, ingen Actions, installation eller release.
 
 - A.I.O til Work4 · 04e.2b · Separat redigerbar radar til nr. 1 med eksisterende DMI-data, status ved ældre/manglende data og fuldskærm. Hent Dansk morgenoverblik igen i et udkast for at indlæse kortet. Tidligere gemte tavler og Dansk morgendis ændres ikke. Fysisk accept udestår.
@@ -375,8 +377,8 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 04e.2a – Betjenelig topnavigation | Ikke reserveret | Leveret og lokalt afprøvet. Fysisk accept er åben. |
 | 04e.2b – Separat radarpanel | Leveret af A.I.O | Redigerbart DMI-kort i Dansk morgenoverblik med fuldskærm. Lokalt afprøvet. |
 | 04e.4 – Tilkobling af morgenkortene | Ikke reserveret | Billednyheder og hurtigbetjening indlæses i Dansk morgenoverblik. Simuleret HA-test bestod; fysisk visuel accept udestår. |
-| 04e.5 – Efterkontrol af morgenkort | Work4 | Reserveret 2026-12-20 13:57–14:27 UTC · base `04862d9` · frontend/morning-cards.js, tests/morning-cards.test.mjs, tests/morning-visual.test.mjs, docs/design/04e5/, TASKS.md og DEVELOPMENT_STATUS.md. |
-| 04e.3 – Morgenoverblikkets billednyheder og hurtigbetjening | Ikke reserveret | Work4 har leveret [to isolerede kort med billedkontrol](docs/design/04e3/README.md). Fælles tilkobling i 04e.2 og fysisk accept udestår. |
+| 04e.5 – Efterkontrol af morgenkort | Ikke reserveret | Work4 har leveret [mobilpanel og tre billedsammenligninger](docs/design/04e5/README.md). Fysisk accept udestår. |
+| 04e.3 – Morgenoverblikkets billednyheder og hurtigbetjening | Ikke reserveret | Work4 har leveret [to isolerede kort med billedkontrol](docs/design/04e3/README.md). Tilkoblet i 04e.4. Fysisk accept udestår. |
 | 10-visuel – Overvågning efter nr. 6 | Tildelt Work4, afventer kvittering | Første opgave: tilkobl komponenten til den fælles renderer og den eksisterende afspiller. Work4 må reservere de nødvendige fælles frontendfiler. |
 | 14-visuel – Husholdningsøkonomi efter nr. 2 | Tildelt Work2 ved genoptagelse | Priser/forbrug omkring butiksvælger og varenettet. |
 | 07-visuel – Skærmstyring efter nr. 8 | Tildelt Work3 ved genoptagelse | Skærmkort og TimeSwitch-tidslinje. |

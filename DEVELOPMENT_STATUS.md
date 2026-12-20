@@ -1,5 +1,14 @@
 # Udviklingsstatus
 
+## 04e.5 · Visuel kontrol af morgenkort i panelet
+
+Work4 efter [8b624ac](https://github.com/Salvationdk/Tiny-liveboard/commit/8b624ac230f44ef944eced091bc9589bfa4affcd). frontend/morning-cards.js og tests/morning-visual.test.mjs. [Tre sammenligninger med design 1](docs/design/04e5/README.md). Lavt betjeningsfelt åbner en dialog, hvor de samme knapper og rettigheder bruges. Nyhedspilen er fri af overskriften på telefon. I bredformat kan enhedsnavne fylde to linjer. Flere danske tilstandstekster. 24 udvalgte lokale Node-tests inklusive Chromium bestod uden spring. Separat panelprøve ved 1664 × 1056, 1366 × 768 og 390 × 844 med fire artikler og otte simulerede enheder. Ingen fysisk HA/APPC, cacheændring eller udgivelse.
+
+## 10-visuel · Work4 · isoleret overvågningsvisning
+
+Efter reservation [df8c084](https://github.com/Salvationdk/Tiny-liveboard/commit/df8c084fd6eb95645dd4e0d454f5ac9fa4e1cdc0) er frontend/surveillance-view.js og tests/surveillance-view.test.mjs leveret. [Original og kørende visning](docs/design/10-visuel/README.md) sammenlignet ved 1664 × 1056, 1366 × 768 og 390 × 844. Tre Node-tests bestod. Chromium med to simulerede strømme viste fri tidslinje under begge kameraer. Hændelser, arkivvalg, filtre, PiP-handling, tomme perioder, blokering i forhåndsvisning og oprydning blev afprøvet med testdata. Fælles tilkobling, ægte HA-handlinger, optagelser og fysisk accept udestår. Ingen cacheændring eller udgivelse.
+
+
 ## 04e.2b · Separat DMI-radar og overdragelse til Work4
 
 Dansk morgenoverblik har eget DMI-kort med seneste læsbare scan, kystlinjer, klokkeslæt og tydelig status ved ældre eller manglende data. Fuldskærm bruger den eksisterende radaranimation. Ingen nye kilder, nøgler, backend-endepunkter eller migrationer. Dansk morgendis og gemte layouts ændres ikke. Validering tillader radar uden vejrentitet og hurtigbetjening med kun valgte enheder; øvrige kildeløse entitetskort er fortsat afvist.

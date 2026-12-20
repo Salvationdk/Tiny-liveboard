@@ -23,7 +23,7 @@ export function quickAction(widget,hass,preview){
 const css=`
 :host{display:block;width:100%;height:100%;min-width:0;color:#f2fbff;font:14px/1.18 system-ui,sans-serif}
 *{box-sizing:border-box}
-section{height:100%;display:flex;flex-direction:column;overflow:hidden;border:1px solid #3c96be;border-radius:14px;padding:0 9px 8px;background:linear-gradient(110deg,#061522,#0b2539 55%,#05131f);box-shadow:inset 0 0 17px #119cd342}
+section{height:100%;display:flex;flex-direction:column;overflow:hidden;border:1px solid #3c96be;border-radius:14px;padding:0 9px 8px;background:linear-gradient(110deg,#061522,#0b2539 55%,#05131f);box-shadow:inset 0 0 17px #119cd342,inset 0 1px 3px #79e1ff80}
 header{display:flex;align-items:center;gap:8px;min-height:20%;max-height:42px;font-size:1.16em;font-weight:600;border-bottom:1px solid #387590;margin-bottom:5px}
 ha-icon{--mdc-icon-size:1.43em;flex:none}
 button{color:inherit;background:none;border:0;text-align:left;padding:0;cursor:pointer;font:inherit;min-width:0}
@@ -38,7 +38,7 @@ b,span,small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:
 b{font-size:1.27em;line-height:1.12}
 span{-webkit-line-clamp:3}
 small{font-size:.84em;-webkit-line-clamp:1;color:#c6dfea}
-.lead small{margin-top:auto;min-height:26px;padding-right:98px;line-height:26px}
+.lead small{margin-top:auto;min-height:26px;padding-right:108px;line-height:26px}
 nav{display:flex;align-items:center;position:absolute;bottom:0;right:0;border-radius:14px;background:#082339;box-shadow:0 0 10px #22c5ff57}
 nav button{text-align:center;width:34px;height:32px;font-size:1.5em}
 aside{width:34%;display:grid;grid-auto-rows:minmax(0,1fr);gap:4px;border-left:1px solid #366785;padding-left:7px}
@@ -59,10 +59,32 @@ aside span{-webkit-line-clamp:2}
 .compact .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .compact nav button{width:40px;height:38px}
 .compact .lead small{padding-right:110px;min-height:38px}
-.short .grid{font-size:12px;gap:3px}
-.short .grid button{gap:3px}
+.short .grid,.medium .grid{font-size:12px;gap:3px}
+.short .grid button,.medium .grid button{gap:3px}
 .short .lead b{font-size:1.09em}
 .short aside button:nth-child(3){display:none}
+.grid span{-webkit-line-clamp:2;line-height:1.13}
+.grid button.on ha-icon{filter:drop-shadow(0 0 5px #93f6ff)}
+.tiny{padding:4px;font-size:13px}
+.tiny header,.tiny aside,.tiny .summary,.tiny small{display:none}
+.tiny .lead{gap:5px;align-items:center}
+.tiny .paged .lead{width:calc(100% - 44px)}
+.tiny .lead img{width:30%;max-width:65px}
+.tiny .copy{justify-content:center}
+.tiny .lead b{font-size:13px;-webkit-line-clamp:3}
+.tiny nav{top:0;width:42px;border-radius:8px;box-shadow:none}
+.tiny nav button:first-child{display:none}
+.tiny nav button:last-child{width:100%;height:100%;font-size:24px}
+.launch{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;background:linear-gradient(120deg,#094872,#083539);border-radius:9px;font-weight:600}
+.launch[hidden]{display:none}
+dialog{box-sizing:border-box;width:min(460px,94vw);max-height:92vh;padding:12px;border:1px solid #56d9ff;border-radius:14px;color:#effaff;background:#051829;font:15px/1.2 system-ui}
+dialog::backdrop{background:#010a18c9}
+dialog header{justify-content:space-between;margin-bottom:10px;min-height:48px}
+dialog header button{width:44px;height:44px;font-size:25px;text-align:center}
+dialog .grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(66px,auto);gap:7px}
+dialog .grid small{font-size:14px}
+dialog .grid button{min-height:64px}
+dialog .grid ha-icon{--mdc-icon-size:24px}
 `;
 function el(tag,text,cls){
   const node=document.createElement(tag);
@@ -83,12 +105,35 @@ function frame(host,title,symbol,grid=false){
   section.append(header,body);
   root.append(el("style",css),section);
   host.append(shell);
+  let dialog,launch;
+  if(grid){
+    launch=el("button",null,"launch");
+    launch.type="button";launch.hidden=true;
+    launch.append(icon("mdi:gesture-tap-button"),"Hurtigvalg ›");
+    launch.setAttribute("aria-haspopup","dialog");
+    dialog=el("dialog");
+    dialog.setAttribute("aria-label","Hurtigbetjening");
+    const top=el("header","Hurtigbetjening"),close=el("button","×");
+    close.type="button";close.setAttribute("aria-label","Luk hurtigvalg");
+    close.onclick=()=>dialog.close();
+    launch.onclick=()=>{if(!dialog.open)dialog.showModal()};
+    top.append(close);dialog.append(top);section.append(launch);root.append(dialog);
+  }
   const observer=new ResizeObserver(([entry])=>{
+    const {width,height}=entry.contentRect;
+    const tiny=grid?height<126||(width<410&&height<234):height<119||width<300;
+    section.classList.toggle("medium",grid&&width<490);
+    section.classList.toggle("tiny",tiny);
+    if(grid&&launch.hidden===tiny){
+      if(dialog.open)dialog.close();
+      launch.hidden=!tiny;
+      (tiny?dialog:section).append(body);
+    }
     section.classList.toggle("compact",entry.contentRect.width<(grid?410:525));
     section.classList.toggle("short",entry.contentRect.height<166);
   });
   observer.observe(shell);
-  return {body,destroy(){observer.disconnect();shell.remove()}};
+  return {body,destroy(){observer.disconnect();if(dialog?.open)dialog.close();shell.remove()}};
 }
 function story(item,lead,open,zone){
   const button=el("button",null,lead?"lead":"");
@@ -125,6 +170,7 @@ export function mountMorningNews(host){
     article.append(story(items[index],true,open,zone));
     body.append(article);
     if(items.length===1)return;
+    article.className="paged";
     const nav=el("nav"),aside=el("aside");
     for(const dir of [-1,1]){
       const button=el("button",dir<0?"‹":"›");
@@ -152,6 +198,11 @@ export function mountMorningNews(host){
   }};
 }
 
+const states=new Map(Object.entries({
+  on:"Tændt",off:"Slukket",closed:"Lukket",open:"Åben",opening:"Åbner",closing:"Lukker",
+  disarmed:"Frakoblet",armed_home:"Hjemme",armed_away:"Ude",armed_night:"Nat",triggered:"Alarm",
+  playing:"Afspiller",paused:"På pause",idle:"Inaktiv",heat:"Varme",cool:"Køling",auto:"Auto"
+}));
 const icons={light:"lightbulb-outline",switch:"power",fan:"fan",climate:"thermometer",sensor:"flash",
   media_player:"television",cover:"garage",alarm_control_panel:"shield-check-outline"};
 export function mountMorningControls(host){
@@ -178,10 +229,10 @@ export function mountMorningControls(host){
       const label=el("div");
       label.style.minWidth="0";
       const text=offline?"Utilgængelig":busy.has(id)?"Sender…":failed.has(id)?"Fejl – prøv igen":
-        value==="on"?"Tændt":value==="off"?"Slukket":value+" "+(state.attributes?.unit_of_measurement||"");
+        (domain!=="sensor"&&states.get(value))||[value,state.attributes?.unit_of_measurement].filter(Boolean).join(" ");
       label.append(el("span",name),el("small",text));
       btn.title=name+" · "+text+(action?"":" · Kun visning");
-      btn.append(icon(state?.attributes?.icon||"mdi:"+(icons[domain]||"gesture-tap-button")),label);
+      btn.append(icon(state?.attributes?.icon||(state?.attributes?.device_class==="temperature"?"mdi:thermometer":"mdi:"+(icons[domain]||"gesture-tap-button"))),label);
       btn.onclick=async()=>{
         const args=quickAction(w,current.hass,current.preview);
         if(!args||busy.has(id)||disposed||!body.contains(btn))return;
