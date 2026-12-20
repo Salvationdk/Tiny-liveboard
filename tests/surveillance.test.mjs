@@ -105,7 +105,7 @@ test("wall panel reuses two moving streams for PiP, reconnect, rewind, events an
           return {image:thumb.toDataURL("image/jpeg")};
         }
         if(msg.action==="clip")return {file:"saved.mp4"};
-        if(msg.type==="tiny_liveboard/rewind")return {now,items:rows,markers:[86400,3601,39,17,16,10].map(age=>({time:now-age}))};
+        if(msg.type==="tiny_liveboard/rewind")return {now,items:rows,markers:[86400,3601,39,17,16,10].map(age=>({time:now-age,person:age===17}))};
         if(msg.action==="resolve")return {url:recording};
         return [];
       }};
@@ -148,6 +148,18 @@ test("wall panel reuses two moving streams for PiP, reconnect, rewind, events an
     await image.decode();
     return [image.naturalWidth,image.naturalHeight,getComputedStyle(image).objectFit];
   }),[90,160,"contain"]);
+  const track=center.locator(".track");
+  const controls=center.locator(".tools");
+  assert.match(await center.locator(".legend").innerText(),/Optagelse.*Bevægelse.*Person/s);
+  await center.locator(".filters").getByRole("button",{name:"Person",exact:true}).click();
+  assert.equal(await center.locator(".entry").count(),1);
+  assert.equal(await track.locator(".person").count(),1);
+  assert.equal(await track.locator(".event").count(),0);
+  assert.equal(await track.locator(".coverage").count(),5);
+  assert.match(await center.locator(".entry time").getAttribute("datetime"),/^20/);
+  await center.locator(".filters").getByRole("button",{name:"Alle",exact:true}).click();
+  await track.locator(".position-chip").waitFor();
+  assert.equal(await controls.getByRole("group",{name:"Afspilningshastighed"}).getByRole("button").count(),4);
   const tag=center.locator(".camera>.tag");
   await center.locator(".record").waitFor();
   assert.match(await tag.innerText(),/Live/);

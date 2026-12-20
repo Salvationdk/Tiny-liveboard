@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.28 · Overvågningens tidslinje og betjening
+
+24-timerslinjen viser spoleposition og en forklaring til de faktiske spor. Hændelsesfilteret styrer både sidepanelet og markørerne, uden at skjule videodækningen. Afspilning, hastighed og handlinger har hver sin gruppe; på mobil kan rækken rulles. Kamera og billed-i-billed ligger stadig over tidslinjen. Ingen nye kilder, klassifikationer eller rettigheder. [Tre skærmbilleder](docs/design/04e28/README.md). 226 lokale JavaScript-tests bestod uden spring, og statisk kontrol fandt ingen fejl. Ingen GitHub Actions, fysisk prøve eller release.
+
 ## 04e.27 · Tilbud og Energi med faktisk opsummering
 
 Tilbud og Energi har nu tre felter på bred skærm: priser og brændstof, varekort og husholdningsoversigt. Oversigten følger aktiv butik/kategori, tæller kun viste tilbud med indlæste billeder og genbruger de allerede tilgængelige prisdata. Den udelader oplysninger fra skjulte priskort. Prislinjen bruger kildens virkelige måletidspunkter; billeder beskæres ikke. Ingen beregnede rabatter, fiktivt forbrug, nye kilder eller ændrede medierettigheder. 226 lokale JavaScript-tests uden spring, statik 0. [Tre testbilleder](docs/design/04e27/README.md). Ingen GitHub Actions, fysisk prøve eller HACS-release.

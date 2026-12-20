@@ -19,7 +19,7 @@ export function neighboringEvent(events,t,step){
 const css=`
 :host{display:block;width:100%;height:100%;min-height:0;pointer-events:none;color:#f1f8ff;font:clamp(12px,1vw,17px)/1.2 system-ui,sans-serif}
 *{box-sizing:border-box}
-section{height:100%;display:grid;grid-template-columns:minmax(0,69fr) minmax(0,31fr);grid-template-rows:9% minmax(0,1fr) clamp(144px,23%,210px) clamp(76px,12%,124px);gap:8px;padding:8px}
+section{height:100%;display:grid;grid-template-columns:minmax(0,69fr) minmax(0,31fr);grid-template-rows:9% minmax(0,1fr) clamp(134px,20%,175px) clamp(72px,11%,108px);gap:8px;padding:8px}
 header,footer,.line,aside,.camera{background:linear-gradient(120deg,#061629,#020c19);border:1px solid #32658d;border-radius:14px;box-shadow:inset 0 0 17px #1e82c126;overflow:hidden;pointer-events:auto}
 header,footer,.line{grid-column:1/-1}
 header,footer,.row,nav,.tools,.strip,.tabs{display:flex;align-items:center;gap:7px}
@@ -38,7 +38,8 @@ button{color:inherit;background:linear-gradient(#0b243f,#031123);font:inherit;bo
 button:disabled{opacity:.76;color:#bfd0de;border-color:#264254;cursor:default}
 button:focus-visible,input:focus-visible{outline:2px solid #55efff;outline-offset:-2px}
 button[aria-pressed=true]{background:linear-gradient(#208cef,#034585);border-color:#85eaff;box-shadow:inset 0 0 9px #41caff}
-aside{display:flex;flex-direction:column;padding:6px;min-height:0}
+aside{display:flex;flex-direction:column;padding:8px;min-height:0}
+.list>p{margin:12px 6px;color:#bcdaee}
 .tabs,.filters{overflow:auto;flex:none}
 .tabs button,.filters button{flex:1;padding:4px}
 .filters{display:flex;gap:3px;margin:6px 0}
@@ -46,20 +47,34 @@ aside{display:flex;flex-direction:column;padding:6px;min-height:0}
 .list{overflow:auto;min-height:0;scrollbar-color:#4099cf #071423}
 .entry{display:flex;width:100%;gap:10px;align-items:center;text-align:left;border:0;border-bottom:1px solid #285176;border-radius:0;background:none;min-height:66px;white-space:normal}
 .entry small{display:block;color:#a6cde8;margin-top:3px}
+.entry-info{min-width:0;flex:1}
+.entry-info time{font-weight:650;font-variant-numeric:tabular-nums}
+.entry-info .event-name{color:#ffe0a0}
+.entry-info .event-person{color:#ffaaa8}
+.entry-info .source{display:inline-block;max-width:100%;padding:2px 6px;border-radius:12px;background:#102d45;overflow-wrap:anywhere}
 .thumb{flex:none;height:clamp(52px,6vh,83px);aspect-ratio:16/9;object-fit:contain;object-position:center;border:1px solid #4686ae;border-radius:7px;background:#0a2133;display:grid;place-items:center}
 .line{padding:7px 14px;display:grid;grid-template-rows:auto 1fr auto}
 .row{flex-wrap:wrap}
 output{color:#8fddff;margin-left:auto}
-.track{position:relative;margin:0 9px;min-height:43px;align-self:center}
+.track{position:relative;margin:0 9px;min-height:49px;align-self:center}
+.legend{display:flex;flex-wrap:wrap;gap:4px 11px;color:#c7e9ff;font-size:.84em}
+.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:var(--swatch)}
+.legend .has-video{--swatch:#168bd2}.legend .has-motion{--swatch:#ffbc37}.legend .has-person{--swatch:#ff5346}
+.position-chip{position:absolute;top:15px;left:var(--position,100%);transform:translateX(-50%);border-radius:8px;padding:1px 5px;
+  background:#d8f6ff;color:#081529;font-weight:700;font-size:.82em;pointer-events:none;font-variant-numeric:tabular-nums}
 .hours{display:flex;justify-content:space-between;font-size:1em;font-variant-numeric:tabular-nums;color:#c7e9ff}
-.rail{position:absolute;top:57%;width:100%;height:14px;border:1px solid #3694ca;border-radius:8px;overflow:hidden;background:#020919}
+.rail{position:absolute;top:76%;width:100%;height:14px;border:1px solid #3694ca;border-radius:8px;overflow:hidden;background:#020919}
 .rail i{position:absolute;height:100%;background:#168bd2;min-width:2px}
 .rail .event{width:3px;background:#ffbc37;box-shadow:0 0 5px #ffbc37}
-.rail .person{background:#ff5346}
-input{position:absolute;margin:0;top:57%;transform:translateY(calc(-50% + 7px));width:100%;height:35px;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer}
+.rail .person{background:#ff5346;box-shadow:0 0 5px #ff5346}
+input{position:absolute;margin:0;top:76%;transform:translateY(calc(-50% + 7px));width:100%;height:35px;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer}
 input::-webkit-slider-thumb{-webkit-appearance:none;width:7px;height:29px;background:white;border-radius:6px;box-shadow:0 0 9px #00d9ff}
-.tools{overflow:auto;padding:3px;justify-content:space-between}
-.tools button{min-height:42px;flex:auto;white-space:nowrap;font-size:1.04em;font-weight:600}
+.tools{overflow:auto;padding:3px;overscroll-behavior-x:contain}
+.tools button{min-height:38px;flex:1 0 auto;white-space:nowrap;font-weight:600}
+.tool-group{flex:1 0 auto;min-width:0;display:flex;align-items:center;gap:5px}
+.tool-group+.tool-group{border-left:1px solid #32658d;padding-left:7px}
+.speed-label{color:#b4d8ee;font-size:.82em}
+.play-button:not(:disabled),.live-button:not(:disabled){background:linear-gradient(#147dd5,#06477e);border-color:#76d8ff}
 .camera>.tag[data-live=true]::before{content:"● ";color:#50fcb5}
 .camera>.tag{max-width:calc(100% - 126px)}
 .narrow .camera>.tag{max-width:calc(100% - 102px)}
@@ -76,7 +91,9 @@ footer{padding:5px 12px}
 header strong{font-size:1.2em}
 .narrow header time{font-size:1.4em}
 .narrow .line{grid-row:3;padding:4px 8px}
-.narrow .row{gap:2px}
+.narrow .row{gap:2px 7px}
+.narrow .legend{order:1;flex-basis:100%}
+.narrow .speed-label{display:none}
 .narrow aside{grid-row:4}
 .narrow .extra,.narrow .date,.narrow .period{display:none}
 .narrow .tag{padding:4px;top:3px;left:3px;max-width:89%}
@@ -106,8 +123,8 @@ export function mountSurveillance(host,actions={}){
     <header><div><strong>Tiny LiveBoard</strong><small>OVERVÅGNING</small></div><time></time><span class="date"></span><span class="extra"></span></header>
     <div class="camera"><span class="tag"></span><span class="record">● Optager</span><div class="pip"><button class="tag" type="button"></button></div></div>
     <aside><div class="tabs"></div><div class="filters"></div><div class="list"></div></aside>
-    <div class="line"><div class="row"><b>24-timers tidslinje</b><span class="period"></span><output aria-live="polite"></output></div>
-    <div class="track"><div class="hours"></div><div class="rail"></div><input type="range" step="1" aria-label="Tidspunkt i optagelser"></div>
+    <div class="line"><div class="row"><b>24-timers tidslinje</b><span class="period"></span><div class="legend"></div><output aria-live="polite"></output></div>
+    <div class="track"><div class="hours"></div><div class="rail"></div><span class="position-chip" aria-hidden="true"></span><input type="range" step="1" aria-label="Tidspunkt i optagelser"></div>
     <nav class="tools" aria-label="Afspilning"></nav></div>
     <footer><b>Arkiv <small></small></b><div class="strip"></div></footer>
   </section>`;
@@ -138,7 +155,15 @@ export function mountSurveillance(host,actions={}){
     if(!item){status.textContent="Ingen optagelse her";return}
     void run("seek",item,t-item.modified);
   }
-  range.oninput=()=>{drag=true;status.textContent=stamp(+range.value)};
+  function showPosition(){
+    const t=+range.value,pct=100*(t-model.start)/DAY;
+    const chip=q(".position-chip");
+    chip.hidden=range.disabled;
+    chip.style.setProperty("--position",Math.max(4,Math.min(96,pct))+"%");
+    chip.textContent=stamp(t);
+    range.setAttribute("aria-valuetext",date.format(t*1000)+" "+stamp(t));
+  }
+  range.oninput=()=>{drag=true;status.textContent="";showPosition()};
   range.onchange=()=>{drag=false;seek(+range.value)};
   range.onblur=range.onpointercancel=()=>{drag=false};
   const events=()=>model.markers.filter(m=>filter==="Alle"||(filter==="Person"?m.person===true:m.person!==true));
@@ -188,7 +213,7 @@ export function mountSurveillance(host,actions={}){
     },true,tab===label)));
     q(".filters").hidden=tab!=="Hændelser";
     q(".filters").replaceChildren(...["Alle","Person","Bevægelse"].map(label=>button(label,()=>{
-      filter=label;panel();tools();
+      filter=label;panel();paintTrack();tools();
     },true,filter===label)));
     const list=q(".list");
     for(const el of list.querySelectorAll(".thumb")){
@@ -199,9 +224,12 @@ export function mountSurveillance(host,actions={}){
       const event=tab==="Hændelser",t=event?row.time:Math.max(row.modified,model.start);
       const b=button("",()=>seek(t),allowed("seek"));
       b.className="entry";
-      const label=node("div",stamp(t)+" · "+date.format(t*1000));
-      label.append(node("small",event?(row.person===true?"Person registreret":"Bevægelse"):Math.round(row.duration)+" sek."));
-      label.append(node("small",state.name));
+      const label=node("div",null,"entry-info");
+      const time=node("time",stamp(t)+" · "+date.format(t*1000));
+      time.dateTime=new Date(t*1000).toISOString();
+      label.append(time,node("small",event?(row.person===true?"Person registreret":"Bevægelse"):
+        Math.round(row.duration)+" sek.",event?(row.person===true?"event-person":"event-name"):null));
+      if(state.name)label.append(node("small",state.name,"source"));
       b.append(preview(event?model.at(t):row),label);
       return b;
     });
@@ -221,16 +249,22 @@ export function mountSurveillance(host,actions={}){
       return button(label,()=>seek(m.time),!!m&&allowed("seek"));
     };
     const cmd=(key,label,...args)=>button(label,()=>run(key,...args),allowed(key));
-    controls.replaceChildren(jump(-1,"‹ Forrige"),cmd("skip","−10 s",-10),
-      cmd("pause",state.paused?"▶ Afspil":"Ⅱ Pause"),cmd("skip","+10 s",10),jump(1,"Næste ›"),
-      ...[.5,1,2,4].map(v=>button(v+"×",()=>run("speed",v),allowed("speed"),state.speed===v)),
-      cmd("snapshot","Snapshot"),cmd("clip","Gem klip"),cmd("live","Live"));
+    const playback=node("div",null,"tool-group"),speed=node("div",null,"tool-group"),other=node("div",null,"tool-group");
+    const play=cmd("pause",state.paused?"▶ Afspil":"Ⅱ Pause"),live=cmd("live","Live");
+    play.className="play-button";live.className="live-button";
+    playback.append(jump(-1,"‹ Forrige"),cmd("skip","−10 s",-10),play,cmd("skip","+10 s",10),jump(1,"Næste ›"));
+    speed.setAttribute("role","group");speed.setAttribute("aria-label","Afspilningshastighed");
+    speed.append(node("span","Hastighed","speed-label"),...[.5,1,2,4].map(v=>button(v+"×",()=>run("speed",v),allowed("speed"),state.speed===v)));
+    other.append(cmd("snapshot","Snapshot"),cmd("clip","Gem klip"),live);
+    controls.replaceChildren(playback,speed,other);
   }
-  function timeline(){
-    const {start,end,items,markers}=model;
-    q(".period").textContent=date.format(start*1000)+" "+stamp(start)+" – "+date.format(end*1000)+" "+stamp(end);
-    const count=section.classList.contains("narrow")?6:12;
-    q(".hours").replaceChildren(...Array.from({length:count+1},(_,i)=>node("span",stamp(start+DAY*i/count))));
+  function paintTrack(){
+    const {start,end,items}=model,markers=events();
+    const legend=[];
+    if(items.length)legend.push(node("span","Optagelse","has-video"));
+    if(markers.some(m=>m.person!==true))legend.push(node("span","Bevægelse","has-motion"));
+    if(markers.some(m=>m.person===true))legend.push(node("span","Person","has-person"));
+    q(".legend").replaceChildren(...legend);
     const rail=q(".rail");
     rail.replaceChildren();
     function mark(t,width,cls){
@@ -243,6 +277,13 @@ export function mountSurveillance(host,actions={}){
       mark(from,(to-from)*100/DAY+"%","coverage");
     }
     for(const m of markers)mark(m.time,"3px",m.person===true?"person":"event");
+  }
+  function timeline(){
+    const {start,end,items}=model;
+    q(".period").textContent=date.format(start*1000)+" "+stamp(start)+" – "+date.format(end*1000)+" "+stamp(end);
+    const count=section.classList.contains("narrow")?6:12;
+    q(".hours").replaceChildren(...Array.from({length:count+1},(_,i)=>node("span",stamp(start+DAY*i/count))));
+    paintTrack();
     range.min=start;range.max=end;
     range.disabled=!items.length||!allowed("seek");
     const strip=q(".strip");
@@ -302,7 +343,7 @@ export function mountSurveillance(host,actions={}){
     q(".pip button").disabled=!allowed("swap");
     q(".pip button").onclick=()=>run("swap");
     if(!drag)range.value=Number.isFinite(next.position)?next.position:model.end;
-    range.setAttribute("aria-valuetext",stamp(+range.value));
+    showPosition();
     tools();resize();
   }
   return {update,destroy(){closed=true;previews?.disconnect();pending.clear();cache.clear();observer.disconnect();shell.remove()}};
