@@ -1329,6 +1329,21 @@ export const wallCSS = morningNavigationCSS + `
 .wall-tile-body .wall-product-image{grid-column:1;grid-row:1;width:38px;height:36px}
 .wall-tile-body .wall-offer-product{grid-column:2;grid-row:1}
 .wall-tile-body .wall-offer-row b{grid-column:3;grid-row:1}
+.wall-tile-body.morning-offer-shelf .wall-offer-grid{display:grid;grid-template-columns:repeat(4,minmax(74px,1fr));gap:5px;overflow:auto;overscroll-behavior-x:contain}
+.wall-tile-body.morning-offer-shelf .wall-offer-row{display:flex;flex-direction:column;align-items:stretch;min-width:0;gap:3px;padding:4px;
+  border:1px solid #447393;border-radius:8px;background:linear-gradient(145deg,#183d59,#0b2238);color:#eff9ff}
+.morning-offer-shelf .wall-offer-product{display:grid;gap:2px;margin:0;text-align:center;min-width:0}
+.morning-offer-shelf .wall-offer-brand{font-size:.77em;justify-content:center;line-height:1.13}
+.morning-offer-shelf .wall-offer-brand img{max-width:16px;max-height:13px;object-fit:contain}
+.wall-tile-body.morning-offer-shelf .wall-product-image{order:-1;width:100%;height:clamp(39px,5.8vh,67px);object-fit:contain;
+  border-radius:5px;background:#f0f3f7}
+.wall-tile-body.morning-offer-shelf .wall-offer-product strong{display:block;max-height:3em;font-size:.81em;line-height:1.13;overflow-wrap:anywhere}
+.morning-offer-shelf .wall-offer-dates{font-size:.65em;color:#bbd7e8;line-height:1.12}
+.morning-offer-shelf .wall-offer-row>b{align-self:center;padding:2px 6px;border-radius:11px;background:#b40e36;color:white;
+  font-size:.85em;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:auto}
+.morning-offer-pages:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px;font-size:.83em}
+.morning-offer-pages button{padding:1px 9px;min-height:27px}
+.morning-offer-pages button:disabled{opacity:.5}
 .wall-tile-body .wall-offer-brand{margin-bottom:1px}
 .wall-tile-body .wall-offer-brand img{width:24px;height:11px}
 .wall-offer-dates{color:#b1ccdf}

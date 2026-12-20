@@ -44,9 +44,22 @@ export function activeOffer(item,today) {
 
 export function shopContent(root,board,widget,expanded,openOffers,onSnapshot) {
   let query="",category="",selection="all",sortMode="default",limit=48;
+  const compact=!expanded&&board.cfg?.widgets?.some(w=>w?.kind==="wall-status"&&w.wallNavigation===true&&
+    !w.hidden&&!w.removed&&board.scheduledVisible(w));
+  const pageSize=4;
+  let page=0;
+  if(compact)root.classList.add("morning-offer-shelf");
   const results=new Map(),failedImages=new Set(),pending=new Set(),statuses=new Map();
   const tabs=el("div","","wall-store-tabs"),cards=el("div","","wall-offer-grid"),message=el("p","","wall-muted");
   const sourceStatus=el("p","","wall-muted");sourceStatus.setAttribute("role","status");
+  const paging=el("nav","","morning-offer-pages"),pageLabel=el("span");
+  paging.setAttribute("aria-label","Bladr i tilbud");
+  pageLabel.setAttribute("aria-live","polite");
+  const prevPage=button("‹",()=>{if(page>0){page--;cards.scrollLeft=0;paint()}});
+  const nextPage=button("›",()=>{page++;cards.scrollLeft=0;paint()});
+  prevPage.setAttribute("aria-label","Forrige tilbud");
+  nextPage.setAttribute("aria-label","Næste tilbud");
+  paging.hidden=true;paging.append(prevPage,pageLabel,nextPage);
   const filters=el("div","","wall-tabs wall-shop-filters");
   const search=el("input","","wall-store-search");
   search.type="search";search.placeholder="Søg efter en vare";search.setAttribute("aria-label","Søg efter en vare");
@@ -118,7 +131,14 @@ export function shopContent(root,board,widget,expanded,openOffers,onSnapshot) {
     const report=()=>onSnapshot?.({visible,selection:selection==="all"?"Alle butikker":STORES[selection],
       category,matched:matching.length,pending:pending.size>0});
     report();
-    for(const {key,item,image} of matching.slice(0,expanded?limit:3)){
+    const pages=Math.max(1,Math.ceil(matching.length/pageSize));
+    if(compact){
+      page=Math.max(0,Math.min(pages-1,page));
+      paging.hidden=pages<=1;prevPage.disabled=page===0;nextPage.disabled=page>=pages-1;
+      pageLabel.textContent=(page+1)+" / "+pages;
+    }
+    const shownRows=compact?matching.slice(page*pageSize,(page+1)*pageSize):matching.slice(0,expanded?limit:3);
+    for(const {key,item,image} of shownRows){
       const row=el("article","","wall-offer-row"),product=el("div","","wall-offer-product");
       const brand=el("div","","wall-offer-brand");brand.append(shopLogo(key),el("span",STORES[key]));product.append(brand);
       product.append(el("strong",item.name));
@@ -190,6 +210,12 @@ export function shopContent(root,board,widget,expanded,openOffers,onSnapshot) {
     main.append(count,filters,cards,message,sourceStatus);
     root.append(search,sort,tabs,main);
   }else{
+    if(compact){
+      cards.tabIndex=0;
+      cards.setAttribute("role","region");
+      cards.setAttribute("aria-label","Aktuelle tilbud med billede");
+    }
+    if(compact)root.append(paging);
     root.append(cards,message,sourceStatus);
     if(!board.previewMode)root.append(button("Se alle tilbud",()=>openOffers?.()));
   }

@@ -13,12 +13,16 @@ function svg(tag,attrs){
 
 export function mountRadarCard(root){
   const map=svg("svg",{role:"img","aria-label":"DMI nedbørsradar",preserveAspectRatio:"xMidYMid meet"});
+  const frameBox=el("div","","tl-radar-card-frame");frameBox.append(map);
   const status=el("small","Henter DMI-radar…","tl-radar-card-status");
   status.setAttribute("role","status");
   root.classList.add("tl-radar-card");
-  root.replaceChildren(map,status);
+  root.replaceChildren(frameBox,status);
   let live=true,key,connection,account,turn=0,next=0,pending=false,stamp=0;
-  const clear=message=>{map.replaceChildren();map.style.visibility="hidden";status.textContent=message;stamp=0};
+  const clear=message=>{
+    map.replaceChildren();map.style.visibility="hidden";frameBox.dataset.image="false";
+    status.textContent=message;status.dataset.state="notice";stamp=0;
+  };
   clear("Henter DMI-radar…");
   function reset(){
     turn++;next=0;pending=false;
@@ -69,10 +73,14 @@ export function mountRadarCard(root){
       }).filter(Boolean);
       map.setAttribute("viewBox","0 0 "+width+" "+height);
       map.replaceChildren(raster,...coast);
-      map.style.visibility="";
+      map.style.visibility="";frameBox.dataset.image="true";
       stamp=Date.parse(frame.datetime);
       const time=new Date(stamp).toLocaleTimeString("da-DK",{hour:"2-digit",minute:"2-digit",timeZone:zone});
-      status.textContent="DMI · kl. "+time+(frame.stale||now-stamp>staleAge?" · Ældre data":"");
+      const older=frame.stale||now-stamp>staleAge;
+      const measured=el("time",time);measured.dateTime=new Date(stamp).toISOString();
+      status.replaceChildren(document.createTextNode("DMI · kl. "),measured);
+      if(older)status.append(el("span"," · Ældre data"));
+      status.dataset.state=older?"stale":"current";
     }catch{if(valid())clear("DMI-radar er utilgængelig.")}
     finally{if(token===turn){pending=false;next=Date.now()+(stamp?interval:60000)}}
   }
@@ -82,6 +90,10 @@ export function mountRadarCard(root){
 
 export const radarCardCSS=`
 .tl-radar-card{display:grid!important;grid-template-rows:minmax(0,1fr) auto;gap:3px;box-sizing:border-box;padding:4px 8px 7px;min-height:0}
-.tl-radar-card svg{display:block;width:100%;height:100%;min-height:0;box-sizing:border-box}
-.tl-radar-card-status{font-size:clamp(9px,1vw,13px);color:var(--tl-muted,#c7d7e4);text-align:center;line-height:1.15}
+.tl-radar-card-frame{display:grid;grid-template-rows:minmax(0,1fr);min-width:0;min-height:0}
+.tl-radar-card-frame[data-image=true]{background:#102438;border:1px solid #347093;border-radius:8px;overflow:hidden;padding:3px}
+.tl-radar-card svg{display:block;width:100%;height:100%;min-width:0;min-height:0;box-sizing:border-box}
+.tl-radar-card-status{font-size:clamp(9px,1vw,13px);color:var(--tl-muted,#c7d7e4);text-align:center;line-height:1.15;padding:2px 3px}
+.tl-radar-card-status time{font-weight:650;font-variant-numeric:tabular-nums}
+.tl-radar-card-status[data-state=stale]{color:#ffdc99;background:#503919;border-radius:6px;max-width:100%;overflow-wrap:anywhere}
 `;

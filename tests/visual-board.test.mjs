@@ -19,6 +19,11 @@ test("morning board reloads its layout with two video streams and accessible con
     if(path==="/tiny-liveboard")return route.fulfill({contentType:"text/html",body:"<!doctype html><body style='margin:0'></body>"});
     if(/^\/(photo[0-3]|front|back)\.jpg$/.test(path)&&process.env.TLB_FIXTURES)
       return route.fulfill({contentType:"image/jpeg",body:await readFile(process.env.TLB_FIXTURES+path)});
+    if(/^\/product[0-5]\.svg$/.test(path)){
+      const color=["#c73942","#e7a633","#61a853","#704ab4","#c18040","#147f9e"][Number(path[8])];
+      return route.fulfill({contentType:"image/svg+xml",
+        body:'<svg xmlns="http://www.w3.org/2000/svg" width="56" height="80"><rect x="7" y="12" width="42" height="56" rx="8" fill="'+color+'"/><path d="M12 38h32v10H12z" fill="#fff"/></svg>'});
+    }
     if(path.endsWith(".jpg")||path==="/pic.svg")return route.fulfill({contentType:"image/svg+xml",
       body:'<svg xmlns="http://www.w3.org/2000/svg" width="72" height="48"><rect width="72" height="48" fill="teal"/></svg>'});
     if(!/^\/[\w-]+\.js$/.test(path))return route.fulfill({status:404,body:""});
@@ -78,6 +83,19 @@ test("morning board reloads its layout with two video streams and accessible con
     ]},{orientation:innerWidth<600?"portrait":"landscape"});
     window.panel=document.createElement("tiny-liveboard-panel");
     window.calls=[];
+    const today=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Copenhagen"});
+    const tomorrow=new Date(Date.now()+86400000).toLocaleDateString("sv-SE",{timeZone:"Europe/Copenhagen"});
+    const fixture=["Danske æbler","Danske pærer","Tomater","Rugbrød","Yoghurt","Kaffe"].map((name,i)=>({
+      name,price:8+i*2,image:"https://board.test/product"+i+".svg",valid_from:today,valid_until:tomorrow
+    }));
+    fixture.push({...fixture[0],name:"Udløbet testvare",valid_from:"2020-06-01",valid_until:"2020-06-02"});
+    const radarImage=document.createElement("canvas");
+    radarImage.width=140;radarImage.height=100;
+    const radarPaint=radarImage.getContext("2d");
+    radarPaint.fillStyle="#287ab2";radarPaint.fillRect(22,27,90,16);
+    radarPaint.fillStyle="#36d29e";radarPaint.fillRect(36,37,48,20);
+    const radarId="dk.com.202612201320.500_max.h5";
+    const radarTime=new Date(Date.now()-120000).toISOString();
     if(!localStorage.board)localStorage.board=JSON.stringify({...theme,...patch,profiles:{},autoReturn:0,
       go2rtc:"https://board.test",streamName0:"front",streamName1:"back"});
     const data=JSON.parse(localStorage.board);
@@ -104,8 +122,13 @@ test("morning board reloads its layout with two video streams and accessible con
         return ()=>{};
       }},
       callService:async(...args)=>calls.push(args),
-      callWS:async ({type,feeds})=>{
+      callWS:async ({type,feeds,retailer})=>{
         if(type==="tiny_liveboard/get")return data;
+        if(type==="tiny_liveboard/offers")return {items:retailer==="rema"?fixture:[]};
+        if(type==="tiny_liveboard/radar_frames")return {frames:[{id:radarId,datetime:radarTime}]};
+        if(type==="tiny_liveboard/radar_image")return {id:radarId,png:radarImage.toDataURL("image/png").split(",")[1],
+          metadata:{width:140,height:100,outlines:[[[.12,.3],[.25,.25],[.52,.6],[.81,.42],[.92,.55]]]}};
+
         if(type==="tiny_liveboard/news")return {items:feeds?.includes("valgt")?items:
           [{title:"Kun i bjælken",url:"https://board.test/stribe"}]};
         return [];
@@ -153,7 +176,26 @@ test("morning board reloads its layout with two video streams and accessible con
   assert.doesNotMatch(await weatherCard.innerText(),/999/);
   const initial=await page.evaluate(()=>forecastCalls.filter(([,type])=>type==="hourly").length);
   assert.equal(initial,1);
+  const offers=page.locator('.ha-widget[data-kind="wall-offers"]');
+  const offerRows=offers.locator(".wall-offer-row:visible");
+  const next=offers.getByRole("button",{name:"Næste tilbud"});
+  const previous=offers.getByRole("button",{name:"Forrige tilbud"});
+  await offerRows.last().waitFor();
+  await offers.getByText("Rugbrød",{exact:true}).waitFor();
+  assert.equal(await offerRows.count(),4);
+  assert.equal(await previous.isDisabled(),true);
+  assert.equal(await offers.locator(".wall-product-image").first().evaluate(img=>getComputedStyle(img).objectFit),"contain");
+  const radar=page.locator(".tl-radar-card");
+  await radar.locator('time[datetime]').waitFor();
+  assert.equal(await radar.locator("svg").getAttribute("preserveAspectRatio"),"xMidYMid meet");
   if(process.env.TLB_CAPTURE_DIR)await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/all"+width+".png"});
+  await next.click();
+  await offers.getByText("Kaffe",{exact:true}).waitFor();
+  assert.equal(await offerRows.count(),2);
+  assert.equal(await next.isDisabled(),true);
+  assert.equal(await offers.getByText("Udløbet testvare").count(),0);
+  await previous.click();
+  await offers.getByText("Rugbrød",{exact:true}).waitFor();
   if(width>390){
     await page.getByRole("navigation",{name:"Morgenoverblik"}).getByRole("button",{name:"Vejr",exact:true}).click();
     await page.locator("dialog.wall-weather-detail .wall-hour").first().waitFor();
