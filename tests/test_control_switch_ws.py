@@ -26,6 +26,7 @@ definitions = [node for node in tree.body if node in definitions or (
 remote_class = next(node for node in definitions if getattr(node, "name", "") == "RemoteStudio")
 remote_class.body = [node for node in remote_class.body if getattr(node, "name", "") in {
     "control_switch", "_request_control_switch", "control_snapshot", "list_devices", "switch_profile", "control_applied", "control_status", "prune_controls",
+    "start_selftest", "confirm_selftest", "selftests",
 }]
 domain = "tiny_liveboard"
 namespace = dict(asyncio=asyncio, DOMAIN=domain, DEVICE=str, METRICS=dict, PROFILE=str,
@@ -224,3 +225,33 @@ def test_reconnected_wall_cannot_confirm_old_request(server):
     run_as(server, wall, "control_applied", device="first", request_id=rid)
     assert wall.errors[-1][1] == "conflict"
     assert request(server, "control_status", request_id=rid).results[-1][1]["status"] == "requested"
+
+
+def test_selftest_commands_require_phone_admin_and_report_only_to_requester(server):
+    import sys
+
+    spec = spec_from_file_location("tiny_liveboard_selftest_ws_fixture", base / "selftest.py")
+    ledger = module_from_spec(spec)
+    sys.modules[spec.name] = ledger
+    spec.loader.exec_module(ledger)
+    remote, hass, wall, handlers = server
+    remote._selftests = ledger.ScreenChecks()
+    wall.user.is_active = True
+    remote.devices["first"]["owner"] = wall.user.id
+    remote.watchers["first"].seen = time.monotonic()
+    evidence = {"device": "first", "ui_build": ledger.UI_BUILD}
+    denied = request(server, "selftest_start", admin=False, **evidence)
+    assert denied.errors and not wall.events
+    request(server, "selftest_start", user_id="phone-user", **evidence)
+    assert len(wall.events) == 1
+    token = wall.events[0][1]["selftest_probe"]
+    request(server, "selftest_ack", **evidence, token=token)
+    assert request(server, "selftest_status", user_id="phone-user").results[0][1]["status"] == "pending"
+    asyncio.run(handlers[f"{domain}/selftest_ack"](hass, wall, {"id": 41, **evidence,
+                "token": token, "chromium_major": 96, "webview": True}))
+    remote.watchers.pop("first")
+    result = request(server, "selftest_status", user_id="phone-user").results[0][1]
+    assert result["status"] == "passed" and result["target_chromium_major"] == 96
+    assert request(server, "selftest_status", user_id="another").results == [(40, None)]
+    assert request(server, "selftest_status", admin=False, user_id="phone-user").errors
+    assert remote.devices["first"]["profile"] == "Day"

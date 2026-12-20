@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 18c.1 · Ét forbindelsesresultat fra telefonen
+
+Studio → Diagnostik → Selvtest kan teste en valgt, registreret skærm uden at skifte dens layout. Kun den aktuelle målforbindelses friske kvittering tæller. Rapporten skelner server-, telefon- og målbuild og bliver på den lokale HA-server i op til 30 minutter, så den kan hentes fra telefonen efter målskærmens faneblad lukkes. En offline, for langsom eller uforenelig målskærm står som Blokeret. [Sådan virker testen](docs/physical-selftest-plan.md). 227 lokale JavaScript-tests, 242 Python-tests samt 21 delprøver bestod; statik 0. Den virkelige APPC og den fulde fysiske tjekliste er ikke godkendt endnu. Ingen Actions eller release.
+
 ## 04e.36 · Samlet visuel afstemning
 
 Alle 11 referencer er dokumenteret mod den kørende frontend med testdata i tre skærmformater. Tidspunktet i Morgendis klippes ikke ved midnat; kompakte tilbud på telefon viser billede og pris i samme kort. [Afstemning pr. reference og nye billeder](docs/design/04e36/README.md). 226 lokale JavaScript-tests bestod uden spring, og statisk kontrol fandt ingen fejl. Designleverancerne er klar til lokal selvtest og fysisk afprøvning, ikke pixelidentiske eller fysisk godkendte.

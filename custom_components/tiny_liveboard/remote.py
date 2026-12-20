@@ -583,6 +583,49 @@ class RemoteStudio:
                 and secrets.compare_digest(token, expected) and not reply.done()):
             reply.set_result(None)
 
+    @property
+    def selftests(self):
+        if not hasattr(self, "_selftests"):
+            from .selftest import ScreenChecks
+            self._selftests = ScreenChecks()
+        return self._selftests
+
+    def start_selftest(self, connection, msg):
+        device, user = msg["device"], connection.user
+        watch = self.watchers.get(device)
+        record = self.devices.get(device)
+        if record is None:
+            block = "not_registered"
+        elif not watch or time.monotonic() - watch.seen > 50:
+            block = "target_offline"
+        elif (record.get("owner") != watch.connection.user.id
+              or getattr(watch.connection.user, "is_active", False) is not True
+              or not self.allowed_profile(self.config(), watch.connection.user, watch.profile)):
+            block = "target_not_allowed"
+        else:
+            block = None
+        report, token = self.selftests.start(user.id, device, watch, msg["ui_build"], block)
+        if report is None:
+            raise RemoteError("busy", "Selvtesten har nået sin midlertidige grænse.")
+        if token:
+            try:
+                watch.connection.send_event(watch.message_id, {"selftest_probe": token})
+            except (OSError, RuntimeError):
+                self.selftests.unavailable(user.id, token, "target_offline")
+                return self.selftests.report(user.id)
+        return report
+
+    def confirm_selftest(self, connection, msg):
+        device = msg["device"]
+        watch = self.watchers.get(device)
+        if (watch is None or watch.connection is not connection
+                or self.devices.get(device, {}).get("owner") != connection.user.id
+                or getattr(connection.user, "is_active", False) is not True
+                or not self.allowed_profile(self.config(), connection.user, watch.profile)):
+            return
+        self.selftests.ack(device, watch, connection, msg["token"], msg["ui_build"],
+                           msg.get("chromium_major"), msg.get("webview"))
+
     def begin(self, connection, msg):
         device = msg["device"]
         watch = self.watchers.get(device)
@@ -726,6 +769,8 @@ class RemoteStudio:
     def expire(self, now=None):
         clock = time.monotonic()
         self.prune_controls(clock)
+        if hasattr(self, "_selftests"):
+            self._selftests.prune()
         for device, watch in list(self.watchers.items()):
             if clock - watch.seen > 50:
                 watch.connection.subscriptions.pop(watch.message_id, None)
@@ -799,6 +844,13 @@ def register_commands(hass, websocket_api, active_response):
         ("client_name", {**key, vol.Required("name"): vol.All(str, vol.Length(max=64)),
                          vol.Required("primary"): bool},
          True, False, lambda r, c, m: r.name_device(m["device"], m["name"], m["primary"])),
+        ("selftest_start", {**key, vol.Required("ui_build"): vol.All(str, vol.Length(min=1, max=32))},
+         True, False, lambda r, c, m: r.start_selftest(c, m)),
+        ("selftest_status", {}, True, False, lambda r, c, _: r.selftests.report(c.user.id)),
+        ("selftest_ack", {**session, vol.Required("ui_build"): vol.All(str, vol.Length(min=1, max=32)),
+                          vol.Optional("chromium_major"): vol.All(int, vol.Range(min=1, max=999)),
+                          vol.Optional("webview"): bool},
+         False, False, lambda r, c, m: r.confirm_selftest(c, m)),
         ("remote_open_debug", key, True, False, lambda r, _, m: r.open_debug(m["device"])),
         ("debug_opened", session, False, False, lambda r, c, m: r.confirm_debug(c, m["device"], m["token"])),
         ("remote_begin", key, True, True, lambda r, c, m: r.begin(c, m)),

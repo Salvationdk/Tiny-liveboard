@@ -1,5 +1,7 @@
 # Tiny LiveBoard · beslutninger
 
+- **Selvtest 18c.1 er opt-in og rapporteres fra telefonen.** Den eksisterende målskærmsforbindelse bærer en kortlivet prøve med kun frisk kvittering fra samme abonnement. HA holder op til otte seneste resultater, ét pr. administratorkonto, i hukommelsen i op til 30 minutter. Ingen persondata i rapporten og ingen skrivning til konfiguration, enheder eller ekstern tjeneste. Buildmærker er adskilt fra HACS-versionen; ingen antaget fysisk accept.
+
 - **GitHub som fælles sandhed.** Main er integrationsgrundlaget. Saml ændringer og test dem lokalt; commit direkte på main med `[skip ci]`. Ingen kørsel af eksisterende Actions og ingen HACS-release under udviklingen. Rebasér eller genanvend ændringer på frisk main ved konflikt; ingen force-push.
 - **Én editor og én renderer.** Bevar fungerende Live Remote Studio og eksisterende serverkontrol. Byg virtuelle LiveBoards trinvist oven på profiler og registrerede skærme; ingen tvingende migration i fundamentpakken.
 - **Adresselås er en lokal visningsfunktion, ikke en adgangsgrænse.** Adresselås skal stadig lede almindelige HA-sider hjem, men må ikke annullere direkte åbning af Tiny LiveBoard Studio. Home Assistants eksisterende administratorbeskyttelse afgør adgang.

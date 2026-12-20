@@ -1,7 +1,7 @@
 import "./appc-route.js?v=3";
 // This small entry can report an unavailable editor even if its imports fail.
 try {
-  await import("./display.js?v=0.1.78");
+  await import("./display.js?v=0.1.78&ui=20261220-01");
 } catch (error) {
   let diagnostics;
   try {

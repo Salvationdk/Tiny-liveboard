@@ -1,4 +1,5 @@
 import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.78";
+import {screenEvidence, selftestUIBuild} from "./selftest.js?v=0.1.78&ui=20261220-01";
 
 // Only JSON messages cross the Home Assistant WebSocket.
 export const frontendVersion = "0.1.78";
@@ -79,6 +80,13 @@ export class DisplayConnection {
       if (!this.stop) {
         const stop = await this.connection.subscribeMessage(event => {
           if (generation !== this.generation) return;
+          if (event.selftest_probe) {
+            void this.board._hass.callWS(command("selftest_ack", {
+              device:this.device, token:event.selftest_probe, ui_build:selftestUIBuild,
+              ...screenEvidence(navigator.userAgent),
+            })).catch(()=>{});
+            return;
+          }
           if (event.open_debug) {
             if (this.board.openRemoteDiagnostics()) {
               void this.board._hass.callWS(command("debug_opened", {device: this.device, token: event.open_debug}))

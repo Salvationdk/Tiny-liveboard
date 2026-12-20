@@ -16,7 +16,8 @@ import {clipControls, rewindHistory} from "./rewind.js?v=0.1.78";
 import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.78";
 import {shareDialog} from "./share.js?v=0.1.78";
 import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.78";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.78";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.78&ui=20261220-01";
+import {screenSelftest} from "./selftest.js?v=0.1.78&ui=20261220-01";
 import {cloneConfig} from "./compat.js?v=0.1.78";
 import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.78";
 import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.78";
@@ -3135,7 +3136,10 @@ const tabs=[
   {name:"Layout",icon:"view-dashboard-outline",controls:[templatePanel,wallDesign,inspector,widgetPanel,layerPanel,group("Tema og layoutindstillinger",themePanel,newsStyle,captionLabel,settings)],live:true},
   {name:"Datakilder",icon:"database-outline",controls:[sourceSettings,calendarSettings,cameraSettings,command("Gem fælles datakilder",()=>saveLayout(true))]},
   {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[screenWorkspace,googleSettings,group("Skærmens drift",kl,...nightFields),group("Backup",backup),resetGroup,saveShared,help]},
-  {name:"Diagnostik",icon:"information-outline",controls:[targetDiagnostics,diagnosticsPanel(frontendVersion,()=>this.watchCameraDiagnostics()),targetInfo,systemCheck,systemReport,monitorButton,monitor,checkDrive,driveReport],live:true},
+  {name:"Diagnostik",icon:"information-outline",controls:[screenSelftest(msg=>{
+    if(this._hass.user?.id!==studioUser||this._hass.user.is_admin!==true)throw new Error("Studio is no longer authorized");
+    return this._hass.callWS(msg);
+  },()=>pickedTarget()?.device),targetDiagnostics,diagnosticsPanel(frontendVersion,()=>this.watchCameraDiagnostics()),targetInfo,systemCheck,systemReport,monitorButton,monitor,checkDrive,driveReport],live:true},
 ];
 sourceSettings.open=true;
 const navSelect=document.createElement("select");

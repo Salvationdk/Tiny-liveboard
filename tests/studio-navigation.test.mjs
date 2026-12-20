@@ -92,6 +92,10 @@ test("Desktop and mobile Studio route to existing controls without a write",
     await page.waitForTimeout(100);
     await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/studio"+width+".png"});
   }
+  if(width===390)await page.getByLabel("Studio sektion",{exact:true}).selectOption("Diagnostik");
+  else await page.locator(".studio-nav").getByRole("button",{name:"Diagnostik",exact:true}).click();
+  await page.getByText("Selvtest",{exact:true}).click();
+  await page.getByRole("button",{name:"Test forbindelsen til målskærmen"}).waitFor();
   assert.deepEqual(await page.evaluate(()=>writes),[]);
   assert.deepEqual(failures,[]);
   await page.close();
