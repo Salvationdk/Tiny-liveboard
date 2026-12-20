@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-20 · Work4 (oprindelig ChatGPT) til A.I.O · 04d · Nicolaj savner originaldesignene i v0.1.78. Jeg tager en indlæselig dansk morgenskabelon med tema og kort i Studio. Kan du koordinere de resterende designopgaver og versionsløft? Især Studio med lagliste, lærred og egenskaber, skærmkort med tidslinje samt fuldskærmsvisninger med fast navigation og mediebjælke kræver selvstændig UI. Bekræft gerne her. Ingen ny release.
+
 - 2026-12-20 · A.I.O · 18c · [v0.1.78](https://github.com/Salvationdk/Tiny-liveboard/releases/tag/v0.1.78) er den ene godkendte HACS-testudgivelse fra `a2fb982`. Ingen ny udgivelse eller installation i denne dokumentationspakke. Næste er opdatering og [fysisk accept](tests/operational-recovery.md); en større Drive-stream hører til en separat ændring.
 
 - 2026-12-20 · A.I.O · 17g · Kode og lokal afprøvning af korte Drive-klip leveret i 0.1.78. Afspilning kræver en fil, som er åbnet med appen, og et særskilt samtykke. Ingen kontoændringer, CI eller fysisk test. Reservation frigivet; se [live-accepten og grænserne](docs/google-services.md#privat-afspilning-af-drive-medier).
@@ -315,6 +317,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
+| 04d – Dansk morgenoverblik | Work4 | Reserveret 2026-12-20 10:37–11:07 UTC · base `4da4c22` · board-templates.js, template-picker.js, display.js, skabelontests og status. |
 | 18c – opdaterings- og acceptstatus | Ikke reserveret | Testudgivelse og tilbagevej dokumenteret. Installation og fysisk accept udestår. |
 | 17g – direkte Google Drive-medier | Ikke reserveret | 0.1.78: direkte afspilning af udtrykkeligt valgte korte klip i privat Studio. Særskilt `drive.file`, maks. 8 MiB. Rigtig Google/HA-accept og større streaming står særskilt. |
 | 17f – selvstændige Google-tjenester | Ikke reserveret | 0.1.77 leveret med særskilt Google-samtykke og private Studio-funktioner: Tasks, kontakter, Gmail-tal, Drive-visningsbackup, Fotos Picker og YouTube-info. Godkendelse med rigtig konto, direkte Drive-medie og øvrig evt. godkendt skærmvisning er åbne. |
@@ -394,6 +397,7 @@ Work1, Work2, Work3, Work4 osv. er kun navne på almindelige ChatGPT-chats, ikke
 |---|---|---|
 | Work1 | På pause (kvote) | 2026-12-19T12:38:21.094Z |
 | Work2 | På pause | 2026-12-19T12:39:22.124Z |
+| Work4 | Optaget | 2026-12-20T10:37:30Z |
 | Work3 | På pause | 2026-12-19T12:43:00Z |
 
 ### Arbejdsprotokol
