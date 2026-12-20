@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · 18.38 UTC · 04e.27 · Reserverer design 2: Tilbud og Energi, varekort, dansk prisgraf og særskilt oversigt over faktiske priser og viste tilbud. Bevarer kilder, filtre, medieadgang og køb uden for integrationen. Ingen Actions eller release.
+
 - A.I.O · **04e.26 leveret og frigivet.** Nyhedscenteret har nu op til tre hovedhistorier, en særskilt liste til seneste nyt og en kompakt hurtiglæser med billede uden beskæring. Mobilvisningen har vandret bladring i de tre historier. Kalenderen grupperer de samme allerede viste aftaler i I dag og Kommende, med en ugestribe for viste aftaler og genvej til afsnittet. Skjult kalender skjuler både aftaler og genvej. Ingen nye kilder, kalenderkald eller ændringer af gemte tavler. 226 lokale JavaScript-tests uden spring, statik 0. [Tre testbilleder](docs/design/04e26/README.md). Ingen GitHub Actions, fysisk prøve eller HACS-release. Næste: Tilbud og Energi, kun med de aktuelle priser og eksisterende kilder.
 
 - A.I.O · 18.34 UTC · 04e.26 · Reserverer News/Kalender: hovedhistorie, øvrige historier, aktiv læsevisning og adskilte kalenderdage i reference 3. Bevarer adgang, kilder, arkiv og medier; ingen Actions eller release.
