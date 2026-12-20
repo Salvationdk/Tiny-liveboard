@@ -4,6 +4,10 @@ export const boardTemplates=Object.freeze([
   Object.freeze({id:"camera-agenda",title:"Kamera og kalender",description:"Kameraer i den ene side, aftaler og vejr i den anden."}),
   Object.freeze({id:"morning-dk",title:"Dansk morgenoverblik",description:"Stort hovedkamera med billede-i-billede, vejr og separat radar samt nyheder i egen række."}),
   Object.freeze({id:"morning-mist",title:"Dansk morgendis",description:"To lige store kameraer, statuslinje med ur og vejr ved siden af. Nyheder i egen række."}),
+  Object.freeze({id:"news-center",title:"Nyhedscenter",description:"Billednyheder med dine eksisterende kilder og et separat ur."}),
+  Object.freeze({id:"energy-center",title:"Energi og priser",description:"Energi og brændstof med direkte adgang til fuldskærm."}),
+  Object.freeze({id:"smart-center",title:"Smart Home",description:"Hurtigvalg for dine valgte enheder. Redigér enhederne på kortet."}),
+  Object.freeze({id:"offers-center",title:"Tilbudscenter",description:"Ugens tilbud med adgang til hele tilbudsoversigten."}),
   Object.freeze({id:"today",title:"Dagens overblik",description:"Ur, aftaler og vejr, uden at vise kameraer."}),
   Object.freeze({id:"agenda-focus",title:"Kalender i fokus",description:"Stor kalender med plads til ur og vejret."}),
   Object.freeze({id:"weather-focus",title:"Vejr i fokus",description:"Stor vejrudsigt med ur og mindre kalender."}),
@@ -41,6 +45,14 @@ function hasCamera(base,id){
   return configured&&base.visibility?.[id]!==false&&!settings?.hidden&&!settings?.removed;
 }
 
+function quickCard(base,area){
+  const cards=Array.isArray(base.widgets)?base.widgets.filter(w=>w&&!w.hidden&&!w.removed):[];
+  const previous=cards.find(w=>w.kind==="wall-morning-controls")||cards.find(w=>w.kind==="wall-status");
+  const wallDevices=Array.isArray(previous?.wallDevices)?previous.wallDevices.filter(id=>
+    validId(id,/^(?:light|switch|fan|input_boolean|button|input_button|sensor|climate|media_player|cover|alarm_control_panel)\.[a-z0-9_]{1,120}$/)).slice(0,8):[];
+  return row("wall-morning-controls","",area,{wallDevices});
+}
+
 export function buildBoardTemplate(id,base={},options={}){
   if(!boardTemplates.some(template=>template.id===id))return null;
   base=base??{};options=options??{};
@@ -55,7 +67,21 @@ export function buildBoardTemplate(id,base={},options={}){
   const active=id==="camera-agenda"?cameraSlots.filter(slot=>hasCamera(base,slot)):[];
   // Both camera rectangles must exist in the layout schema, even when hidden.
   let layout={c0:box(2,12,46,22),c1:box(52,12,46,22)},widgets=[];
-  if(id==="photo-frame"){
+  if(id.endsWith("-center")){
+    const area=box(2,15,96,bottom-15);
+    widgets=[clock(box(2,1,96,12))];
+    if(id==="news-center"){
+      const primary=base.widgets?.find?.(w=>w?.kind==="news"&&w.morningNews===true&&!w.hidden&&!w.removed);
+      const source=primary||(currentNews&&!currentNews.hidden&&!currentNews.removed?currentNews:null);
+      widgets.push({...newsRow(source),...area,title:"",z:2,locked:false,morningNews:true});
+    }else if(id==="smart-center"){
+      widgets.push(quickCard(base,area));
+    }else if(id==="offers-center")widgets.push(row("wall-offers","Ugens tilbud",area,{fullscreen:true}));
+    else widgets.push(row("wall-prices","Energi og brændstof",area,{fullscreen:true}));
+    if(includeNews&&id!=="news-center")widgets.push(newsRow(currentNews));
+    return {layout,widgets,dockNews:"no",visibility:{c0:false,c1:false},
+      theme:designPresetValues(id==="energy-center"?"emeraldTech":"neonBlue")};
+  }else if(id==="photo-frame"){
     const previous=Array.isArray(base.widgets)?base.widgets.find(w=>w?.kind==="image"&&w.frameImages):null;
     widgets=[row("image","",box(0,0,100,includeNews?bottom:100),{
       fullscreen:true,frameImages:previous?.frameImages||"",frameSeconds:previous?.frameSeconds||30,
@@ -93,7 +119,6 @@ function morningBoard(base,portrait,wx,news,includeNews,mist){
   const active=cameraSlots.filter(id=>hasCamera(base,id));
   const layout={c0:box(1,11,22,34),c1:box(24,11,22,34)};
   const previous=Array.isArray(base.widgets)?base.widgets.find(w=>w?.kind==="wall-status"):null;
-  const previousQuick=Array.isArray(base.widgets)?base.widgets.find(w=>w?.kind==="wall-morning-controls"):null;
   const previousNews=Array.isArray(base.widgets)?base.widgets.find(w=>w?.kind==="news"&&w.morningNews===true):null;
   const wallDevices=Array.isArray(previous?.wallDevices)?previous.wallDevices.filter(id=>
     validId(id,/^(?:switch|light|input_boolean|media_player)\.[a-z0-9_]{1,120}$/)).slice(0,8):[];
@@ -135,9 +160,7 @@ function morningBoard(base,portrait,wx,news,includeNews,mist){
       offers(box(34,70,31,bottom-70)),clock(box(66,70,33,bottom-70)));
   }
   if(!mist){
-    const quickDevices=Array.isArray(previousQuick?.wallDevices)?previousQuick.wallDevices.filter(id=>
-      validId(id,/^(?:light|switch|fan|input_boolean|button|input_button|sensor|climate|media_player|cover|alarm_control_panel)\.[a-z0-9_]{1,120}$/)).slice(0,8):wallDevices;
-    const labels=box=>row("wall-morning-controls","",box,{wallDevices:quickDevices});
+    const labels=box=>quickCard(base,box);
     const headlines=box=>({...newsRow(previousNews||news),...box,title:"",z:2,locked:false,morningNews:true});
     const clockCard=widgets.find(w=>w.kind==="clock");
     clockCard.title="";

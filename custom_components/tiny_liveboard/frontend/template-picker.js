@@ -41,6 +41,62 @@ export function templatePicker(doc,{readDraft,readWeather,canApply,onApply}){
   const makePatch=()=>buildBoardTemplate(name.value,readDraft(),{
     orientation:orientation.value,weatherEntity:readWeather(),
   });
+  const browse=element(doc,"button","Åbn designbibliotek");
+  const gallery=element(doc,"div"),grid=element(doc,"div"),close=element(doc,"button","Tilbage");
+  const heading=element(doc,"strong","Designbibliotek");
+  const intro=element(doc,"p","Vælg en forhåndsvisning. Kun Anvend i udkast ændrer tavlen.");
+  gallery.className="tl-library";
+  grid.className="tl-library-grid";
+  gallery.hidden=true;
+  browse.type=close.type="button";
+  browse.setAttribute("aria-expanded","false");
+  gallery.append(heading,intro,grid,close);
+  const hide=()=>{
+    gallery.hidden=true;
+    browse.setAttribute("aria-expanded","false");
+    browse.focus?.();
+  };
+  close.onclick=hide;
+  gallery.onkeydown=e=>{
+    if(e.key==="Escape"){e.stopPropagation();hide()}
+  };
+  function renderGallery(){
+    const base=readDraft(),weatherEntity=readWeather();
+    grid.replaceChildren();
+    for(const item of boardTemplates){
+      const patch=buildBoardTemplate(item.id,base,{orientation:orientation.value,weatherEntity});
+      const tile=element(doc,"button"),mini=element(doc,"span");
+      tile.type="button";
+      tile.setAttribute("aria-pressed",String(name.value===item.id));
+      mini.className="tl-mini";
+      mini.dataset.orientation=orientation.value;
+      mini.setAttribute("aria-hidden","true");
+      mini.style.backgroundColor=patch.theme?.themebg||"#031224";
+      const draw=(box,kind,title)=>{
+        const cell=element(doc,"i",title);
+        cell.dataset.kind=kind;
+        setBox(cell,box);
+        cell.style.borderColor=patch.theme?.themeaccent||"#308bba";
+        mini.append(cell);
+      };
+      for(const id of Object.keys(patch.layout)){
+        if(patch.visibility[id])draw(patch.layout[id],"camera","◉");
+      }
+      for(const w of patch.widgets){
+        draw(w,w.kind,w.morningNews?"Billednyheder":captions[w.kind]||w.title);
+      }
+      tile.append(element(doc,"b",item.title),mini);
+      tile.onclick=()=>{name.value=item.id;hide();name.onchange();apply.focus?.()};
+      grid.append(tile);
+    }
+  }
+  browse.onclick=()=>{
+    if(!gallery.hidden){hide();return}
+    renderGallery();
+    gallery.hidden=false;
+    browse.setAttribute("aria-expanded","true");
+    grid.querySelector?.('[aria-pressed="true"]')?.focus();
+  };
   const refresh=()=>{
     const active=canApply();
     apply.disabled=!active;
@@ -51,6 +107,7 @@ export function templatePicker(doc,{readDraft,readWeather,canApply,onApply}){
     const next=JSON.stringify([name.value,orientation.value,patch]);
     if(next===signature)return;
     signature=next;
+    if(!gallery.hidden)renderGallery();
     diagram.dataset.orientation=orientation.value;
     diagram.replaceChildren();
     diagram.style.background=patch?.theme?.themebg||"";
@@ -87,13 +144,25 @@ export function templatePicker(doc,{readDraft,readWeather,canApply,onApply}){
     refresh();
   };
   controls.append(name,orientation);
-  root.append(help,controls,summary,diagram,apply,status);
+  root.append(help,controls,summary,diagram,apply,status,browse,gallery);
   refresh();
   return {root,refresh};
 }
 
 export const templatePickerCSS=`
 .studio-template-picker{display:grid;gap:6px;min-width:0}
+ .tl-library[hidden]{display:none}
+.tl-library{display:grid;min-width:0;gap:8px;grid-template-columns:minmax(0,1fr);padding:10px;border:1px solid #33789b;background:#041425;color:#f0f9ff;border-radius:12px}
+.tl-library-grid{grid-auto-rows:max-content;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:9px;max-height:58vh;overflow:auto;padding:3px}
+.studio-template-picker .tl-library-grid button{max-height:none!important;height:auto!important;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:6px;min-width:0;height:auto;padding:8px;border:1px solid #30678b;border-radius:10px;background:linear-gradient(130deg,#103354,#031122);color:#eafaff;text-align:left;white-space:normal;cursor:pointer}
+.tl-library-grid button[aria-pressed=true],.tl-library-grid button:focus-visible{border-color:#6bfaff;box-shadow:inset 0 0 14px #14c9ec66;outline:1px solid #6bfaff}
+.tl-mini{flex:none;position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:5px;overflow:hidden}
+.tl-mini[data-orientation=portrait]{width:48%;aspect-ratio:9/16;margin:auto}
+.tl-mini i{position:absolute;box-sizing:border-box;display:grid;place-items:center;overflow:hidden;border:1px solid;border-radius:4px;font:500 10px/1 system-ui;background:linear-gradient(145deg,#153858,#081522);color:#eafaff}
+.tl-mini i[data-kind=camera],.tl-mini i[data-kind=image]{background:linear-gradient(155deg,#42649d,#132538 65%,#c68846);color:#fff;font-size:16px}
+.tl-mini i[data-kind=wall-prices],.tl-mini i[data-kind=wall-morning-controls]{background:linear-gradient(140deg,#094f50,#061627)}
+.tl-mini i[data-kind=wall-offers]{background:linear-gradient(140deg,#674020,#161c37)}
+.tl-mini i[data-kind=news]{background:linear-gradient(140deg,#413364,#111d39)}
 .studio-template-picker p{margin:0;overflow-wrap:anywhere}
 .studio-template-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:4px}
 .studio-template-controls select{width:100%;min-width:0}

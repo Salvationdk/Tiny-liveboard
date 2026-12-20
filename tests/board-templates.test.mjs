@@ -9,9 +9,9 @@ const overlaps=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
 const inBounds=r=>r.x>=0&&r.y>=0&&r.w>=3&&r.h>=3&&r.x+r.w<=100&&r.y+r.h<=100;
 const visible=patch=>Object.entries(patch.layout).filter(([id])=>patch.visibility[id]).map(([,box])=>box);
 
-test("seven templates keep cameras and cards in bounds; only the morning inset overlaps intentionally",()=>{
- assert.equal(boardTemplates.length,7);
- assert.equal(new Set(boardTemplates.map(t=>t.id)).size,7);
+test("eleven templates keep cameras and cards in bounds; only the morning inset overlaps intentionally",()=>{
+ assert.equal(boardTemplates.length,11);
+ assert.equal(new Set(boardTemplates.map(t=>t.id)).size,11);
  for(const {id} of boardTemplates){
   for(const orientation of ["landscape","portrait"]){
    for(const base of [{},{camera0:"camera.front"},{camera1:"camera.back"},
@@ -26,7 +26,7 @@ test("seven templates keep cameras and cards in bounds; only the morning inset o
       assert.deepEqual(inset,{primary:"c0",secondary:"c1"});
       assert.ok(visible(p).every(r=>p.widgets.every(w=>!overlaps(r,w))));
       assert.ok(p.widgets.every((r,i)=>p.widgets.slice(i+1).every(s=>!overlaps(r,s))));
-      assert.equal(p.widgets.some(w=>w.kind==="news"),includeNews);
+      assert.equal(p.widgets.some(w=>w.kind==="news"),includeNews||id==="news-center");
       assert.equal(p.dockNews,"no");
       continue;
      }
@@ -36,7 +36,7 @@ test("seven templates keep cameras and cards in bounds; only the morning inset o
      const fitted=fitBoardCameras(p.layout,ids,p.widgets);
      const actual=[...ids.map(id=>fitted[id]),...p.widgets];
      assert.ok(actual.every((r,i)=>actual.slice(i+1).every(s=>!overlaps(r,s))),id+" after fitting "+orientation);
-     assert.equal(p.widgets.some(w=>w.kind==="news"),includeNews);
+     assert.equal(p.widgets.some(w=>w.kind==="news"),includeNews||id==="news-center");
      assert.equal(p.widgets.filter(w=>w.kind==="calendar"||w.kind==="wall-weather").every(w=>w.fullscreen),true);
      assert.equal(p.dockNews,"no");
     }
@@ -137,4 +137,17 @@ test("radar is separately editable in Dansk morgenoverblik without camera overla
    assert.ok(main.x+main.w<=radar.x||main.y+main.h<=radar.y);
    assert.ok(!buildBoardTemplate("morning-mist",base,{orientation}).widgets.some(w=>w.kind==="wall-radar"));
  }
+});
+test("center layouts reuse chosen sources without introducing extra controls",()=>{
+ const base={widgets:[
+  {kind:"wall-morning-controls",hidden:true,wallDevices:["switch.hidden"]},
+  {kind:"wall-morning-controls",wallDevices:["light.lounge","script.bad"]},
+  {kind:"news",morningNews:true,newsFeeds:["local"]},
+  {kind:"news",newsFeeds:["ticker"]}
+ ]};
+ const smart=buildBoardTemplate("smart-center",base);
+ assert.deepEqual(smart.widgets.find(w=>w.kind==="wall-morning-controls").wallDevices,["light.lounge"]);
+ const news=buildBoardTemplate("news-center",base);
+ assert.deepEqual(news.widgets.filter(w=>w.kind==="news").map(w=>w.newsFeeds),[["local"]]);
+ assert.equal(buildBoardTemplate("energy-center",base).theme.boardTheme,"emeraldTech");
 });

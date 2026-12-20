@@ -21,7 +21,7 @@ function mounted(){
 }
 test("Studio picker previews format and selected schematic without changing the draft",()=>{
  const f=mounted(),[name,orientation]=f.selectors.children;
- assert.equal(name.children.length,7);
+ assert.equal(name.children.length,11);
  assert.ok(f.diagram.children.some(x=>x.textContent==="Kamera 2"));
  const first=f.diagram.children.find(x=>x.textContent==="Kamera 1").style.width;
  orientation.value="portrait";
@@ -123,4 +123,16 @@ test("Studio shows different camera compositions before applying either referenc
  assert.equal(f.calls.length,0);
  f.apply.onclick();
  assert.equal(f.calls.length,1);
+});
+
+test("library previews all layouts and leaves actual changes to the draft button",()=>{
+ const f=mounted(),[,,,,,,browse,gallery]=f.root.children;
+ browse.onclick();
+ const grid=gallery.children[2];
+ assert.equal(grid.children.length,11);
+ grid.children.find(t=>t.children[0].textContent==="Energi og priser").onclick();
+ assert.ok(gallery.hidden);
+ assert.equal(f.calls.length,0);
+ f.apply.onclick();
+ assert.ok(f.calls[0].widgets.some(w=>w.kind==="wall-prices"));
 });

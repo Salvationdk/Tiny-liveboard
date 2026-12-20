@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.11 · Design 7 – visuelt skabelonbibliotek
+
+Work4 efter [805f4fe](https://github.com/Salvationdk/Tiny-liveboard/commit/805f4fe079651f6e6a0408878008a6857d2ea393). [Designbibliotek i Studio](docs/design/04e11/README.md) med 11 skematiske forhåndsvisninger, heraf fire nye layouts. 16 lokale tests bestod, inkl. telefon, valg, retning og anvend uden automatisk gemning. 66 varianter valideret. Standby og fuld visuel lighed udestår. Næste pakke er design 8. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.
+
 ## 04e.10 · Design 6 – overvågning på tavlen
 
 Work4 efter [da6ee61](https://github.com/Salvationdk/Tiny-liveboard/commit/da6ee61cdab330466a54a87566e0c16c003c6375). [Design 6 i panelet](docs/design/04e10/README.md). Live følger signal, Optager følger optagekontrollen. Tidslinje, knapper og vejrfelter opdateret. Browserprøve bestod med to simulerede streams, udfald, skift, adgangstab, pause, hastighed, spoling og klip. Reel 24-timers drift mangler. Næste pakke er design 7. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.

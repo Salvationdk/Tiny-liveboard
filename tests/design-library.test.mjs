@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {readFile} from "node:fs/promises";
+
+test("Studio library previews layouts in both orientations before explicit use",
+ {skip:!process.env.TLB_CHROMIUM},async t=>{
+  const {chromium}=createRequire(import.meta.url)(process.env.TLB_PLAYWRIGHT||"playwright-core");
+  const browser=await chromium.launch({executablePath:process.env.TLB_CHROMIUM,headless:true});
+  t.after(()=>browser.close());
+  for(const [width,height] of [[1664,1056],[1366,768],[390,844]]){
+  const page=await browser.newPage({viewport:{width,height}});
+  const failures=[];
+  page.on("pageerror",error=>failures.push(error.message));
+  page.setDefaultTimeout(7500);
+  await page.route("**/*",async route=>{
+    const url=new URL(route.request().url()),path=url.pathname;
+    if(url.origin!=="https://board.test")return route.abort();
+    if(path==="/tiny-liveboard-studio")return route.fulfill({contentType:"text/html",body:"<!doctype html><body style='margin:0'></body>"});
+    if(!/^\/[\w-]+\.js$/.test(path))return route.fulfill({status:404,body:""});
+    return route.fulfill({contentType:"text/javascript",body:await readFile(new URL("../custom_components/tiny_liveboard/frontend"+path,import.meta.url))});
+  });
+  await page.goto("https://board.test/tiny-liveboard-studio");
+  await page.evaluate(async()=>{
+    await import("/display.js");
+    const panel=document.createElement("tiny-liveboard-panel");
+    window.writes=[];
+    panel.hass={user:{id:"local",is_admin:true},config:{time_zone:"Europe/Copenhagen"},
+      states:{},connection:{connected:true},callWS:async req=>{
+        if(req.type==="tiny_liveboard/get")return {profiles:{},autoReturn:0,_revision:1};
+        if(req.type.includes("save"))writes.push(req);
+        return [];
+      }};
+    document.body.append(panel);
+  });
+  const root=page.locator(".studio-template-picker");
+  await root.waitFor({state:"attached"});
+  if(width===390)await page.locator(".studio-compact-views").getByRole("button",{name:"Indstillinger"}).click();
+  await root.evaluate(el=>{
+    for(let n=el.parentElement;n;n=n.parentElement)if(n.tagName==="DETAILS")n.open=true;
+  });
+  const browse=root.getByRole("button",{name:"Åbn designbibliotek"});
+  await browse.click();
+  const grid=root.locator(".tl-library-grid");
+  await grid.scrollIntoViewIfNeeded();
+  assert.equal(await grid.locator("button").count(),11);
+  assert.ok(await grid.evaluate(el=>el.clientWidth>0&&el.scrollWidth<=el.clientWidth+1));
+  if(process.env.TLB_CAPTURE_DIR)await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/library"+width+".png"});
+  await root.getByLabel("Skabelonens skærmretning").selectOption("portrait");
+  assert.equal(await grid.locator('[data-orientation="portrait"]').count(),11);
+  await grid.getByRole("button",{name:"Tilbudscenter"}).click();
+  assert.equal(await root.getByLabel("Layoutskabelon").inputValue(),"offers-center");
+  assert.equal(await grid.isVisible(),false);
+  await root.getByRole("button",{name:"Anvend i udkast"}).click();
+  assert.match(await root.locator("output").innerText(),/Anvendt i udkastet/);
+  assert.deepEqual(await page.evaluate(()=>writes),[]);
+  assert.deepEqual(failures,[]);
+  await page.close();
+ }
+});
