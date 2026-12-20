@@ -97,7 +97,7 @@ for (const mobile of [false,true]) test("Studio panel with " + (mobile ? "touch"
   const board=region.getByRole("combobox",{name:"LiveBoard",exact:true});
   const send=region.getByRole("button",{name:"Skift LiveBoard"});
   const status=region.getByRole("status");
-  const overview=page.getByRole("region",{name:"Kontrolcenter"});
+  const overview=page.getByRole("region",{name:"Skærmoversigt"});
   assert.match(await overview.innerText(),/2 online · 1 offline/);
   for(const [device,reason] of [["off",/offline/],["live",/Live Remote/]]){
     await screen.selectOption(device);

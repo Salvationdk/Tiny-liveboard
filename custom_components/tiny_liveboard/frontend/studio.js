@@ -27,6 +27,36 @@ export const studioCSS = `
 .studio-canvas{border-right:1px solid #ffffff24}
 .studio-section{min-height:0;padding:0;min-width:0;overflow-wrap:anywhere}
 .studio-section>*,.studio-section label,.studio-section fieldset,.studio-section details{min-width:0;max-width:100%;box-sizing:border-box}
+.editor .studio-body[data-section="screens"]{grid-template-columns:minmax(0,1fr)}
+.editor .studio-body[data-section="screens"]>.studio-canvas{display:none}
+.studio-body[data-section="screens"]>.studio-panel-stack{border-left:0;padding:clamp(6px,1vw,18px)}
+.studio-screen-workspace{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2fr);align-items:start;gap:8px 12px}
+.studio-screen-workspace>[data-full]{grid-column:1/-1}
+.studio-screen-workspace>details{background:#122840;border:1px solid #416683;border-radius:10px;padding:5px 9px}
+.studio-screen-overview{padding:9px 10px;border:1px solid #416683;border-radius:11px;background:linear-gradient(130deg,#102c45,#061528);color:#eaf8ff}
+.studio-screen-toolbar{display:flex;align-items:end;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.studio-screen-toolbar h2{margin:0 0 3px;font-size:1.16em}
+.studio-screen-toolbar p{margin:0;color:#bdd8ed}
+.studio-screen-toolbar label{flex:0 1 250px}
+.studio-screen-workspace .tl-screen-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr));list-style:none;padding:0;gap:9px;margin:9px 0 0}
+.studio-screen-workspace .tl-screen-cards>li{min-width:0;overflow-wrap:anywhere;border-radius:10px;padding:9px;border:1px solid #386581;color:#e5f6ff;background:linear-gradient(135deg,#102f4e,#071527)}
+.studio-screen-workspace .tl-screen-cards>li[data-primary=true]{border-color:#60dcff;box-shadow:inset 0 0 14px #0eaff233}
+.tl-screen-heading{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.tl-screen-heading h3{margin:0;font-size:15px}
+.tl-screen-badge{border:1px solid currentColor;border-radius:20px;margin:0;padding:2px 7px;font-size:12px;font-weight:650;color:#ffd09b}
+.tl-screen-badge[data-online=true]{color:#83f9b9}
+.tl-screen-status{font-size:13px;margin:6px 0 0;color:#cce6fa}
+.tl-screen-mini{position:relative;max-width:100%;height:clamp(62px,11vh,124px);margin:7px 0;border-radius:7px;border:1px solid #397297;background:#061427;overflow:hidden}
+.tl-screen-mini svg{display:block;width:100%;height:100%}
+.studio-screen-workspace .studio-week .week-badge{margin-block:4px}
+@media(min-width:1050px){
+  .studio-section[data-section="screens"]{max-width:1550px;margin:auto}
+}
+@media(max-width:750px){
+  .studio-screen-workspace{grid-template-columns:minmax(0,1fr)}
+  .studio-screen-toolbar label{flex:1 1 100%}
+  .studio-screen-workspace .tl-screen-cards{grid-template-columns:minmax(0,1fr)}
+}
 .studio-section fieldset,.editor details{margin:4px 0;padding:4px 6px}
 .studio-section label{margin:4px 0;gap:4px;align-items:center;overflow-wrap:anywhere}
 .studio-section select,.studio-section textarea,.studio-section input:not([type=checkbox]):not([type=range]):not([type=color]):not([type=hidden]){
@@ -127,6 +157,7 @@ export const studioCSS = `
 .studio-side,.studio-dock{display:none}
 @media(min-width:1200px) and (min-height:610px){
   .editor .studio-body{grid-template-columns:clamp(170px,14vw,245px) minmax(0,1.8fr) minmax(310px,1fr)}
+  .editor .studio-body[data-section="screens"]{grid-template-columns:clamp(170px,14vw,245px) minmax(0,1fr)}
   .studio-side{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto;padding:12px 8px;border-right:1px solid #477998;background:linear-gradient(150deg,#102b42,#04101e);color:#eafaff}
   .studio-side strong{margin:5px 3px}
   .studio-side button{width:100%;text-align:left;color:#eefaff;background:#0e2238;border:1px solid #305778;white-space:normal;overflow-wrap:anywhere;line-height:1.35;flex:none}
@@ -169,6 +200,7 @@ export function studioWorkspace(editor,body,canvas,panels,views,preview,controls
     show,
     section(name){
       layout=name==="Layout";
+      body.dataset.section=name==="Skærme og profiler"?"screens":layout?"layout":"other";
       paint();
       body.scrollTop=0;panels.scrollTop=0;canvas.scrollTop=0;
     },

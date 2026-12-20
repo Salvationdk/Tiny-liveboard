@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.29 · Skærme, profiler og ugeplan
+
+Skærmoversigten bruger nu hele arbejdsområdet ved siden af Studio-navigationen. På brede skærme står profiler og den åbne ugeplan side om side. På mobil ligger de under hinanden. Søgning filtrerer kun eksisterende skærmnavne, og online skærme med gemt layout viser en statisk, lokal skitse. Offline status skjuler stadig den sidst aktive profil. Ingen nye billedkald, rettigheder, skærmskift eller ændringer af planregler. [Fire skærmbilleder](docs/design/04e29/README.md). 226 lokale JavaScript-tests bestod uden spring, og statisk kontrol fandt ingen fejl. Ingen GitHub Actions, fysisk prøve eller release.
+
 ## 04e.28 · Overvågningens tidslinje og betjening
 
 24-timerslinjen viser spoleposition og en forklaring til de faktiske spor. Hændelsesfilteret styrer både sidepanelet og markørerne, uden at skjule videodækningen. Afspilning, hastighed og handlinger har hver sin gruppe; på mobil kan rækken rulles. Kamera og billed-i-billed ligger stadig over tidslinjen. Ingen nye kilder, klassifikationer eller rettigheder. [Tre skærmbilleder](docs/design/04e28/README.md). 226 lokale JavaScript-tests bestod uden spring, og statisk kontrol fandt ingen fejl. Ingen GitHub Actions, fysisk prøve eller release.

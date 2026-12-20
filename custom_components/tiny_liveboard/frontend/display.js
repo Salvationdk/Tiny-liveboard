@@ -7,7 +7,7 @@ import {mountFrame,frameCSS} from "./photo-frame.js?v=0.1.78";
 import {mediaCenter} from "./media-center.js?v=0.1.78";
 import {controlCenterStudio} from "./control-center-studio.js?v=0.1.78";
 import {controlCenterModel} from "./control-center-model.js?v=0.1.78";
-import {controlCenterView} from "./control-center-view.js?v=0.1.78";
+import {controlCenterView,screenLayoutSketch} from "./control-center-view.js?v=0.1.78";
 import {fitBoardCameras,nightFilter,resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,overviewCameraInset,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.78";
 export {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale};
 import {refreshWidgetClock,refreshNewsClock,morningClockCSS} from "./clocks.js?v=0.1.78";
@@ -2663,15 +2663,17 @@ simulatedSize.onchange=()=>queuePreview();
 previewControls.append(targetLabel,simulatedSize,updateTargets,remoteButton,cancelButton);
 dimensions.className="studio-preview-dimensions";
 const controlOverview=document.createElement("div");
+controlOverview.dataset.full="true";
 controlOverview.setAttribute("aria-live","polite");
 controlOverview.textContent="Hent skærme for at se status.";
 let overviewRows=null;
+const screenSearch={query:""};
 let shortcuts;
 let targets=[],initialTargets=true,previewFrame=0,previewSignature="",sentSignature="",remoteEdit=null,remoteOriginal=null,templateGallery;
 const studioUser=this._hass.user.id,studioConnection=this._hass.connection;
 const showOverview=rows=>{
   overviewRows=rows;
-  controlOverview.replaceChildren(controlCenterView(controlCenterModel(rows,boardReadModel(this.baseConfig))));
+  controlOverview.replaceChildren(controlCenterView(controlCenterModel(rows,boardReadModel(this.baseConfig)),document,name=>screenLayoutSketch(this.baseConfig?.profiles?.[name]),screenSearch));
 };
 const controlActions=controlCenterStudio({
   callWS:msg=>{
@@ -3062,12 +3064,20 @@ googleSettings.append(openGoogleSettings,googleCalendarSettings(document,{
   call:msg=>this._hass.callWS(msg),
   onSaved:()=>this.invalidateGoogleBusy()
 }));
-const controlPanel=group("Kontrolcenter",controlActions.root,controlOverview);
+const controlPanel=group("Kontrolcenter",controlActions.root);
+controlPanel.dataset.full="true";
+scheduleSettings.open=true;
+const screenWorkspace=document.createElement("div");
+screenWorkspace.className="studio-screen-workspace";
+screenWorkspace.append(controlOverview,profileSettings,scheduleSettings);
+const namingSettings=group("Registreret skærm",naming);
+for(const block of [assignmentSettings,namingSettings])block.dataset.full="true";
+screenWorkspace.append(assignmentSettings,namingSettings,controlPanel);
 controlPanel.open=true;
 const tabs=[
   {name:"Layout",icon:"view-dashboard-outline",controls:[templatePanel,wallDesign,inspector,widgetPanel,layerPanel,group("Tema og layoutindstillinger",themePanel,newsStyle,captionLabel,settings)],live:true},
   {name:"Datakilder",icon:"database-outline",controls:[sourceSettings,calendarSettings,cameraSettings,command("Gem fælles datakilder",()=>saveLayout(true))]},
-  {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[controlPanel,group("Registreret skærm",naming),profileSettings,assignmentSettings,scheduleSettings,googleSettings,group("Skærmens drift",kl,...nightFields),group("Backup",backup),resetGroup,saveShared,help]},
+  {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[screenWorkspace,googleSettings,group("Skærmens drift",kl,...nightFields),group("Backup",backup),resetGroup,saveShared,help]},
   {name:"Diagnostik",icon:"information-outline",controls:[targetDiagnostics,diagnosticsPanel(frontendVersion,()=>this.watchCameraDiagnostics()),targetInfo,systemCheck,systemReport,monitorButton,monitor,checkDrive,driveReport],live:true},
 ];
 sourceSettings.open=true;
@@ -3108,6 +3118,7 @@ profileDelete.addEventListener("click",()=>{drawSchedules()});
 for(const tab of tabs){
   tab.panel=document.createElement("section");
   tab.panel.className="studio-section";
+  if(tab.name==="Skærme og profiler")tab.panel.dataset.section="screens";
   tab.panel.setAttribute("aria-label",tab.name);
   tab.panel.append(...tab.controls);
   tab.button=document.createElement("button");
@@ -3166,11 +3177,11 @@ shortcuts=studioShortcuts({target,body,footer,go:id=>{
   if(remoteEdit&&(screens||id==="design"))return;
   openTab(screens?"Skærme og profiler":"Layout");
   const panel={profiles:profileSettings,plan:scheduleSettings,design:templatePanel,
-    layers:layerPanel,properties:inspector,screens:controlPanel}[id];
+    layers:layerPanel,properties:inspector,screens:screenWorkspace}[id];
   if(id==="layout"){templatePanel.open=false;workspace.show("preview")}
   if(panel){
     if(!screens)workspace.show("controls");
-    panel.open=true;
+    if(panel.tagName==="DETAILS")panel.open=true;
     if(id==="design"){
       templateGallery.refresh();
       const gallery=templateGallery.root.querySelector(".tl-library");

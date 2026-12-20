@@ -56,7 +56,12 @@ export const timeSwitchCSS=`
 .studio-week .week-badge strong{color:#8cecff}
 @media(max-width:600px){.week-track small{display:none}.week-track b{font-size:11px}}
 .week-track [data-overlap]{background-image:repeating-linear-gradient(120deg,transparent 0 4px,#141f3777 4px 7px)}
-.week-track i{position:absolute;height:100%;width:2px;background:linear-gradient(white 16%,#10213440 16% 84%,white 84%);pointer-events:none}
+.week-track i{position:absolute;height:100%;width:2px;background:#d3fbff;box-shadow:0 0 5px #42c8ee;pointer-events:none}
+.week-track>span{box-shadow:inset 0 0 0 1px #def3ff55}
+.studio-week .week-badge{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.studio-week .week-badge small{grid-column:1/-1}
+.studio-week .week-badge>span{color:#c8e3f7}
+@media(max-width:600px){.week-axis small>span:nth-child(even){display:none}}
 .studio-week .week-interval{display:grid;grid-template-columns:9px auto minmax(0,1fr);gap:7px;align-items:baseline;margin:6px 0;font-size:13px;font-variant-numeric:tabular-nums}
 .week-interval i{height:9px;border-radius:50%}
 .week-interval small{display:block}
@@ -90,7 +95,7 @@ function overview(host,week,zone,view){
   badge.append(element("small",local?"Planlagt nu · "+clock(local.minute)+" · "+zone:"Ukendt tidszone · fast valg"),
     element("strong",current.profile?.title||"Standardvisning"),element("span",reason(current)));
   const axis=element("div",null,"week-axis"),ticks=element("small");
-  for(const time of ["00","06","12","18","24"])ticks.append(element("span",time));
+  for(const time of ["00","03","06","09","12","15","18","21","24"])ticks.append(element("span",time));
   axis.append(ticks);
   const rows=element("div",null,"week-days"),details=element("div");
   const showDay=day=>{
