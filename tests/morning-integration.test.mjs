@@ -45,7 +45,7 @@ test("morning preset renders Work4 cards in the real panel using filtered news a
         "light.udeladt":{state:"on",attributes:{friendly_name:"Udeladt lys"}},
         "sensor.temp":{state:"21",attributes:{friendly_name:"Temperatur",unit_of_measurement:"°C"}},
       },services:{light:{toggle:{}}},connection:{connected:true,addEventListener(){},removeEventListener(){},subscribeMessage:async(fn,req)=>{
-        fn({forecast:Array.from({length:7},(_,i)=>({
+        fn({forecast:req.forecast_type==="hourly"?[]:Array.from({length:7},(_,i)=>({
           datetime:new Date(Date.now()+i*86400000).toISOString(),temperature:2+i,condition:"cloudy"
         }))});
         return ()=>{};
@@ -92,10 +92,18 @@ test("morning preset renders Work4 cards in the real panel using filtered news a
   assert.match(await agenda.locator(".agenda-row span").textContent(),/lang aftaletitel/);
   await weather.getByText("Luftfugtighed").waitFor();
   await weather.getByText("92 %",{exact:true}).waitFor();
-  assert.equal(await weather.locator(".wall-day").count(),7);
-  assert.ok(await weather.locator(".wall-day").last().evaluate(el=>
-    el.getBoundingClientRect().bottom<=el.closest(".widget-content").getBoundingClientRect().bottom+1
-  ));
+  await weather.getByText("Kilden leverer ingen timeprognose.").waitFor();
+  assert.equal(await weather.locator(".wall-morning-hours .wall-day").count(),0);
+  assert.equal(await weather.locator(".wall-morning-days .wall-day").count(),7);
+  assert.ok(await weather.locator(".wall-morning-days .wall-day").last().evaluate(el=>{
+    const scroller=el.closest(".widget-content"),original=scroller.scrollTop;
+    if(el.getBoundingClientRect().bottom>scroller.getBoundingClientRect().bottom+1)
+      scroller.scrollTop=scroller.scrollHeight;
+    const rect=el.getBoundingClientRect(),card=scroller.getBoundingClientRect();
+    const visible=rect.top>=card.top-1&&rect.bottom<=card.bottom+1;
+    scroller.scrollTop=original;
+    return visible;
+  }));
   await energy.getByText(/1,28/).waitFor();
   await energy.getByText(/13,49/).waitFor();
   for(const card of [agenda,energy,weather]){

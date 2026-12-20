@@ -26,7 +26,7 @@ test("morning board reloads its layout with two video streams and accessible con
   });
   await page.goto("https://board.test/tiny-liveboard");
   const mount=()=>page.evaluate(async()=>{
-    window.peers=[];window.sockets=[];window.calls=[];
+    window.peers=[];window.sockets=[];window.calls=[];window.forecastCalls=[];
     window.WebSocket=class {
       static OPEN=1;
       constructor(url){
@@ -83,12 +83,26 @@ test("morning board reloads its layout with two video streams and accessible con
     const data=JSON.parse(localStorage.board);
     const fake={user:{id:"local",is_admin:true},config:{time_zone:"Europe/Copenhagen"},
       states:{
+        "weather.home":{state:"cloudy",last_updated:new Date().toISOString(),attributes:{
+          friendly_name:"Vejr ved huset",temperature:2,temperature_unit:"°C",apparent_temperature:-1,
+          wind_speed:7.3,wind_speed_unit:"m/s",wind_bearing:210,humidity:92,pressure:1018,pressure_unit:"hPa"}},
         "sensor.moon_phase":{state:"waxing_gibbous"},
         "sun.sun":{state:"above_horizon",attributes:{next_rising:new Date(Date.now()+36000000).toISOString(),next_setting:new Date(Date.now()+7200000).toISOString()}},
         "light.valgt":{state:"off",attributes:{friendly_name:"Valgt lys"}},
         "light.udeladt":{state:"on",attributes:{friendly_name:"Udeladt lys"}},
         "sensor.temp":{state:"21",attributes:{friendly_name:"Temperatur",unit_of_measurement:"°C"}},
-      },services:{light:{toggle:{}}},connection:{connected:true},
+      },services:{light:{toggle:{}}},connection:{connected:true,addEventListener(){},removeEventListener(){},async subscribeMessage(send,request){
+        if(request.type==="weather/subscribe_forecast"){
+          forecastCalls.push([request.entity_id,request.forecast_type]);
+          const daily=request.forecast_type==="daily",start=Date.now();
+          send({forecast:Array.from({length:daily?8:9},(_,i)=>({
+            datetime:new Date(start+(i+1)*(daily?86400000:3600000)).toISOString(),
+            condition:i%2?"cloudy":"partlycloudy",temperature:2+i,templow:daily?-2+i:undefined,
+            precipitation_probability:i*5,
+          })).reverse().concat([{datetime:"invalid",temperature:999}])});
+        }
+        return ()=>{};
+      }},
       callService:async(...args)=>calls.push(args),
       callWS:async ({type,feeds})=>{
         if(type==="tiny_liveboard/get")return data;
@@ -127,7 +141,25 @@ test("morning board reloads its layout with two video streams and accessible con
     assert.ok(await clock.evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1));
     assert.equal(await controls.locator(".grid svg").count(),8);
   }
+  const weatherCard=page.locator('.ha-widget[data-kind="wall-weather"]');
+  const hours=weatherCard.locator(".wall-morning-hours .wall-day"),days=weatherCard.locator(".wall-morning-days .wall-day");
+  await hours.first().waitFor();
+  await days.first().waitFor();
+  assert.equal(await hours.count(),6);
+  assert.equal(await days.count(),7);
+  assert.equal(await hours.locator("time").count(),6);
+  assert.ok(await hours.locator("time").evaluateAll(els=>els.every(el=>el.clientWidth>0&&el.scrollWidth<=el.clientWidth+1)));
+  assert.match(await days.first().innerText(),/2°C \/ -2°C/);
+  assert.doesNotMatch(await weatherCard.innerText(),/999/);
+  const initial=await page.evaluate(()=>forecastCalls.filter(([,type])=>type==="hourly").length);
+  assert.equal(initial,1);
   if(process.env.TLB_CAPTURE_DIR)await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/all"+width+".png"});
+  if(width>390){
+    await page.getByRole("navigation",{name:"Morgenoverblik"}).getByRole("button",{name:"Vejr",exact:true}).click();
+    await page.locator("dialog.wall-weather-detail .wall-hour").first().waitFor();
+    assert.equal(await page.evaluate(()=>forecastCalls.filter(([,type])=>type==="hourly").length),initial);
+    await page.locator("dialog.wall-weather-detail > header").getByRole("button",{name:/Luk/}).click();
+  }
   if(width===390){
     await news.getByRole("button",{name:"Næste nyhed"}).click();
     await news.getByRole("button",{name:/Koldt vejr/}).waitFor();

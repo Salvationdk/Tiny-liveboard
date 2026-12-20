@@ -166,23 +166,47 @@ function weatherContent(root,board,widget) {
     if(!widget.entity)root.append(el("p","Tilføj Met.no i Home Assistant, eller vælg en vejrentitet i Studio.","wall-muted"));
     return;
   }
-  const daily=el("div");
-  root.append(daily);
+  const detailed=morning&&board.cfg.widgets?.some(w=>w?.kind==="wall-status"&&w.wallNavigation===true&&board.scheduledVisible(w));
+  const forecast=el("div","",detailed?"wall-morning-forecast-grid":""),daily=el("section");
+  const heading=(parent,title,rows,message)=>{
+    parent.replaceChildren();
+    if(title)parent.append(el("h3",title,"wall-morning-forecast-title"));
+    parent.append(rows.childElementCount?rows:el("small",message,"wall-muted"));
+  };
+  if(detailed){
+    const hourly=el("section");
+    forecast.append(hourly);
+    requestForecast(board,widget.entity,"hourly").then(rows=>{
+      if(!hourly.isConnected)return;
+      const hours=el("div","","wall-days wall-morning-hours");
+      for(const row of rows.slice(0,6)){
+        const column=el("div","","wall-day");
+        const time=el("time",timeText(row.datetime,zone).replace(".",":"));
+        time.dateTime=row.datetime;
+        column.title=dateText(row.datetime,zone,{weekday:"short",day:"numeric",month:"short"})+" · "+weather(row.condition)[1];
+        column.append(time,themedWeatherIcon(row.condition,widget,"wall-day-icon"),el("strong",temp(row.temperature)));
+        if(n(row.precipitation_probability)!==null)column.append(el("small",number(row.precipitation_probability,0)+" %"));
+        hours.append(column);
+      }
+      heading(hourly,"Timeprognose",hours,"Kilden leverer ingen timeprognose.");
+    });
+  }
+  forecast.append(daily);root.append(forecast);
   requestForecast(board,widget.entity,"daily").then(rows=>{
     if(!daily.isConnected)return;
-    const days=el("div","","wall-days");
+    const days=el("div","","wall-days"+(detailed?" wall-morning-days":""));
     for(const row of rows.slice(0,morning?7:5)){
       if(!Number.isFinite(Date.parse(row.datetime)))continue;
-      const [glyph,label]=weather(row.condition);
-      const li=el("div","","wall-day");
-      li.append(el("b",dateText(row.datetime,zone,{weekday:"short"})),
-        themedWeatherIcon(row.condition,widget,"wall-day-icon"),el("strong",temp(row.temperature)));
+      const [,label]=weather(row.condition);
+      const li=el("div","","wall-day"),time=el("time",dateText(row.datetime,zone,{weekday:"short"}));
+      time.dateTime=row.datetime;
+      const high=temp(row.temperature),low=n(row.templow)!==null?temp(row.templow):"";
+      li.append(time,themedWeatherIcon(row.condition,widget,"wall-day-icon"),el("strong",detailed&&low?high+" / "+low:high));
       li.title=label;
-      if(n(row.precipitation_probability)!==null)li.append(el("small",number(row.precipitation_probability,0)+" % regn"));
+      if(n(row.precipitation_probability)!==null)li.append(el("small",number(row.precipitation_probability,0)+" %"+(detailed?"":" regn")));
       days.append(li);
     }
-    if(morning&&days.childElementCount)daily.replaceChildren(el("h3","7-dages prognose","wall-morning-forecast-title"),days);
-    else daily.replaceChildren(days.childElementCount?days:el("p","Kilden leverer ingen døgnprognose.","wall-muted"));
+    heading(daily,morning?"Op til 7 dage":"",days,"Kilden leverer ingen døgnprognose.");
   });
 }
 
@@ -1060,6 +1084,17 @@ export const wallCSS = morningNavigationCSS + `
 .board [data-morning-summary] .wall-morning-metrics dt,.board [data-morning-summary] .wall-morning-metrics dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .board [data-morning-summary] .wall-morning-metrics dd{text-align:right;font-variant-numeric:tabular-nums}
 .board [data-morning-summary] .wall-morning-forecast-title{margin:5px 0 3px;font-size:1em}
+.wall-morning-forecast-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(202px,100%),1fr));gap:5px;margin-top:6px;align-items:start}
+.wall-morning-forecast-grid>section{min-width:0;padding:4px;border:1px solid #397392;border-radius:8px;background:#10273a}
+.board [data-morning-summary] .wall-morning-forecast-grid .wall-morning-hours,.board [data-morning-summary] .wall-morning-forecast-grid .wall-morning-days{
+  grid-template-columns:repeat(auto-fit,minmax(min(30px,100%),1fr));gap:3px;margin-top:1px}
+.wall-morning-forecast-grid .wall-day{font-size:.77em;padding:3px 1px!important}
+.wall-morning-forecast-grid .wall-day time{font-weight:650;font-variant-numeric:tabular-nums}
+.wall-morning-forecast-grid .wall-morning-hours time{font-size:clamp(8px,.67vw,12px);white-space:nowrap;letter-spacing:-.02em}
+.wall-morning-forecast-grid .wall-day strong{font-size:1em;line-height:1.13}
+.wall-morning-forecast-grid .wall-day-icon{font-size:1.25em}
+.wall-morning-forecast-grid .wall-morning-forecast-title{margin-top:0!important}
+
 .board [data-morning-summary] .wall-days{grid-template-columns:repeat(auto-fit,minmax(min(39px,100%),1fr));gap:4px}
 .board [data-morning-summary] .wall-day,.board [data-morning-summary] .wall-price-grid>.wall-panel{padding:4px;border:1px solid #295974;border-radius:7px;background:#0a1e2d;overflow-wrap:anywhere}
 .board [data-morning-summary] .wall-price-grid>.wall-panel>*{min-width:0;max-width:100%;overflow-wrap:anywhere}

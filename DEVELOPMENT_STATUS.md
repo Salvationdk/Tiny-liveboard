@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.32 · Time- og døgnudsigt på Morgenoverblik
+
+Morgenoverblikkets vejrfelt viser nu op til seks timer ved siden af eller over op til syv døgn. Døgnfelterne viser høj og lav temperatur, når begge leveres. Manglende prognoser vises uden opdigtede værdier. Timeprognosen genbruges ved åbning af Vejrcenteret uden ekstra timekald i browserprøven. Ingen nye kilder eller ændring af radaradgang. [Tre formater](docs/design/04e32/README.md). 226 lokale JavaScript-tests bestod uden spring, og statisk kontrol fandt ingen fejl. Ingen GitHub Actions, fysisk prøve eller release.
+
 ## 04e.31 · Top- og bundbjælker på morgentavlerne
 
 Morgenoverblik bruger lokale vektorikoner, tydelig aktiv fane og forbindelsesstatus. Morgendis har separat ur, dato, og på brede skærme faktiske soltider og aktiv profil. Nyhedsknap og publiceringstidspunkt har egne felter uden for overskrifterne; en enkelt overskrift står stille. Ingen nye kilder eller ændring af gemte tavler. [Begge tavler i tre størrelser](docs/design/04e31/README.md). 226 lokale JavaScript-tests bestod uden spring, og statisk kontrol fandt ingen fejl. Ingen GitHub Actions, fysisk prøve eller release.

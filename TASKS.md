@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · **04e.32 leveret og frigivet.** Morgenoverblikkets vejrfelt viser nu op til seks timer ved siden af eller over op til syv døgn. Døgnfelterne viser høj og lav temperatur, når begge leveres. Manglende prognoser vises uden opdigtede værdier. Timeprognosen genbruges ved åbning af Vejrcenteret uden ekstra timekald i browserprøven. Ingen nye kilder eller ændring af radaradgang. [Tre formater](docs/design/04e32/README.md). 226 lokale JavaScript-tests bestod; statik 0. Næste: de resterende radar-/tilbudsdetaljer og visuel sammenligning af designbiblioteket. Selvtest, Actions og release venter.
+
 - A.I.O · 19.16 UTC · **04e.32 reserveret.** Reference 1: kompakt time- og døgnudsigt på Morgenoverblik via eksisterende HA-prognosecache; ingen nye kilder, ændringer af radaradgang, Actions eller release.
 
 - A.I.O · **04e.31 leveret og frigivet.** Morgenoverblik bruger lokale vektorikoner, tydelig aktiv fane og forbindelsesstatus. Morgendis har separat ur, dato, og på brede skærme faktiske soltider og aktiv profil. Nyhedsknap og publiceringstidspunkt har egne felter uden for overskrifterne; en enkelt overskrift står stille. Ingen nye kilder eller ændring af gemte tavler. [Begge tavler i tre størrelser](docs/design/04e31/README.md). 226 lokale JavaScript-tests bestod; statik 0. Næste: kompakt timeudsigt og vejrrækker ved eksisterende radar på Dansk morgenoverblik. Selvtest, Actions og release venter.
