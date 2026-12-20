@@ -13,7 +13,15 @@ const setBox=(el,box)=>Object.assign(el.style,{
   left:box.x+"%",top:box.y+"%",width:box.w+"%",height:box.h+"%",
 });
 
-export function templatePicker(doc,{readDraft,readWeather,canApply,onApply}){
+const groups=new Map([
+  ["overview",new Set(["camera-agenda","morning-dk","morning-mist","today"])],
+  ["rest",new Set(["standby","photo-frame"])],
+]);
+const choices=[["all","Alle"],["overview","Infotavler"],["focus","Fokusvisninger"],["rest","Standby og billeder"]];
+const matches=(item,filter)=>filter==="all"||(filter==="focus"?!groups.get("overview").has(item.id)&&
+  !groups.get("rest").has(item.id):groups.get(filter).has(item.id));
+
+export function templatePicker(doc,{readDraft,readWeather,canApply,onApply,onBrowse=()=>{}}){
   const root=element(doc,"div"),controls=element(doc,"div"),diagram=element(doc,"div");
   const help=element(doc,"p","Vælg en skabelon og se placeringen af kortene. Anvend erstatter kort og placeringer i udkastet, ikke det gemte layout. Du kan fortryde.");
   const name=element(doc,"select"),orientation=element(doc,"select");
@@ -32,43 +40,66 @@ export function templatePicker(doc,{readDraft,readWeather,canApply,onApply}){
   name.value=boardTemplates[0].id;
   orientation.value="landscape";
   const apply=element(doc,"button","Anvend i udkast"),summary=element(doc,"p"),status=element(doc,"output");
-  apply.type="button";
+  apply.type="button";apply.className="studio-template-apply";
+  help.className="studio-template-intro";summary.className="studio-template-summary";
   status.setAttribute("role","status");
   root.className="studio-template-picker";
   controls.className="studio-template-controls";
   diagram.className="studio-template-preview";
   diagram.setAttribute("aria-hidden","true");
-  let signature="",blocked=false;
+  let signature="",blocked=false,activeFilter="all";
   const makePatch=()=>buildBoardTemplate(name.value,readDraft(),{
     orientation:orientation.value,weatherEntity:readWeather(),
   });
   const browse=element(doc,"button","Åbn designbibliotek");
   const gallery=element(doc,"div"),grid=element(doc,"div"),close=element(doc,"button","Tilbage");
-  const heading=element(doc,"strong","Designbibliotek");
-  const intro=element(doc,"p","Miniaturevisninger viser skabelonernes placering, ikke kameraer eller private data. Kun Anvend i udkast ændrer tavlen.");
+  const heading=element(doc,"h3","Designbibliotek"),count=element(doc,"span");
+  const headingBar=element(doc,"div"),filters=element(doc,"nav");
+  headingBar.className="tl-library-heading";headingBar.append(heading,count,close);
+  count.className="tl-library-count";count.setAttribute("aria-live","polite");
+  filters.className="tl-library-filters";filters.setAttribute("aria-label","Skabelonkategorier");
+  const intro=element(doc,"p","Se layoutet uden kameraer eller private data. Et valg ændrer ikke dit udkast.");
   gallery.className="tl-library";
   grid.className="tl-library-grid";
   gallery.hidden=true;
   browse.type=close.type="button";
-  browse.setAttribute("aria-expanded","false");
-  gallery.append(heading,intro,grid,close);
-  const hide=()=>{
+  browse.setAttribute("aria-expanded","false");browse.className="studio-template-browse";
+  gallery.append(headingBar,intro,filters,grid);
+  const hide=(restoreFocus=true)=>{
+    if(gallery.hidden)return;
     gallery.hidden=true;
     browse.setAttribute("aria-expanded","false");
-    browse.focus?.();
+    root.dataset.browserOpen="false";
+    onBrowse(false);
+    if(restoreFocus)browse.focus?.();
   };
-  close.onclick=hide;
+  close.onclick=()=>hide();
+  for(const [key,label] of choices){
+    const button=element(doc,"button",label);
+    button.type="button";button.dataset.filter=key;
+    button.onclick=()=>{
+      if(activeFilter===key)return;
+      activeFilter=key;renderGallery();grid.scrollTop=0;
+    };
+    filters.append(button);
+  }
   gallery.onkeydown=e=>{
     if(e.key==="Escape"){e.stopPropagation();hide()}
   };
   function renderGallery(){
     const base=readDraft(),weatherEntity=readWeather();
+    const items=boardTemplates.filter(item=>matches(item,activeFilter));
+    count.textContent=items.length+" af "+boardTemplates.length+" skabeloner";
+    for(const button of filters.children)button.setAttribute("aria-pressed",String(button.dataset.filter===activeFilter));
     grid.replaceChildren();
-    for(const item of boardTemplates){
+    for(const item of items){
       const patch=buildBoardTemplate(item.id,base,{orientation:orientation.value,weatherEntity});
       const tile=element(doc,"button"),mini=element(doc,"span");
       tile.type="button";
       tile.setAttribute("aria-pressed",String(name.value===item.id));
+      tile.setAttribute("aria-label",item.title);
+      tile.setAttribute("aria-describedby","tl-template-description-"+item.id);
+      tile.dataset.template=item.id;
       mini.className="tl-mini";
       mini.dataset.orientation=orientation.value;
       mini.setAttribute("aria-hidden","true");
@@ -93,7 +124,10 @@ export function templatePicker(doc,{readDraft,readWeather,canApply,onApply}){
       for(const w of patch.widgets){
         draw(w,w.kind,w.morningNews?"Billednyheder":captions[w.kind]||w.title);
       }
-      tile.append(element(doc,"b",item.title),mini);
+      const description=element(doc,"small",item.description);
+      description.id="tl-template-description-"+item.id;
+      description.className="tl-template-description";
+      tile.append(element(doc,"b",item.title),mini,description);
       tile.onclick=()=>{name.value=item.id;hide();name.onchange();apply.focus?.()};
       grid.append(tile);
     }
@@ -103,7 +137,9 @@ export function templatePicker(doc,{readDraft,readWeather,canApply,onApply}){
     renderGallery();
     gallery.hidden=false;
     browse.setAttribute("aria-expanded","true");
-    grid.querySelector?.('[aria-pressed="true"]')?.focus();
+    root.dataset.browserOpen="true";
+    onBrowse(true);
+    (grid.querySelector?.('[aria-pressed="true"]')||grid.querySelector?.("button"))?.focus();
   };
   const refresh=()=>{
     const active=canApply();
@@ -154,14 +190,30 @@ export function templatePicker(doc,{readDraft,readWeather,canApply,onApply}){
   controls.append(name,orientation);
   root.append(help,controls,summary,diagram,apply,status,browse,gallery);
   refresh();
-  return {root,refresh};
+  return {root,refresh,close:()=>hide(false)};
 }
 
 export const templatePickerCSS=`
 .studio-template-picker{display:grid;gap:6px;min-width:0}
  .tl-library[hidden]{display:none}
 .tl-library{display:grid;min-width:0;gap:8px;grid-template-columns:minmax(0,1fr);padding:10px;border:1px solid #33789b;background:#041425;color:#f0f9ff;border-radius:12px}
-.tl-library-grid{grid-auto-rows:max-content;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:9px;max-height:58vh;overflow:auto;padding:3px}
+.tl-library-grid{grid-auto-rows:max-content;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:3px}
+.tl-library-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tl-library-heading h3{margin:0;font-size:clamp(16px,1.5vw,25px)}
+.tl-library-count{font-size:.86em;color:#bed9ed}
+.tl-library-filters{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.editor .tl-library-filters button[aria-pressed=true]{background:#135481;border-color:#76d5ff;color:#f0fbff}
+.tl-library-grid b{font-size:clamp(13px,1.1vw,18px)}
+.tl-template-description{font-size:.8em;line-height:1.26;color:#b9daef;overflow-wrap:anywhere}
+ .studio-template-picker[data-browser-open=true] .studio-template-preview,
+.studio-template-picker[data-browser-open=true] .studio-template-intro,
+.studio-template-picker[data-browser-open=true] .studio-template-summary,
+.studio-template-picker[data-browser-open=true] .studio-template-apply,
+.studio-template-picker[data-browser-open=true] .studio-template-browse,
+.studio-template-picker[data-browser-open=true] output{display:none}
+.tl-library-heading h3{margin-inline-end:auto}
+@media(max-width:1049px){.tl-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.tl-library-grid{grid-template-columns:minmax(0,1fr)}}
 .studio-template-picker .tl-library-grid button{max-height:none!important;height:auto!important;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:6px;min-width:0;height:auto;padding:8px;border:1px solid #30678b;border-radius:10px;background:linear-gradient(130deg,#103354,#031122);color:#eafaff;text-align:left;white-space:normal;cursor:pointer}
 .tl-library-grid button[aria-pressed=true],.tl-library-grid button:focus-visible{border-color:#6bfaff;box-shadow:inset 0 0 14px #14c9ec66;outline:1px solid #6bfaff}
 .tl-mini{flex:none;position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:5px;overflow:hidden}

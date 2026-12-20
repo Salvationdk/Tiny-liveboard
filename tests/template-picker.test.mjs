@@ -129,7 +129,7 @@ test("Studio shows different camera compositions before applying either referenc
 test("library previews all layouts and leaves actual changes to the draft button",()=>{
  const f=mounted(),[,,,,,,browse,gallery]=f.root.children;
  browse.onclick();
- const grid=gallery.children[2];
+ const grid=gallery.children.find(child=>child.className==="tl-library-grid");
  assert.equal(grid.children.length,12);
  const picture=grid.children.find(t=>t.children[0].textContent==="Energi og priser").children[1];
  assert.equal(picture.children.find(el=>el.dataset.kind==="wall-prices").children[0].tag,"svg");

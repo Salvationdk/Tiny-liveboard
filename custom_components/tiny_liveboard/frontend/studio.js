@@ -30,6 +30,12 @@ export const studioCSS = `
 .editor .studio-body[data-section="screens"]{grid-template-columns:minmax(0,1fr)}
 .editor .studio-body[data-section="screens"]>.studio-canvas{display:none}
 .studio-body[data-section="screens"]>.studio-panel-stack{border-left:0;padding:clamp(6px,1vw,18px)}
+.editor .studio-body[data-template-library=true]{grid-template-columns:minmax(0,1fr)}
+.editor .studio-body[data-template-library=true]>.studio-canvas{display:none}
+.studio-body[data-template-library=true]>.studio-panel-stack{border-left:0;padding:clamp(6px,1.2vw,20px)}
+.studio-body[data-template-library=true] .studio-section[data-section=layout]>:not(.studio-template-panel){display:none}
+.studio-body[data-template-library=true] .studio-template-panel{max-width:1450px;margin-inline:auto}
+
 .studio-screen-workspace{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2fr);align-items:start;gap:8px 12px}
 .studio-screen-workspace>[data-full]{grid-column:1/-1}
 .studio-screen-workspace>details{background:#122840;border:1px solid #416683;border-radius:10px;padding:5px 9px}
@@ -178,6 +184,7 @@ export const studioCSS = `
 @media(min-width:1200px) and (min-height:610px){
   .editor .studio-body{grid-template-columns:clamp(170px,14vw,245px) minmax(0,1.8fr) minmax(310px,1fr)}
   .editor .studio-body[data-section="screens"]{grid-template-columns:clamp(170px,14vw,245px) minmax(0,1fr)}
+  .editor .studio-body[data-template-library=true]{grid-template-columns:clamp(170px,14vw,245px) minmax(0,1fr)}
   .studio-side{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto;padding:12px 8px;border-right:1px solid #477998;background:linear-gradient(150deg,#102b42,#04101e);color:#eafaff}
   .studio-side strong{margin:5px 3px}
   .studio-side button{width:100%;text-align:left;color:#eefaff;background:#0e2238;border:1px solid #305778;white-space:normal;overflow-wrap:anywhere;line-height:1.35;flex:none}

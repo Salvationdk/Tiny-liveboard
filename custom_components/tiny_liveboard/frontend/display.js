@@ -3053,6 +3053,7 @@ resetConfirm.onchange=()=>{resetButton.disabled=!resetConfirm.checked};
 resetButton.disabled=true;
 resetGroup.append(resetExplanation,resetLabel,resetButton,resetResult);
 const templatePanel=details("Layoutskabeloner");
+templatePanel.classList.add("studio-template-panel");
 const applyTemplateDraft=patch=>{
   if(remoteEdit)return;
   snapshot();
@@ -3073,6 +3074,7 @@ const applyTemplateDraft=patch=>{
   queuePreview();
 };
 templateGallery=templatePicker(document,{
+  onBrowse:open=>{body.dataset.templateLibrary=String(open);if(open)workspace.show("controls");queuePreview()},
   readDraft:()=>capture(true),
   readWeather:()=>{
     const available=id=>typeof id==="string"&&id.startsWith("weather.")&&
@@ -3084,7 +3086,7 @@ templateGallery=templatePicker(document,{
   onApply:applyTemplateDraft,
 });
 templatePanel.append(templateGallery.root);
-templatePanel.ontoggle=()=>{if(templatePanel.open)templateGallery.refresh()};
+templatePanel.ontoggle=()=>{if(templatePanel.open)templateGallery.refresh();else templateGallery.close()};
 const wallDesign=details("Vægpanel fra dine billeder");
 const wallHelp=document.createElement("p");
 wallHelp.textContent="To kameraer side om side, fire informationskort, dato og ur øverst og nyheder nederst. Valget ændrer Studio-udkastet og kan fortrydes.";
@@ -3151,7 +3153,9 @@ showPreview.type=showControls.type="button";
 showPreview.textContent="Forhåndsvisning";showControls.textContent="Indstillinger";
 narrowViews.append(showPreview,showControls);
 const workspace=studioWorkspace(e,body,canvas,panels,narrowViews,showPreview,showControls,queuePreview);
+showPreview.addEventListener("click",()=>templateGallery.close());
 const openTab=name=>{
+  if(name!=="Layout")templateGallery.close();
   const selected=tabs.find(entry=>entry.name===name&&!entry.button.hidden);
   if(!selected)return;
   for(const entry of tabs){
@@ -3174,6 +3178,7 @@ for(const tab of tabs){
   tab.panel=document.createElement("section");
   tab.panel.className="studio-section";
   if(tab.name==="Skærme og profiler")tab.panel.dataset.section="screens";
+  if(tab.name==="Layout")tab.panel.dataset.section="layout";
   tab.panel.setAttribute("aria-label",tab.name);
   tab.panel.append(...tab.controls);
   tab.button=document.createElement("button");
@@ -3241,6 +3246,7 @@ jumpStudio=id=>{
   openTab(screens?"Skærme og profiler":"Layout");
   const panel={profiles:profileSettings,plan:scheduleSettings,design:templatePanel,
     layers:layerPanel,properties:inspector,screens:screenWorkspace,add:widgetPanel}[id];
+  if(id!=="design")templateGallery.close();
   if(id==="layout"){templatePanel.open=false;workspace.show("preview")}
   if(panel){
     if(!screens)workspace.show("controls");

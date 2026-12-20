@@ -43,6 +43,24 @@ test("Studio library previews layouts in both orientations before explicit use",
   await browse.click();
   const grid=root.locator(".tl-library-grid");
   await grid.scrollIntoViewIfNeeded();
+  assert.equal(await page.locator(".studio-canvas").isVisible(),false);
+  assert.equal(await root.locator(".tl-library-count").textContent(),"12 af 12 skabeloner");
+  const filters=root.getByRole("navigation",{name:"Skabelonkategorier"});
+  await filters.getByRole("button",{name:"Infotavler",exact:true}).click();
+  assert.equal(await grid.locator("button").count(),4);
+  await filters.getByRole("button",{name:"Fokusvisninger",exact:true}).click();
+  assert.equal(await grid.locator("button").count(),6);
+  await filters.getByRole("button",{name:"Standby og billeder",exact:true}).click();
+  assert.equal(await grid.locator("button").count(),2);
+  assert.equal(await filters.getByRole("button",{name:"Standby og billeder",exact:true}).getAttribute("aria-pressed"),"true");
+  await filters.getByRole("button",{name:"Alle",exact:true}).click();
+  assert.equal(await grid.locator(".tl-template-description").count(),12);
+  if(width>390){
+    const bounds=await grid.boundingBox();
+    assert.ok(bounds.width>width*.66);
+    const [first,second,third]=await Promise.all([0,1,2].map(i=>grid.locator("button").nth(i).boundingBox()));
+    assert.ok(first.x<second.x&&second.x<third.x&&Math.abs(first.y-third.y)<1);
+  }
   assert.equal(await grid.locator("button").count(),12);
   assert.equal(await grid.locator("button").filter({has:page.locator("svg.tl-mini-drawing")}).count(),12);
   assert.equal(await grid.locator("img,video,iframe,canvas,svg image").count(),0);
@@ -63,6 +81,7 @@ test("Studio library previews layouts in both orientations before explicit use",
   await grid.getByRole("button",{name:"Tilbudscenter"}).click();
   assert.equal(await root.getByLabel("Layoutskabelon").inputValue(),"offers-center");
   assert.equal(await grid.isVisible(),false);
+  assert.equal(await page.locator(".studio-body").getAttribute("data-template-library"),"false");
   await root.getByRole("button",{name:"Anvend i udkast"}).click();
   assert.match(await root.locator("output").innerText(),/Anvendt i udkastet/);
   assert.deepEqual(await page.evaluate(()=>writes),[]);

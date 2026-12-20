@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · **04e.34 leveret og frigivet.** Designbiblioteket åbner nu i hele arbejdsområdet med tre kolonner på brede skærme og en på telefon. De 12 skabeloner kan filtreres efter type, og hver har kort beskrivelse og stående/liggende skitse. Valg ændrer ikke udkastet før Anvend i udkast. Uændrede layouts, gemmehandlinger og Live Remote-begrænsninger; ingen nye datakald. [Tre formater](docs/design/04e34/README.md). 226 lokale JavaScript-tests bestod; statik 0. Næste: de resterende fuldskærmsbjælker og afsluttende visuel gennemgang. Selvtest, Actions og release venter.
+
 - A.I.O · 19.25 UTC · **04e.34 reserveret.** Reference 7: bredt designbibliotek, læsbare skabelonkort, kategorier og uændret anvend/fortryd. Ingen nye kilder, Actions eller release.
 
 - A.I.O · **04e.33 leveret og frigivet.** Morgenoverblik viser fire varekort pr. side med bladreknapper. Kun gyldige varer med et indlæst billede vises, og billedet bevarer sit format. Radaren har en særskilt billedramme og DMI's optagelsestidspunkt; ældre data er tydeligt markeret. Tilbudskilder, radarkald og afspilleren er uændrede. [Tre formater](docs/design/04e33/README.md). 226 lokale JavaScript-tests bestod; statik 0. Næste: designbibliotekets visuelle detaljer og sammenligning af resterende fuldskærmsbjælker. Selvtest, Actions og release venter.
