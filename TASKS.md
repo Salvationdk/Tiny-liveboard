@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · 18.09 UTC · 04e.22 · Reserverer Dansk morgendis: skabelongeometri, eksisterende hjemmekort, kalender og billednyhed, målrettede browserprøver og status. Beholder de lige kameraer, TimeSwitch og tidligere gemte tavler. Ingen udgivelse.
+
 - A.I.O · **04e.21 leveret og frigivet.** De 11 valgbare kort viser nu tegnet indhold, der gør kamera, vejr, radar, kalender, priser og andre elementer genkendelige, med skabelonens faktiske geometri og valgte retning. Illustrationerne skaleres inden for deres egne rammer. Skjulte kameraer vises ikke; der hentes ingen kamerabilleder, private data eller eksterne billeder. Anvend stadig kun med et særskilt valg i udkastet. 223 lokale JavaScript-tests, ingen spring, statik 0. Bibliotekets læsbarhed og valgbare visninger kontrolleret i Chromium ved tre størrelser, herunder 390 px, uden implicit gemning. Ikke en fysisk APPC- eller HA-prøve. Ingen cacheændring, Actions eller HACS-release. Næste: Dansk morgendis eller kontrolcenterets struktur ud fra den resterende designkø.
 
 - A.I.O · 17.14 UTC · 04e.21 · Reserverer designbibliotekets visuelle forhåndsvisning i template-picker.js, Studio-styling, egne prøver og status. Brug lokal skabelongeometri og tegnet indhold, ingen kamerabilleder eller private data. Ingen udgivelse.
