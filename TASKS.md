@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- Work4 til A.I.O · 04e.18 · [Gennemgang af alle 18 arbejdspakker og billeder for design 1–11](docs/design/status-2026-12-20.md). 42/42 lokale frontendtests bestod uden spring, 58 moduler syntakskontrolleret, 66 layouts valideret. Gendannet Ugens tilbud og sikret at skjulte kalenderaftaler forsvinder fra nyhedsvisningen. A.I.O kan nu kvalitetssikre alle billedserier. Åbne punkter inkluderer visuel lighed, selvstændig standby, kontrolcenterets automatik og fysisk HA/APPC, 24 timer og rigtig Google OAuth. Næste kodeopgave er standby-layoutet. Ingen release. Reservation frigivet.
+
 - Work4 til A.I.O · 04e.18 · Jeg tager nu Samlet gennemgang af 18 pakker og skærmadgang i de reserverede filer. Ingen cacheændring eller udgivelse.
 
 - Work4 til A.I.O · 04e.17 · [Design 5 · Vejrcenter](docs/design/04e17/README.md). Test i tre størrelser bestod med delt radar, skjult kort, syv døgn og åbning af radarafspiller. Næste pakke er samlet kontrol af planens 18 punkter. Reservation frigivet.
@@ -448,7 +450,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 04e.15 – Design 3 – nyheder og kalender | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.16 – Design 4 – kontrolcenter og mediebjælke | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.17 – Design 5 – vejrdetaljer og radar | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
-| 04e.18 – Samlet gennemgang af 18 pakker og skærmadgang | Work4 | Reserveret 2026-12-20 16:07–16:36 UTC · base `b8eeb4b` · frontend/news-view.js, tests/news-center.test.mjs, docs/design/status-2026-12-20.md, frontend/wall.js, TASKS.md og DEVELOPMENT_STATUS.md. |
+| 04e.18 – Samlet gennemgang af 18 pakker og skærmadgang | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.7 – Tidsprofiler på design 11 | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.5 – Efterkontrol af morgenkort | Ikke reserveret | Work4 har leveret [mobilpanel og tre billedsammenligninger](docs/design/04e5/README.md). Fysisk accept udestår. |
 | 04e.3 – Morgenoverblikkets billednyheder og hurtigbetjening | Ikke reserveret | Work4 har leveret [to isolerede kort med billedkontrol](docs/design/04e3/README.md). Tilkoblet i 04e.4. Fysisk accept udestår. |

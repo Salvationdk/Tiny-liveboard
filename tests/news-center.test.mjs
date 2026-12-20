@@ -60,6 +60,9 @@ test("News shows selectable sources and follows the authorized calendar",
   assert.doesNotMatch(await root.innerText(),/Ny vindmøllepark/);
   await page.getByLabel("Søg i nyheder").fill("udsigt");
   assert.match(await root.locator(".wall-news-lead").innerText(),/Dagens lokale udsigt/);
+  await page.evaluate(()=>panel.board.shadowRoot.querySelector('.ha-widget[data-kind="calendar"]').hidden=true);
+  await root.locator(".news-agenda").waitFor({state:"detached"});
+  assert.doesNotMatch(await root.innerText(),/Planlægningsmøde/);
   assert.deepEqual(failures,[]);
   await page.close();
  }

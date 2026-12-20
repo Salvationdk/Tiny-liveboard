@@ -170,16 +170,19 @@ export function newsContent(root, board, items, widget, header) {
   const calendar=board.shadowRoot?.querySelector('.ha-widget[data-kind="calendar"]:not([hidden]) .widget-agenda');
   if(calendar&&dialog){
     const summary=el("aside","","news-agenda wall-panel");
+    const tile=calendar.closest(".ha-widget"),user=board._hass.user?.id;
     const renderAgenda=()=>{
-      if(!root.isConnected||!calendar.isConnected||profile!==board.newsProfileName()||calendar.closest("[hidden]")){
+      if(!root.isConnected||!calendar.isConnected||user!==board._hass.user?.id||profile!==board.newsProfileName()||calendar.closest("[hidden]")){
         summary.remove();center.classList.remove("with-calendar");return;
       }
+      if(!summary.isConnected){center.classList.add("with-calendar");center.append(summary)}
       summary.replaceChildren(el("h3","Kalender"));
       for(const row of calendar.children)summary.append(el("p",row.textContent,row.className==="agenda-row"?"news-event":"wall-muted"));
       if(!calendar.children.length)summary.append(el("p",calendar.textContent,"wall-muted"));
     };
-    center.classList.add("with-calendar");center.append(summary);
     const observer=new MutationObserver(renderAgenda);
+    observer.observe(tile,{attributes:true,attributeFilter:["hidden"]});
+    if(tile.parentElement)observer.observe(tile.parentElement,{childList:true});
     observer.observe(calendar,{childList:true,subtree:true,characterData:true});
     dialog.addEventListener("close",()=>observer.disconnect(),{once:true});
     renderAgenda();

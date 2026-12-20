@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.18 · Samlet gennemgang af 18 pakker og skærmadgang
+
+Work4 efter [2a53f81](https://github.com/Salvationdk/Tiny-liveboard/commit/2a53f813e1c566b221f0d536d07472d742d52420). [Gennemgang af alle 18 arbejdspakker og billeder for design 1–11](docs/design/status-2026-12-20.md). 42/42 lokale frontendtests bestod uden spring, 58 moduler syntakskontrolleret, 66 layouts valideret. Gendannet Ugens tilbud og sikret at skjulte kalenderaftaler forsvinder fra nyhedsvisningen. A.I.O kan nu kvalitetssikre alle billedserier. Åbne punkter inkluderer visuel lighed, selvstændig standby, kontrolcenterets automatik og fysisk HA/APPC, 24 timer og rigtig Google OAuth. Næste kodeopgave er standby-layoutet. Ingen release. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.
+
 ## 04e.17 · Design 5 – vejrdetaljer og radar
 
 Work4 efter [59ed0c2](https://github.com/Salvationdk/Tiny-liveboard/commit/59ed0c2115b43c0757b7d9f6cc5d9cae9611ef57). [Design 5 · Vejrcenter](docs/design/04e17/README.md). Test i tre størrelser bestod med delt radar, skjult kort, syv døgn og åbning af radarafspiller. Næste pakke er samlet kontrol af planens 18 punkter. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.

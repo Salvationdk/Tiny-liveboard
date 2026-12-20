@@ -705,7 +705,6 @@ export function openWallView(board, kind, widget={}, items=[]) {
       const aside=el("aside","","economy-prices");
       aside.append(el("h3","Energi og brændstof"));
       store.classList.add("with-prices");root.append(aside);
-      heading.textContent="Tilbud og energi";
       const jump=(text,destination)=>{
         const link=button(text,()=>{
           destination.tabIndex=-1;
