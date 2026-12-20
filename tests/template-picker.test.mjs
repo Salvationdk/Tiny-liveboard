@@ -21,7 +21,7 @@ function mounted(){
 }
 test("Studio picker previews format and selected schematic without changing the draft",()=>{
  const f=mounted(),[name,orientation]=f.selectors.children;
- assert.equal(name.children.length,6);
+ assert.equal(name.children.length,7);
  assert.ok(f.diagram.children.some(x=>x.textContent==="Kamera 2"));
  const first=f.diagram.children.find(x=>x.textContent==="Kamera 1").style.width;
  orientation.value="portrait";
@@ -107,4 +107,19 @@ test("Dansk morgenoverblik loads Neon Blue and cards in one draft without reveal
  assert.equal(patch.theme.boardTheme,"neonBlue");
  assert.deepEqual(patch.widgets.map(w=>w.kind),["wall-status","wall-weather","calendar","wall-prices","wall-offers","clock","news"]);
  assert.equal(f.draft.theme,undefined);
+});
+
+test("Studio shows different camera compositions before applying either reference layout",()=>{
+ const f=mounted(),[name]=f.selectors.children;
+ name.value="morning-dk";name.onchange();
+ assert.ok(f.diagram.children.some(x=>x.textContent==="Hovedkamera"));
+ assert.equal(f.diagram.children.find(x=>x.textContent==="Billed-i-billed").style.zIndex,"1");
+ name.value="morning-mist";name.onchange();
+ const [first,second]=f.diagram.children;
+ assert.equal(first.textContent,"Kamera 1");
+ assert.equal(second.textContent,"Kamera 2");
+ assert.equal(first.style.width,second.style.width);
+ assert.equal(f.calls.length,0);
+ f.apply.onclick();
+ assert.equal(f.calls.length,1);
 });

@@ -4,7 +4,7 @@ import {mediaCenter} from "./media-center.js?v=0.1.78";
 import {controlCenterStudio} from "./control-center-studio.js?v=0.1.78";
 import {controlCenterModel} from "./control-center-model.js?v=0.1.78";
 import {controlCenterView} from "./control-center-view.js?v=0.1.78";
-import {fitBoardCameras,nightFilter,resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.78";
+import {fitBoardCameras,nightFilter,resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,overviewCameraInset,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.78";
 export {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale};
 import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.78";
 import {clipControls, rewindHistory} from "./rewind.js?v=0.1.78";
@@ -1428,12 +1428,14 @@ layout(){
     this.cfg.elementSettings?.[secondary]?.fullscreen!==false&&
     !!(this.cfg["camera"+secondarySlot]||this.cameraURL(secondarySlot));
   const inset=canInset&&!this.hideCameraInset?cameraInsetBox(width,height,area,this.cameras?.[secondarySlot]?.ratio):null;
+  const overview=area&&this.mode==="normal"?overviewCameraInset(fitted,visible):null;
   for(const id of ["c0","c1"]){
     const el=q("#"+id);
-    const small=!!inset&&id===secondary;
+    const focusInset=!!inset&&id===secondary;
+    const small=focusInset||overview?.secondary===id;
     const hidden=!visible.includes(id)||(this.mode!=="normal"&&this.mode!==id&&!small);
     const focused=this.mode===id;
-    const box=focused?focusBox:small?inset:fitted[id];
+    const box=focused?focusBox:focusInset?inset:fitted[id];
     el.classList.toggle("wall-camera-inset",small);
     el.dataset.autoStack=String(!focused&&!area&&fitted!==boxes);
     if(box) Object.assign(el.style,{left:box.x+"%",top:box.y+"%",width:box.w+"%",height:box.h+"%"});
@@ -1456,7 +1458,7 @@ layout(){
       el.append(swap);
     }
     if(swap){
-      swap.hidden=!small;
+      swap.hidden=!small||this.previewMode||this.cfg.elementSettings?.[id]?.fullscreen===false;
       const label="Gør "+name.textContent+" til stort billede";
       swap.title=label;swap.setAttribute("aria-label",label);
     }

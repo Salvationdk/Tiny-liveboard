@@ -2,7 +2,8 @@ import {designPresetValues} from "./themes.js?v=0.1.78";
 // Named, data-only starting layouts. The caller owns preview, undo and save.
 export const boardTemplates=Object.freeze([
   Object.freeze({id:"camera-agenda",title:"Kamera og kalender",description:"Kameraer i den ene side, aftaler og vejr i den anden."}),
-  Object.freeze({id:"morning-dk",title:"Dansk morgenoverblik",description:"Neon Blue med status, synlige kameraer, vejr, kalender, priser, tilbud, ur og nyhedsbjælke. Erstatter også temaet i udkastet."}),
+  Object.freeze({id:"morning-dk",title:"Dansk morgenoverblik",description:"Stort hovedkamera med billede-i-billede, vejr til højre og nyheder i egen række."}),
+  Object.freeze({id:"morning-mist",title:"Dansk morgendis",description:"To lige store kameraer, statuslinje med ur og vejr ved siden af. Nyheder i egen række."}),
   Object.freeze({id:"today",title:"Dagens overblik",description:"Ur, aftaler og vejr, uden at vise kameraer."}),
   Object.freeze({id:"agenda-focus",title:"Kalender i fokus",description:"Stor kalender med plads til ur og vejret."}),
   Object.freeze({id:"weather-focus",title:"Vejr i fokus",description:"Stor vejrudsigt med ur og mindre kalender."}),
@@ -45,7 +46,8 @@ export function buildBoardTemplate(id,base={},options={}){
   const portrait=options.orientation==="portrait";
   const wx=validId(options.weatherEntity,/^weather\.[a-z0-9_]{1,120}$/);
   const currentNews=Array.isArray(base.widgets)?base.widgets.find(w=>w?.kind==="news"):null;
-  if(id==="morning-dk")return morningBoard(base,portrait,wx,currentNews,options.includeNews!==false);
+  if(id==="morning-dk"||id==="morning-mist")
+    return morningBoard(base,portrait,wx,currentNews,options.includeNews!==false,id==="morning-mist");
   const includeNews=options.includeNews===true||id!=="photo-frame"&&
     (options.includeNews!==false&&(!!currentNews||base.dockNews==="yes"));
   const bottom=includeNews?91:98;
@@ -85,9 +87,8 @@ export function buildBoardTemplate(id,base={},options={}){
   return {layout,widgets,dockNews:"no",visibility:{c0:active.includes("c0"),c1:active.includes("c1")}};
 }
 
-// Reference 1 in docs/design. Leave unavailable camera slots out and give
-// their space to weather. Never bring a removed source back into view.
-function morningBoard(base,portrait,wx,news,includeNews){
+// References 1 and 11. Never revive hidden or removed camera sources.
+function morningBoard(base,portrait,wx,news,includeNews,mist){
   const active=cameraSlots.filter(id=>hasCamera(base,id));
   const layout={c0:box(1,11,22,34),c1:box(24,11,22,34)};
   const widgets=[row("wall-status","",box(0,0,100,9),{entity:wx,z:20})];
@@ -95,15 +96,26 @@ function morningBoard(base,portrait,wx,news,includeNews){
   const prices=pos=>row("wall-prices","Energi og brændstof",pos,{fullscreen:true});
   const offers=pos=>row("wall-offers","Ugens tilbud",pos,{fullscreen:true});
   if(portrait){
-    const y=active.length?32:11;
-    active.forEach((id,i)=>{layout[id]=box(1+i*50,11,active.length===1?98:48,20)});
-    widgets.push(weather(box(1,y,98,51-y),wx),calendar(box(1,52,48,20)),
-      prices(box(51,52,48,20)),offers(box(1,73,58,bottom-73)),clock(box(61,73,38,bottom-73)));
-  }else{
-    if(active.length===1)layout[active[0]]=box(1,11,45,34);
-    const x=active.length?47:1;
+    if(active.length===2&&!mist){
+      layout[active[0]]=box(1,11,98,27);
+      layout[active[1]]=box(65,24,32,12);
+    }else{
+      active.forEach((id,i)=>{layout[id]=box(1+i*50,11,active.length===1?98:48,26)});
+    }
+    const y=active.length?39:11;
+    widgets.push(weather(box(1,y,98,55-y),wx),calendar(box(1,56,48,17)),
+      prices(box(51,56,48,17)),offers(box(1,74,58,bottom-74)),clock(box(61,74,38,bottom-74)));
+  }else if(mist){
+    active.forEach((id,i)=>{layout[id]=box(1+i*31,11,active.length===1?61:30,34)});
+    const x=active.length?63:1;
     widgets.push(weather(box(x,11,99-x,34),wx),calendar(box(1,46,46,23)),
       prices(box(48,46,51,23)),offers(box(1,70,64,bottom-70)),clock(box(66,70,33,bottom-70)));
+  }else{
+    if(active.length)layout[active[0]]=box(1,11,36,35);
+    if(active.length===2)layout[active[1]]=box(23,29,13,15);
+    const x=active.length?38:1;
+    widgets.push(weather(box(x,11,99-x,35),wx),calendar(box(1,47,45,22)),
+      prices(box(47,47,52,22)),offers(box(1,70,64,bottom-70)),clock(box(66,70,33,bottom-70)));
   }
   if(includeNews)widgets.push(newsRow(news));
   return {layout,widgets,dockNews:"no",theme:designPresetValues("neonBlue"),

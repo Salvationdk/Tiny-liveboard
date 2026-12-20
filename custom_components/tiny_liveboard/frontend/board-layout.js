@@ -240,3 +240,18 @@ export function nightFilter(config,now,zone){
   const active=from<to?minute>=from&&minute<to:minute>=from||minute<to;
   return active?"brightness("+Math.max(20,Math.round(brightness))+"%)":"";
 }
+
+
+// A deliberately nested camera in a saved wall layout is an inset, not a
+// third stream or fullscreen mode. Partial overlaps and equal boxes are not PiP.
+export function overviewCameraInset(boxes, visible){
+  if(visible.length!==2)return null;
+  const [a,b]=visible;
+  const inner=(small,large)=>small&&large&&
+    [small.x,small.y,small.w,small.h,large.x,large.y,large.w,large.h].every(Number.isFinite)&&
+    small.w>0&&small.h>0&&small.w<=large.w*.55&&small.h<=large.h*.65&&
+    small.x>large.x&&small.y>large.y&&
+    small.x+small.w<large.x+large.w&&small.y+small.h<large.y+large.h;
+  return inner(boxes[b],boxes[a])?{primary:a,secondary:b}:
+    inner(boxes[a],boxes[b])?{primary:b,secondary:a}:null;
+}

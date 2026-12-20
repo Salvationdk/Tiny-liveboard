@@ -1,4 +1,4 @@
-import {fitBoardCameras} from "../custom_components/tiny_liveboard/frontend/board-layout.js";
+import {fitBoardCameras,overviewCameraInset} from "../custom_components/tiny_liveboard/frontend/board-layout.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {boardTemplates,buildBoardTemplate} from "../custom_components/tiny_liveboard/frontend/board-templates.js";
@@ -9,9 +9,9 @@ const overlaps=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
 const inBounds=r=>r.x>=0&&r.y>=0&&r.w>=3&&r.h>=3&&r.x+r.w<=100&&r.y+r.h<=100;
 const visible=patch=>Object.entries(patch.layout).filter(([id])=>patch.visibility[id]).map(([,box])=>box);
 
-test("six templates fit existing cards and both screen orientations without overlapping",()=>{
- assert.equal(boardTemplates.length,6);
- assert.equal(new Set(boardTemplates.map(t=>t.id)).size,6);
+test("seven templates keep cameras and cards in bounds; only the morning inset overlaps intentionally",()=>{
+ assert.equal(boardTemplates.length,7);
+ assert.equal(new Set(boardTemplates.map(t=>t.id)).size,7);
  for(const {id} of boardTemplates){
   for(const orientation of ["landscape","portrait"]){
    for(const base of [{},{camera0:"camera.front"},{camera1:"camera.back"},
@@ -20,9 +20,19 @@ test("six templates fit existing cards and both screen orientations without over
      const p=buildBoardTemplate(id,base,{orientation,includeNews,weatherEntity:"weather.home"});
      assert.ok(Object.values(p.layout).every(r=>inBounds(r)&&r.w>=10&&r.h>=10));
      assert.ok(p.widgets.every(r=>inBounds(r)&&widgetConfigured(r)));
+     const ids=Object.keys(p.visibility).filter(id=>p.visibility[id]);
+     const inset=overviewCameraInset(p.layout,ids);
+     if(id==="morning-dk"&&ids.length===2){
+      assert.deepEqual(inset,{primary:"c0",secondary:"c1"});
+      assert.ok(visible(p).every(r=>p.widgets.every(w=>!overlaps(r,w))));
+      assert.ok(p.widgets.every((r,i)=>p.widgets.slice(i+1).every(s=>!overlaps(r,s))));
+      assert.equal(p.widgets.some(w=>w.kind==="news"),includeNews);
+      assert.equal(p.dockNews,"no");
+      continue;
+     }
+     assert.equal(inset,null);
      const boxes=[...visible(p),...p.widgets];
      assert.ok(boxes.every((r,i)=>boxes.slice(i+1).every(s=>!overlaps(r,s))),id+" "+orientation);
-     const ids=Object.keys(p.visibility).filter(id=>p.visibility[id]);
      const fitted=fitBoardCameras(p.layout,ids,p.widgets);
      const actual=[...ids.map(id=>fitted[id]),...p.widgets];
      assert.ok(actual.every((r,i)=>actual.slice(i+1).every(s=>!overlaps(r,s))),id+" after fitting "+orientation);
@@ -79,4 +89,26 @@ test("each build returns a fresh editable patch without changing the prior draft
  assert.deepEqual(second.widgets.at(-1).newsFeeds,["example"]);
  assert.notEqual(second.layout.c0.x,first.layout.c0.x);
  assert.equal(buildBoardTemplate("constructor",draft),null);
+});
+
+test("two Danish reference layouts are structurally distinct and only use configured visible sources",()=>{
+ const base={camera0:"camera.front",camera1:"camera.back"};
+ const first=buildBoardTemplate("morning-dk",base);
+ const mist=buildBoardTemplate("morning-mist",base);
+ assert.equal(mist.layout.c0.w,mist.layout.c1.w);
+ assert.equal(mist.layout.c0.y,mist.layout.c1.y);
+ assert.ok(mist.layout.c0.x+mist.layout.c0.w<mist.layout.c1.x);
+ assert.ok(first.layout.c0.w>first.layout.c1.w*2);
+ assert.ok(first.layout.c1.x+first.layout.c1.w<first.layout.c0.x+first.layout.c0.w);
+ assert.ok(first.layout.c1.y+first.layout.c1.h<first.layout.c0.y+first.layout.c0.h);
+ for(const id of ["morning-dk","morning-mist"]){
+  const one=buildBoardTemplate(id,{...base,visibility:{c0:false}});
+  assert.deepEqual(one.visibility,{c0:false,c1:true});
+  assert.equal(overviewCameraInset(one.layout,["c1"]),null);
+  assert.equal(one.layout.c1.x,1);
+ }
+ const boxes={c0:{x:1,y:2,w:30,h:30},c1:{x:20,y:12,w:30,h:30}};
+ assert.equal(overviewCameraInset(boxes,["c0","c1"]),null);
+ assert.equal(overviewCameraInset({c0:boxes.c0,c1:boxes.c0},["c0","c1"]),null);
+ assert.deepEqual(overviewCameraInset({c0:first.layout.c1,c1:first.layout.c0},["c0","c1"]),{primary:"c1",secondary:"c0"});
 });

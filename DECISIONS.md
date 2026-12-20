@@ -70,3 +70,7 @@ Brug separat OAuth `drive.file` og Googles Åbn med frem for bred Drive-læseadg
 ## 18c · Én godkendt testudgivelse, fysisk godkendelse særskilt
 
 [v0.1.78](https://github.com/Salvationdk/Tiny-liveboard/releases/tag/v0.1.78) refererer til den uændrede testede kode på `a2fb982`. Behold `v0.1.54` og øvrige refs til sammenligning og mulig tilbagevej. Testudgivelsen er et engangstilsagn og er ikke et mandat til udgivelse, workflowændring, installation, Google-samtykke eller gendannelse på brugerens vegne. Markér fysisk accept først når den relevante prøve er observeret på rigtig HA/APPC. Brug en backup fra samme version, hvis konfigurationen skal gendannes.
+
+## 04e.1 · To forskellige morgenlayouts og genbrug af PiP
+
+Behold nr. 1 og 11 som separate presets. Kamerapositioner for nr. 1 gemmes som almindelige redigerbare rektangler i samme layout. Kun et tydeligt mindre kamera med alle kanter inde i det større, når begge er synlige, giver et indlejret billede i vægoverblikket. Brug det eksisterende kameraelement, lag og udvidelsesknap; åbn ikke en ekstra stream eller en ny adgangsvej. Delvise overlap behandles ikke som PiP. Nr. 11 bevarer lige store kameraer. Begge skal stadig gennemgås mod referencebillederne på de faktiske skærme.

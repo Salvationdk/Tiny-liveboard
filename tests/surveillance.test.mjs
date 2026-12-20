@@ -72,6 +72,7 @@ test("wall panel reuses two moving streams for PiP, reconnect, rewind, events an
       close(){clearInterval(this.timer);this.connectionState="closed"}
     };
     const recording=URL.createObjectURL(await (await fetch("/test.webm")).blob());
+    const {buildBoardTemplate}=await import("/board-templates.js");
     await import("/display.js");
     window.panel=document.createElement("tiny-liveboard-panel");document.body.append(panel);
     window.rows=[86400,3602,40,28,15].map((age,i)=>({
@@ -80,10 +81,12 @@ test("wall panel reuses two moving streams for PiP, reconnect, rewind, events an
     panel.hass={user:{id:"local",is_admin:true},states:{},config:{time_zone:"Europe/Copenhagen"},
       callWS:async msg=>{
         calls.push(msg);
-        if(msg.type==="tiny_liveboard/get")return {profiles:{},dockNews:"no",autoReturn:0,
-          widgets:[{kind:"wall-status",x:0,y:0,w:100,h:8,z:2}],
-          layout:{c0:{x:0,y:9,w:50,h:88},c1:{x:50,y:9,w:50,h:88}},
-          go2rtc:"https://board.test",streamName0:"front",streamName1:"back",rewind0:"yes",rewind1:"yes"};
+        if(msg.type==="tiny_liveboard/get"){
+          const config={profiles:{},dockNews:"no",autoReturn:0,go2rtc:"https://board.test",
+            streamName0:"front",streamName1:"back",rewind0:"yes",rewind1:"yes"};
+          const {theme,...patch}=buildBoardTemplate("morning-dk",config);
+          return {...config,...theme,...patch};
+        }
         if(msg.action==="clip")return {file:"saved.mp4"};
         if(msg.type==="tiny_liveboard/rewind")return {now,items:rows,markers:[86400,3601,39,17,16,10].map(age=>({time:now-age}))};
         if(msg.action==="resolve")return {url:recording};
@@ -94,6 +97,18 @@ test("wall panel reuses two moving streams for PiP, reconnect, rewind, events an
     .filter(v=>!v.paused&&v.videoWidth===160&&v.currentTime>0.15).length===2);
   await moving();
   const c0=page.locator("#c0"),c1=page.locator("#c1");
+  for(const [width,height] of [[1366,768],[1664,1056],[390,844]]){
+    await page.setViewportSize({width,height});
+    await page.waitForFunction(()=>panel.board.shadowRoot.querySelector("#c1").classList.contains("wall-camera-inset"));
+    const [main,inset,news]=await Promise.all([c0.boundingBox(),c1.boundingBox(),
+      page.locator('.ha-widget[data-kind="news"]').boundingBox()]);
+    assert.ok(main&&inset&&news,"both streams and the footer are visible");
+    assert.ok(inset.x>main.x&&inset.y>main.y&&inset.x+inset.width<main.x+main.width&&
+      inset.y+inset.height<main.y+main.height,"inset is inside the main camera");
+    assert.ok(news.y>=main.y+main.height-1,"ticker is below both cameras");
+    assert.equal(await c1.evaluate(el=>getComputedStyle(el).zIndex),"30");
+  }
+  await page.setViewportSize({width:1366,height:768});
   await c0.locator('[data-action="expand"]').click();
   await c1.locator(".wall-camera-inset-swap").click();
   await c0.locator(".wall-camera-inset-swap").waitFor();

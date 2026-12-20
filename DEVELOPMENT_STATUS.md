@@ -1,5 +1,13 @@
 # Udviklingsstatus
 
+## 04e.1 · Særskilte indlæselige morgenlayouts
+
+Studio kan indlæse to forskellige redigerbare morgenlayouts. Dansk morgenoverblik har et stort kamera med andet kamera som billede-i-billede, mens Dansk morgendis holder de to kameraer lige store. Vejr, kalender, priser, tilbud og ur har egne pladser, og nyhedsbjælken ligger under kamerafladen. Kun synlige konfigurerede kameraer bruges; ingen ekstra stream eller kilde vælges. Anvendelse er et udkast med Fortryd/Gem, ikke en automatisk ændring af en gemt tavle.
+
+Lokal kontrol: 235 Python-tests, 17 delprøver, 199 Node-tests og statik uden fejl. Chromium 138 med simuleret HA og to bevægelige videostrømme kontrollerede at inset ligger over hovedkameraet og at nyhedsbjælken ligger nedenunder ved 1366×768, 1664×1056 og 390×844; de to separate udkast og begge valgbare geometrier er dækket af layouts-/vælgertests. Fysisk APPC/WebView 96, rigtig gemning på HA og visuel godkendelse af originalsammenligningen er ikke kørt.
+
+Næste 04e.2: Virkende topnavigation og separat radarpanel til nr. 1. Derefter billednyheder/hurtigbetjening og den særskilte tidsprofilkolonne til nr. 11. Ingen cacheændring, release eller installation.
+
 ## 04d · Dansk morgenoverblik på main efter v0.1.78
 
 Work4 har samlet [11 designreferencer](docs/design/README.md) og tilføjet et første udkast ud fra [morgenbilledet](docs/design/morgen.jpg). Vælg **Studio → Layout → Layoutskabeloner → Dansk morgenoverblik**, vælg retning og tryk **Anvend i udkast**. Dette erstatter nuværende kort, placeringer og tema i udkastet. Kontrollér forhåndsvisningen og brug **Fortryd** eller **Gem**. Afslut live-redigering før anvendelse.
