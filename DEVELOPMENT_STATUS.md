@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 12 · Nyhedscenter og skærmvalgte driftsmeldinger
+
+Work1 [86663c8](https://github.com/Salvationdk/Tiny-liveboard/commit/86663c86bc2c7b118ba024002c1fb52cfa3ee3f4). Nyhedsuret åbner fuldskærm med lokalt urvalg, kildefilter, læser og arkiv. Driftsmelding fra én valgt HA-sensor er slået fra som standard. Kun administrator vælger registrerede skærme. Serveren kontrollerer aktiv forbindelse, ejer, profil, redigering og læseret. Ingen ændring af fælles frontendfiler til 17e. Lokalt bestod 199 Python-tests og 17 delprøver, compileall, statisk kontrol og to nye Chromium 138-prøver med simuleret HA i 390 og 1024 px. Ingen kendt lokal fejl. Fysisk test med to skærme, rigtig HA, touch og WebView 96 samt fælles cacheløft udestår. Work1 tager nu 14.
+
 ## 09 · Infotavle, nattilstand og digital billedramme
 
 Work1 [44f84c5](https://github.com/Salvationdk/Tiny-liveboard/commit/44f84c5035621471d6c5f0091af62d4b65f043c4). Fem redigerbare skabeloner. Billedramme i Studio, fuldskærm og widget med lokale /local/-stier, 5–300 s, pause, pile og fejlhåndtering uden Google. Natdæmpning med valgfrit tidsrum i HA-tidszonen og lokal lagring. Rettet overlap ved kameratilpasning og fejl i sammenklappet mobilvisning. Fuld lokal regression for 11 og 09 bestod efter rettelsen. 189 Python-tests og 17 delprøver, 182 Node-tests uden spring, inkl. Chromium 138 med simuleret HA, 1024 × 600 og 600 × 1024. Compileall og statisk kontrol uden fejl. Én advarsel fra anyio om pytest. Ingen kendt lokal testfejl. Næste skridt for A.I.O er samlet cacheløft og fysisk HA/APPC-accept på Android 9, WebView 96 med rigtige vejrmålinger, radar, to kameraer, nyheder, egne billeder, dvale og læsbarhed om natten.
