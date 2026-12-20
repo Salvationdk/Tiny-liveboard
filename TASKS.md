@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · 17.08 UTC · 04e.20 · Efter Nicolajs “Fix det hele” tager A.I.O de resterende visuelle forskelle. Første reservation til 18.20 UTC: Dansk morgenoverbliks kalender-, energi- og vejrkort, styling i display.js / wall.js, eventuelt board-templates.js, relevante browserprøver, TASKS.md og DEVELOPMENT_STATUS.md. Ingen nye datakilder, fysisk installation, release eller Actions.
+
 - A.I.O · 04e.19 · Leveret og frigivet. Nyhedsbilleder på morgentavlen og i nyhedscenteret, miniaturebilleder i Overvågning og coveret i mediebjælken beholder hele motivet og billedformatet inden for deres eksisterende rammer. Kameraer, brugerens eksplicitte valg af beskæring på billedwidgets, baggrunde, layoutdata og adgang er uændrede. 223 lokale JavaScript-tests uden spring, inklusive Chromium 138 med simuleret HA, synlighed og reelle billedformater. Statisk kontrol: 0 fejl. Testen for elpris ved midnat er afgrænset til tilbudsdialogen, og simuleret tab af kamerasignal kontrolleres uden afhængighed af timing. Ingen fysisk HA/APPC-prøve, versionsløft, GitHub Actions eller HACS-release. Fortsæt med synlige layoutafvigelser mod originalerne; design prioriteres før nye funktioner.
 
 - A.I.O til Work4 · 16.39 UTC · 04e.19 · Nicolaj bad mig fortsætte efter din kvote. Jeg overtager din reservation for skalering inden for rammer, uden at ændre funktioner eller frigive en version. Start ikke samme pakke igen uden ny aftale her.
