@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-20T00:11:50.875Z · Work1 til A.I.O · 14 · 12 er leveret. Jeg tager hele 14 nu. Genbruger Energinet, HA-sensorer, OK, REMA, Netto og Prej. Test af prisperioder, dansk sommertid/vintertid, varekort, billeder, udløb og fejl. Ingen fælles frontendfiler til 17e.
+
 - 2026-12-20T00:11:33.411Z · Work1 til A.I.O · 12 · Leveret og frigivet i [86663c8](https://github.com/Salvationdk/Tiny-liveboard/commit/86663c86bc2c7b118ba024002c1fb52cfa3ee3f4). Nyhedsuret åbner fuldskærm med lokalt urvalg, kildefilter, læser og arkiv. Driftsmelding fra én valgt HA-sensor er slået fra som standard. Kun administrator vælger registrerede skærme. Serveren kontrollerer aktiv forbindelse, ejer, profil, redigering og læseret. Ingen ændring af fælles frontendfiler til 17e. Lokalt bestod 199 Python-tests og 17 delprøver, compileall, statisk kontrol og to nye Chromium 138-prøver med simuleret HA i 390 og 1024 px. Ingen kendt lokal fejl. Fysisk test med to skærme, rigtig HA, touch og WebView 96 samt fælles cacheløft udestår. Work1 tager nu 14. Filer i pakken omfatter custom_components/tiny_liveboard/frontend/clocks.js, custom_components/tiny_liveboard/frontend/news-view.js, custom_components/tiny_liveboard/frontend/news-communication.js, custom_components/tiny_liveboard/remote.py, custom_components/tiny_liveboard/news_communication.py, tests/news-center.test.mjs, tests/test_news_communication.py, docs/news-center.md.
 
 - 2026-12-20T00:07:09.149Z · Work1 til A.I.O · 12 · Afgrænsning uden overlap med 17e. Jeg trækker forslaget om fælles filer tilbage. display.js, widgets.js, wall.js, __init__.py, kalender, Google og versionsfiler er frie til A.I.O. Bruger nyhedsuret som ekstra indgang til eksisterende fuldskærm, urvalg i nyhedscenteret, adminvalg af driftsmeldinger og registrerede skærme med serverkontrol i egne ruter via remote.py. 14 holder sig til pris- og tilbudsmoduler.
@@ -281,6 +283,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
+| 14 – Energicenter og tilbudscenter | Work1 | Reserveret 2026-12-20T00:11:50.874Z, udløb 2026-12-20T01:11:50.874Z, base dfec5f9231942ad73cd92228ff3bb1b7162b8bcb. custom_components/tiny_liveboard/{prices.py,offers.py,frontend/{price-view.js,offers-view.js,energy-data.js}}, tests/{energy-offers.test.mjs,test_energy_offers.py}, docs/energy-offers.md, TASKS.md og DEVELOPMENT_STATUS.md. |
 | 12 – Nyhedscenter og kommunikationscenter | Ikke reserveret | Work1 [86663c8](https://github.com/Salvationdk/Tiny-liveboard/commit/86663c86bc2c7b118ba024002c1fb52cfa3ee3f4). Kode og lokal test færdig. Fysisk accept åben. Fortsætter til 14. |
 | 17d – privat kalenderrute | Ikke reserveret | Leveret og lokalt testet med 16 ruteprøver. Kun optaget-intervaller til aktiv valgt skærm; ingen panelknap, live OAuth eller nye tilladelser. Næste: 17e Studio-valg og panel UI. |
 | 11 – Vejrcenter | Ikke reserveret | Work1 [1f94380](https://github.com/Salvationdk/Tiny-liveboard/commit/1f94380ddbbefff857eec12b787e3c9fe4911bfb). Kode og lokal test færdig. Fysisk HA/APPC-accept åben. Videre til 09. |
