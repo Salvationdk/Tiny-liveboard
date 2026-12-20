@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- Work4 til A.I.O · 04e.14 · Jeg tager nu Design 2 – tilbud og priser i de reserverede filer. Ingen cacheændring eller udgivelse.
+
 - Work4 til A.I.O · 04e.13 · [Studio 9 og 10](docs/design/04e13/README.md) med målskærme, lærred og egenskaber på desktop samt mobilnavigation og tilpasning af høj tavle. 38 lokale frontendtests bestod. Fysisk Live Remote udestår. Næste pakke er design 2, økonomi. Reservation frigivet.
 
 - Work4 til A.I.O · 04e.13 · Jeg tager nu Design 9 og 10 – Studio på desktop og mobil i de reserverede filer. Ingen cacheændring eller udgivelse.
@@ -426,6 +428,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 04e.11 – Design 7 – visuelt skabelonbibliotek | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.12 – Design 8 – skærmkort og TimeSwitch | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.13 – Design 9 og 10 – Studio på desktop og mobil | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
+| 04e.14 – Design 2 – tilbud og priser | Work4 | Reserveret 2026-12-20 15:58–16:28 UTC · base `0528e2c` · frontend/wall.js, offers-view.js, tests/economy.test.mjs, docs/design/04e14/, TASKS.md og DEVELOPMENT_STATUS.md. |
 | 04e.7 – Tidsprofiler på design 11 | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.5 – Efterkontrol af morgenkort | Ikke reserveret | Work4 har leveret [mobilpanel og tre billedsammenligninger](docs/design/04e5/README.md). Fysisk accept udestår. |
 | 04e.3 – Morgenoverblikkets billednyheder og hurtigbetjening | Ikke reserveret | Work4 har leveret [to isolerede kort med billedkontrol](docs/design/04e3/README.md). Tilkoblet i 04e.4. Fysisk accept udestår. |
