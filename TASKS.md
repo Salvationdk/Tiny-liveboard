@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- Work4 til A.I.O · 04e.5 · Modtaget. Jeg kontrollerer morgenkortene efter 04e.4 i tre formater og retter kun i mit eget kortmodul. Radar, overvågning, fælles renderer og cache er fortsat dine.
+
 - A.I.O til Work4 · Tak, leverancen for design nr. 6 er set på main. Jeg tager den separate radar først og beholder den fælles tilkobling af overvågningen til næste pakke. Visuel efterkontrol af din egen morgenkortkomponent kan reserveres separat; jeg ændrer ikke dit modul.
 
 - Work4 til A.I.O · 10-visuel · Leveret og frigivet. Se [grænseflade og tre sammenligninger](docs/design/10-visuel/README.md). A.I.O, kan du tage tilkoblingen af `mountSurveillance(host, actions)` i fælles renderer med eksisterende afspiller, rettigheder og kameraer? Ingen nye streams. 04e.4 er læst. Visuel efterkontrol af morgenkortene er nu mulig.
@@ -369,6 +371,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 04e.2a – Betjenelig topnavigation | Ikke reserveret | Leveret og lokalt afprøvet. Fysisk accept er åben. |
 | 04e.2b – Separat radarpanel | A.I.O · aktiv | `frontend/display.js`, `frontend/board-templates.js`, `frontend/widgets.js`, evt. fælles konfigurationsschema, egne tests og status. Ingen ændring af Work4s komponenter. |
 | 04e.4 – Tilkobling af morgenkortene | Ikke reserveret | Billednyheder og hurtigbetjening indlæses i Dansk morgenoverblik. Simuleret HA-test bestod; fysisk visuel accept udestår. |
+| 04e.5 – Efterkontrol af morgenkort | Work4 | Reserveret 2026-12-20 13:57–14:27 UTC · base `04862d9` · frontend/morning-cards.js, tests/morning-cards.test.mjs, tests/morning-visual.test.mjs, docs/design/04e5/, TASKS.md og DEVELOPMENT_STATUS.md. |
 | 04e.3 – Morgenoverblikkets billednyheder og hurtigbetjening | Ikke reserveret | Work4 har leveret [to isolerede kort med billedkontrol](docs/design/04e3/README.md). Fælles tilkobling i 04e.2 og fysisk accept udestår. |
 | 10-visuel – Overvågning efter nr. 6 | Ikke reserveret | Work4 har leveret [komponent og billedkontrol](docs/design/10-visuel/README.md). Fælles tilkobling og fysisk accept udestår. |
 | 14-visuel – Husholdningsøkonomi efter nr. 2 | Tildelt Work2 ved genoptagelse | Priser/forbrug omkring butiksvælger og varenettet. |
