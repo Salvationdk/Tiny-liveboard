@@ -8,7 +8,7 @@ import {priceContent} from "./price-view.js?v=0.1.78";
 import {weather,currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual} from "./weather-visual.js?v=0.1.78";
 export {currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual};
 import {n,number,money,validState,el,button,dayKey,offsetDay,weekNumber,timeText,dateText,dataRows} from "./wall-utils.js?v=0.1.78";
-export const WALL_KINDS = ["wall-status", "wall-weather", "wall-prices", "wall-offers", "wall-morning-controls"];
+export const WALL_KINDS = ["wall-status", "wall-weather", "wall-prices", "wall-offers", "wall-morning-controls", "wall-radar"];
 export function wallPreset(config, weatherEntity) {
   const news=(config.widgets||[]).find(widget=>widget.kind==="news")||{};
   const box=(kind,title,x,y,w,h,extra={})=>({kind,title,x,y,w,h,z:2,locked:true,...extra});
@@ -537,7 +537,7 @@ export function paintWallStatus(root, board, widget, force=false) {
 
 
 export function openWallView(board, kind, widget={}, items=[]) {
-  const titles={calendar:"Kalender","wall-weather":"Vejrudsigt","wall-prices":"Priser & statistik · el & benzin",
+  const titles={calendar:"Kalender","wall-weather":"Vejrudsigt","wall-radar":"DMI nedbørsradar","wall-prices":"Priser & statistik · el & benzin",
     "wall-offers":"Ugens tilbud",news:"Nyheder · seneste overskrifter",devices:"Hjem & enheder"};
   const dialog=el("dialog","","news-reader wall-detail");
   dialog.dataset.wallKind=kind;
@@ -551,6 +551,7 @@ export function openWallView(board, kind, widget={}, items=[]) {
   const loadDetail=(loader,render)=>{root.replaceChildren(el("p","Indlæser…","wall-muted"));loader().then(module=>{if(!dialog.open||!root.isConnected)return;root.replaceChildren();render(module)}).catch(()=>{if(dialog.open&&root.isConnected)root.replaceChildren(el("p","Visningen kunne ikke indlæses.","wall-muted"),button("Prøv igen",()=>loadDetail(loader,render)))})};
   if(kind==="calendar")loadDetail(()=>import("./agenda-view.js?v=0.1.78"),m=>m.agendaContent(root,board,dialog,header));
   if(kind==="devices")deviceContent(root,board,widget);
+  if(kind==="wall-radar")loadDetail(()=>import("./radar-view.js?v=0.1.78"),m=>m.radarView(root,board,dialog,header,widget.design||{}));
   if(kind==="wall-weather"){
     dialog.classList.add("wall-weather-detail");
     const weatherRoot=el("div"), radarRoot=el("div");radarRoot.hidden=true;root.append(weatherRoot,radarRoot);

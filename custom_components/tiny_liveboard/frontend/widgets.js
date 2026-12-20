@@ -5,7 +5,7 @@ import {cloneConfig} from "./compat.js?v=0.1.78";
 
 export const widgetKinds = [
   ["lovelace", "Lovelace-kort"], ["news","Nyhedsbjælke"],
-  ["wall-status","Vægpanel · dato og ur"],["wall-morning-controls","Smart Home · hurtigbetjening"],["wall-weather","Vejrudsigt"],["wall-prices","El- og benzinpriser"],["wall-offers","Ugens tilbud"],
+  ["wall-status","Vægpanel · dato og ur"],["wall-morning-controls","Smart Home · hurtigbetjening"],["wall-weather","Vejrudsigt"],["wall-radar","DMI nedbørsradar"],["wall-prices","El- og benzinpriser"],["wall-offers","Ugens tilbud"],
   ["clock","Ur"], ["calendar","Kalender"], ["text","Tekst"], ["image","Billede eller billedramme"], ["state", "Sensor eller status"],
   ["toggle", "Tænd / sluk"], ["button", "Trykknap"], ["brightness", "Lysstyrke"],
   ["temperature", "Termostat"], ["history", "Historikgraf"], ["gauge", "Måleinstrument"]

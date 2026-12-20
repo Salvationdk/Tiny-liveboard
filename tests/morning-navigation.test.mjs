@@ -38,8 +38,8 @@ test("actual morning top navigation opens existing views, switches tabs, returns
    const data={...theme,...patch,profiles:{},autoReturn:0};
    panel.hass={user:{id:"local",is_admin:true},config:{time_zone:"Europe/Copenhagen"},states:{},
      connection:{connected:true},callWS:async ({type})=>type==="tiny_liveboard/get"?data:[]};
-   document.body.append(panel);
  });
+ await page.evaluate(()=>document.body.append(panel));
  const nav=page.getByRole("navigation",{name:"Morgenoverblik"});
  const btn=name=>nav.getByRole("button",{name,exact:true});
  const dialogue=page.locator("dialog.wall-detail[open]");

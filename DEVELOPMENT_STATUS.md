@@ -1,5 +1,11 @@
 # Udviklingsstatus
 
+## 04e.2b · Separat DMI-radar og overdragelse til Work4
+
+Dansk morgenoverblik har eget DMI-kort med seneste læsbare scan, kystlinjer, klokkeslæt og tydelig status ved ældre eller manglende data. Fuldskærm bruger den eksisterende radaranimation. Ingen nye kilder, nøgler, backend-endepunkter eller migrationer. Dansk morgendis og gemte layouts ændres ikke. Validering tillader radar uden vejrentitet og hurtigbetjening med kun valgte enheder; øvrige kildeløse entitetskort er fortsat afvist.
+
+Simuleret HA og Chromium 138: faktisk radarbillede, kystlinjer, fuldskærm, ældre data, tomt svar og afvist adgang. Geometri på APPC-format, 16:9 og mobil. Fysisk HA/APPC, faktisk DMI-forbindelse, cacheløft og HACS-release er ikke kørt. Work4 tager fælles tilkobling af overvågningen efter sin leverede komponent.
+
 ## 10-visuel · Work4 · isoleret overvågningsvisning
 
 Efter reservation [df8c084](https://github.com/Salvationdk/Tiny-liveboard/commit/df8c084fd6eb95645dd4e0d454f5ac9fa4e1cdc0) er frontend/surveillance-view.js og tests/surveillance-view.test.mjs leveret. [Original og kørende visning](docs/design/10-visuel/README.md) sammenlignet ved 1664 × 1056, 1366 × 768 og 390 × 844. Tre Node-tests bestod. Chromium med to simulerede strømme viste fri tidslinje under begge kameraer. Hændelser, arkivvalg, filtre, PiP-handling, tomme perioder, blokering i forhåndsvisning og oprydning blev afprøvet med testdata. Fælles tilkobling, ægte HA-handlinger, optagelser og fysisk accept udestår. Ingen cacheændring eller udgivelse.

@@ -123,3 +123,18 @@ test("reloading a morning template keeps the selected card feeds distinct from t
  assert.deepEqual(p.widgets.find(w=>w.kind==="wall-morning-controls").wallDevices,["sensor.valid"]);
  assert.equal(buildBoardTemplate("morning-mist",base).widgets.some(w=>w.morningNews),false);
 });
+
+test("radar is separately editable in Dansk morgenoverblik without camera overlap or forced sources",()=>{
+ for(const orientation of ["landscape","portrait"]){
+   const base={camera0:"camera.front",camera1:"camera.back"};
+   const p=buildBoardTemplate("morning-dk",base,{orientation});
+   const radar=p.widgets.find(w=>w.kind==="wall-radar");
+   const weather=p.widgets.find(w=>w.kind==="wall-weather");
+   assert.equal(radar.fullscreen,true);
+   assert.equal(radar.entity,undefined);
+   assert.ok(weather.x+weather.w<radar.x);
+   const main=p.layout.c0;
+   assert.ok(main.x+main.w<=radar.x||main.y+main.h<=radar.y);
+   assert.ok(!buildBoardTemplate("morning-mist",base,{orientation}).widgets.some(w=>w.kind==="wall-radar"));
+ }
+});

@@ -143,3 +143,11 @@ def test_frame_and_night_settings_survive_the_device_layout_filter():
                   widgets=[dict(kind="image", frameImages="/local/x.jpg", x=0, y=0, w=100, h=100, z=2)])
     assert scope["visual_settings"]({**layout, "accessUsers": "private"}) == layout
     assert validate(layout) == layout
+
+
+def test_standalone_radar_card_without_weather_entity():
+    config = {"profiles": {"Morning": {"widgets": [
+        {"kind": "wall-radar", "x": 69, "y": 11, "w": 30, "h": 35, "z": 2, "fullscreen": True},
+        {"kind": "wall-morning-controls", "x": 1, "y": 70, "w": 32, "h": 22, "z": 2}
+    ]}}}
+    assert validate(config) == config

@@ -82,3 +82,11 @@ Topmenuen er et eksplicit boolesk valg på statuskortet. Morgenoverblik vælger 
 ## 04e.4 · Forsiden viser de samme filtre som artikellæseren
 
 Billedkortet er en visning af det eksisterende nyhedsmodul og bruger sin egen eksplicitte kildeliste; tom liste efter succes eller fejl må ikke fyldes med artikler fra en anden konfiguration. Hurtigbetjeningskortet har en redigerbar, eksplicit enhedsliste. Kortet viser kun enheder tilgængelige i den aktuelle HA-session og genvaliderer deltager, tavle, element og HA-tjeneste ved klik. Ingen nye kilder, tjenestetilladelser eller automatisk betjening. Ændringer af gemte tavler foretages ved at indlæse i udkast og selv gemme.
+
+## 04e.2b · Radar er ikke en vejrentitet
+
+Et redigerbart radarkort bruger Home Assistants eksisterende adgangskontrollerede DMI-opslag, uafhængigt af vejrentiteten. Intet DMI-svar vises som driftstilstand, ikke som et tomt kort der kunne betyde tørvejr. Vis ikke koordinat eller hjemmemarkør i oversigten. Genbrug fuldskærmsradaren til animation og detaljer. Ingen nye kilder eller ændring af eksisterende tavler.
+
+## Videre udvikling med Work4
+
+Efter Nicolajs ønske står Work4 for udvikling og reserverer både egne og nødvendige fælles filer. A.I.O følger projektets kriterier og teststatus uden overlappende ændringer.

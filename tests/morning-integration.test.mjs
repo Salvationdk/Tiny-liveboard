@@ -48,8 +48,8 @@ test("morning preset renders Work4 cards in the real panel using filtered news a
           [{title:"Kun i bjælken",url:"https://board.test/stribe"}]};
         return [];
       }};
-    document.body.append(panel);
   });
+  await page.evaluate(()=>document.body.append(panel));
   const news=page.locator('.ha-widget[data-news-view="morning"]');
   const controls=page.locator('.ha-widget[data-kind="wall-morning-controls"]');
   await news.getByRole("button",{name:/Valgt artikel/}).waitFor();

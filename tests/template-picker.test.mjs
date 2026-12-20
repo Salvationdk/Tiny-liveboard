@@ -105,7 +105,7 @@ test("Dansk morgenoverblik loads Neon Blue and cards in one draft without reveal
  const [patch]=f.calls;
  assert.deepEqual(patch.visibility,{c0:false,c1:true});
  assert.equal(patch.theme.boardTheme,"neonBlue");
- assert.deepEqual(patch.widgets.map(w=>w.kind),["wall-status","wall-weather","calendar","wall-prices","wall-offers","clock","news","wall-morning-controls","news"]);
+ assert.deepEqual(patch.widgets.map(w=>w.kind),["wall-status","wall-weather","wall-radar","calendar","wall-prices","wall-offers","clock","news","wall-morning-controls","news"]);
  assert.equal(patch.widgets.filter(w=>w.morningNews===true).length,1);
  assert.equal(f.draft.theme,undefined);
 });

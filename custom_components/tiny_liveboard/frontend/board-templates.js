@@ -2,7 +2,7 @@ import {designPresetValues} from "./themes.js?v=0.1.78";
 // Named, data-only starting layouts. The caller owns preview, undo and save.
 export const boardTemplates=Object.freeze([
   Object.freeze({id:"camera-agenda",title:"Kamera og kalender",description:"Kameraer i den ene side, aftaler og vejr i den anden."}),
-  Object.freeze({id:"morning-dk",title:"Dansk morgenoverblik",description:"Stort hovedkamera med billede-i-billede, vejr til højre og nyheder i egen række."}),
+  Object.freeze({id:"morning-dk",title:"Dansk morgenoverblik",description:"Stort hovedkamera med billede-i-billede, vejr og separat radar samt nyheder i egen række."}),
   Object.freeze({id:"morning-mist",title:"Dansk morgendis",description:"To lige store kameraer, statuslinje med ur og vejr ved siden af. Nyheder i egen række."}),
   Object.freeze({id:"today",title:"Dagens overblik",description:"Ur, aftaler og vejr, uden at vise kameraer."}),
   Object.freeze({id:"agenda-focus",title:"Kalender i fokus",description:"Stor kalender med plads til ur og vejret."}),
@@ -16,6 +16,7 @@ const row=(kind,title,position,extra)=>({kind,title,...position,z:2,...extra});
 const cameraSlots=["c0","c1"];
 const clock=pos=>row("clock","Dato og ur",pos,{clockDate:true,clockSeconds:false});
 const calendar=pos=>row("calendar","Kalender",pos,{fullscreen:true});
+const radar=pos=>row("wall-radar","Nedbørsradar",pos,{fullscreen:true});
 const weather=(pos,entity)=>row("wall-weather","Vejrudsigt",pos,{entity,fullscreen:true});
 
 function newsRow(previous){
@@ -108,8 +109,9 @@ function morningBoard(base,portrait,wx,news,includeNews,mist){
       active.forEach((id,i)=>{layout[id]=box(1+i*50,11,active.length===1?98:48,26)});
     }
     const y=active.length?39:11;
-    widgets.push(weather(box(1,y,98,55-y),wx),calendar(box(1,56,48,17)),
+    widgets.push(weather(box(1,y,mist?98:48,55-y),wx),calendar(box(1,56,48,17)),
       prices(box(51,56,48,17)),offers(box(1,74,58,bottom-74)),clock(box(61,74,38,bottom-74)));
+    if(!mist)widgets.push(radar(box(51,y,48,55-y)));
   }else if(mist){
     active.forEach((id,i)=>{layout[id]=box(1+i*31,11,active.length===1?61:30,34)});
     const x=active.length?63:1;
@@ -119,7 +121,7 @@ function morningBoard(base,portrait,wx,news,includeNews,mist){
     if(active.length)layout[active[0]]=box(1,11,36,35);
     if(active.length===2)layout[active[1]]=box(23,29,13,15);
     const x=active.length?38:1;
-    widgets.push(weather(box(x,11,99-x,35),wx),calendar(box(1,47,45,22)),
+    widgets.push(weather(box(x,11,68-x,35),wx),radar(box(69,11,30,35)),calendar(box(1,47,45,22)),
       prices(box(47,47,52,22)),offers(box(1,70,64,bottom-70)),clock(box(66,70,33,bottom-70)));
   }
   if(!mist){
