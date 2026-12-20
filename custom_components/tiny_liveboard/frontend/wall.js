@@ -1,17 +1,17 @@
-import {miniatureArtwork} from "./board-schematic.js?v=0.1.78";
-import {profileDay} from "./time-profile-card.js?v=0.1.78";
-import {rotationEntries} from "./rotation.js?v=0.1.78";
-import {mediaPlayer,mediaAction} from "./media-center.js?v=0.1.78";
-import {morningIcon,morningNavigation,morningNavigationCSS} from "./wall-navigation.js?v=0.1.78";
-import {currentWeather,observationAge,reported,forecastRows} from "./weather-data.js?v=0.1.78";
-import {cachedRequest} from "./request-cache.js?v=0.1.78";
-import {STORES,offerPeriod,shopContent as renderOffers} from "./offers-view.js?v=0.1.78";
+import {miniatureArtwork} from "./board-schematic.js?v=0.1.79";
+import {profileDay} from "./time-profile-card.js?v=0.1.79";
+import {rotationEntries} from "./rotation.js?v=0.1.79";
+import {mediaPlayer,mediaAction} from "./media-center.js?v=0.1.79";
+import {morningIcon,morningNavigation,morningNavigationCSS} from "./wall-navigation.js?v=0.1.79";
+import {currentWeather,observationAge,reported,forecastRows} from "./weather-data.js?v=0.1.79";
+import {cachedRequest} from "./request-cache.js?v=0.1.79";
+import {STORES,offerPeriod,shopContent as renderOffers} from "./offers-view.js?v=0.1.79";
 export {STORES,offerPeriod};
-import {chart} from "./wall-chart.js?v=0.1.78";
-import {priceContent} from "./price-view.js?v=0.1.78";
-import {weather,currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual} from "./weather-visual.js?v=0.1.78";
+import {chart} from "./wall-chart.js?v=0.1.79";
+import {priceContent} from "./price-view.js?v=0.1.79";
+import {weather,currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual} from "./weather-visual.js?v=0.1.79";
 export {currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual};
-import {n,number,money,validState,el,button,dayKey,offsetDay,weekNumber,timeText,dateText,dataRows} from "./wall-utils.js?v=0.1.78";
+import {n,number,money,validState,el,button,dayKey,offsetDay,weekNumber,timeText,dateText,dataRows} from "./wall-utils.js?v=0.1.79";
 export const WALL_KINDS = ["wall-status", "wall-weather", "wall-prices", "wall-offers", "wall-morning-controls", "wall-radar", "wall-time-profiles"];
 export function wallPreset(config, weatherEntity) {
   const news=(config.widgets||[]).find(widget=>widget.kind==="news")||{};
@@ -895,9 +895,9 @@ export function openWallView(board, kind, widget={}, items=[]) {
   board.showDashboardDialog(dialog);
   if(["devices","news","wall-offers","wall-prices"].includes(kind))playerBar(dialog,board);
   const loadDetail=(loader,render)=>{root.replaceChildren(el("p","Indlæser…","wall-muted"));loader().then(module=>{if(!dialog.open||!root.isConnected)return;root.replaceChildren();render(module)}).catch(()=>{if(dialog.open&&root.isConnected)root.replaceChildren(el("p","Visningen kunne ikke indlæses.","wall-muted"),button("Prøv igen",()=>loadDetail(loader,render)))})};
-  if(kind==="calendar")loadDetail(()=>import("./agenda-view.js?v=0.1.78"),m=>m.agendaContent(root,board,dialog,header));
+  if(kind==="calendar")loadDetail(()=>import("./agenda-view.js?v=0.1.79"),m=>m.agendaContent(root,board,dialog,header));
   if(kind==="devices")deviceContent(root,board,widget);
-  if(kind==="wall-radar")loadDetail(()=>import("./radar-view.js?v=0.1.78"),m=>m.radarView(root,board,dialog,header,widget.design||{}));
+  if(kind==="wall-radar")loadDetail(()=>import("./radar-view.js?v=0.1.79"),m=>m.radarView(root,board,dialog,header,widget.design||{}));
   if(kind==="wall-weather"){
     dialog.classList.add("wall-weather-detail");
     const weatherRoot=el("div"), radarRoot=el("div");radarRoot.hidden=true;root.append(weatherRoot,radarRoot);
@@ -906,7 +906,7 @@ export function openWallView(board, kind, widget={}, items=[]) {
     const toggle=button("Radar",async()=>{
       const opening=radarRoot.hidden;radarRoot.hidden=!opening;weatherRoot.hidden=opening;toggle.textContent=opening?"Vejrudsigt":"Radar";
       const token=++radarGeneration;
-      if(opening){radarRoot.replaceChildren(el("p","Indlæser radar…","wall-muted"));try{const {radarView}=await import("./radar-view.js?v=0.1.78");if(token!==radarGeneration||!dialog.open||radarRoot.hidden)return;radarRoot.replaceChildren();cleanup=radarView(radarRoot,board,dialog,header,widget.design||{})}catch{if(token===radarGeneration&&dialog.open)radarRoot.replaceChildren(el("p","Radar kunne ikke indlæses. Skift tilbage og prøv igen.","wall-muted"))}}
+      if(opening){radarRoot.replaceChildren(el("p","Indlæser radar…","wall-muted"));try{const {radarView}=await import("./radar-view.js?v=0.1.79");if(token!==radarGeneration||!dialog.open||radarRoot.hidden)return;radarRoot.replaceChildren();cleanup=radarView(radarRoot,board,dialog,header,widget.design||{})}catch{if(token===radarGeneration&&dialog.open)radarRoot.replaceChildren(el("p","Radar kunne ikke indlæses. Skift tilbage og prøv igen.","wall-muted"))}}
       else{cleanup?.();cleanup=null;radarRoot.replaceChildren()}
     });
     if(!widget.design?.radarHide)header.insertBefore(toggle,header.lastChild);
@@ -958,7 +958,7 @@ export function openWallView(board, kind, widget={}, items=[]) {
     }
     if(!board.previewMode&&board.mediaButton)header.insertBefore(board.mediaButton(),header.lastChild);
   }
-  if(kind==="news")loadDetail(()=>import("./news-view.js?v=0.1.78"),m=>m.newsContent(root,board,items,widget,header));
+  if(kind==="news")loadDetail(()=>import("./news-view.js?v=0.1.79"),m=>m.newsContent(root,board,items,widget,header));
 }
 
 export function paintWallTile(root,board,widget) {

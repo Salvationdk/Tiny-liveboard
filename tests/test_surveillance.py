@@ -240,3 +240,30 @@ def test_rewind_ws_motion_events_filter_and_permissions(archive):
     config["camera0"] = "camera.back"
     asyncio.run(env["rewind_history"](archive.hass, connection, msg))
     assert connection.send_error.call_count == 2 and connection.send_result.call_count == 1
+
+
+def test_selftest_archive_measures_each_camera_without_assuming_duration(archive):
+    now = 1_800_000_000
+    cfg = {"camera0": "camera.front", "camera1": "camera.back", "rewind0": "yes", "rewind1": "yes"}
+    start = now - 86400
+    for camera in ("front", "back"):
+        for t in range(start, now, 300):
+            segment(archive, t, camera, duration=300)
+    # Overlap must not be added twice, and a segment straddling the cutoff is clipped.
+    segment(archive, start-150, "front", duration=300)
+    marker = segment(archive, now-150, "back", duration=300).with_suffix(".duration")
+    marker.unlink()
+    status, _, values = archive.selftest_coverage(cfg, now)
+    assert status == "passed"
+    assert [r["coverage_seconds"] for r in values] == [86400, 86400]
+    last = next(p for p in archive.folder.glob("camera_back_*_rewind.mp4")
+                if p.name.startswith("camera_back_"+datetime.fromtimestamp(now-300, timezone.utc).strftime("%Y%m%d_%H%M%S")))
+    last.with_suffix(".duration").unlink()
+    snapshot = set(archive.folder.iterdir())
+    status, reason, values = archive.selftest_coverage(cfg, now)
+    assert (status, reason) == ("failed", "insufficient_coverage")
+    assert [r["max_gap_seconds"] for r in values] == [0, 300]
+    assert set(archive.folder.iterdir()) == snapshot
+    assert "front" not in repr(values) and ".mp4" not in repr(values)
+    cfg["camera1"] = "camera.front"
+    assert archive.selftest_coverage(cfg, now)[:2] == ("blocked", "two_archives_required")

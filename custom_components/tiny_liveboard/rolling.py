@@ -113,6 +113,62 @@ class RollingArchive:
             items.append({"kind": "rolling", "file": path.name, "modified": stamp, "size": size, "duration": duration})
         return items
 
+    def selftest_coverage(self, config, now=None):
+        """Read finalized duration markers, never infer coverage from settings."""
+        now = time.time() if now is None else now
+        start = now - HOURS * 3600
+        sources = {}
+        for slot in (0, 1):
+            if config.get(f"rewind{slot}") != "yes":
+                continue
+            entity = (f"camera.tiny_liveboard_direct_{slot}" if configured_stream(config, slot)
+                      else config.get(f"camera{slot}"))
+            if isinstance(entity, str) and re.fullmatch(r"camera\.[a-z0-9_]{1,120}", entity):
+                sources[slot + 1] = entity.replace(".", "_")
+        if not sources:
+            return ("blocked", "archive_disabled", [])
+        intervals = {source: [] for source in sources.values()}
+        used = 0
+        for stamp, path, size, source in self._entries():
+            used += size
+            if source not in intervals or not start - 600 <= stamp <= now:
+                continue
+            marker = path.with_suffix(".duration")
+            if marker.is_symlink():
+                continue
+            try:
+                lines = marker.read_text(encoding="ascii").splitlines()
+                duration = float(lines[0])
+                if len(lines) == 2:
+                    precise = float(lines[1])
+                    if abs(precise - stamp) < 1:
+                        stamp = precise
+            except (OSError, ValueError, IndexError):
+                continue
+            if 0 < duration <= 600 and stamp < now and stamp + duration > start:
+                intervals[source].append((max(stamp, start), min(stamp + duration, now)))
+        results = []
+        for slot, source in sources.items():
+            covered = gap = 0
+            end = start
+            for left, right in sorted(intervals[source]):
+                gap = max(gap, left - end)
+                covered += max(0, right - max(left, end))
+                end = max(end, right)
+            gap = max(gap, now - end)
+            results.append({"slot": slot, "coverage_seconds": int(covered),
+                            "max_gap_seconds": math.ceil(gap),
+                            "archive_bytes": used, "shared_quota_bytes": self.quota})
+        near_complete = all(row["coverage_seconds"] >= HOURS * 3600 - 120
+                            and row["max_gap_seconds"] <= 90 for row in results)
+        if len(set(sources.values())) < 2:
+            return ("blocked", "two_archives_required", results)
+        if not any(row["coverage_seconds"] for row in results):
+            return ("blocked", "no_finalized_evidence", results)
+        if not near_complete:
+            return ("failed", "insufficient_coverage", results)
+        return ("passed", "measured_coverage", results)
+
     async def save_range(self, entity, start, end):
         if not 1 <= end - start <= 300:
             raise MediaError("Vælg mellem 1 sekund og 5 minutter på tidslinjen.")

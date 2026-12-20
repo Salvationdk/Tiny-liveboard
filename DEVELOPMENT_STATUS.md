@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 0.1.79 · HACS-testkandidat og fysisk tjekliste
+
+Studio → Indstillinger → Selvtest viser de aftalte funktionsområder, med automatisk forbindelsesprøve, kvittering fra samme skærm ved guidet fjernskift og målt arkivdækning pr. kamera. Manuel fysisk vurdering mærkes særskilt i én tidsstemplet rapport, der kan hentes eller kopieres fra telefonen. [Vejledning](docs/physical-selftest-plan.md). 227 JavaScript- og 246 Python-tests plus 21 delprøver samt statisk kontrol bestod lokalt. Faktisk APPC/WebView 96, Google-login og døgnprøve er ikke godkendt endnu. Testudgivelse er godkendt; ingen fysisk installation er foretaget.
+
 ## 18c.1 · Ét forbindelsesresultat fra telefonen
 
 Studio → Diagnostik → Selvtest kan teste en valgt, registreret skærm uden at skifte dens layout. Kun den aktuelle målforbindelses friske kvittering tæller. Rapporten skelner server-, telefon- og målbuild og bliver på den lokale HA-server i op til 30 minutter, så den kan hentes fra telefonen efter målskærmens faneblad lukkes. En offline, for langsom eller uforenelig målskærm står som Blokeret. [Sådan virker testen](docs/physical-selftest-plan.md). 227 lokale JavaScript-tests, 242 Python-tests samt 21 delprøver bestod; statik 0. Den virkelige APPC og den fulde fysiske tjekliste er ikke godkendt endnu. Ingen Actions eller release.

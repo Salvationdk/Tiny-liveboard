@@ -1,5 +1,7 @@
 # Tiny LiveBoard · beslutninger
 
+- **0.1.79 er en afgrænset testudgivelse.** Nicolaj har godkendt release efter tjeklisten. Brugermålinger kræver aktivt opt-in; skærmkvittering, optagedækning og manuelle observationer holdes adskilt. Ingen automatisk installation, ingen upload, og en testudgivelse er ikke fysisk accept.
+
 - **Selvtest 18c.1 er opt-in og rapporteres fra telefonen.** Den eksisterende målskærmsforbindelse bærer en kortlivet prøve med kun frisk kvittering fra samme abonnement. HA holder op til otte seneste resultater, ét pr. administratorkonto, i hukommelsen i op til 30 minutter. Ingen persondata i rapporten og ingen skrivning til konfiguration, enheder eller ekstern tjeneste. Buildmærker er adskilt fra HACS-versionen; ingen antaget fysisk accept.
 
 - **GitHub som fælles sandhed.** Main er integrationsgrundlaget. Saml ændringer og test dem lokalt; commit direkte på main med `[skip ci]`. Ingen kørsel af eksisterende Actions og ingen HACS-release under udviklingen. Rebasér eller genanvend ændringer på frisk main ved konflikt; ingen force-push.

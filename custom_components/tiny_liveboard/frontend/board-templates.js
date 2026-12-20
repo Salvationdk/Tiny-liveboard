@@ -1,5 +1,5 @@
-import {cloneConfig} from "./compat.js?v=0.1.78";
-import {designPresetValues} from "./themes.js?v=0.1.78";
+import {cloneConfig} from "./compat.js?v=0.1.79";
+import {designPresetValues} from "./themes.js?v=0.1.79";
 // Named, data-only starting layouts. The caller owns preview, undo and save.
 export const boardTemplates=Object.freeze([
   Object.freeze({id:"camera-agenda",title:"Kamera og kalender",description:"Kameraer i den ene side, aftaler og vejr i den anden."}),

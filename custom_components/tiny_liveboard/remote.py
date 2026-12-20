@@ -383,6 +383,8 @@ class RemoteStudio:
                 or not self.allowed_profile(config, connection.user, request.profile)):
             raise RemoteError("conflict", "LiveBoardet er ikke længere tilgængeligt.")
         request.applied = True
+        if hasattr(self, "_selftests"):
+            self._selftests.observe_switch(request, confirmed=True)
         return {"status": "applied", "device": device, "request_id": request_id}
 
     def control_snapshot(self):
@@ -438,6 +440,8 @@ class RemoteStudio:
         except (OSError, RuntimeError) as err:
             self.control_requests.pop(request_id, None)
             raise RemoteError("offline", "Skærmen kunne ikke modtage fjernskiftet.") from err
+        if hasattr(self, "_selftests"):
+            self._selftests.observe_switch(self.control_requests[request_id])
         return {"status": "requested", "device": device, "request_id": request_id}
 
     async def control_group_plan(self, user, group_id, board_id):
@@ -614,6 +618,26 @@ class RemoteStudio:
                 self.selftests.unavailable(user.id, token, "target_offline")
                 return self.selftests.report(user.id)
         return report
+
+    def guided_selftest(self, connection, msg):
+        owner = connection.user.id
+        run = self.selftests.runs.get(owner)
+        return self.selftests.guided(owner, self.watchers.get(run.device) if run else None, msg["action"])
+
+    async def selftest_camera(self, connection):
+        owner = connection.user.id
+        self.selftests.prune()
+        run = self.selftests.runs.get(owner)
+        if not run or run.status == "pending":
+            return self.selftests.report(owner)
+        data = self.hass.data["tiny_liveboard"]
+        archive = data["rolling"]
+        try:
+            async with archive.lock:
+                evidence = await self.hass.async_add_executor_job(archive.selftest_coverage, self.config())
+        except OSError:
+            evidence = ("blocked", "archive_unreadable", [])
+        return self.selftests.camera(owner, run, evidence)
 
     def confirm_selftest(self, connection, msg):
         device = msg["device"]
@@ -846,7 +870,14 @@ def register_commands(hass, websocket_api, active_response):
          True, False, lambda r, c, m: r.name_device(m["device"], m["name"], m["primary"])),
         ("selftest_start", {**key, vol.Required("ui_build"): vol.All(str, vol.Length(min=1, max=32))},
          True, False, lambda r, c, m: r.start_selftest(c, m)),
+        ("selftest_catalog", {}, True, False, lambda r, *_: r.selftests.catalog()),
         ("selftest_status", {}, True, False, lambda r, c, _: r.selftests.report(c.user.id)),
+        ("selftest_manual", {vol.Required("check"): vol.All(str, vol.Length(min=1, max=32)),
+                             vol.Required("result"): vol.All(str, vol.Length(min=1, max=16))},
+         True, False, lambda r, c, m: r.selftests.manual(c.user.id, m["check"], m["result"])),
+        ("selftest_guided", {vol.Required("action"): vol.All(str, vol.Length(min=1, max=16))}, True, False,
+         lambda r, c, m: r.guided_selftest(c, m)),
+        ("selftest_camera", {}, True, False, lambda r, c, m: r.selftest_camera(c)),
         ("selftest_ack", {**session, vol.Required("ui_build"): vol.All(str, vol.Length(min=1, max=32)),
                           vol.Optional("chromium_major"): vol.All(int, vol.Range(min=1, max=999)),
                           vol.Optional("webview"): bool},

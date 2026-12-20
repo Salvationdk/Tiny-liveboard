@@ -18,7 +18,7 @@ test("phone downloads one report after a real target subscriber responds, or tim
     });
     await page.goto("https://board.test/");
   };
-  const expected="tlb-ui-20261220-01", token="f".repeat(32),device="b".repeat(32);
+  const expected="tlb-ui-20261220-02", token="f".repeat(32),device="b".repeat(32);
   const target=await browser.newPage({userAgent:"Mozilla/5.0 (Linux; Android 9; Wall; wv) Chrome/96.0.0.0"});
   await common(target);
   await target.evaluate(async id=>{
@@ -31,12 +31,16 @@ test("phone downloads one report after a real target subscriber responds, or tim
   },device);
   await target.waitForFunction(()=>window.onRemoteProbe);
   const phone=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true});
-  let result=null,round=0;
+  let result=null,round=0,observed="manual_required";
+  const checks=()=>[{id:"display",group:"APPC og Studio",title:"Læsbarhed",method:"manual",
+    action:"Prøv på skærmen.",status:observed,
+    reason:observed==="manual_required"?"not_observed":"user_observation",at_utc:observed==="manual_required"?null:1800000000}];
+
   await phone.exposeFunction("selftestWS",async msg=>{
     if(msg.type==="tiny_liveboard/selftest_start"){
       assert.deepEqual(msg,{type:"tiny_liveboard/selftest_start",device,ui_build:expected});
       round++;
-      result={format:"tiny-liveboard-selftest-v1",backend_build:"tlb-be-20261220-01",
+      result={format:"tiny-liveboard-selftest-v1",backend_build:"tlb-be-20261220-02",
         phone_ui_build:expected,target_ui_build:null,status:"pending",reason:"waiting"};
       if(round===1){
         await target.evaluate(tok=>window.onRemoteProbe({selftest_probe:tok}),token);
@@ -46,9 +50,14 @@ test("phone downloads one report after a real target subscriber responds, or tim
       }
       return {...result,status:"pending",reason:"waiting"};
     }
+    if(msg.type==="tiny_liveboard/selftest_catalog")return checks();
+    if(msg.type==="tiny_liveboard/selftest_manual"){
+      assert.deepEqual(msg,{type:"tiny_liveboard/selftest_manual",check:"display",result:"failed"});
+      observed="failed";return {...result,checks:checks()};
+    }
     assert.deepEqual(msg,{type:"tiny_liveboard/selftest_status"});
     if(round===2)result={...result,status:"blocked",reason:"no_fresh_ack"};
-    return result;
+    return result?{...result,checks:checks()}:null;
   });
   async function mount(){
     await common(phone);
@@ -66,12 +75,21 @@ test("phone downloads one report after a real target subscriber responds, or tim
     return readFileSync(await file.path(),"utf8");
   }
   await mount();
+  const display=phone.getByText("Læsbarhed · Kræver manuel kontrol",{exact:true});
+  await display.click();
+  assert.ok(await phone.getByRole("button",{name:"Virker ikke"}).isDisabled());
   await phone.getByRole("button",{name:"Test forbindelsen til målskærmen"}).click();
   await phone.getByText(/Bestået · Den valgte skærm/).waitFor();
   await target.close();
   await mount();
   await phone.getByText(/Bestået · Den valgte skærm/).waitFor();
+  await phone.getByText("Læsbarhed · Kræver manuel kontrol",{exact:true}).click();
+  await phone.getByRole("button",{name:"Virker ikke"}).click();
+  await phone.getByText("Læsbarhed · Fejlet",{exact:true}).waitFor();
   const ready=await download();
+  assert.equal(JSON.parse(ready).checks[0].reason,"user_observation");
+  await phone.getByRole("button",{name:"Vis rapport til kopiering"}).click();
+  assert.equal(await phone.getByRole("textbox",{name:"Selvtestrapport til kopiering"}).inputValue(),ready);
   assert.equal(JSON.parse(ready).target_chromium_major,96);
   assert.ok(!ready.includes(token)&&!ready.includes(device));
   await phone.getByRole("button",{name:"Test forbindelsen til målskærmen"}).click();

@@ -1,7 +1,7 @@
-import {framePaths} from "./photo-frame.js?v=0.1.78";
-import {STORES, WALL_KINDS} from "./wall.js?v=0.1.78";
-import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.78";
-import {cloneConfig} from "./compat.js?v=0.1.78";
+import {framePaths} from "./photo-frame.js?v=0.1.79";
+import {STORES, WALL_KINDS} from "./wall.js?v=0.1.79";
+import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.79";
+import {cloneConfig} from "./compat.js?v=0.1.79";
 
 export const widgetKinds = [
   ["lovelace", "Lovelace-kort"], ["news","Nyhedsbjælke"],

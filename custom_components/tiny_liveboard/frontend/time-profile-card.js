@@ -1,4 +1,4 @@
-import {boardReadModel,screenWeek,screenClock} from "./board-layout.js?v=0.1.78";
+import {boardReadModel,screenWeek,screenClock} from "./board-layout.js?v=0.1.79";
 
 const format=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 const weekdays=["søndag","mandag","tirsdag","onsdag","torsdag","fredag","lørdag"];

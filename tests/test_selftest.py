@@ -73,3 +73,49 @@ def test_offline_target_and_bounded_account_store():
         report, token = s.start(str(i), "wall", None, checks.UI_BUILD, "target_offline")
         assert token is None and report["reason"] == "target_offline"
     assert s.start("additional", "wall", None, checks.UI_BUILD, "target_offline") == (None, None)
+
+
+def test_guided_switch_is_fresh_per_account_connection_and_request():
+    clock = [100]
+    s = checks.ScreenChecks(lambda: clock[0], lambda: 1700000000 + clock[0])
+    c = object()
+    w = SimpleNamespace(connection=c)
+    _, token = s.start("admin", "device", w, checks.UI_BUILD)
+    s.ack("device", w, c, token, checks.UI_BUILD)
+    row = lambda: next(x for x in s.report("admin")["checks"] if x["id"] == "remote_switch")
+    request = SimpleNamespace(owner="admin", device="device", watch=w, deadline=115)
+    s.observe_switch(request)
+    s.guided("admin", w, "start")
+    s.observe_switch(request, confirmed=True)
+    assert row()["status"] == "pending"  # dispatch predates the opt-in
+    s.observe_switch(SimpleNamespace(owner="other", device="device", watch=w, deadline=115))
+    s.observe_switch(SimpleNamespace(owner="admin", device="device", watch=object(), deadline=115))
+    s.observe_switch(request)
+    s.observe_switch(SimpleNamespace(**vars(request)), confirmed=True)
+    assert row()["status"] == "pending"
+    s.observe_switch(request, confirmed=True)
+    assert row()["status"] == "passed" and row()["reason"] == "switch_confirmed"
+    s.guided("admin", w, "start")
+    s.observe_switch(request)
+    clock[0] = 116
+    assert row()["status"] == "failed"
+    s.guided("admin", w, "start")
+    s.guided("admin", w, "cancel")
+    assert row()["status"] == "not_tested"
+    s.guided("admin", object(), "start")
+    assert row()["reason"] == "connection_required"
+
+
+def test_manual_results_do_not_overwrite_measured_checks_and_camera_race_is_ignored():
+    s = checks.ScreenChecks()
+    s.start("a", "device", None, checks.UI_BUILD, "target_offline")
+    original = s.runs["a"]
+    report = s.manual("a", "target_connection", "passed")
+    assert report["status"] == "blocked"
+    report = s.manual("a", "display", "failed")
+    assert next(row for row in report["checks"] if row["id"] == "display")["reason"] == "user_observation"
+    assert s.manual("b", "display", "passed") is None
+    s.start("a", "new", None, checks.UI_BUILD, "target_offline")
+    report = s.camera("a", original, ("passed", "measured_coverage", []))
+    assert next(r for r in report["checks"] if r["id"] == "camera_archive")["status"] == "not_tested"
+    assert next(r for r in report["checks"] if r["id"] == "display")["status"] == "manual_required"

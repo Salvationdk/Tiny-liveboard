@@ -1,36 +1,36 @@
-import {dayKey,weekNumber} from "./wall-utils.js?v=0.1.78";
-import {paintTimeProfiles,timeProfileCSS} from "./time-profile-card.js?v=0.1.78";
-import {canReview,startSurveillance,surveillanceCSS} from "./surveillance-panel.js?v=0.1.78";
-import {mountRadarCard,radarCardCSS} from "./radar-card.js?v=0.1.78";
-import {mountMorningNews,mountMorningControls,quickAction} from "./morning-cards.js?v=0.1.78";
-import {googleCalendarSettings,googleScreenReader} from "./google-calendar-screen.js?v=0.1.78";
-import {mountFrame,frameCSS} from "./photo-frame.js?v=0.1.78";
-import {mediaCenter} from "./media-center.js?v=0.1.78";
-import {controlCenterStudio} from "./control-center-studio.js?v=0.1.78";
-import {controlCenterModel} from "./control-center-model.js?v=0.1.78";
-import {controlCenterView,screenLayoutSketch} from "./control-center-view.js?v=0.1.78";
-import {fitBoardCameras,nightFilter,resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,overviewCameraInset,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.78";
+import {dayKey,weekNumber} from "./wall-utils.js?v=0.1.79";
+import {paintTimeProfiles,timeProfileCSS} from "./time-profile-card.js?v=0.1.79";
+import {canReview,startSurveillance,surveillanceCSS} from "./surveillance-panel.js?v=0.1.79";
+import {mountRadarCard,radarCardCSS} from "./radar-card.js?v=0.1.79";
+import {mountMorningNews,mountMorningControls,quickAction} from "./morning-cards.js?v=0.1.79";
+import {googleCalendarSettings,googleScreenReader} from "./google-calendar-screen.js?v=0.1.79";
+import {mountFrame,frameCSS} from "./photo-frame.js?v=0.1.79";
+import {mediaCenter} from "./media-center.js?v=0.1.79";
+import {controlCenterStudio} from "./control-center-studio.js?v=0.1.79";
+import {controlCenterModel} from "./control-center-model.js?v=0.1.79";
+import {controlCenterView,screenLayoutSketch} from "./control-center-view.js?v=0.1.79";
+import {fitBoardCameras,nightFilter,resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,overviewCameraInset,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.79";
 export {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale};
-import {refreshWidgetClock,refreshNewsClock,morningClockCSS} from "./clocks.js?v=0.1.78";
-import {clipControls, rewindHistory} from "./rewind.js?v=0.1.78";
-import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.78";
-import {shareDialog} from "./share.js?v=0.1.78";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.78";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.78&ui=20261220-01";
-import {screenSelftest} from "./selftest.js?v=0.1.78&ui=20261220-01";
-import {cloneConfig} from "./compat.js?v=0.1.78";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.78";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.78";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.78";
-import {rotationStudio} from "./rotation-studio.js?v=0.1.78";
-import {eventStudio} from "./event-studio.js?v=0.1.78";
-import {createRotationClock,visiblePanelProfile} from "./rotation-client.js?v=0.1.78";
-import {createPanelEventClient} from "./event-client.js?v=0.1.78";
-import {boardSwitchControls,boardSwitchCSS,manualBoardChoices} from "./board-switch.js?v=0.1.78";
-import {timeSwitchCSS,timeSwitchEditor,scheduleUpdate} from "./timeswitch.js?v=0.1.78";
-import {templatePicker,templatePickerCSS} from "./template-picker.js?v=0.1.78";
-import {studioCSS,studioShortcuts,studioWorkspace,studioStep,studioPlacement} from "./studio.js?v=0.1.78";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.78";
+import {refreshWidgetClock,refreshNewsClock,morningClockCSS} from "./clocks.js?v=0.1.79";
+import {clipControls, rewindHistory} from "./rewind.js?v=0.1.79";
+import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.79";
+import {shareDialog} from "./share.js?v=0.1.79";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.79";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.79&ui=20261220-02";
+import {screenSelftest} from "./selftest.js?v=0.1.79&ui=20261220-02";
+import {cloneConfig} from "./compat.js?v=0.1.79";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.79";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.79";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.79";
+import {rotationStudio} from "./rotation-studio.js?v=0.1.79";
+import {eventStudio} from "./event-studio.js?v=0.1.79";
+import {createRotationClock,visiblePanelProfile} from "./rotation-client.js?v=0.1.79";
+import {createPanelEventClient} from "./event-client.js?v=0.1.79";
+import {boardSwitchControls,boardSwitchCSS,manualBoardChoices} from "./board-switch.js?v=0.1.79";
+import {timeSwitchCSS,timeSwitchEditor,scheduleUpdate} from "./timeswitch.js?v=0.1.79";
+import {templatePicker,templatePickerCSS} from "./template-picker.js?v=0.1.79";
+import {studioCSS,studioShortcuts,studioWorkspace,studioStep,studioPlacement} from "./studio.js?v=0.1.79";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.79";
 const EMPTY_NEWS=[];
 const hasOwn=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
 class TinyLiveboard extends HTMLElement {
@@ -3103,7 +3103,7 @@ googleSettings.addEventListener("toggle",()=>{if(!googleSettings.open)privateGoo
 const openGoogleSettings=command("Åbn Google-indstillinger",async()=>{
   openGoogleSettings.disabled=true;
   try{
-    const module=await import("./google-link.js?v=0.1.78");
+    const module=await import("./google-link.js?v=0.1.79");
     if(!e.isConnected)return;
     privateGooglePanel=module.googleAccountPanel({callWS:msg=>this._hass.callWS(msg)},{
       active:()=>e.isConnected&&googleSettings.open&&!googleSettings.closest("[hidden]")&&!remoteEdit&&
@@ -3136,10 +3136,11 @@ const tabs=[
   {name:"Layout",icon:"view-dashboard-outline",controls:[templatePanel,wallDesign,inspector,widgetPanel,layerPanel,group("Tema og layoutindstillinger",themePanel,newsStyle,captionLabel,settings)],live:true},
   {name:"Datakilder",icon:"database-outline",controls:[sourceSettings,calendarSettings,cameraSettings,command("Gem fælles datakilder",()=>saveLayout(true))]},
   {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[screenWorkspace,googleSettings,group("Skærmens drift",kl,...nightFields),group("Backup",backup),resetGroup,saveShared,help]},
-  {name:"Diagnostik",icon:"information-outline",controls:[screenSelftest(msg=>{
-    if(this._hass.user?.id!==studioUser||this._hass.user.is_admin!==true)throw new Error("Studio is no longer authorized");
+  {name:"Indstillinger",icon:"cog-outline",controls:[screenSelftest(msg=>{
+    if(this._hass.user?.id!==studioUser||this._hass.user.is_admin!==true||this._hass.connection!==studioConnection)throw new Error("Studio is no longer authorized");
     return this._hass.callWS(msg);
-  },()=>pickedTarget()?.device),targetDiagnostics,diagnosticsPanel(frontendVersion,()=>this.watchCameraDiagnostics()),targetInfo,systemCheck,systemReport,monitorButton,monitor,checkDrive,driveReport],live:true},
+  },()=>pickedTarget()?.device)]},
+  {name:"Diagnostik",icon:"information-outline",controls:[targetDiagnostics,diagnosticsPanel(frontendVersion,()=>this.watchCameraDiagnostics()),targetInfo,systemCheck,systemReport,monitorButton,monitor,checkDrive,driveReport],live:true},
 ];
 sourceSettings.open=true;
 const navSelect=document.createElement("select");
@@ -3320,7 +3321,7 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-if(!customElements.get("tiny-liveboard-panel-078"))customElements.define("tiny-liveboard-panel-078",class extends TinyLiveboardPanel {});
+if(!customElements.get("tiny-liveboard-panel-079"))customElements.define("tiny-liveboard-panel-079",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);

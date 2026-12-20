@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · **18c.2 leveret og frigivet.** 0.1.79-testkandidat på main. Studio → Indstillinger → Selvtest samler 28 tjekpunkter. Forbindelse, frisk kvittering på et guidet fjernskift og faktisk optagedækning pr. kamera måles; fysisk vurdering registreres særskilt. [Vejledning](docs/physical-selftest-plan.md). 227 JavaScript- og 246 Python-tests plus 21 delprøver bestod lokalt; statik 0. Næste trin: godkendt v0.1.79-prerelease fra dette revisionsgrundlag, derefter fysisk APPC/HA hos Nicolaj. Ingen installation eller GitHub Actions i denne ændring.
+
 - A.I.O · **18c.2 reserveret.** Samlet tjekliste i Studio → Indstillinger, lokalt rapportformat, registrering af manuel vurdering og første guidede skærmhandling. Nicolaj godkendte 20. december kl. 21.46 at udgive en testversion, når selvtesten er færdig. Ingen fysisk installation.
 
 - A.I.O · **18c.1 leveret og frigivet.** Første selvtest i Studio → Diagnostik: registreret målskærm, frisk kvittering fra samme forbindelse, separate buildmærker og én redigeringsfri rapport til telefonen. Kun opt-in og midlertidigt i HA; ingen ændring af tavlen, ingen upload. Uden frisk svar eller ved forkert build står prøven som Blokeret. [Dokumentation](docs/physical-selftest-plan.md). Næste 18c.2: samlet oversigt over alle testfunktionerne og de første vejledte handlinger med målbar kvittering og manuel vurdering efter behov. Ingen Actions, installation eller release.

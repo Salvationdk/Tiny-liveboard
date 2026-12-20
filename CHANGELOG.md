@@ -1,3 +1,10 @@
+## 0.1.79 – testudgivelse (HACS)
+
+- 12 indlæselige layouts og lokal gennemgang af de 11 designreferencer i tre formater.
+- Studio → Indstillinger → Selvtest: målskærmens forbindelse, guidet fjernskift, målt døgnarkiv pr. kamera og øvrig fysisk tjekliste.
+- Én lokal JSON-rapport med resultater, tidsstempler og faste fejlårsager, uden optagelser, private adresser eller kontooplysninger.
+- Afprøvet lokalt. Fysisk accept på Home Assistant og APPC, faktisk Google-login samt et døgn med to kameraer udestår. Behold backup før opdatering; brug HACS **Hent igen** og din tidligere version ved behov.
+
 ## 0.1.53 – installation candidate
 
 - Responsive dashboard and detail views, camera timeline controls and movable PiP.

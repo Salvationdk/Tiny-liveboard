@@ -26,7 +26,7 @@ definitions = [node for node in tree.body if node in definitions or (
 remote_class = next(node for node in definitions if getattr(node, "name", "") == "RemoteStudio")
 remote_class.body = [node for node in remote_class.body if getattr(node, "name", "") in {
     "control_switch", "_request_control_switch", "control_snapshot", "list_devices", "switch_profile", "control_applied", "control_status", "prune_controls",
-    "start_selftest", "confirm_selftest", "selftests",
+    "start_selftest", "confirm_selftest", "selftests", "guided_selftest", "selftest_camera",
 }]
 domain = "tiny_liveboard"
 namespace = dict(asyncio=asyncio, DOMAIN=domain, DEVICE=str, METRICS=dict, PROFILE=str,
@@ -255,3 +255,29 @@ def test_selftest_commands_require_phone_admin_and_report_only_to_requester(serv
     assert request(server, "selftest_status", user_id="another").results == [(40, None)]
     assert request(server, "selftest_status", admin=False, user_id="phone-user").errors
     assert remote.devices["first"]["profile"] == "Day"
+
+
+def test_guided_check_listens_to_the_same_admins_actual_switch(server):
+    import sys
+
+    spec = spec_from_file_location("tiny_liveboard_selftest_guided_fixture", base / "selftest.py")
+    ledger = module_from_spec(spec)
+    sys.modules[spec.name] = ledger
+    spec.loader.exec_module(ledger)
+    remote, _, wall, _ = server
+    remote._selftests = ledger.ScreenChecks()
+    watcher = remote.watchers["first"]
+    _, token = remote._selftests.start("requester", "first", watcher, ledger.UI_BUILD)
+    remote._selftests.ack("first", watcher, wall, token, ledger.UI_BUILD)
+    assert request(server, "selftest_guided", admin=False, action="start").errors
+    request(server, "selftest_guided", action="start")
+    assert not wall.events
+    row = lambda: next(x for x in request(server, "selftest_status").results[0][1]["checks"]
+                       if x["id"] == "remote_switch")
+    assert row()["status"] == "pending"
+    rid = issue(server)
+    assert row()["status"] == "pending"
+    wall_switch(server, rid)
+    run_as(server, wall, "control_applied", device="first", request_id=rid)
+    assert row()["status"] == "passed"
+    assert row()["reason"] == "switch_confirmed"

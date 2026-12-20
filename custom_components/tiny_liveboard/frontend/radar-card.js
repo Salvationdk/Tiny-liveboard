@@ -1,4 +1,4 @@
-import {el} from "./wall-utils.js?v=0.1.78";
+import {el} from "./wall-utils.js?v=0.1.79";
 
 const ns="http://www.w3.org/2000/svg";
 const scanId=/^dk\.com\.\d{12}\.500_max\.h5$/;

@@ -1,5 +1,5 @@
-import {mountSurveillance} from "./surveillance-view.js?v=0.1.78";
-import {rewindHistory} from "./rewind.js?v=0.1.78";
+import {mountSurveillance} from "./surveillance-view.js?v=0.1.79";
+import {rewindHistory} from "./rewind.js?v=0.1.79";
 
 export const surveillanceCSS=`
 .stage.surveillance-active>.ha-widget,.surveillance-active .wall-camera-toolbar,
