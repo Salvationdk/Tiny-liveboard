@@ -329,6 +329,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
+| 04e.1 – Morgenlayout 1 og 11 | A.I.O (reserveret 2026-12-20 10:55 UTC, udløb 12:00 UTC) | Base d0c202c. `frontend/{board-templates,board-layout,display,template-picker}.js`, tilhørende layout-/Studio-tests samt fire projektdokumenter. Gør morgenlayoutene særskilt indlæselige og forbind billede-i-billede til rigtige kameraer. Ingen cacheversion eller udgivelse. |
 | 04d – Dansk morgenoverblik | Ikke reserveret | Første indlæselige designudkast på main. Visuel accept og resterende forskelle er åbne. |
 | 18c – opdaterings- og acceptstatus | Ikke reserveret | Testudgivelse og tilbagevej dokumenteret. Installation og fysisk accept udestår. |
 | 17g – direkte Google Drive-medier | Ikke reserveret | 0.1.78: direkte afspilning af udtrykkeligt valgte korte klip i privat Studio. Særskilt `drive.file`, maks. 8 MiB. Rigtig Google/HA-accept og større streaming står særskilt. |
