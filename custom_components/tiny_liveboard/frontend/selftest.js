@@ -1,4 +1,4 @@
-export const selftestUIBuild = "tlb-ui-20261220-02";
+export const selftestUIBuild = "tlb-ui-20261220-03";
 
 export function screenEvidence(userAgent) {
   const match=/(?:Chrome|Chromium)\/(\d{1,3})(?:\.|\s|$)/.exec(userAgent);

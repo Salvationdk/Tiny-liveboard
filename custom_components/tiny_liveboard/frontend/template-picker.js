@@ -1,8 +1,8 @@
-import {miniatureArtwork} from "./board-schematic.js?v=0.1.79";
-import {boardTemplates,buildBoardTemplate} from "./board-templates.js?v=0.1.79";
+import {miniatureArtwork} from "./board-schematic.js?v=0.1.80";
+import {boardTemplates,buildBoardTemplate} from "./board-templates.js?v=0.1.80";
 
 const captions={"wall-time-profiles":"Tidsprofiler","wall-morning-controls":"Hurtigbetjening","wall-status":"Status","wall-prices":"Energi","wall-offers":"Tilbud",image:"Billedramme","clock":"Ur","calendar":"Kalender","wall-weather":"Vejr","wall-radar":"Radar","news":"Nyheder"};
-import {overviewCameraInset} from "./board-layout.js?v=0.1.79";
+import {overviewCameraInset} from "./board-layout.js?v=0.1.80";
 
 const element=(doc,tag,text)=>{
   const node=doc.createElement(tag);

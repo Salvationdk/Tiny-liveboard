@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 0.1.80 · opstartsrettelse klar til ny test
+
+0.1.79 viste en blank tavle og en generisk frontendfejl hos Nicolaj. Den samme fejltekst er genskabt i en browser med ældre interne tavleelementer og HA-lignende registrering. Det nye panel åbner sit eget versionsnavngivne tavleelement, og gentagne import-URL'er registrerer ikke samme element to gange. Lokal browsertest går gennem det registrerede opstartsmodul. Test på telefon og APPC udestår. [Skift tilbage i HACS](README.md#midlertidig-tilbagevenden-efter-0179-opstartsfejl).
+
 ## 0.1.79 · HACS-testkandidat og fysisk tjekliste
 
 Studio → Indstillinger → Selvtest viser de aftalte funktionsområder, med automatisk forbindelsesprøve, kvittering fra samme skærm ved guidet fjernskift og målt arkivdækning pr. kamera. Manuel fysisk vurdering mærkes særskilt i én tidsstemplet rapport, der kan hentes eller kopieres fra telefonen. [Vejledning](docs/physical-selftest-plan.md). 227 JavaScript- og 246 Python-tests plus 21 delprøver samt statisk kontrol bestod lokalt. Faktisk APPC/WebView 96, Google-login og døgnprøve er ikke godkendt endnu. Testudgivelse er godkendt; ingen fysisk installation er foretaget.

@@ -1,5 +1,5 @@
-import {currentWeather} from "./weather-data.js?v=0.1.79";
-import {weather,currentWeatherIconKey} from "./weather-visual.js?v=0.1.79";
+import {currentWeather} from "./weather-data.js?v=0.1.80";
+import {weather,currentWeatherIconKey} from "./weather-visual.js?v=0.1.80";
 
 // Only allow documented states of the Home Assistant Moon sensor.
 const phases=new Map([
@@ -183,7 +183,7 @@ export function refreshNewsClock(box,widget,hass){
     if(!board||!tile||board.previewMode||board.studioRequested||box.busy)return;
     box.busy=true;
     try{
-      const {openWallView}=await import("./wall.js?v=0.1.79");
+      const {openWallView}=await import("./wall.js?v=0.1.80");
       if(box.isConnected&&board.mode==="normal"&&!tile.hidden)
         openWallView(board,"news",widget,tile.newsRenderedItems||[]);
     }catch{box.title="Nyhedscenteret kunne ikke åbnes. Prøv igen."}

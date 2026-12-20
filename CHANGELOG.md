@@ -1,3 +1,8 @@
+## 0.1.80 – opstartsrettelse
+
+- Sidepanelet kan åbne med en ældre indlæst Tiny LiveBoard-tavle uden at registrere samme element to gange.
+- Ingen ændringer i gemte tavler, lager eller opsætning. Lokal regressionstest af opstart; fysisk prøve udestår.
+
 ## 0.1.79 – testudgivelse (HACS)
 
 - 12 indlæselige layouts og lokal gennemgang af de 11 designreferencer i tre formater.

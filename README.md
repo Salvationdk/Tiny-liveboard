@@ -15,7 +15,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.79`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.80`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card
@@ -266,3 +266,7 @@ Vælg OAuth-projektets målgruppe, før du sætter den i drift:
 - **External → Testing** kan bruges til en prøve med registrerede testbrugere, men tilladelse til Kalender udløber efter syv dage. Identitet alene kan virke længere. Se [Googles regler for målgruppe og testudløb](https://support.google.com/cloud/answer/15549945?hl=en).
 
 Hvis Google afviser det eksisterende kalendersamtykke, tilbyder Studio **Godkend Google Kalender igen**. Brug samme Google-konto, og bekræft den i Studio. En almindelig serverfejl udløser ikke dette krav. Forbindelsen med en rigtig Google-konto og Home Assistant-installation mangler stadig praktisk verifikation.
+
+## Midlertidig tilbagevenden efter 0.1.79-opstartsfejl
+
+Hvis panelet viser *kunne ikke indlæse frontend* efter genindlæsning, kan du i HACS vælge **Tiny LiveBoard → ⋮ → Hent igen** og vælge den sidste version, der virkede hos dig. Genstart derefter Home Assistant. Behold integrationen og dine gemte tavler; afinstallér ikke integrationen for at skifte version.

@@ -5,8 +5,8 @@ import secrets
 import time
 
 # Diagnostic build labels, independent of the HACS manifest version.
-BACKEND_BUILD = "tlb-be-20261220-02"
-UI_BUILD = "tlb-ui-20261220-02"
+BACKEND_BUILD = "tlb-be-20261220-03"
+UI_BUILD = "tlb-ui-20261220-03"
 UI_FORMAT = r"^tlb-ui-[0-9]{8}-[0-9]{2}\Z"
 TIMEOUT = 8
 RETENTION = 1800
