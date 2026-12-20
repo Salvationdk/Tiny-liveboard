@@ -58,6 +58,18 @@ test("Desktop and mobile Studio route to existing controls without a write",
   await nav.getByRole("button",{name:"Layout",exact:true}).click();
   const canvas=page.locator(".studio-canvas");
   await canvas.waitFor();
+  const tools=canvas.getByRole("navigation",{name:"Genveje til layout"});
+  await tools.getByRole("button",{name:"Vis lagoversigt"}).click();
+  await page.locator(".studio-layer-list").waitFor();
+  if(width===390){
+    assert.ok(await canvas.isHidden());
+    await page.getByRole("button",{name:"Forhåndsvisning",exact:true}).click();
+    await nav.getByRole("button",{name:"Indstillinger",exact:true}).click();
+    await page.getByText("Elementindstillinger",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"Forhåndsvisning",exact:true}).click();
+  }
+  await tools.getByRole("button",{name:"Vis layoutlærred",exact:true}).waitFor();
+  await canvas.locator(".studio-target-context strong").waitFor();
   if(width===390){
     const select=page.locator(".studio-preview-controls label select").first();
     await select.selectOption({index:0});
@@ -75,7 +87,11 @@ test("Desktop and mobile Studio route to existing controls without a write",
   for(const el of [nav,canvas,page.locator(".studio-body")])
     assert.ok(await el.evaluate(n=>n.scrollWidth<=n.clientWidth+1&&n.clientHeight>0));
   if(width===390)assert.ok(await nav.locator("button").evaluateAll(nodes=>nodes.every(n=>n.clientHeight>=44)));
-  if(process.env.TLB_CAPTURE_DIR)await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/studio"+width+".png"});
+  if(process.env.TLB_CAPTURE_DIR){
+    if(width!==390)await tools.getByRole("button",{name:"Vis elementindstillinger"}).click();
+    await page.waitForTimeout(100);
+    await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/studio"+width+".png"});
+  }
   assert.deepEqual(await page.evaluate(()=>writes),[]);
   assert.deepEqual(failures,[]);
   await page.close();

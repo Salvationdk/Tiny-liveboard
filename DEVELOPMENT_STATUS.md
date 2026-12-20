@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.30 · Studio på computer og mobil
+
+Lærredet har en synlig række til tilføjelse, lag og egenskaber. Målskærm og kendt status står ved forhåndsvisningen. Live-indikatoren vises først efter bekræftet fjernsession, og på telefonen er elementindstillingerne tilgængelige fra bundmenuen. Visningsskift og zoom genbruger udkastet uden ændring af koordinater eller gemmeforløb. [Tre skærmbilleder](docs/design/04e30/README.md). 226 lokale JavaScript-tests bestod uden spring, og statisk kontrol fandt ingen fejl. Ingen GitHub Actions, fysisk prøve eller release.
+
 ## 04e.29 · Skærme, profiler og ugeplan
 
 Skærmoversigten bruger nu hele arbejdsområdet ved siden af Studio-navigationen. På brede skærme står profiler og den åbne ugeplan side om side. På mobil ligger de under hinanden. Søgning filtrerer kun eksisterende skærmnavne, og online skærme med gemt layout viser en statisk, lokal skitse. Offline status skjuler stadig den sidst aktive profil. Ingen nye billedkald, rettigheder, skærmskift eller ændringer af planregler. [Fire skærmbilleder](docs/design/04e29/README.md). 226 lokale JavaScript-tests bestod uden spring, og statisk kontrol fandt ingen fejl. Ingen GitHub Actions, fysisk prøve eller release.

@@ -83,6 +83,26 @@ export const studioCSS = `
 .studio-canvas-surface{width:100%;margin:5px 0;overflow:hidden;outline:2px solid var(--tl-accent);outline-offset:0}
 .studio-canvas-surface::after{position:absolute;inset:0;border:1px dashed #fff9;z-index:35;content:"";pointer-events:none}
 .studio-preview-dimensions{display:block;font-size:12px;min-height:16px;overflow-wrap:anywhere}
+.studio-layout-shortcuts{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:0 0 7px;padding:5px 6px;border:1px solid #416683;border-radius:9px;background:linear-gradient(130deg,#142c47,#071527)}
+.editor .studio-layout-shortcuts button{background:#102641;color:#e5f7ff;border:1px solid #39678a;min-height:36px;font-weight:600;white-space:normal}
+.editor .studio-layout-shortcuts button:first-child{background:#1270a9;border-color:#72d3ff}
+.studio-body:not([data-layout=true]) .studio-layout-shortcuts{display:none}
+.studio-target-context{min-width:0;display:flex;flex:1 1 190px;gap:5px 8px;align-items:center;flex-wrap:wrap}
+.studio-target-context strong{overflow-wrap:anywhere}
+.studio-target-context span{color:#c7e7fa;font-size:12px;border:1px solid currentColor;border-radius:15px;padding:2px 6px}
+.studio-target-context [data-state=online]{color:#8bf9bd}
+.studio-target-context [data-state=offline]{color:#ffd39e}
+.studio-body[data-layout=true] .studio-preview-heading{background:#10253d;border:1px solid #426785;border-radius:9px;padding:5px 7px;color:#e6f4ff}
+.studio-body[data-layout=true] .studio-canvas-surface{border-radius:8px;outline-offset:-1px}
+.studio-body[data-layout=true] .studio-panel-stack .studio-section>details{border:1px solid #426785;border-radius:9px;background:#10253c;margin:0 0 7px;padding:4px 8px}
+.studio-body[data-layout=true] .studio-selected-name{border-left:3px solid var(--tl-accent);padding:3px 7px;background:#193c58}
+.studio-live-indicator{display:inline-block;font-size:12px;color:#8efab9;border:1px solid #3b9265;border-radius:14px;padding:2px 8px;margin-inline:8px;font-weight:600}
+@media(max-width:660px){
+  .editor .studio-layout-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:4px;padding:3px}
+  .editor .studio-layout-shortcuts button{min-height:40px;padding:3px;font-size:12px;overflow-wrap:anywhere}
+  .editor .studio-layout-shortcuts button[data-desktop=true]{display:none}
+  .studio-target-context{flex-basis:100%}
+}
 .studio-preview-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .studio-preview-heading output{flex:1;min-width:90px}
 .studio-canvas-surface .layout-element:focus-visible{outline:3px solid var(--tl-accent);outline-offset:-4px}
@@ -166,8 +186,9 @@ export const studioCSS = `
   .studio-panel-stack{border-left:1px solid #395e7e}
 }
 @media(max-width:660px) and (min-height:600px){
-  .studio-dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding-top:4px}
+  .studio-dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding-top:4px}
   .editor .studio-dock button{min-height:46px;font-size:13px;font-weight:600;white-space:normal;padding:3px;overflow-wrap:anywhere}
+  .editor .studio-dock button:last-child{font-size:11px}
   .editor .studio-dock button[aria-pressed=true]{background:var(--tl-accent);color:#041224}
   .editor .studio-compact-views button,.editor .studio-actions button,.editor .studio-section summary,.editor .studio-preview-controls select{min-height:44px}
 }
@@ -300,9 +321,10 @@ export function studioShortcuts({target,body,footer,go}){
   const links=[];
   for(const [id,title,mobile] of [["layout","Layout","Layout"],["screens","Skærmoversigt","Skærme"],
     ["profiles","Dashboardprofiler"],["plan","Tidsstyring","Tidsplan"],["design","Designbibliotek","Design"],
-    ["layers","Lagoversigt"],["properties","Egenskaber"]]){
+    ["layers","Lagoversigt"],["properties","Egenskaber","Opsætning"]]){
     for(const host of mobile?[side,dock]:[side]){
       const link=button(host===dock?mobile:title,()=>go(id));
+      if(host===dock&&id==="properties")link.setAttribute("aria-label","Indstillinger");
       host.append(link);
       links.push({id,link});
     }

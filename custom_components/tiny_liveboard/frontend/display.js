@@ -2719,6 +2719,14 @@ const queuePreview=()=>{
   });
 };
 const editStatus=document.createElement("output");editStatus.setAttribute("role","status");let cleanSignature;
+const canvasTools=document.createElement("nav"),targetContext=document.createElement("div");
+canvasTools.className="studio-layout-shortcuts";canvasTools.setAttribute("aria-label","Genveje til layout");
+targetContext.className="studio-target-context";
+const targetTitle=document.createElement("strong"),targetState=document.createElement("span");
+targetState.hidden=true;targetContext.append(targetTitle,targetState);
+const liveIndicator=document.createElement("span");
+liveIndicator.className="studio-live-indicator";liveIndicator.hidden=true;
+let jumpStudio=()=>{};
 const fitButton=document.createElement("button");
 fitButton.type="button";
 let fitPortrait=true;
@@ -2730,7 +2738,7 @@ const fitLayoutPreview=()=>{
   fitButton.hidden=!compactPortrait;
   fitButton.textContent=fitPortrait?"Forstør":"Hele tavlen";
   fitButton.setAttribute("aria-label",fitPortrait?"Forstør forhåndsvisning":"Vis hele tavlen");
-  const freeHeight=canvas.clientHeight-previewHeading.offsetHeight-cardLibrary.offsetHeight-36;
+  const freeHeight=canvas.clientHeight-canvasTools.offsetHeight-previewHeading.offsetHeight-cardLibrary.offsetHeight-42;
   const bound=Math.max(100,Math.floor(freeHeight*stage.clientWidth/stage.clientHeight));
   layout.style.maxWidth=compactPortrait&&fitPortrait?bound+"px":"960px";
   layout.style.marginInline=compactPortrait?"auto":"";
@@ -2750,6 +2758,12 @@ live.afterLayout=(width,height,boxes)=>{
 };
 const updateSelection=()=>{
   const row=pickedTarget(), editing=!!remoteEdit;
+  targetTitle.textContent=row?.name||target.selectedOptions[0]?.textContent||"Valgt skærm";
+  targetState.hidden=!row;
+  targetState.dataset.state=row?.online===true?"online":"offline";
+  targetState.textContent=row?.online===true?"Online":"Offline";
+  liveIndicator.hidden=!remoteEdit?.token;
+  liveIndicator.textContent="● Live-redigering aktiv";
   templateGallery?.refresh();
   target.disabled=editing;
   shortcuts?.refresh();
@@ -3144,6 +3158,7 @@ heading.append(title,close);
 const navigationRow=document.createElement("div");
 navigationRow.className="studio-navigation-row";
 navigationRow.append(nav,navSelect,narrowViews,previewControls);
+title.append(liveIndicator);
 header.append(heading,navigationRow);
 const footer=document.createElement("div"),actions=document.createElement("div"),statusRow=document.createElement("div");
 footer.className="studio-footer";actions.className="studio-actions";statusRow.className="studio-status";
@@ -3169,15 +3184,22 @@ const studioMedia=this.mediaButton({
     return true;
   },
 });
-previewHeading.className="studio-preview-heading";previewHeading.append(testCards,studioMedia,fitButton,dimensions);
-canvas.append(previewHeading,cardLibrary,layout,placement.bar,placement.coordinates);
+previewHeading.className="studio-preview-heading";previewHeading.append(targetContext,dimensions,testCards,studioMedia,fitButton);
+for(const [id,label,accessible] of [["layout","Lærred","Vis layoutlærred"],["add","Tilføj","Vis elementbibliotek"],
+    ["layers","Lag","Vis lagoversigt"],["properties","Egenskaber","Vis elementindstillinger"],["design","Design","Vis designbibliotek"]]){
+  const button=command(label,()=>jumpStudio(id));
+  button.setAttribute("aria-label",accessible);
+  if(id==="design")button.dataset.desktop="true";
+  canvasTools.append(button);
+}
+canvas.append(canvasTools,previewHeading,cardLibrary,layout,placement.bar,placement.coordinates);
 body.append(canvas,panels);
-shortcuts=studioShortcuts({target,body,footer,go:id=>{
+jumpStudio=id=>{
   const screens=["screens","profiles","plan"].includes(id);
   if(remoteEdit&&(screens||id==="design"))return;
   openTab(screens?"Skærme og profiler":"Layout");
   const panel={profiles:profileSettings,plan:scheduleSettings,design:templatePanel,
-    layers:layerPanel,properties:inspector,screens:screenWorkspace}[id];
+    layers:layerPanel,properties:inspector,screens:screenWorkspace,add:widgetPanel}[id];
   if(id==="layout"){templatePanel.open=false;workspace.show("preview")}
   if(panel){
     if(!screens)workspace.show("controls");
@@ -3188,11 +3210,14 @@ shortcuts=studioShortcuts({target,body,footer,go:id=>{
       if(gallery.hidden)templateGallery.root.querySelector('button[aria-expanded]').click();
     }
     requestAnimationFrame(()=>{
-      if(panel.isConnected)(id==="design"?templateGallery.root.querySelector(".tl-library"):panel).scrollIntoView({block:"start"});
+      if(!panel.isConnected)return;
+      (id==="design"?templateGallery.root.querySelector(".tl-library"):panel).scrollIntoView({block:"start"});
+      if(["add","layers","properties"].includes(id))panel.querySelector("summary")?.focus({preventScroll:true});
     });
   }
   shortcuts.select(id);
-}});
+};
+shortcuts=studioShortcuts({target,body,footer,go:jumpStudio});
 e.replaceChildren(header,body,footer);
 this.shadowRoot.append(e);
 this.boardSwitch?.refresh();

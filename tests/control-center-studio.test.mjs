@@ -133,7 +133,9 @@ for (const mobile of [false,true]) test("Studio panel with " + (mobile ? "touch"
   if(!mobile){
     await page.getByRole("button",{name:"Start live-redigering"}).click();
     assert.ok(await region.isHidden());
+    await page.locator(".studio-live-indicator").waitFor();
     await page.getByRole("button",{name:"Annullér live"}).click();
+    await page.locator(".studio-live-indicator").waitFor({state:"hidden"});
     await open();
     await page.evaluate(()=>{window.hold=true;});
     await screen.selectOption("panel");
