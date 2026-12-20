@@ -140,8 +140,9 @@ function morningBoard(base,portrait,wx,news,includeNews,mist){
         calendar(box(1,56,48,12)),prices(box(1,69,48,10)),offers(box(1,80,48,bottom-80)),
         profiles(box(51,56,48,bottom-56)));
     }else{
-      widgets.push(weather(box(1,y,48,55-y),wx),radar(box(51,y,48,55-y)),
-        calendar(box(1,56,48,14)),prices(box(51,56,48,14)),
+      const weatherEnd=active.length?52:45,mid=weatherEnd+1;
+      widgets.push(weather(box(1,y,48,weatherEnd-y),wx),radar(box(51,y,48,weatherEnd-y)),
+        calendar(box(1,mid,48,70-mid)),prices(box(51,mid,48,70-mid)),
         offers(box(51,71,48,12)),clock(box(51,84,48,bottom-84)));
     }
   }else if(mist){

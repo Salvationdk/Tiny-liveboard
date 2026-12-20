@@ -137,6 +137,17 @@ function weatherContent(root,board,widget) {
   const value=el("div");value.append(el("strong",temp(attrs.temperature)),el("span",condition));
   if(n(attrs.apparent_temperature)!==null)value.append(el("small","Føles som "+temp(attrs.apparent_temperature)));
   current.append(iconNode,value);summary.append(current);
+  const morning=root.closest("[data-morning-summary]");
+  if(morning&&snapshot.condition){
+    const metrics=el("dl","","wall-morning-metrics");
+    const list=[["Vind",attrs.wind_speed,attrs.wind_speed_unit],["Vindstød",attrs.wind_gust_speed,attrs.wind_speed_unit],
+      ["Luftfugtighed",attrs.humidity,"%"],["Lufttryk",attrs.pressure,attrs.pressure_unit],
+      ["Nedbør",attrs.precipitation,attrs.precipitation_unit],["UV",attrs.uv_index,""]];
+    for(const [label,reading,measure] of list){
+      if(n(reading)!==null)metrics.append(el("dt",label),el("dd",number(reading)+(measure?" "+measure:"")));
+    }
+    if(metrics.childElementCount)summary.append(metrics);
+  }
   root.append(summary);
   if(snapshot.condition&&snapshot.message)summary.append(el("small",snapshot.message,"wall-muted"));
   if(local.used.length)summary.append(el("small","Lokale sensorer","wall-muted"));
@@ -157,7 +168,7 @@ function weatherContent(root,board,widget) {
   requestForecast(board,widget.entity,"daily").then(rows=>{
     if(!daily.isConnected)return;
     const days=el("div","","wall-days");
-    for(const row of rows.slice(0,5)){
+    for(const row of rows.slice(0,morning?7:5)){
       if(!Number.isFinite(Date.parse(row.datetime)))continue;
       const [glyph,label]=weather(row.condition);
       const li=el("div","","wall-day");
@@ -167,7 +178,8 @@ function weatherContent(root,board,widget) {
       if(n(row.precipitation_probability)!==null)li.append(el("small",number(row.precipitation_probability,0)+" % regn"));
       days.append(li);
     }
-    daily.replaceChildren(days.childElementCount?days:el("p","Kilden leverer ingen døgnprognose.","wall-muted"));
+    if(morning&&days.childElementCount)daily.replaceChildren(el("h3","7-dages prognose","wall-morning-forecast-title"),days);
+    else daily.replaceChildren(days.childElementCount?days:el("p","Kilden leverer ingen døgnprognose.","wall-muted"));
   });
 }
 
@@ -863,6 +875,38 @@ export const wallCSS = morningNavigationCSS + `
 .wall-device-state{margin:0;border-bottom:1px solid var(--wall-border);width:100%;padding-bottom:8px;color:#afd2ed}
 
 .board.wall-dashboard .widget-title{text-transform:uppercase;font-weight:680;flex:none;font-size:clamp(11px,1.3vw,24px);padding:10px 12px}
+.board [data-morning-summary]>.widget-title{white-space:normal;overflow-wrap:anywhere;line-height:1.15;text-transform:none;color:#f1fbff;background:linear-gradient(110deg,#14374d,#0a2133);border-bottom:1px solid #377993}
+.board [data-morning-summary]>.widget-content{overscroll-behavior:contain}
+.board [data-morning-summary][data-kind=calendar]>.widget-content{padding:5px 8px 8px}
+.board [data-morning-summary] .agenda-date{display:block;color:#aacce1;font-size:.82em;margin:0 4px 4px}
+.board [data-morning-summary] .wall-agenda-open{appearance:none;display:inline-block;max-width:100%;margin:1px 4px 5px;padding:4px 7px;font:inherit;font-size:.82em;white-space:normal;overflow-wrap:anywhere;color:#dff7ff;background:#18384f;border:1px solid #467e9c;border-radius:6px;cursor:pointer}
+.board [data-morning-summary] .widget-agenda{padding:0 2px}
+.board [data-morning-summary] .widget-agenda .agenda-row{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);align-items:start;gap:8px;margin:3px 0;padding:5px 7px;border:1px solid #295974;border-radius:7px;background:#0a1e2d}
+.board [data-morning-summary] .agenda-row time{min-width:0;color:#a8e8fd;font-weight:700;font-variant-numeric:tabular-nums}
+.board [data-morning-summary] .agenda-row span,.board [data-morning-summary] .agenda-row time{overflow-wrap:anywhere}
+.board [data-morning-summary] .wall-tile-body{padding:6px 8px 8px!important}
+.board [data-morning-summary] .wall-weather-summary,.board [data-morning-summary] .wall-price-grid{grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));align-items:start;gap:6px}
+.board [data-morning-summary] .wall-morning-metrics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:3px 5px;margin:0;font-size:.86em;line-height:1.25;color:#d2edff}
+.board [data-morning-summary] .wall-morning-metrics dt,.board [data-morning-summary] .wall-morning-metrics dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.board [data-morning-summary] .wall-morning-metrics dd{text-align:right;font-variant-numeric:tabular-nums}
+.board [data-morning-summary] .wall-morning-forecast-title{margin:5px 0 3px;font-size:1em}
+.board [data-morning-summary] .wall-days{grid-template-columns:repeat(auto-fit,minmax(min(39px,100%),1fr));gap:4px}
+.board [data-morning-summary] .wall-day,.board [data-morning-summary] .wall-price-grid>.wall-panel{padding:4px;border:1px solid #295974;border-radius:7px;background:#0a1e2d;overflow-wrap:anywhere}
+.board [data-morning-summary] .wall-price-grid>.wall-panel>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.board [data-morning-summary] .wall-price-grid>.wall-panel small{display:block;line-height:1.26;margin-top:3px}
+.board [data-morning-summary] .wall-price-value{color:#d1f6c6}
+@media(max-width:600px){
+  .board [data-morning-summary] .wall-tile-body{padding:4px!important}
+  .board [data-morning-summary] .wall-price-grid{grid-template-columns:repeat(auto-fit,minmax(min(74px,100%),1fr))}
+  .board [data-morning-summary] .wall-price-value{line-height:1.2}
+  .board [data-morning-summary] .agenda-date{margin-bottom:2px}
+  .board [data-morning-summary] .agenda-row{gap:4px}
+  .board [data-morning-summary] .wall-day{padding:3px 2px;gap:2px;line-height:1.15}
+  .board [data-morning-summary] .wall-day-icon{font-size:1.05em}
+
+
+  .board [data-morning-summary] .wall-morning-metrics,.board [data-morning-summary] .agenda-row{font-size:.9em}
+}
 .board.wall-dashboard .widget-expandable.widget-titled>.widget-title{padding-inline:12px 48px;min-height:0}
 .board.wall-dashboard .widget-fullscreen{left:auto;right:4px;top:3px;min-width:36px;min-height:34px;background:#23374c;border:1px solid var(--wall-border)}
 .board.wall-dashboard .camera .capture-tools{top:12px;bottom:auto;right:auto;left:12px;border-radius:24px!important}

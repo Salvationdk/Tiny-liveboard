@@ -1,5 +1,13 @@
 # Udviklingsstatus
 
+## 04e.20 · Kalender-, vejr- og energikort i Dansk morgenoverblik
+
+Kalenderen har dato, selvstændige tidsfelter og linjeskift til lange aftaler. Vejrkortet viser tilgængelige målinger og op til syv døgn. Energi og brændstof har hver sin ramme med læsbare kildelinjer. I stående layout fordeles pladsen, så kalender og energi har mere højde; tidligere gemte layouts er uændrede. Ingen nye kilder eller demoindhold i produktet.
+
+223 lokale JavaScript-tests uden spring, inklusive simuleret Home Assistant ved 1664×1056, 1366×768 og 390×844, samt statik 0 fejl. Testen måler at aftalerække og syvende døgn ligger inden for rammen, og at de tre kort ikke har vandret overløb med testdata. Ingen fysisk HA/APPC-test, cacheløft, Actions eller HACS-release.
+
+[Resterende visuel gennemgang](docs/design/remaining-visual-work.md).
+
 ## 04e.19 · Indholdsbilleder i deres eksisterende rammer
 
 A.I.O overtog Work4s reservation efter Nicolajs besked. Nyhedsbilleder på morgentavlen og i nyhedscenteret, miniaturebilleder i Overvågning og coveret i mediebjælken beholder hele motivet og billedformatet inden for deres eksisterende rammer. Kameraer, brugerens eksplicitte valg af beskæring på billedwidgets, baggrunde, layoutdata og adgang er uændrede.

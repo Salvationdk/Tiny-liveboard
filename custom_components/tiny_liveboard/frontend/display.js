@@ -598,6 +598,8 @@ updateWidgets(oldWidgets,widgets){
 }
 renderWidgets(){const stage=this.shadowRoot.querySelector(".stage");for(const [index,v] of (Array.isArray(this.cfg.widgets)?this.cfg.widgets:[]).slice(0,22).entries()){if(!v||!widgetConfigured(v)||!["x","y","w","h","z"].every(k=>Number.isFinite(v[k])))continue;const el=document.createElement("div");el.className="ha-widget";el.dataset.widgetIndex=String(index);el.dataset.entity=v.entity||"";el.dataset.title=v.title||"";el.dataset.kind=["state","toggle","button","brightness","temperature","history","gauge","lovelace","news","clock","calendar","text","image",...WALL_KINDS].includes(v.kind)?v.kind:"state";el.style.cssText="position:absolute;overflow:hidden;box-sizing:border-box;border-radius:12px;background:var(--tl-surface);padding:12px;display:flex;flex-direction:column;justify-content:center;gap:6px";this.positionWidget(el,v);if(/^#[0-9a-f]{6}$/i.test(v.color||""))el.style.background=v.color;if(["lovelace","news","clock","calendar","text","image",...WALL_KINDS].includes(el.dataset.kind)){
   el.classList.add("widget-card");
+  if(["calendar","wall-weather","wall-prices"].includes(v.kind)&&this.cfg.widgets.some(w=>w?.kind==="wall-morning-controls"&&!w.hidden&&!w.removed))
+    el.dataset.morningSummary="";
   el.style.padding="0";
   if(v.title&&v.kind!=="news"){
     const heading=document.createElement("small");
@@ -681,7 +683,14 @@ renderContentWidget(el,widget){
     button.className="wall-agenda-open";
     const list=document.createElement("div");list.className="widget-agenda";
     const busy=document.createElement("small");busy.className="tl-google-busy";busy.hidden=true;
-    body.append(button,busy,list);return;
+    if(el.hasAttribute("data-morning-summary")){
+      const date=document.createElement("small");
+      date.className="agenda-date";date.setAttribute("aria-hidden","true");body.append(date);
+      const full=el.querySelector(".widget-fullscreen");
+      if(full){full.setAttribute("aria-label","Åbn kalender");full.title="Åbn kalender"}
+      else body.append(button);
+    }else body.append(button);
+    body.append(busy,list);return;
   }
   if(widget.kind==="image"&&(widget.frameImages?.trim()||widget.frameImages!==undefined&&!widget.imageUrl)){
     mountFrame(body,widget);return;
@@ -901,12 +910,17 @@ refreshAgendaWidgets(){
     const today=new Intl.DateTimeFormat("sv-SE",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(now));
     const upcoming=(state.items||[]).filter(item=>item.until*1000>now).sort((a,b)=>a.when-b.when);
     const todayItems=upcoming.filter(item=>item.startDay<=today&&(item.endDay||item.startDay)>=today);
-    if(state.items){
+    const morning=node.closest("[data-morning-summary]");
+    if(morning){
+      const label=morning.querySelector(".agenda-date");
+      if(label)label.textContent=new Intl.DateTimeFormat("da-DK",{timeZone:zone,weekday:"short",day:"numeric",month:"short"}).format(new Date(now));
+    }
+    if(state.items&&(!morning||!upcoming.length)){
       const summary=document.createElement("small");summary.className="agenda-summary";
       summary.textContent="I dag · "+todayItems.length+" "+(todayItems.length===1?"kommende eller igangværende aftale":"kommende eller igangværende aftaler");
       node.append(summary);
     }
-    if(this.wallLayout){
+    if(this.wallLayout&&!morning){
       const next=upcoming.find(item=>!item.allDay&&item.when*1000>=now);
       if(next){
         const badge=document.createElement("strong");
@@ -921,7 +935,14 @@ refreshAgendaWidgets(){
       const row=document.createElement("div");
       const ongoing=!item.allDay&&item.when*1000<=now;
       const timing=item.allDay?(item.startDay<=today?"Hele dagen":item.startDay+" · Hele dagen"):ongoing?"I gang":Number.isFinite(item.when)?new Date(item.when*1000).toLocaleString("da-DK",{timeZone:zone,...(item.startDay===today?{timeStyle:"short"}:{dateStyle:"short",timeStyle:"short"})}):"";
-      row.textContent=timing+" · "+item.title;row.title=item.title;row.className="agenda-row";
+      if(morning){
+        const time=document.createElement("time"),title=document.createElement("span");
+        time.textContent=timing;title.textContent=item.title;
+        const start=new Date(item.when*1000);
+        if(Number.isFinite(start.getTime()))time.dateTime=start.toISOString();
+        row.append(time,title);
+      }else row.textContent=timing+" · "+item.title;
+      row.title=item.title;row.className="agenda-row";
       node.append(row);
     }
     if(state.error&&state.items){const note=document.createElement("small");note.textContent="Kalenderdata kan være ufuldstændige eller forældede";node.append(note)}
@@ -1620,7 +1641,7 @@ layout(){
     else this.positionWidget(el,widget);
     const button=el.querySelector(".widget-fullscreen");
     if(button){
-      const label=focused?"Luk fuld skærm":"Udvid widget til fuld skærm";
+      const label=focused?"Luk fuld skærm":widget.kind==="calendar"&&el.hasAttribute("data-morning-summary")?"Åbn kalender":"Udvid widget til fuld skærm";
       button.textContent=focused?"↙":"⛶";
       button.title=label;
       button.setAttribute("aria-label",label);

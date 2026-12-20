@@ -1,0 +1,17 @@
+# Resterende visuel gennemgang
+
+Nicolaj bad 20. december om at færdiggøre det hele. Arbejd mod [de 11 aftalte referencer](README.md) og de [lokale skærmbilleder](status-2026-12-20.md), ikke mod en ny funktionsliste. Det vigtigste er indlæselige layouts og at indhold bevarer billedformat, kan ombrydes og holder sig i sine rammer. Brug ægte valgte kilder; tomme og forældede data markeres. Den gemte tavle ændres ikke automatisk.
+
+| Referencer | Kontrol, før designet kaldes færdigt |
+|---|---|
+| 1 · Dansk morgenoverblik | 04e.20: kalender, vejrmålinger og energi er tættere på referencen. Rest: præcise vejrrækker/timeprognose, visuel sammenhæng omkring radar og tilbud, topbjælkens ikoner og tæthed. |
+| 11 · Dansk morgendis | Behold lige store kameraer og TimeSwitch. Sammenlign hjemmekort, kalender, Lovelace, billednyheden nederst og statusbjælken. |
+| 7 · Designbibliotek | Gør de valgbare miniaturer genkendelige som faktiske layouts uden privat indhold eller nye kilder. Standby skal kunne vælges, når det aftalte layout er klar. |
+| 4 · Kontrolcenter | Visuel tavleforhåndsvisning og placering af eksisterende automatik, skærme og mediebjælke i stedet for generiske bokse. Indstillinger beholder nuværende rettigheder. |
+| 8–10 · Skærme og Studio | Skærmoversigt, profil og ugeplan samlet på bred skærm; desktop med lærred, lag og egenskaber; brugbar mobilforhåndsvisning plus navigation og knapper inden for skærmen. |
+| 2 · Tilbud og energi | Færdiggør grafik, varegruppernes layout og placér skærmens eksisterende mediekontrol. Ingen indkøbsliste og ingen uverificerede priser eller rabatter. |
+| 3 · Nyheder og kalender | Arrangér hovedhistorier, kort læsevisning, kalenderens grupper og eksisterende mediekontrol som i referencen. Bevar kilderettigheder og skjult kalender. |
+| 5 · Vejrcenter | Tydeligere aktuelt vejr, separat vindfelt, radar, grafer og syvdagesrækker. Brug kun tilgængelige målinger og eksisterende radar. |
+| 6 · Overvågning | Finjustér tæthed, afspilningsknapper, hændelsesinformation og tydelig 24-timerslinje. Kamera/PiP skal stadig holde sig over tidslinjen. Ingen PTZ, biler eller opløsningsmærker. |
+
+Godkend hver leverance med skærmbilleder fra den kørende visning i APPC-format, 16:9 og 390 px, testdata markeret som sådanne. Afprøv længere tekster, stående/brede medier, fraværende kilder, touch, scroll og uændret Live Remote. Brug kun eksisterende data og UI-handlinger. Fysisk APPC/WebView 96 og distribution via HACS er særskilte trin, ikke noget simulering kan godkende. Ingen Actions eller ny udgivelse uden særskilt aftale.
