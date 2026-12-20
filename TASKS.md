@@ -313,6 +313,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
+| 18c – opdaterings- og acceptstatus | A.I.O (reserveret 2026-12-20 09:31 UTC, udløb 10:15 UTC) | Base a2fb982. Kun `MASTER_PLAN.md`, `DEVELOPMENT_STATUS.md`, `TASKS.md`, `DECISIONS.md`: føj allerede udgivet testversion og fysisk opdaterings-/tilbagevej til fælles status. Ingen kode, installation, Actions eller ny udgivelse. |
 | 17g – direkte Google Drive-medier | Ikke reserveret | 0.1.78: direkte afspilning af udtrykkeligt valgte korte klip i privat Studio. Særskilt `drive.file`, maks. 8 MiB. Rigtig Google/HA-accept og større streaming står særskilt. |
 | 17f – selvstændige Google-tjenester | Ikke reserveret | 0.1.77 leveret med særskilt Google-samtykke og private Studio-funktioner: Tasks, kontakter, Gmail-tal, Drive-visningsbackup, Fotos Picker og YouTube-info. Godkendelse med rigtig konto, direkte Drive-medie og øvrig evt. godkendt skærmvisning er åbne. |
 | 18b – drift og tilbagevej | Ikke reserveret | 0.1.77: isoleret socketoprydning og simuleret døgn med genstart, rollback og 24 live-redigeringer bestod. Fysisk HA/APPC, 24 timers rigtige kameraer og gendannelse udestår. |
