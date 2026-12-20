@@ -74,3 +74,7 @@ Brug separat OAuth `drive.file` og Googles Åbn med frem for bred Drive-læseadg
 ## 04e.1 · To forskellige morgenlayouts og genbrug af PiP
 
 Behold nr. 1 og 11 som separate presets. Kamerapositioner for nr. 1 gemmes som almindelige redigerbare rektangler i samme layout. Kun et tydeligt mindre kamera med alle kanter inde i det større, når begge er synlige, giver et indlejret billede i vægoverblikket. Brug det eksisterende kameraelement, lag og udvidelsesknap; åbn ikke en ekstra stream eller en ny adgangsvej. Delvise overlap behandles ikke som PiP. Nr. 11 bevarer lige store kameraer. Begge skal stadig gennemgås mod referencebillederne på de faktiske skærme.
+
+## 04e.2a · Navigation genbruger de virkelige visninger
+
+Topmenuen er et eksplicit boolesk valg på statuskortet. Morgenoverblik vælger den, mens eksisterende tavler og Morgendis beholder deres statuslinje som før. Ingen knap opretter datakilder, henter et andet profileret nyhedsfeed eller omgår rettigheder. Nyhedsknappen bruger den aktive bjælkes eksisterende læser og filtrering. Manglende/ikke konfigurerede funktioner giver et inaktivt menupunkt. HA's eksisterende Studio- og fuldskærmskontroller beholder deres plads.

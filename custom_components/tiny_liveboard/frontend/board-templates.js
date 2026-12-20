@@ -91,7 +91,10 @@ export function buildBoardTemplate(id,base={},options={}){
 function morningBoard(base,portrait,wx,news,includeNews,mist){
   const active=cameraSlots.filter(id=>hasCamera(base,id));
   const layout={c0:box(1,11,22,34),c1:box(24,11,22,34)};
-  const widgets=[row("wall-status","",box(0,0,100,9),{entity:wx,z:20})];
+  const previous=Array.isArray(base.widgets)?base.widgets.find(w=>w?.kind==="wall-status"):null;
+  const wallDevices=Array.isArray(previous?.wallDevices)?previous.wallDevices.filter(id=>
+    validId(id,/^(?:switch|light|input_boolean|media_player)\.[a-z0-9_]{1,120}$/)).slice(0,8):[];
+  const widgets=[row("wall-status","",box(0,0,100,9),{entity:wx,z:20,wallNavigation:!mist,wallDevices})];
   const bottom=includeNews?92:99;
   const prices=pos=>row("wall-prices","Energi og brændstof",pos,{fullscreen:true});
   const offers=pos=>row("wall-offers","Ugens tilbud",pos,{fullscreen:true});

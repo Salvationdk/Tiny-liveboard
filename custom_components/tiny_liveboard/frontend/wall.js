@@ -1,3 +1,4 @@
+import {morningNavigation,morningNavigationCSS} from "./wall-navigation.js?v=0.1.78";
 import {currentWeather,observationAge,reported,forecastRows} from "./weather-data.js?v=0.1.78";
 import {cachedRequest} from "./request-cache.js?v=0.1.78";
 import {STORES,offerPeriod,shopContent as renderOffers} from "./offers-view.js?v=0.1.78";
@@ -454,7 +455,62 @@ function deviceContent(root,board,widget) {
   root.closest("dialog")?.addEventListener("close",()=>clearInterval(timer),{once:true});
 }
 
+function morningRoutes(board){
+  const routes=new Map();
+  if(board.previewMode||!board._hass)return routes;
+  routes.set("home",()=>board.closeDetailDialogs());
+  const camera=["c0","c1"].find(id=>{
+    const i=Number(id.slice(1));
+    return board.mainVisible(id)&&board.cfg.elementSettings?.[id]?.fullscreen!==false&&
+      !!(board.cfg["camera"+i]||board.cameraURL(i));
+  });
+  if(camera)routes.set("camera",()=>{
+    if(board.mode!==camera)board.focus(camera);
+  });
+  for(const [index,entry] of (board.cfg.widgets||[]).slice(0,22).entries()){
+    const kind=entry?.kind;
+    if(!entry||routes.has(kind)||!board.scheduledVisible(entry))continue;
+    if(kind==="wall-status"&&entry.wallNavigation===true&&entry.wallDevices?.some(id=>board._hass.states[id])){
+      routes.set("devices",()=>openWallView(board,"devices",entry));
+    }else if(kind==="news"){
+      // Reuse the current ticker's own filtered headlines, never another profile's data.
+      routes.set(kind,()=>board.shadowRoot.querySelector(
+        '.ha-widget[data-widget-index="'+index+'"] .wall-news-open')?.click());
+    }else if(entry.fullscreen&&["wall-weather","wall-offers","wall-prices","calendar"].includes(kind)){
+      routes.set(kind,()=>openWallView(board,kind,board.wallWidget(entry)));
+    }
+  }
+  return routes;
+}
+
 export function paintWallStatus(root, board, widget, force=false) {
+  if(widget.wallNavigation===true){
+    const read=()=>({
+      available:new Set(morningRoutes(board).keys()),
+      current:board.shadowRoot.querySelector("dialog.wall-detail[open]")?.dataset.wallKind||
+        (["c0","c1"].includes(board.mode)?"camera":"home"),
+      quality:!navigator.onLine||board._hass.connection?.connected===false?"Offline":
+        board._hass.connection?.connected===true?"Online":"",
+    });
+    const go=key=>{
+      const action=morningRoutes(board).get(key);
+      if(!action)return;
+      board.closeDetailDialogs();
+      if(key!=="camera"&&["c0","c1"].includes(board.mode))board.focus(board.mode);
+      action();
+      const dialog=board.shadowRoot.querySelector("dialog.wall-detail[open]");
+      dialog?.addEventListener("close",()=>root.morningRefresh?.(),{once:true});
+    };
+    root.classList.add("morning-nav");
+    if(!root.morningRefresh)root.morningRefresh=morningNavigation(root,read,go);
+    else root.morningRefresh();
+    return;
+  }
+  if(root.morningRefresh){
+    root.morningRefresh=null;
+    root.wallMarker=null;
+    root.classList.remove("morning-nav");
+  }
   const zone=board._hass.config?.time_zone||"UTC", state=validState(board._hass,widget.entity);
   const date=new Date(),day=dayKey(date,zone);
   const travel=validState(board._hass,widget.wallTravel), message=validState(board._hass,widget.wallMessage);
@@ -484,6 +540,7 @@ export function openWallView(board, kind, widget={}, items=[]) {
   const titles={calendar:"Kalender","wall-weather":"Vejrudsigt","wall-prices":"Priser & statistik · el & benzin",
     "wall-offers":"Ugens tilbud",news:"Nyheder · seneste overskrifter",devices:"Hjem & enheder"};
   const dialog=el("dialog","","news-reader wall-detail");
+  dialog.dataset.wallKind=kind;
   const header=el("header");
   const heading=el("h2",titles[kind]);heading.id="wall-detail-title";
   header.append(heading,button("× Luk",()=>dialog.close()));
@@ -520,7 +577,7 @@ export function paintWallTile(root,board,widget) {
   if(widget.kind==="wall-offers")shopContent(root,board,widget,false);
 }
 
-export const wallCSS = `
+export const wallCSS = morningNavigationCSS + `
 .tl-weather-icon{max-width:100%;min-width:0;flex-shrink:1}.tl-weather-icon svg{max-width:100%;max-height:100%}
 @media(prefers-reduced-motion:reduce){[data-tl-weather]::before,[data-tl-weather]::after,[data-tl-weather] .tl-weather-icon-motion,[data-tl-weather] .tl-weather-icon-motion *{animation:none!important}}
 

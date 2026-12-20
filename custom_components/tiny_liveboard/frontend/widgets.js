@@ -477,6 +477,10 @@ export function widgetInputs(hass, widget, change, sources=[]) {
         ["wallTravel",["sensor"],"Køretid i topbjælken (valgfri sensor)"],
         ["wallMessage",["sensor","input_text"],"Dynamisk besked i topbjælken (valgfri)"],
       ])fragment.append(entityPicker(hass,widget[key]?[widget[key]]:[],ids=>change(key,ids[0]||""),{domains,title}));
+      const navLabel=document.createElement("label"),nav=document.createElement("input");
+      nav.type="checkbox";nav.checked=widget.wallNavigation===true;
+      nav.onchange=()=>change("wallNavigation",nav.checked);
+      navLabel.append(nav,document.createTextNode(" Vis topmenu med genveje"));fragment.append(navLabel);
       const label=document.createElement("label"),motion=document.createElement("input");
       motion.type="checkbox";motion.checked=widget.wallMotionAlert!==false;
       motion.onchange=()=>change("wallMotionAlert",motion.checked);

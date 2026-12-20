@@ -1,5 +1,13 @@
 # Udviklingsstatus
 
+## 04e.2a · Morgenoverblikkets topnavigation
+
+Dansk morgenoverblik har fast topnavigation med rigtige genveje til de eksisterende fuldskærmsvisninger. Overblik lukker detaljen; skjulte eller ikke opsatte kilder tvinges ikke frem. På en smal skærm kan menuen rulles vandret, uden at Studio og Fuldskærm overlapper den. Dansk morgendis beholder sin statuslinje. Det nye valg kan slås til eller fra i Studio på statuskortet.
+
+235 Python-tests, 17 delprøver, 204 Node-tests inklusive Chromium 138 med simuleret HA; statik 0. Den rigtige menu blev klikket igennem i bred og smal visning. Ingen fysisk HA/APPC-accept, cacheændring, installation eller udgivelse.
+
+Næste 04e.2b: en separat radartile med ærlig tilstand ved manglende DMI-data. Work4s billednyheder/hurtigbetjening er leveret som isolerede komponenter og afventer separat tilkobling.
+
 ## 04e.3 · Morgenkort, Work4
 
 Efter reservation [37b21c0](https://github.com/Salvationdk/Tiny-liveboard/commit/37b21c08ed586e1515a686b8618b3ef669e42caf) er frontend/morning-cards.js og tests/morning-cards.test.mjs leveret. [Original og kørende kort](docs/design/04e3/README.md) sammenlignet ved 1664 × 1056, 1366 × 768 og 390 × 844. Tre nye Node-prøver og ni skabelonprøver bestod. Chromium med simuleret HA viste ingen overløb i kortfelterne efter rettelse af breddegrænsen. Afprøvet bladring, artikelvalg, billedfejl, utilgængelig enhed, toggle, låst forhåndsvisning og oprydning. Fælles tilkobling aftales med A.I.O i 04e.2. Ikke installeret eller fysisk godkendt.

@@ -208,6 +208,8 @@ def validate_layout(config):
                 raise ValueError("Invalid wall device")
             if type(widget.get("wallMotionAlert", True)) is not bool:
                 raise ValueError("Invalid wall motion alert")
+            if type(widget.get("wallNavigation", False)) is not bool:
+                raise ValueError("Invalid wall navigation")
             for key, pattern in (("wallTravel", entity_pattern), ("wallMessage", r"(?:sensor|input_text)\.[a-z0-9_]{1,120}")):
                 value = widget.get(key, "")
                 if not isinstance(value, str) or (value and not re.fullmatch(pattern, value)):
