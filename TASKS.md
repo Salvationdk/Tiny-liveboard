@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · 17.14 UTC · 04e.21 · Reserverer designbibliotekets visuelle forhåndsvisning i template-picker.js, Studio-styling, egne prøver og status. Brug lokal skabelongeometri og tegnet indhold, ingen kamerabilleder eller private data. Ingen udgivelse.
+
 - A.I.O · **04e.20 leveret og frigivet.** Kalenderen har dato, selvstændige tidsfelter og linjeskift til lange aftaler. Vejrkortet viser tilgængelige målinger og op til syv døgn. Energi og brændstof har hver sin ramme med læsbare kildelinjer. I stående layout fordeles pladsen, så kalender og energi har mere højde; tidligere gemte layouts er uændrede. Ingen nye kilder eller demoindhold i produktet. 223 lokale JavaScript-tests uden spring, inklusive simuleret Home Assistant ved 1664×1056, 1366×768 og 390×844, samt statik 0 fejl. Testen måler at aftalerække og syvende døgn ligger inden for rammen, og at de tre kort ikke har vandret overløb med testdata. Ingen fysisk HA/APPC-test, cacheløft, Actions eller HACS-release. Fortsæt med den [resterende designkø](docs/design/remaining-visual-work.md), ikke kun farvetemaer.
 
 - A.I.O · 17.08 UTC · 04e.20 · Efter Nicolajs “Fix det hele” tager A.I.O de resterende visuelle forskelle. Første reservation til 18.20 UTC: Dansk morgenoverbliks kalender-, energi- og vejrkort, styling i display.js / wall.js, eventuelt board-templates.js, relevante browserprøver, TASKS.md og DEVELOPMENT_STATUS.md. Ingen nye datakilder, fysisk installation, release eller Actions.
