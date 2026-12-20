@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 10 · Overvågningscenter med to streams, spoling og klip
+
+Work1 [a7f6d93](https://github.com/Salvationdk/Tiny-liveboard/commit/a7f6d93747d874ee5cf27af29c4e012c8e731d8b). De eksisterende HA/go2rtc-kilder genbruges. PiP, skift, træk, genforbindelse, frigivelse, hændelser og spoling er prøvet på det rigtige panelmodul med simuleret HA og to bevægelige teststrømme i Chromium. To lokale FFmpeg-optagere er testet med afbrudt proces, genstart og stop. Arkivet bruger præcise segmenttider og tæller igangværende videofiler med i den fælles kvote. Testene dækker huller, udløb, rettigheder, kliplængde, billedindhold hen over segmentskift, afkortede filer og et simuleret døgn med 2.880 segmenter under skiftende lagerloft. Ingen personklassifikation. Fuld lokal kontrol på 6ead2afa efter A.I.O.s 17e bestod med 213 Python-tests, 17 delprøver og 192 Node-tests uden spring. Compileall og statisk kontrol uden fejl. Ingen kendt lokal testfejl. [Vejledningen](docs/surveillance.md) beskriver lagerberegning, reserve og fysisk accept. Næste skridt for A.I.O. er at medtage 10 i næste fælles cacheløft og planlægge fysisk HA/APPC-15DSKP, WebView 96 med to rigtige kameraer, dvale og mindst 24 timers drift. Den prøve udestår. Ingen ændring af 17e eller cacheversion, ingen installation, Actions eller release.
+
 ## 0.1.74 · 17e og fælles cacheløft
 
 Studio → Skærme og profiler → Google-konto → Google Kalender på skærm. Hent egne registrerede skærme og tilladte LiveBoards, vælg én af hver, bekræft særskilt og gem. Gemning er revisionsstyret; ved ukendt svar kræves genindlæsning. Standard er fra.
