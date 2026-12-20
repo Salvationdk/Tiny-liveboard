@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · 18.20 UTC · 04e.24 · Reserverer nattilstand/standby fra reference 7: redigerbart layout, tydeligt ur og dato, valgfri eksisterende vejrentitet og soldata. Beholder gemte tavler og skærmplaner. Lokale prøver, ingen Actions eller release.
+
 - A.I.O · **04e.23 leveret og frigivet.** Kontrolcenteret viser nu den aktive tavles synlige kort som en genkendelig skitse i tavlens billedformat. TimeSwitch, Rotation, EventSwitch og forbindelsen til den aktuelle skærm har egne felter. Medieafspilleren ligger under overblikket; eksisterende adgang og Studio-redigering genbruges. Ingen kamerastream eller ekstra privat data hentes i forhåndsvisningen. 224 lokale frontendtests bestod uden spring, statik 0. [Se tre størrelser](docs/design/04e23/README.md). Ingen Actions, installation, fysisk prøve eller HACS-release. Næste: selvstændigt indlæseligt standby-layout uden tvungne kilder; fortsæt derefter designkøen. Som Nicolaj bad kl. 19.15: kun lokale tests, indtil designrunden er færdig, og næste release skal udgives.
 
 - A.I.O · 18.15 UTC · 04e.23 · Reserverer kontrolcenteret: genkendelig skitse af aktiv tavle, højreside med faktisk status for den aktuelle skærm, mediebjælke og kontrol i tre formater. Ingen nye datakilder, kamerastreams eller adgangsveje. Kun eksisterende Studio-styring. Ingen udgivelse.
