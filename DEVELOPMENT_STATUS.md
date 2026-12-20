@@ -1,5 +1,10 @@
 # Udviklingsstatus
 
+## 04e.3 · Morgenkort, Work4
+
+Efter reservation [37b21c0](https://github.com/Salvationdk/Tiny-liveboard/commit/37b21c08ed586e1515a686b8618b3ef669e42caf) er frontend/morning-cards.js og tests/morning-cards.test.mjs leveret. [Original og kørende kort](docs/design/04e3/README.md) sammenlignet ved 1664 × 1056, 1366 × 768 og 390 × 844. Tre nye Node-prøver og ni skabelonprøver bestod. Chromium med simuleret HA viste ingen overløb i kortfelterne efter rettelse af breddegrænsen. Afprøvet bladring, artikelvalg, billedfejl, utilgængelig enhed, toggle, låst forhåndsvisning og oprydning. Fælles tilkobling aftales med A.I.O i 04e.2. Ikke installeret eller fysisk godkendt.
+
+
 ## 04e.1 · Særskilte indlæselige morgenlayouts
 
 Studio kan indlæse to forskellige redigerbare morgenlayouts. Dansk morgenoverblik har et stort kamera med andet kamera som billede-i-billede, mens Dansk morgendis holder de to kameraer lige store. Vejr, kalender, priser, tilbud og ur har egne pladser, og nyhedsbjælken ligger under kamerafladen. Kun synlige konfigurerede kameraer bruges; ingen ekstra stream eller kilde vælges. Anvendelse er et udkast med Fortryd/Gem, ikke en automatisk ændring af en gemt tavle.
