@@ -1,3 +1,5 @@
+import {newsClockEditor} from "./clocks.js?v=0.1.73";
+import {mountCommunication} from "./news-communication.js?v=0.1.73";
 import {el,button,dateText,timeText} from "./wall-utils.js?v=0.1.73";
 function mobileQR(label,text,description) {
   const group=el("div","","wall-qr");
@@ -17,6 +19,11 @@ function mobileQR(label,text,description) {
 }
 
 export function newsContent(root, board, items, widget, header) {
+  const dialog=root.closest("dialog");
+  if(dialog?.classList.contains("wall-modal")){
+    dialog.style.setProperty("--wall-detail-height","100%");dialog.style.setProperty("--wall-detail-top","0px");
+    dialog.style.setProperty("max-height","100%","important");dialog.style.setProperty("max-width","100%","important");
+  }
   const tabs=el("div","","wall-tabs"),list=el("div","","wall-headlines");
   const lead=el("article","","wall-panel wall-news-lead"),more=el("div","","wall-news-more"),reader=el("aside","","wall-panel wall-news-peek");
   const controls=el("div","","wall-news-controls"),search=el("input","","wall-store-search"),status=el("small","","wall-muted");
@@ -27,6 +34,7 @@ export function newsContent(root, board, items, widget, header) {
   const api=(action,url="")=>board._hass.callWS({type:"tiny_liveboard/news_archive",profile,action,url});
   const zone=board._hass.config?.time_zone||"UTC";
   const sources=el("select");sources.setAttribute("aria-label","Nyhedskilde");
+  let archiveVersion=0;
   let saved=[],filter="",current=null,reading=0,query="",source="";
   let readingSize=18;
   try{readingSize=Math.max(14,Math.min(36,Number(localStorage.getItem("tiny-liveboard-article-size"))||18))}catch{}
@@ -48,10 +56,13 @@ export function newsContent(root, board, items, widget, header) {
     const control=button(marked?"★":"☆",async()=>{
       control.disabled=true;
       try{
+        const version=++archiveVersion;
         const result=await api(marked?"delete":"save",item.url);
-        saved=Array.isArray(result?.items)?result.items:(await api("list")).items||[];
+        const updated=Array.isArray(result?.items)?result.items:(await api("list")).items||[];
+        if(!root.isConnected||version!==archiveVersion||profile!==board.newsProfileName())return;
+        saved=updated;
         paint();
-      }catch{report("Bogmærket kunne ikke opdateres.");control.disabled=false}
+      }catch{report("Bogmærket kunne ikke opdateres.")}finally{control.disabled=false}
     });
     const label=marked?"Fjern bogmærke":"Gem artikel";
     control.setAttribute("aria-label",label);control.title=label;
@@ -128,7 +139,10 @@ export function newsContent(root, board, items, widget, header) {
     report("");
     try{
       const fresh=await board._hass.callWS({type:"tiny_liveboard/news",profile,...(widget.newsFeeds?.length?{feeds:widget.newsFeeds}:{})});
-      if(root.isConnected){items=fresh.items||[];paint()}
+      if(root.isConnected&&profile===board.newsProfileName()){
+        items=Array.isArray(fresh?.items)?fresh.items:[];
+        report(board.newsFailures?.(fresh?.status)||"");paint();
+      }
     }catch{report("Nyhederne kunne ikke opdateres.")}
     finally{refresh.disabled=false}
   });
@@ -136,9 +150,16 @@ export function newsContent(root, board, items, widget, header) {
   sources.onchange=()=>{source=sources.value;paint()};
   controls.append(search,sources,refresh);
   header.insertBefore(controls,header.lastElementChild);
+  root.append(newsClockEditor(board));
+  mountCommunication(root,board);
   list.append(lead,more,reader);root.append(status,tabs,list);
   status.hidden=true;
   paint();
-  void api("list").then(result=>{if(root.isConnected){saved=result.items||[];paint()}},()=>{});
+  if(!items.length)refresh.click();
+  void api("list").then(result=>{
+    if(root.isConnected&&!archiveVersion&&profile===board.newsProfileName()){
+      saved=Array.isArray(result?.items)?result.items:[];paint();
+    }
+  },()=>{if(!archiveVersion)report("Arkivet er utilgængeligt.")});
 }
 

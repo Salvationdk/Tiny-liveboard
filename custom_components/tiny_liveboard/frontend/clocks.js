@@ -20,11 +20,61 @@ export function refreshWidgetClock(body,widget,hass){
   body.replaceChildren(svg);if(date){const label=document.createElement("small");label.textContent=date;body.append(label)}
 }
 
+const keyName="tiny-liveboard-news-clock";
+function clockSettings(){
+  try{
+    const options=JSON.parse(localStorage.getItem(keyName));
+    return options&&typeof options==="object"&&!Array.isArray(options)?options:{};
+  }catch{return {}}
+}
+export function newsClockEditor(board){
+  const section=document.createElement("details"),summary=document.createElement("summary");
+  summary.textContent="Nyhedsur på denne skærm";section.append(summary);
+  const options=clockSettings();
+  for(const [key,title,values] of [
+    ["format","Tidsformat",[["","Følg kortet"],["24","24 timer"],["12","12 timer"]]],
+    ["date","Dato",[["","Kort dato"],["long","Lang dato"],["hide","Skjul dato"]]],
+    ["seconds","Sekunder",[["","Skjul sekunder"],["yes","Vis sekunder"]]],
+  ]){
+    const label=document.createElement("label"),select=document.createElement("select");
+    label.textContent=title+" ";select.setAttribute("aria-label",title);
+    for(const [id,name] of values)select.add(new Option(name,id));
+    select.value=options[key]||"";
+    select.onchange=()=>{
+      options[key]=select.value;
+      try{localStorage.setItem(keyName,JSON.stringify(options));board.refreshNewsWidgets?.()}
+      catch{summary.textContent="Browseren kunne ikke gemme uret."}
+    };
+    label.append(select);section.append(label);
+  }
+  return section;
+}
+
 export function refreshNewsClock(box,widget,hass){
-  const now=new Date(),timeZone=hass.config?.time_zone||"UTC";
-  const key=[Math.floor(now.getTime()/60000),timeZone,widget.clockFormat].join("/");
+  const now=new Date(),timeZone=hass.config?.time_zone||"UTC",settings=clockSettings();
+  const seconds=settings.seconds==="yes";
+  const key=[Math.floor(now.getTime()/(seconds?1000:60000)),timeZone,widget.clockFormat,settings.format,settings.date,seconds].join("/");
   if(box.clockKey===key||!box.firstElementChild||!box.lastElementChild)return;
   box.clockKey=key;
-  box.firstElementChild.textContent=now.toLocaleTimeString("da-DK",{timeZone,hour:"2-digit",minute:"2-digit",hour12:widget.clockFormat==="12"});
-  box.lastElementChild.textContent=now.toLocaleDateString("da-DK",{timeZone,day:"numeric",month:"short",year:"numeric"});
+  box.firstElementChild.textContent=now.toLocaleTimeString("da-DK",{timeZone,hour:"2-digit",minute:"2-digit",
+    ...(seconds?{second:"2-digit"}:{}),hour12:(settings.format||widget.clockFormat)==="12"});
+  box.lastElementChild.hidden=settings.date==="hide";
+  box.lastElementChild.textContent=now.toLocaleDateString("da-DK",{timeZone,day:"numeric",month:settings.date==="long"?"long":"short",year:"numeric"});
+  if(box.onclick)return;
+  box.tabIndex=0;box.setAttribute("role","button");box.style.cursor="pointer";
+  box.title="Åbn nyhedscenter";box.setAttribute("aria-label",box.title);
+  box.onclick=async()=>{
+    const board=box.getRootNode().host,tile=box.closest(".ha-widget");
+    if(!board||!tile||board.previewMode||board.studioRequested||box.busy)return;
+    box.busy=true;
+    try{
+      const {openWallView}=await import("./wall.js?v=0.1.73");
+      if(box.isConnected&&board.mode==="normal"&&!tile.hidden)
+        openWallView(board,"news",widget,tile.newsRenderedItems||[]);
+    }catch{box.title="Nyhedscenteret kunne ikke åbnes. Prøv igen."}
+    finally{box.busy=false}
+  };
+  box.onkeydown=event=>{
+    if(event.key==="Enter"||event.key===" "){event.preventDefault();box.click()}
+  };
 }

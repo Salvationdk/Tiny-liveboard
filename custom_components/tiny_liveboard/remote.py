@@ -109,6 +109,7 @@ class Edit:
 
 class RemoteStudio:
     def __init__(self, hass, config, profile_config, allowed_profile, validate_layout, config_lock):
+        self.hass = hass
         self.store = Store(hass, 1, DOMAIN + ".devices", private=True, atomic_writes=True)
         self.group_store = Store(hass, 1, DOMAIN + ".screen_groups", private=True, atomic_writes=True)
         self.groups = {}
@@ -126,6 +127,15 @@ class RemoteStudio:
         self.control_requests = {}
         self.lock = asyncio.Lock()
         self.config_lock = config_lock
+
+    @property
+    def news_communication(self):
+        if not hasattr(self, "_news_communication"):
+            from homeassistant.auth.permissions.const import POLICY_READ
+            from .news_communication import NewsCommunication
+            storage = Store(self.hass, 1, DOMAIN + ".news_communication", private=True, atomic_writes=True)
+            self._news_communication = NewsCommunication(storage, self.hass.states, POLICY_READ, RemoteError)
+        return self._news_communication
 
     async def load(self, migrate_patch=None):
         stored = await self.store.async_load() or {}
@@ -670,6 +680,13 @@ def register_commands(hass, websocket_api, active_response):
                   vol.Required("layout"): dict}
     group_revision = {vol.Required("revision"): vol.All(int, vol.Range(min=0))}
     specs = (
+        ("news_communication", {**key, vol.Required("profile"): PROFILE}, False, False,
+         lambda r, c, m: r.news_communication.current(r, c, m)),
+        ("news_communication_settings", {}, True, False,
+         lambda r, c, m: r.news_communication.configure(r, c.user)),
+        ("news_communication_save", {**group_revision, vol.Required("source"): vol.All(str, vol.Length(max=127)),
+                                     vol.Required("devices"): vol.All(vol.Length(max=128), [DEVICE])},
+         True, False, lambda r, c, m: r.news_communication.configure(r, c.user, m)),
         ("control_groups", {}, True, False, lambda r, *_: r.group_snapshot()),
         ("control_group_save", {**group_revision, vol.Optional("group_id"): DEVICE,
                                 vol.Required("name"): vol.All(str, vol.Length(min=1, max=64)),
