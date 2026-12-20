@@ -1,5 +1,13 @@
 # Udviklingsstatus
 
+## 0.1.75 · 13 Kalendercenter og cacheløft efter 10
+
+Den almindelige HA-kalender virker uden Google. Navigation følger dag, fire dage, uge eller måned. Fødselsdage, danske helligdage, haltende kilder og heldagsgrænser er kontrolleret. Ved sommertid afvises et ikke-eksisterende klokkeslæt; ved vintertid afvises gentagne, tvetydige klokkeslæt.
+
+Kalenderlæsning og oprettelse kontrollerer aktuel HA-adgang, og kun en konfigureret kalender med læse- og styringsret og understøttet oprettelse får en aftale. Ved ubekræftet gemning kan man tjekke samme kvittering uden at sende oprettelsen igen, også efter en integreringsgenstart. Status er midlertidig og gemmes uden aftaletekst. En kilde, der fejler eller giver afkortede data, vises ikke som en tom kalender.
+
+Manifest, panelnavn og frontend-cache er synkroniseret efter Work1s 10. 217 Python-tests og 17 delprøver, 193 Node-tests inkl. Chromium 138 med simuleret HA, ingen spring og ingen statikfejl. APPC-rutelås og privat Google-visning er uændrede. [Kalenderprøve](docs/calendar.md) og [kameraets døgnprøve](docs/surveillance.md) mangler stadig på den fysiske installation. Ingen installation, Actions eller HACS-release.
+
 ## 10 · Overvågningscenter med to streams, spoling og klip
 
 Work1 [a7f6d93](https://github.com/Salvationdk/Tiny-liveboard/commit/a7f6d93747d874ee5cf27af29c4e012c8e731d8b). De eksisterende HA/go2rtc-kilder genbruges. PiP, skift, træk, genforbindelse, frigivelse, hændelser og spoling er prøvet på det rigtige panelmodul med simuleret HA og to bevægelige teststrømme i Chromium. To lokale FFmpeg-optagere er testet med afbrudt proces, genstart og stop. Arkivet bruger præcise segmenttider og tæller igangværende videofiler med i den fælles kvote. Testene dækker huller, udløb, rettigheder, kliplængde, billedindhold hen over segmentskift, afkortede filer og et simuleret døgn med 2.880 segmenter under skiftende lagerloft. Ingen personklassifikation. Fuld lokal kontrol på 6ead2afa efter A.I.O.s 17e bestod med 213 Python-tests, 17 delprøver og 192 Node-tests uden spring. Compileall og statisk kontrol uden fejl. Ingen kendt lokal testfejl. [Vejledningen](docs/surveillance.md) beskriver lagerberegning, reserve og fysisk accept. Næste skridt for A.I.O. er at medtage 10 i næste fælles cacheløft og planlægge fysisk HA/APPC-15DSKP, WebView 96 med to rigtige kameraer, dvale og mindst 24 timers drift. Den prøve udestår. Ingen ændring af 17e eller cacheversion, ingen installation, Actions eller release.

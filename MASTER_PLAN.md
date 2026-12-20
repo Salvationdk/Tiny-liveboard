@@ -66,3 +66,5 @@ Status 07q/07r.1–2: Studio kan oprette/redigere/fjerne skærmgrupper samt forh
 Status 17d: den valgte registrerede skærms eksisterende HA-forbindelse kan hente minimale optaget-intervaller for sit aktuelle, godkendte LiveBoard. Ingen ændring af roller eller scopes. 17e skal tilføje eksplicit valg i Studio og visning på panelet; fysisk accept og øvrige Google-tjenester udestår.
 
 Status 17e (0.1.74): Studio kan til- og fravælge optaget-tider for ét LiveBoard og én registreret skærm. Standard er fra. Det almindelige kalenderkort viser kun perioder på netop den valgte ejers aktive skærm, uden titler. Rigtig OAuth- og paneltest samt øvrige Google-tjenester udestår. Fælles browsercache er hævet efter 09, 11, 12 og 14.
+
+Status 10/13 (0.1.75): overvågningscenteret er indlemmet i fælles cacheløft. Almindelig HA-kalender har dag/uge/måned, danske helligdage og fødselsdage, ny prøvning af skriveadgang og kvittering uden genoprettelse ved manglende svar. UI og server er lokalt testet uden Google. Rigtig HA, WebView 96, delt kalender og fysisk kamera-/døgnaccept udestår.

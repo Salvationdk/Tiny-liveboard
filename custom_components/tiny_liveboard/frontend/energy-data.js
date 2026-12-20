@@ -1,4 +1,4 @@
-import {n,dayKey,dataRows} from "./wall-utils.js?v=0.1.74";
+import {n,dayKey,dataRows} from "./wall-utils.js?v=0.1.75";
 export const danishZone="Europe/Copenhagen";
 const formatter=new Intl.DateTimeFormat("da-DK",{hour:"2-digit",minute:"2-digit",hourCycle:"h23",timeZone:danishZone});
 const quarter=900000;

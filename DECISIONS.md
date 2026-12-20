@@ -55,3 +55,5 @@
 - **Google 17d frigiver kun optaget-tider til den aktive, valgte skærmforbindelse.** Serveren bruger den eksisterende registrering og den aktuelle profil, ikke et board-ID påstået af klienten. Ingen genbrug af data mellem forbindelser eller cache. Kun en ejer med aktiv administratorrolle og vedvarende, præcist samtykke. 60 sekunders pause efter et providerforsøg er ikke lig med et tomt kalenderresultat.
 
 - **Google 17e er et aktivt valg og ikke del af almindelig kalendersynkronisering.** Ingen aftaletitler uden for privat Studio-preview. Panelindhold er kortlivet, optaget-tider fjernes når betingelserne skifter, og et afkortet eller utilgængeligt svar er ikke ledigt. Ingen ændring af skærmens rolle, Google-scope eller layouts.
+
+- **Kalender 13 bruger Home Assistants aktuelle adgang.** Tvetydige lokale tider ved vintertid afvises frem for at vælge forkert instans. Oprettelse bruger et forsøgskendetegn pr. bruger og kalender; kvitteringsopslag kan aldrig oprette noget nyt. Der beholdes kun et kortlivet fingeraftryk og en status, ikke aftalens tekst.

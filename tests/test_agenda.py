@@ -1,4 +1,6 @@
 import asyncio
+import hashlib
+import json
 from datetime import date, datetime, time, timedelta, timezone
 import re
 from types import SimpleNamespace
@@ -29,7 +31,7 @@ class Calendar:
 api = load_functions("agenda.py", {
     "configured_calendars", "normalize_event", "danish_holidays", "event_data", "Agenda",
 }, {
-    "asyncio": asyncio, "date": date, "datetime": datetime, "time": time,
+    "asyncio": asyncio, "hashlib": hashlib, "json": json, "date": date, "datetime": datetime, "time": time,
     "timedelta": timedelta, "timezone": timezone, "ZoneInfo": ZoneInfo, "re": re,
     "DATE": re.compile(r"\d{4}-\d{2}-\d{2}"), "MAX_CALENDARS": 8, "MAX_EVENTS": 300,
     "CalendarEntity": Calendar, "CalendarEntityFeature": SimpleNamespace(CREATE_EVENT=1),
@@ -104,3 +106,133 @@ def test_read_write_access_and_cache_after_creation():
         ]
 
     asyncio.run(exercise())
+
+
+def test_fall_back_time_is_rejected_if_ambiguous():
+    base = {"summary": "Aftale", "start": "2027-10-31", "end": "2027-10-31",
+            "start_time": "01:30", "end_time": "03:30", "birthday": False, "all_day": False}
+    event = api["event_data"](base, ZONE)
+    assert event["end"].timestamp() - event["start"].timestamp() == 3 * 3600
+    with pytest.raises(ValueError, match="to gange"):
+        api["event_data"](dict(base, start_time="02:30"), ZONE)
+
+
+def test_confirmed_and_uncertain_requests_are_not_written_twice():
+    class Slow(Calendar):
+        def __init__(self):
+            super().__init__()
+            self.started, self.release = asyncio.Event(), asyncio.Event()
+            self.fail = False
+
+        async def async_create_event(self, **data):
+            await super().async_create_event(**data)
+            self.started.set()
+            await self.release.wait()
+            if self.fail:
+                raise RuntimeError("response lost after save")
+
+    async def run():
+        service = api["Agenda"](None)
+        calendar = Slow()
+        data = {"summary": "Aftale", "start": date(2026, 12, 20), "end": date(2026, 12, 21)}
+        one = asyncio.create_task(service.create_once("owner", "calendar.family", "a", calendar, data))
+        await asyncio.wait_for(calendar.started.wait(), 1)
+        assert await service.create_once("owner", "calendar.family", "a", calendar, data) == "pending"
+        assert await service.create_once("owner", "calendar.family", "a", calendar, dict(data, summary="Ny")) == "conflict"
+        assert await service.create_once("owner", "calendar.other", "a", calendar, data) == "conflict"
+        calendar.release.set()
+        assert await one == "created"
+        assert await service.create_once("owner", "calendar.family", "a", calendar, data) == "created"
+        assert len(calendar.events) == 1
+        calendar.fail = True
+        assert await service.create_once("owner", "calendar.family", "b", calendar, data) == "uncertain"
+        assert await service.create_once("owner", "calendar.family", "b", calendar, data) == "uncertain"
+        assert len(calendar.events) == 2
+        restarted = api["Agenda"](None)
+        assert await restarted.create_once("owner", "calendar.family", "a", calendar, data, check_only=True) == "unknown"
+        assert len(calendar.events) == 2
+
+    asyncio.run(run())
+
+
+def test_range_boundaries_permissions_and_service_failures():
+    class Changes(Calendar):
+        async def async_get_events(self, hass, start, end):
+            self.range = start, end
+            return self.events
+
+    async def run():
+        year = datetime.now(ZONE).year
+        lo, hi = date(year, 3, 1), date(year, 4, 1)
+        good = Changes()
+        good.events = [
+            SimpleNamespace(start=lo-timedelta(days=1), end=lo, summary="Outside before", location=None),
+            SimpleNamespace(start=hi, end=hi+timedelta(days=1), summary="Outside after", location=None),
+            SimpleNamespace(start=lo, end=lo+timedelta(days=2), summary="Visible", location=None),
+            SimpleNamespace(start=lo, end=lo, summary="Invalid", location=None),
+        ]
+        calendars = {"calendar.readable": good, "calendar.failed": None}
+        hass = SimpleNamespace(config=SimpleNamespace(time_zone=ZONE.key), states={},
+                               data={"calendar": SimpleNamespace(get_entity=calendars.get)})
+        agenda = api["Agenda"](hass)
+        rights = {"calendar.readable", "calendar.failed"}
+        user = SimpleNamespace(id="owner", permissions=SimpleNamespace(check_entity=lambda entity, key: entity in rights))
+        cfg = {"calendars": "calendar.readable calendar.failed"}
+        result = await agenda.get(user, cfg, lo, hi)
+        assert result["unavailable"]
+        assert [x["title"] for x in result["items"] if x["entity"]] == ["Visible"]
+        assert good.range[0].utcoffset() != good.range[1].utcoffset()
+        rights.clear()
+        assert not any(x["entity"] for x in (await agenda.get(user,cfg,lo,hi))["items"])
+
+    asyncio.run(run())
+
+
+def test_actual_websocket_enforces_fresh_read_and_write_rights():
+    import secrets
+    reply, errors = [], []
+    cfg = {"calendars": "calendar.family", "profiles": {}}
+    agenda_cls = api["Agenda"]
+    cal = Calendar()
+    policy = {"read"}
+    fresh = SimpleNamespace(id="owner", is_active=True,
+                            permissions=SimpleNamespace(check_entity=lambda entity, mode: mode in policy))
+    conn = SimpleNamespace(user=SimpleNamespace(id="owner"),
+                           send_result=lambda *args: reply.append(args),
+                           send_error=lambda *args: errors.append(args))
+    async def auth(owner):
+        assert owner == "owner"
+        return fresh
+    hass = SimpleNamespace(config=SimpleNamespace(time_zone=ZONE.key), states={},
+                           auth=SimpleNamespace(async_get_user=auth),
+                           data={"calendar": SimpleNamespace(get_entity=lambda entity: cal)})
+    agenda = agenda_cls(hass)
+    hass.data["tiny_liveboard"] = {"config": cfg, "agenda": agenda}
+    ns = load_functions("__init__.py", {"calendar_create", "calendar_events"}, {
+        "vol": SimpleNamespace(Required=str, Optional=lambda value, **kw: value, All=lambda *a:a,
+                               Match=lambda v:v, Length=lambda **kw:kw),
+        "websocket_api": SimpleNamespace(websocket_command=lambda schema:lambda f:f),
+        "active_response": lambda f:f, "request_config": lambda *a: cfg,
+        "allowed_profile": lambda config, user, profile: profile == "",
+        "profile_config": lambda config, profile: config, "DOMAIN": "tiny_liveboard",
+        "event_data": api["event_data"], "configured_calendars": api["configured_calendars"],
+        "ZoneInfo": ZoneInfo, "date":date, "secrets":secrets, "POLICY_READ":"read",
+    })
+    async def run():
+        year = datetime.now(ZONE).year
+        msg = {"id": 8, "entity": "calendar.family", "request_id": "a"*32,
+               "summary":"Familiebegivenhed", "start": f"{year}-12-25", "end":f"{year}-12-26",
+               "all_day": True, "birthday":False}
+        await ns["calendar_create"](hass,conn,msg)
+        assert errors[-1][:2] == (8, "calendar_read_only") and not cal.events
+        policy.add("control")
+        await ns["calendar_create"](hass,conn,msg)
+        await ns["calendar_create"](hass,conn,{**msg,"id":9})
+        assert reply == [(8,None),(9,None)] and len(cal.events)==1
+        async def restricted_result(*args):
+            policy.clear()
+            return {"items":[{"entity":"calendar.family","title":"Ikke frigivet"}],"unavailable":False}
+        agenda.get=restricted_result
+        await ns["calendar_events"](hass,conn,{"id":10,"start":f"{year}-12-25","end":f"{year}-12-27"})
+        assert reply[-1] == (10,{"items":[],"unavailable":True,"writable":[],"preferred":""})
+    asyncio.run(run())

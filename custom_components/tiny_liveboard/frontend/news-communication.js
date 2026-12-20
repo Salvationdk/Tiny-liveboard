@@ -1,4 +1,4 @@
-import {el,button} from "./wall-utils.js?v=0.1.74";
+import {el,button} from "./wall-utils.js?v=0.1.75";
 
 function adminControls(board,refresh){
   const details=el("details"),body=el("div"),status=el("p");

@@ -1,5 +1,7 @@
 """Read and update configured calendars under Home Assistant permissions."""
 import asyncio
+import hashlib
+import json
 from datetime import date, datetime, time, timedelta, timezone
 import re
 from zoneinfo import ZoneInfo
@@ -101,6 +103,8 @@ def event_data(msg, zone):
             wall_time = datetime.combine(day, time.fromisoformat(value), zone)
             if wall_time.astimezone(timezone.utc).astimezone(zone).replace(tzinfo=None) != wall_time.replace(tzinfo=None):
                 raise ValueError("Klokkeslættet findes ikke på grund af skift til sommertid.")
+            if wall_time.replace(fold=1).utcoffset() != wall_time.utcoffset():
+                raise ValueError("Klokkeslættet forekommer to gange ved skift til vintertid. Vælg et andet tidspunkt.")
             return wall_time
         start = local_at(start, msg["start_time"])
         end = local_at(end, msg["end_time"])
@@ -125,6 +129,7 @@ class Agenda:
     def __init__(self, hass):
         self.hass = hass
         self.cache = {}
+        self.writes = {}
         self.lock = asyncio.Lock()
 
     async def get(self, user, config, start, end):
@@ -141,8 +146,17 @@ class Agenda:
             now = asyncio.get_running_loop().time()
             cached = self.cache.get(key)
             if cached and now < cached[0]:
-                return cached[1]
+                current = tuple(entity for entity in entities if user.permissions.check_entity(entity, POLICY_READ))
+                if current == entities:
+                    return cached[1]
+                return {"items": [item for item in cached[1]["items"] if not item["entity"] or item["entity"] in current],
+                        "unavailable": True}
             result = await self._query(entities, zone, start, end)
+            # Do not keep or send rows if access changed while the provider was reading.
+            current = tuple(entity for entity in entities if user.permissions.check_entity(entity, POLICY_READ))
+            if current != entities:
+                return {"items": [item for item in result["items"] if not item["entity"] or item["entity"] in current],
+                        "unavailable": True}
             self.cache = {k: v for k, v in self.cache.items() if v[0] > now and k != key}
             if len(self.cache) >= 32:
                 self.cache.pop(next(iter(self.cache)))
@@ -174,6 +188,33 @@ class Agenda:
         async with self.lock:
             self.cache.clear()
 
+    async def create_once(self, user_id, entity, request_id, calendar, event, *, check_only=False):
+        """Correlate retries in memory without retaining appointment text."""
+        loop = asyncio.get_running_loop()
+        now = loop.time()
+        self.writes = {key: value for key, value in self.writes.items()
+                       if value[1] == "pending" or value[2] > now}
+        key = (user_id, request_id)
+        digest = hashlib.sha256(json.dumps([entity, event], sort_keys=True, default=str).encode()).digest()
+        previous = self.writes.get(key)
+        if previous is not None:
+            return previous[1] if previous[0] == digest else "conflict"
+        if check_only:
+            return "unknown"
+        if len(self.writes) >= 512:
+            return "busy"
+        self.writes[key] = (digest, "pending", now)
+        result = "uncertain"
+        try:
+            await asyncio.wait_for(self.create(calendar, event), timeout=15)
+            result = "created"
+        except Exception:
+            # Providers may save before a transport error. Never resubmit the same key.
+            self.cache.clear()
+        finally:
+            self.writes[key] = (digest, result, loop.time() + 1200)
+        return result
+
     async def _query(self, entities, zone, start, end):
         component = self.hass.data.get(DATA_COMPONENT)
         if component is None:
@@ -191,20 +232,25 @@ class Agenda:
                 )
             except Exception:
                 return None
+            if not isinstance(events, (list, tuple)):
+                return None
             result = []
+            incomplete = len(events) > MAX_EVENTS
             for event in events[:MAX_EVENTS]:
                 try:
-                    result.append(normalize_event({
+                    item = normalize_event({
                         "start": event.start, "end": event.end, "summary": event.summary,
                         "location": event.location,
-                    }, entity, zone))
+                    }, entity, zone)
+                    if item["when"] < end_at.timestamp() and item["until"] > start_at.timestamp():
+                        result.append(item)
                 except (AttributeError, ValueError, TypeError, OverflowError):
-                    continue
-            return result
+                    incomplete = True
+            return result, incomplete
 
         groups = await asyncio.gather(*(read(entity) for entity in entities))
-        items = [item for group in groups if group is not None for item in group]
+        items = [item for group in groups if group is not None for item in group[0]]
         items.sort(key=lambda item: (item["when"], item["entity"], item["title"]))
         visible = items[:MAX_EVENTS] + danish_holidays(start, end, zone)
         visible.sort(key=lambda item: (item["when"], not item.get("holiday"), item["entity"], item["title"]))
-        return {"items": visible, "unavailable": any(group is None for group in groups)}
+        return {"items": visible, "unavailable": len(items) > MAX_EVENTS or any(group is None or group[1] for group in groups)}

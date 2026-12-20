@@ -1,5 +1,8 @@
-import {el,button,offsetDay,dayKey,dateText,timeText} from "./wall-utils.js?v=0.1.74";
-function agendaForm(zone, date, profile, board, saved) {
+import {el,button,offsetDay,dayKey,dateText,timeText} from "./wall-utils.js?v=0.1.75";
+const attemptId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),
+  value=>value.toString(16).padStart(2,"0")).join("");
+
+function agendaForm(zone, date, profile, board, saved, active) {
   const toolbar=el("div","","wall-agenda-tools");
   const form=el("form","","wall-agenda-form");
   form.hidden=true;
@@ -43,7 +46,7 @@ function agendaForm(zone, date, profile, board, saved) {
   kind.onchange=mode;
   start.onchange=()=>{if(end.value<start.value)end.value=start.value;mode()};
   const add=button("+ Ny aftale",()=>{
-    if(!form.hidden)return;
+    if(!form.hidden||!active())return;
     start.value=end.value=date();
     if(preferredId)target.value=preferredId;
     status.textContent="";
@@ -53,7 +56,10 @@ function agendaForm(zone, date, profile, board, saved) {
   });
   const save=button("Gem i kalender",null);
   save.type="submit";
-  const cancel=button("Annuller",()=>{form.reset();form.hidden=true;mode();add.focus()});
+  const cancel=button("Annuller",()=>{
+    if(attempt?.uncertain&&!window.confirm("Kontrollér først kalenderen. Den tidligere aftale kan være gemt. Luk formularen uden at sende igen?"))return;
+    attempt=null;form.reset();form.hidden=true;mode();add.focus();
+  });
   const actions=el("div","","wall-agenda-tools");
   actions.append(save,cancel);
   form.append(wrap("Kalender",target),wrap("Type",kind),wrap("Titel",title),wrap("Startdato",start),lastDay,starts,ends,
@@ -63,38 +69,61 @@ function agendaForm(zone, date, profile, board, saved) {
   google.href="https://calendar.google.com/";google.target="_blank";google.rel="noopener noreferrer";
   toolbar.append(add,defaultLabel,local,google);
   let preferredId="";
-  let busy=false;
+  let busy=false, attempt=null;
+  const fields=[target,kind,title,start,end,from,to,location,notes];
+  function sync(){
+    const locked=busy||attempt?.uncertain===true;
+    for(const node of fields)node.disabled=locked;
+    save.disabled=busy||!target.value||!active()||!canWrite;
+    save.textContent=attempt?.uncertain?"Tjek samme gemmeforsøg":"Gem i kalender";
+    cancel.disabled=busy;
+  }
+  let canWrite=false;
   form.onsubmit=async event=>{
     event.preventDefault();
-    if(busy||!target.value)return;
+    if(busy||!target.value||!active()||!canWrite)return;
     const type=kind.value;
     const startDate=start.value, targetId=target.value;
     const until=type==="birthday"?startDate:type==="day"?offsetDay(end.value,1):end.value;
-    busy=save.disabled=cancel.disabled=true;
+    if(!attempt)attempt={msg:{type:"tiny_liveboard/calendar_create",profile,entity:targetId,
+      request_id:attemptId(),summary:title.value,start:startDate,end:until,start_time:from.value,end_time:to.value,
+      all_day:type!=="timed",birthday:type==="birthday",location:location.value,description:notes.value},
+      startDate,type,uncertain:false};
+    const sent=attempt;
+    busy=true;sync();
     status.textContent="Gemmer…";
     try{
-      await board._hass.callWS({type:"tiny_liveboard/calendar_create",profile,entity:targetId,
-        summary:title.value,start:startDate,end:until,start_time:from.value,end_time:to.value,
-        all_day:type!=="timed",birthday:type==="birthday",location:location.value,description:notes.value});
-      form.reset();form.hidden=true;
+      await board._hass.callWS(sent.uncertain?{...sent.msg,check_only:true}:sent.msg);
+      if(!active())return;
+      attempt=null;
+      form.reset();form.hidden=true;mode();
       status.textContent="Gemt i kalenderen.";
-      saved(type==="birthday"?null:startDate);
+      saved(sent.type==="birthday"?null:sent.startDate);
       add.focus();
-    }catch(error){status.textContent=error?.message||"Kunne ikke gemme. Kontrollér kalenderen, før du prøver igen."}
-    finally{busy=false;save.disabled=!target.value;cancel.disabled=false}
+    }catch(error){
+      if(!active())return;
+      if(!sent.uncertain&&["invalid_event","calendar_read_only","unauthorized","calendar_busy"].includes(error?.code)){
+        attempt=null;
+        status.textContent=error?.message||"Aftalen blev afvist.";
+      }else{
+        sent.uncertain=true;
+        status.textContent="Gemning er ikke bekræftet. Kontrollér kalenderen. Et nyt tryk tjekker kun det samme forsøg.";
+      }
+    }finally{busy=false;if(active())sync()}
   };
   function targets(items,preferred) {
+    canWrite=items.length>0&&(!attempt||items.some(item=>item.id===attempt.msg.entity));
     preferredId=items.some(item=>item.id===preferred)?preferred:"";
     defaultLabel.textContent=preferredId?"Nye aftaler: "+items.find(item=>item.id===preferredId).name:"";
     const selected=target.value,next=items.map(({id,name})=>new Option(name,id));
-    if(JSON.stringify([...target.options].map(option=>[option.value,option.text]))!==JSON.stringify(next.map(option=>[option.value,option.text]))){
+    if(!attempt&&JSON.stringify([...target.options].map(option=>[option.value,option.text]))!==JSON.stringify(next.map(option=>[option.value,option.text]))){
       target.replaceChildren(...next);
       if(next.some(option=>option.value===selected))target.value=selected;
     }
-    save.disabled=busy||!target.value;
-    guidance.hidden=!!target.value;
-    guidance.textContent="Vælg en kalender med skriveadgang i Studio → Datakilder → Kalender. Hvis kalenderen allerede er valgt, skal du kontrollere Home Assistants skriveadgang og deling i Google.";
-    add.disabled=!target.value;
+    sync();
+    guidance.hidden=canWrite;
+    guidance.textContent="Vælg en kalender med skriveadgang i Studio → Datakilder → Kalender. Kontrollér skriveretten i Home Assistant, hvis kalenderen allerede er valgt.";
+    add.disabled=!canWrite;
   }
   add.disabled=true;
   return {nodes:[toolbar,form,status,guidance],targets};
@@ -177,6 +206,9 @@ function agendaTimeGrid(grid,events,start,count,zone,titleOf) {
 export function agendaContent(root,board,dialog,header) {
   const zone=board._hass.config?.time_zone||"UTC";
   const profile=board.newsProfileName();
+  const user=board._hass.user?.id, connection=board._hass.connection;
+  const active=()=>dialog.isConnected&&dialog.open&&board._hass.user?.id===user&&
+    board._hass.connection===connection&&connection?.connected!==false&&board.newsProfileName()===profile;
   const today=()=>dayKey(new Date(),zone);
   let start=today(),month=start.slice(0,7),generation=0,mode="four",monthButtons=[];
   const omitted=new Set();
@@ -200,9 +232,10 @@ export function agendaContent(root,board,dialog,header) {
     board.refreshAgendaWidgets();
     if(date){start=date;month=date.slice(0,7)}
     paint();
-  });
+  },active);
   layout.append(grid,side);root.append(...editor.nodes,layout);
   function paint() {
+    if(!active()){grid.replaceChildren();upcoming.replaceChildren();editor.targets([]);return}
     for(const control of views.children)control.setAttribute("aria-pressed",String(control.dataset.mode===mode));
     grid.replaceChildren(el("p","Henter kalender…","wall-muted"));
     const first=new Date(month+"-01T12:00:00Z"),next=new Date(first);
@@ -212,8 +245,13 @@ export function agendaContent(root,board,dialog,header) {
       month=target.toISOString().slice(0,7);start=month+"-01";paint();
     };
     const navigation=el("div","","wall-month-nav");
-    const previous=button("‹",()=>goMonth(-1)),following=button("›",()=>goMonth(1));
-    previous.setAttribute("aria-label","Forrige måned");following.setAttribute("aria-label","Næste måned");
+    const unit={day:"dag",four:"fire dage",week:"uge",month:"måned"}[mode];
+    const go=delta=>{
+      if(mode==="month"){goMonth(delta);return}
+      start=offsetDay(start,delta*visibleCount());month=start.slice(0,7);paint();
+    };
+    const previous=button("‹",()=>go(-1)),following=button("›",()=>go(1));
+    previous.setAttribute("aria-label","Forrige "+unit);following.setAttribute("aria-label","Næste "+unit);
     navigation.append(previous,el("strong",dateText(first,zone,{month:"long",year:"numeric"})),following);
     const dates=el("div","","wall-month");
     for(const label of ["M","T","O","T","F","L","S"])dates.append(el("small",label));
@@ -229,9 +267,11 @@ export function agendaContent(root,board,dialog,header) {
     side.replaceChildren(navigation,dates,button("I dag",()=>{start=today();month=start.slice(0,7);paint()}),
       el("h3","Næste begivenheder"),upcoming,sourceControls);
     upcoming.textContent="Henter kalender…";
+    editor.targets([]);
     void load();
   }
   async function load() {
+    if(!active()){grid.replaceChildren();upcoming.replaceChildren();editor.targets([]);return}
     const current=++generation;
     const nextMonth=new Date(month+"-01T12:00:00Z");
     nextMonth.setUTCMonth(nextMonth.getUTCMonth()+1);
@@ -239,7 +279,7 @@ export function agendaContent(root,board,dialog,header) {
       const rangeStart=firstDay()<month+"-01"?firstDay():month+"-01";
       const result=await board._hass.callWS({type:"tiny_liveboard/calendar",profile,start:rangeStart,
         end:offsetDay(nextMonth.toISOString().slice(0,10),7)});
-      if(current!==generation||!dialog.open)return;
+      if(current!==generation||!active())return;
       editor.targets(result.writable||[],result.preferred);
       const sourceIds=[...new Set((result.items||[]).map(event=>event.entity).filter(Boolean))].sort();
       const tint=id=>Math.max(0,sourceIds.indexOf(id))%4;
@@ -283,12 +323,17 @@ export function agendaContent(root,board,dialog,header) {
         for(const event of events.filter(event=>event.until*1000>Date.now()&&(event.endDay||event.startDay)>=start).slice(0,6))
           upcoming.append(el("p",dateText(event.when*1000,zone,{day:"numeric",month:"short"})+" · "+
             (event.holiday?"Helligdag":event.allDay?"Hele dagen":timeText(event.when*1000,zone))+" · "+event.title));
-        if(!upcoming.childElementCount)upcoming.textContent="Ingen kommende begivenheder i perioden.";
-        if(result.unavailable)upcoming.append(el("p","En valgt kalender er midlertidigt utilgængelig.","wall-muted"));
+        if(result.unavailable)upcoming.append(el("p","Kalenderen er ufuldstændig. Nogle aftaler kan mangle.","wall-muted"));
+        else if(!upcoming.childElementCount)upcoming.textContent="Ingen kommende begivenheder i perioden.";
       }
       renderEvents();
     }catch{
-      if(current===generation&&dialog.open)upcoming.textContent="Kalenderen kunne ikke hentes.";
+      if(current===generation&&active()){
+        grid.replaceChildren(el("p","Kalenderen kunne ikke hentes.","wall-muted"));
+        upcoming.replaceChildren();
+        sourceControls.replaceChildren();
+        editor.targets([]);
+      }
     }
   }
   paint();

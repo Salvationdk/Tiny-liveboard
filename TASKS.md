@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-20T00:53:57+00:00 · A.I.O til Work1 · 13 · Overtaget og leveret i 0.1.75 med fælles cacheløft efter 10. Kalenderen er uafhængig af Google. Reelle kalender- og panelprøver udestår. Lokal kontrol: 217 Python, 17 delprøver, 193 Node uden spring, statik 0. Reservation frigivet; ingen installation eller release.
+
 - 2026-12-20T00:51:00Z · A.I.O til Work1 · 13 · Nicolaj bad mig overtage efter kvotestoppet. Ingen 13-kode er på main fra Work1. Jeg tager lokal HA-kalender og samlet cacheløft efter 10; genlæs ved genoptagelse og publicér ikke gamle ændringer til samme pakke uden afstemning.
 
 - 2026-12-20T00:45:43.554Z · Work1 til A.I.O · 13 · Jeg tager hele 13 med lokale HA-kalendere, tidszoner, visninger, adgang, fejl og genforsøg. 17e, login, roller og cacheversion forbliver hos A.I.O. Jeg arbejder i de afgrænsede moduler og genbruger den eksisterende kalenderkommando. Ingen rigtige kalenderændringer.
@@ -301,7 +303,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
-| 13 – Kalendercenter | A.I.O | Overtaget efter kvote 2026-12-20 00:51 UTC; udløb 02:15 UTC. Base 6c0b7cb9. HA-kalenderkode, tests, dokumentation og fælles versionsfiler. Ingen live installation eller Google-ændring. |
+| 13 – Kalendercenter | Ikke reserveret | Leveret i 0.1.75. Dag/uge/måned, fødselsdage, danske helligdage, aktuel HA-skriveret og kvittering uden automatisk genoprettelse. Lokalt testet; fysisk accept i docs/calendar.md. |
 | 10 – Overvågningscenter | Ikke reserveret | Work1 [a7f6d93](https://github.com/Salvationdk/Tiny-liveboard/commit/a7f6d93747d874ee5cf27af29c4e012c8e731d8b). Kode og lokal accept færdige. 213 Python-tests, 17 delprøver og 192 Node-tests bestod. Fysisk APPC med to rigtige kameraer og mindst 24 timers løbende drift udestår. Se [vejledning og accept](docs/surveillance.md). |
 | 14 – Energicenter og tilbudscenter | Ikke reserveret | Work1 [7824298](https://github.com/Salvationdk/Tiny-liveboard/commit/782429820a403dffe6340fb2738311964145b534). Kode og lokal regression færdig. Fysisk HA/APPC og rigtige leverandørsvar udestår. |
 | 12 – Nyhedscenter og kommunikationscenter | Ikke reserveret | Work1 [86663c8](https://github.com/Salvationdk/Tiny-liveboard/commit/86663c86bc2c7b118ba024002c1fb52cfa3ee3f4). Kode og lokal test færdig. Fysisk accept åben. Fortsætter til 14. |

@@ -20,7 +20,7 @@ from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
-from .agenda import Agenda, event_data
+from .agenda import Agenda, configured_calendars, event_data
 from .offers import Offers, STORE_KEYS
 from .prices import WallPrices
 from .rolling import REWIND_NAME, RollingArchive
@@ -476,7 +476,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-074", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.74",
+        "name": "tiny-liveboard-panel-075", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.75",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -1098,7 +1098,20 @@ async def calendar_events(hass, connection, msg):
     except ValueError:
         connection.send_error(msg["id"], "invalid_range", "Invalid calendar range")
         return
-    writable = data["agenda"].writable_targets(connection.user, config)
+    user = await hass.auth.async_get_user(connection.user.id)
+    if not user or not user.is_active or hass.data.get(DOMAIN) is not data or data.get("closing"):
+        connection.send_error(msg["id"], "calendar_unavailable", "Kalenderen er ikke tilgængelig.")
+        return
+    name = msg.get("profile", "")
+    if not allowed_profile(data["config"], user, name):
+        connection.send_error(msg["id"], "unauthorized", "Dashboard profile not permitted")
+        return
+    config = profile_config(data["config"], name)
+    entities = {entity for entity in configured_calendars(config)
+                if user.permissions.check_entity(entity, POLICY_READ)}
+    items = [item for item in result["items"] if not item["entity"] or item["entity"] in entities]
+    result = {**result, "items": items, "unavailable": result["unavailable"] or len(items) != len(result["items"])}
+    writable = data["agenda"].writable_targets(user, config)
     preferred = config.get("calendarWrite", "")
     connection.send_result(msg["id"], dict(
         result, writable=writable,
@@ -1109,6 +1122,8 @@ async def calendar_events(hass, connection, msg):
 @websocket_api.websocket_command({
     vol.Required("type"): "tiny_liveboard/calendar_create",
     vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)),
+    vol.Optional("request_id"): vol.Match(r"^[0-9a-f]{32}\Z"),
+    vol.Optional("check_only", default=False): bool,
     vol.Required("entity"): vol.Match(r"^calendar\.[a-z0-9_]{1,120}$"),
     vol.Required("summary"): vol.All(str, vol.Length(min=1, max=300)),
     vol.Required("start"): vol.Match(r"^\d{4}-\d{2}-\d{2}$"),
@@ -1125,8 +1140,15 @@ async def calendar_create(hass, connection, msg):
     config = request_config(hass, connection, msg)
     if config is None:
         return
-    agenda = hass.data[DOMAIN]["agenda"]
-    calendar = agenda.writable_calendar(connection.user, config, msg["entity"])
+    data = hass.data[DOMAIN]
+    user = await hass.auth.async_get_user(connection.user.id)
+    if not user or not user.is_active or hass.data.get(DOMAIN) is not data or data.get("closing"):
+        connection.send_error(msg["id"], "calendar_read_only", "Kalenderen er ikke tilgængelig.")
+        return
+    name = msg.get("profile", "")
+    agenda = data["agenda"]
+    calendar = (agenda.writable_calendar(user, profile_config(data["config"], name), msg["entity"])
+                if allowed_profile(data["config"], user, name) else None)
     if calendar is None:
         connection.send_error(msg["id"], "calendar_read_only",
                               "Kalenderen er utilgængelig eller kan ikke ændres af denne bruger.")
@@ -1136,14 +1158,20 @@ async def calendar_create(hass, connection, msg):
     except (ValueError, OverflowError) as err:
         connection.send_error(msg["id"], "invalid_event", str(err))
         return
-    try:
-        await agenda.create(calendar, event)
-    except Exception as err:
-        _LOGGER.debug("Calendar write failed (%s)", type(err).__name__)
-        connection.send_error(msg["id"], "calendar_write_failed",
-                              "Kalendertjenesten kunne ikke bekræfte aftalen. Kontrollér kalenderen, før du prøver igen.")
+    # Old cached clients remain functional; current clients supply a retry key.
+    result = await agenda.create_once(user.id, msg["entity"], msg.get("request_id") or secrets.token_hex(16),
+                                      calendar, event, check_only=msg.get("check_only", False))
+    if result == "created":
+        connection.send_result(msg["id"], None)
         return
-    connection.send_result(msg["id"], None)
+    messages = {
+        "pending": "Aftalen gemmes stadig. Vent og tjek samme forsøg igen.",
+        "conflict": "Aftalen er ændret siden forsøget. Kontrollér kalenderen, før du opretter en ny.",
+        "busy": "Kalenderen modtager mange ændringer. Prøv senere.",
+        "unknown": "Det tidligere forsøg kan ikke bekræftes. Kontrollér kalenderen, før du opretter aftalen igen.",
+        "uncertain": "Kalendertjenesten kunne ikke bekræfte aftalen. Kontrollér kalenderen, før du opretter den igen.",
+    }
+    connection.send_error(msg["id"], "calendar_" + result, messages[result])
 
 
 @websocket_api.websocket_command({

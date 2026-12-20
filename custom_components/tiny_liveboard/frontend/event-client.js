@@ -1,5 +1,5 @@
-import {createEventSwitch} from "./event-switch.js?v=0.1.74";
-import {createEventIngress} from "./event-ingress.js?v=0.1.74";
+import {createEventSwitch} from "./event-switch.js?v=0.1.75";
+import {createEventIngress} from "./event-ingress.js?v=0.1.75";
 
 // This never subscribes to an entity or switches a board itself. The caller
 // supplies the current HA session's authorized state, filtered device rules and

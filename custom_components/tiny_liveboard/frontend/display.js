@@ -1,30 +1,30 @@
-import {googleCalendarSettings,googleScreenReader} from "./google-calendar-screen.js?v=0.1.74";
-import {mountFrame,frameCSS} from "./photo-frame.js?v=0.1.74";
-import {mediaCenter} from "./media-center.js?v=0.1.74";
-import {controlCenterStudio} from "./control-center-studio.js?v=0.1.74";
-import {controlCenterModel} from "./control-center-model.js?v=0.1.74";
-import {controlCenterView} from "./control-center-view.js?v=0.1.74";
-import {fitBoardCameras,nightFilter,resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.74";
+import {googleCalendarSettings,googleScreenReader} from "./google-calendar-screen.js?v=0.1.75";
+import {mountFrame,frameCSS} from "./photo-frame.js?v=0.1.75";
+import {mediaCenter} from "./media-center.js?v=0.1.75";
+import {controlCenterStudio} from "./control-center-studio.js?v=0.1.75";
+import {controlCenterModel} from "./control-center-model.js?v=0.1.75";
+import {controlCenterView} from "./control-center-view.js?v=0.1.75";
+import {fitBoardCameras,nightFilter,resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.75";
 export {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale};
-import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.74";
-import {clipControls, rewindHistory} from "./rewind.js?v=0.1.74";
-import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.74";
-import {shareDialog} from "./share.js?v=0.1.74";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.74";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.74";
-import {cloneConfig} from "./compat.js?v=0.1.74";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.74";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.74";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.74";
-import {rotationStudio} from "./rotation-studio.js?v=0.1.74";
-import {eventStudio} from "./event-studio.js?v=0.1.74";
-import {createRotationClock,visiblePanelProfile} from "./rotation-client.js?v=0.1.74";
-import {createPanelEventClient} from "./event-client.js?v=0.1.74";
-import {boardSwitchControls,boardSwitchCSS,manualBoardChoices} from "./board-switch.js?v=0.1.74";
-import {timeSwitchCSS,timeSwitchEditor,scheduleUpdate} from "./timeswitch.js?v=0.1.74";
-import {templatePicker,templatePickerCSS} from "./template-picker.js?v=0.1.74";
-import {studioCSS,studioWorkspace,studioStep,studioPlacement} from "./studio.js?v=0.1.74";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.74";
+import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.75";
+import {clipControls, rewindHistory} from "./rewind.js?v=0.1.75";
+import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.75";
+import {shareDialog} from "./share.js?v=0.1.75";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.75";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.75";
+import {cloneConfig} from "./compat.js?v=0.1.75";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.75";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.75";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.75";
+import {rotationStudio} from "./rotation-studio.js?v=0.1.75";
+import {eventStudio} from "./event-studio.js?v=0.1.75";
+import {createRotationClock,visiblePanelProfile} from "./rotation-client.js?v=0.1.75";
+import {createPanelEventClient} from "./event-client.js?v=0.1.75";
+import {boardSwitchControls,boardSwitchCSS,manualBoardChoices} from "./board-switch.js?v=0.1.75";
+import {timeSwitchCSS,timeSwitchEditor,scheduleUpdate} from "./timeswitch.js?v=0.1.75";
+import {templatePicker,templatePickerCSS} from "./template-picker.js?v=0.1.75";
+import {studioCSS,studioWorkspace,studioStep,studioPlacement} from "./studio.js?v=0.1.75";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.75";
 const EMPTY_NEWS=[];
 const hasOwn=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
 class TinyLiveboard extends HTMLElement {
@@ -2910,7 +2910,7 @@ const googleSettings=details("Google-konto");
 const openGoogleSettings=command("Åbn Google-indstillinger",async()=>{
   openGoogleSettings.disabled=true;
   try{
-    const module=await import("./google-link.js?v=0.1.74");
+    const module=await import("./google-link.js?v=0.1.75");
     if(!e.isConnected)return;
     openGoogleSettings.replaceWith(module.googleAccountPanel(this._hass));
   }catch{openGoogleSettings.textContent="Google-indstillinger kunne ikke åbnes. Prøv igen.";
@@ -3060,7 +3060,7 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-if(!customElements.get("tiny-liveboard-panel-074"))customElements.define("tiny-liveboard-panel-074",class extends TinyLiveboardPanel {});
+if(!customElements.get("tiny-liveboard-panel-075"))customElements.define("tiny-liveboard-panel-075",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);

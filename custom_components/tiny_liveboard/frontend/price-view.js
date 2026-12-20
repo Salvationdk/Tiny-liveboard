@@ -1,7 +1,7 @@
-import {cachedRequest} from "./request-cache.js?v=0.1.74";
-import {energyData,danishZone,priceTime} from "./energy-data.js?v=0.1.74";
-import {button,el,n,money,number,validState,timeText,dateText,dayKey} from "./wall-utils.js?v=0.1.74";
-import {chart} from "./wall-chart.js?v=0.1.74";
+import {cachedRequest} from "./request-cache.js?v=0.1.75";
+import {energyData,danishZone,priceTime} from "./energy-data.js?v=0.1.75";
+import {button,el,n,money,number,validState,timeText,dateText,dayKey} from "./wall-utils.js?v=0.1.75";
+import {chart} from "./wall-chart.js?v=0.1.75";
 export function priceContent(root,board,widget,detail) {
   const region=widget.priceRegion||"auto",profile=board.newsProfileName();
   const zone=danishZone;
@@ -94,7 +94,7 @@ export function priceContent(root,board,widget,detail) {
   };
   if(!detail&&!board.wallLayout&&!board.previewMode){
     const show=button("Se energicenter",async()=>{
-      const {openWallView}=await import("./wall.js?v=0.1.74");
+      const {openWallView}=await import("./wall.js?v=0.1.75");
       if(live())openWallView(board,"wall-prices",widget);
     });
     root.append(show);
