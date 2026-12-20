@@ -1,3 +1,4 @@
+import {dayKey,weekNumber} from "./wall-utils.js?v=0.1.78";
 import {paintTimeProfiles,timeProfileCSS} from "./time-profile-card.js?v=0.1.78";
 import {canReview,startSurveillance,surveillanceCSS} from "./surveillance-panel.js?v=0.1.78";
 import {mountRadarCard,radarCardCSS} from "./radar-card.js?v=0.1.78";
@@ -423,6 +424,20 @@ ${frameCSS}
 .widget-news-calendar{min-height:40px;min-width:40px}
 @media (hover:hover){.widget-news-track:hover{animation-play-state:paused}}
 .widget-news-track{display:flex;width:max-content;min-width:max-content;gap:var(--element-gap,12px);animation-timing-function:linear;animation-iteration-count:infinite}
+.morning-news-footer{background:linear-gradient(100deg,var(--tl-surface,#0a253a),var(--tl-bg,#071322));
+  border:1px solid var(--tl-accent,#61adce);border-radius:8px;gap:7px;min-width:0;padding:0 6px}
+.morning-news-footer .wall-news-open{border:1px solid currentColor;border-radius:7px;color:inherit;background:var(--tl-surface,#12304d);
+  align-self:center;white-space:nowrap;min-height:32px;padding:3px 7px;font-size:clamp(11px,1vw,17px)}
+.morning-news-footer .wall-news-open::before{content:"◉";margin-right:.45em}
+.morning-news-window{flex:1;min-width:0;overflow:hidden;align-self:stretch;display:flex;align-items:center}
+.morning-news-window:focus-within{overflow:auto}
+.morning-news-window:focus-within .widget-news-track{animation:none!important;transform:none!important}
+.morning-news-window .news-static{width:100%;overflow:auto;align-items:center;height:100%}
+@keyframes morning-news-scroll{0%,7%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+.morning-news-meta{flex:none;display:flex;gap:9px;white-space:nowrap;font-size:clamp(10px,.87vw,16px);
+  font-variant-numeric:tabular-nums;padding-inline-start:6px;border-inline-start:1px solid var(--tl-accent,#61adce)}
+@media(max-width:600px){.morning-news-meta .morning-news-latest{display:none}.morning-news-footer{gap:4px}}
+@media(prefers-reduced-motion:reduce){.morning-news-window{overflow:auto}.morning-news-window .widget-news-track{animation:none!important;transform:none!important}}
 .widget-news-track.news-static{width:auto;min-width:0;overflow:auto}
 .widget-news-item{display:inline-flex;align-items:center;flex:none;font:inherit;color:inherit;background:none;border:0;min-height:44px;gap:var(--element-gap,8px)}
 @keyframes widget-news-scroll{from{transform:translateX(var(--widget-news-travel,80vw))}to{transform:translateX(-100%)}}
@@ -724,12 +739,20 @@ refreshNewsClock(box,widget){return refreshNewsClock(box,widget,this._hass)}
 
 renderNewsWidget(el,widget,items=widget.newsFeeds?.length?EMPTY_NEWS:this.newsItems||EMPTY_NEWS,status=widget.newsFeeds?.length?"":this.newsMessage){
   const {x,y,w,h,z,...options}=widget;
-  const signature=JSON.stringify([options,this.cfg.news,status,this.previewMode,this.studioRequested,this.cfg.widgets?.some(item=>item.kind==="wall-status")]);
+  const visible=this.cfg.widgets||[];
+  const morningBars=visible.some(w=>w?.kind==="wall-status"&&w.wallNavigation===true&&!w.hidden&&!w.removed);
+  const mist=visible.some(w=>w?.kind==="wall-time-profiles"&&!w.hidden&&!w.removed);
+  const morningFooter=widget.morningNews!==true&&y+h>=99.8&&(morningBars||mist);
+  const zone=this._hass.config?.time_zone||"UTC";
+  const weekLabel=morningFooter&&mist?weekNumber(dayKey(new Date(),zone)):null;
+  const signature=JSON.stringify([options,this.cfg.news,status,this.previewMode,this.studioRequested,
+    visible.some(item=>item.kind==="wall-status"),morningFooter,weekLabel,zone]);
   if(el.newsRendered===signature&&el.newsRenderedItems===items)return;
   el.newsRendered=signature;el.newsRenderedItems=items;
   const body=el.querySelector(".widget-content");
   if(widget.morningNews===true){
     el.dataset.newsView="morning";
+    body.classList.remove("news-widget","morning-news-footer");
     body.classList.add("morning-card-host");
     body.morningCard??=mountMorningNews(body);
     el.openMorningArticle??=(article)=>{
@@ -744,15 +767,15 @@ renderNewsWidget(el,widget,items=widget.newsFeeds?.length?EMPTY_NEWS:this.newsIt
     return;
   }
   body.classList.add("news-widget");
+  body.classList.toggle("morning-news-footer",morningFooter);
   const track=document.createElement("div");
   track.className="widget-news-track";
-  if(widget.newsDirection==="none")track.classList.add("news-static");
+  if(widget.newsDirection==="none"||(morningFooter&&items.length<=1))track.classList.add("news-static");
   else{
-    track.style.animationName="widget-news-scroll";
+    track.style.animationName=morningFooter&&widget.newsDirection!=="right"?"morning-news-scroll":"widget-news-scroll";
     track.style.animationDirection=widget.newsDirection==="right"?"reverse":"normal";
     const seconds=Math.max(10,Math.min(300,Number(widget.newsSpeed)||60));track.style.animationDuration=Math.max(seconds,items.length*4,track.scrollWidth/Math.max(15,Math.min(90,3600/seconds)))+"s";requestAnimationFrame(()=>{if(track.isConnected)track.style.animationDuration=Math.max(seconds,items.length*4,track.scrollWidth/Math.max(15,Math.min(90,3600/seconds)))+"s"});
   }
-  const zone=this._hass.config?.time_zone||"UTC";
   const date=new Intl.DateTimeFormat("da-DK",{timeZone:zone,dateStyle:"short",timeStyle:"short"});
   const line=(key,value)=>{
     const span=document.createElement("span");
@@ -807,7 +830,25 @@ renderNewsWidget(el,widget,items=widget.newsFeeds?.length?EMPTY_NEWS:this.newsIt
     calendar.onclick=()=>this.newsArchive();
     header.append(calendar);
   }
-  body.replaceChildren(header,track);
+  if(morningFooter){
+    const viewport=document.createElement("div"),meta=document.createElement("span");
+    viewport.className="morning-news-window";meta.className="morning-news-meta";
+    viewport.append(track);
+    if(weekLabel!=null){
+      const week=document.createElement("span");
+      week.textContent="Uge "+weekLabel;
+      meta.append(week);
+    }
+    const newest=items.slice(0,30).reduce((max,item)=>Number.isFinite(item.published)&&item.published>max?item.published:max,0);
+    if(newest&&Number.isFinite(new Date(newest*1000).getTime())){
+      const time=document.createElement("time");
+      time.className="morning-news-latest";time.dateTime=new Date(newest*1000).toISOString();
+      time.textContent="Nyeste · "+new Intl.DateTimeFormat("da-DK",{hour:"2-digit",minute:"2-digit",timeZone:zone}).format(newest*1000);
+      time.title="Seneste viste artikels publiceringstidspunkt";meta.append(time);
+    }
+    body.replaceChildren(header,viewport);
+    if(meta.childElementCount)body.append(meta);
+  }else body.replaceChildren(header,track);
   this.debug("news_widget_render",items.length?"rendered":"empty",{articles:Math.min(items.length,30)});
 }
 

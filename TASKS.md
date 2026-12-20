@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · **04e.31 leveret og frigivet.** Morgenoverblik bruger lokale vektorikoner, tydelig aktiv fane og forbindelsesstatus. Morgendis har separat ur, dato, og på brede skærme faktiske soltider og aktiv profil. Nyhedsknap og publiceringstidspunkt har egne felter uden for overskrifterne; en enkelt overskrift står stille. Ingen nye kilder eller ændring af gemte tavler. [Begge tavler i tre størrelser](docs/design/04e31/README.md). 226 lokale JavaScript-tests bestod; statik 0. Næste: kompakt timeudsigt og vejrrækker ved eksisterende radar på Dansk morgenoverblik. Selvtest, Actions og release venter.
+
 - A.I.O · 19.12 UTC · **04e.31 reserveret.** Reference 1 og 11: topnavigation, dato, sol og status samt afgrænset nyhedsbjælke med eksisterende kilder. Rører kun frontend og lokale tests. Ingen Actions eller release.
 
 - A.I.O · **04e.30 leveret og frigivet.** Lærredet har en synlig række til tilføjelse, lag og egenskaber. Målskærm og kendt status står ved forhåndsvisningen. Live-indikatoren vises først efter bekræftet fjernsession, og på telefonen er elementindstillingerne tilgængelige fra bundmenuen. Visningsskift og zoom genbruger udkastet uden ændring af koordinater eller gemmeforløb. [Tre skærmbilleder](docs/design/04e30/README.md). 226 lokale JavaScript-tests bestod; statik 0. Næste: de resterende top- og bunddetaljer, først Dansk morgenoverblik og Dansk morgendis. Selvtest, Actions og release venter.

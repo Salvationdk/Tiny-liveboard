@@ -44,6 +44,8 @@ test("actual morning top navigation opens existing views, switches tabs, returns
  const btn=name=>nav.getByRole("button",{name,exact:true});
  const dialogue=page.locator("dialog.wall-detail[open]");
  await nav.waitFor();
+ assert.equal(await nav.locator("svg.morning-icon").count(),8);
+ await page.locator(".morning-nav-status").getByText("Online",{exact:true}).waitFor();
  assert.equal(await btn("Overblik").getAttribute("aria-current"),"page");
  assert.equal(await btn("Kameraer").isEnabled(),false);
  assert.equal(await btn("Smart Home").isEnabled(),false);

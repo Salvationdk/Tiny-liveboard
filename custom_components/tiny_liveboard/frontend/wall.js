@@ -2,7 +2,7 @@ import {miniatureArtwork} from "./board-schematic.js?v=0.1.78";
 import {profileDay} from "./time-profile-card.js?v=0.1.78";
 import {rotationEntries} from "./rotation.js?v=0.1.78";
 import {mediaPlayer,mediaAction} from "./media-center.js?v=0.1.78";
-import {morningNavigation,morningNavigationCSS} from "./wall-navigation.js?v=0.1.78";
+import {morningIcon,morningNavigation,morningNavigationCSS} from "./wall-navigation.js?v=0.1.78";
 import {currentWeather,observationAge,reported,forecastRows} from "./weather-data.js?v=0.1.78";
 import {cachedRequest} from "./request-cache.js?v=0.1.78";
 import {STORES,offerPeriod,shopContent as renderOffers} from "./offers-view.js?v=0.1.78";
@@ -745,14 +745,43 @@ export function paintWallStatus(root, board, widget, force=false) {
   const date=new Date(),day=dayKey(date,zone);
   const travel=validState(board._hass,widget.wallTravel), message=validState(board._hass,widget.wallMessage);
   const next=board.agendaState?.items?.find(item=>!item.allDay&&item.when*1000>=+date&&item.when*1000<=+date+90*60000);
-  const marker=[Math.floor(date.getTime()/60000),zone,state?.state,reported(state),board._hass.states["sun.sun"]?.state,state?.attributes?.temperature,next?.when,next?.title,navigator.onLine,board.previewMode,travel?.last_updated,message?.last_updated,...(widget.wallDevices||[]).map(id=>board._hass.states[id]?.state)].join("/");
+  const mist=root.classList.contains("wall-status-with-profiles");
+  const sun=validState(board._hass,"sun.sun");
+  const quality=!navigator.onLine||board._hass.connection?.connected===false?"Offline":
+    board._hass.connection?.connected===true?"Online":"";
+  const liveProfile=board.previewMode?"":board.activeProfile||"";
+  const marker=[Math.floor(date.getTime()/60000),zone,state?.state,reported(state),sun?.state,
+    sun?.attributes?.next_rising,sun?.attributes?.next_setting,quality,liveProfile,state?.attributes?.temperature,next?.when,next?.title,navigator.onLine,board.previewMode,travel?.last_updated,message?.last_updated,...(widget.wallDevices||[]).map(id=>board._hass.states[id]?.state)].join("/");
   if(!force&&root.wallMarker===marker)return;
   root.wallMarker=marker;
-  const label=el("span",(dateText(date,zone,{weekday:"long",day:"numeric",month:"short",year:"numeric"})+" · Uge "+weekNumber(day)).toUpperCase(),"wall-date");
-  const clock=el("strong",timeText(date,zone),"wall-clock");
+  const label=el("span",mist?dateText(date,zone,{weekday:"short",day:"numeric",month:"short",year:"numeric"}):
+    (dateText(date,zone,{weekday:"long",day:"numeric",month:"short",year:"numeric"})+" · Uge "+weekNumber(day)).toUpperCase(),"wall-date");
+  const clock=el("strong",mist?timeText(date,zone).replace(".",":"):timeText(date,zone),"wall-clock");
   const snapshot=currentWeather(state),value=snapshot.attrs.temperature;
   const [icon,condition]=weather(currentWeatherIconKey(snapshot.condition,board._hass));
   const right=el("div","","wall-status-right");
+  if(mist){
+    const brand=el("div","","morning-nav-brand wall-mist-brand");
+    brand.append(morningIcon(root.ownerDocument,"home-outline"));
+    const text=el("div");text.append(el("strong","Tiny LiveBoard"),el("small","INFOTAVLE"));brand.append(text);
+    const solar=el("div","","wall-mist-sun");
+    for(const [key,glyph,name] of [["next_rising","↑","Næste solopgang"],["next_setting","↓","Næste solnedgang"]]){
+      const time=Date.parse(sun?.attributes?.[key]);
+      if(!Number.isFinite(time))continue;
+      const sameDay=dayKey(new Date(time),zone)===day;
+      const item=el("span",glyph+" "+(sameDay?"":dateText(time,zone,{weekday:"short"})+" ")+timeText(time,zone));
+      item.title=name;item.setAttribute("aria-label",name+" "+item.textContent.slice(2));solar.append(item);
+    }
+    const status=el("div","","wall-mist-status");
+    if(quality){const label=el("span",quality,"morning-nav-status");label.dataset.online=String(quality==="Online");status.append(label)}
+    if(liveProfile){
+      const title=board.cfg?._liveboard_titles?.[board.cfg._liveboard_ids?.[liveProfile]];
+      status.append(el("span",typeof title==="string"&&title?title:liveProfile,"wall-mist-profile"));
+    }
+    if(!board.previewMode&&widget.wallDevices?.length)status.append(button("Hjem & enheder",()=>openWallView(board,"devices",widget)));
+    root.replaceChildren(brand,label,clock,solar,status);
+    return;
+  }
   if(snapshot.condition)right.append(el("span",[icon,n(value)===null?"":number(value)+(state.attributes.temperature_unit||""),condition].filter(Boolean).join(" "),"wall-status-weather"));
   if(travel)right.append(el("span",[travel.attributes.friendly_name||"Køretid",travel.state,travel.attributes.unit_of_measurement].filter(Boolean).join(" ").slice(0,90),"wall-status-chip travel"));
   if(message&&message.state.trim())right.append(el("span",message.state.slice(0,140),"wall-status-chip"));
@@ -955,12 +984,23 @@ export const wallCSS = morningNavigationCSS + `
 
 @media(max-width:699px){.wall-status-chip{display:none}}
 @media(max-width:460px){.wall-status-weather,.wall-status-devices{display:none}.wall-status-content{gap:4px}}
+.wall-status-with-profiles:not(.morning-nav){grid-template-columns:max-content minmax(0,1.3fr) max-content minmax(0,1fr) minmax(0,1.2fr);gap:clamp(5px,.9vw,16px);
+  padding-inline-end:calc(max(6px,.75vw) + var(--wall-toolbar-gutter,0px))!important}
+.wall-mist-sun,.wall-mist-status{display:flex;align-items:center;justify-content:center;min-width:0;gap:6px;flex-wrap:wrap;font-size:clamp(10px,1vw,16px)}
+.wall-mist-sun{color:var(--wall-text);font-variant-numeric:tabular-nums}
+.wall-mist-status{justify-content:flex-end}
+.wall-mist-profile{border:1px solid var(--tl-accent);padding:3px 8px;border-radius:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wall-mist-status button{font-size:.84em;min-height:30px}
+@media(max-width:850px){
+  .wall-status-with-profiles:not(.morning-nav){grid-template-columns:minmax(0,1fr) auto minmax(0,.8fr)}
+  .wall-mist-brand,.wall-mist-sun,.wall-mist-status button{display:none}
+}
 @media(max-width:460px){
-  .wall-status-with-profiles:not(.morning-nav){grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;
-    align-content:center;justify-items:start;gap:3px;padding-right:calc(var(--wall-toolbar-gutter,0px) + 3px)!important}
+  .wall-status-with-profiles:not(.morning-nav){grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;
+    align-content:center;justify-items:start;gap:4px;padding-right:calc(var(--wall-toolbar-gutter,0px) + 3px)!important}
   .wall-status-with-profiles .wall-date{max-width:100%;white-space:normal;line-height:1.13}
   .wall-status-with-profiles .wall-clock{font-size:clamp(18px,5.1vw,26px)}
-  .wall-status-with-profiles .wall-status-right{position:absolute;right:9px;bottom:2px}
+  .wall-mist-status{display:none}
 }
 .wall-control-overview{display:grid;grid-template-columns:clamp(128px,16%,232px) minmax(0,1.8fr) minmax(0,1fr);gap:10px;align-items:start}
 .wall-control-mini{position:relative;width:100%;max-width:calc(44vh * var(--wall-mini-ratio,1.778));aspect-ratio:var(--wall-mini-ratio,1.778);margin:6px auto 0;background:#081423;overflow:hidden;border:1px solid #347ba0;border-radius:8px;box-sizing:border-box}

@@ -114,6 +114,8 @@ test("Morgendis shows a real screen schedule, retains a manual override and link
      panel.hass={user:{id:"local",is_admin:true},config:{time_zone:"Europe/Copenhagen"},states:{
        "weather.home":{state:"cloudy",last_updated:new Date().toISOString(),attributes:{
          temperature:2,temperature_unit:"°C",humidity:92,wind_speed:6,wind_speed_unit:"m/s",pressure:1018,pressure_unit:"hPa"}},
+       "sun.sun":{state:"below_horizon",attributes:{next_rising:new Date(Date.now()+3600000).toISOString(),
+         next_setting:new Date(Date.now()+7200000).toISOString()}},
        "sensor.room_temperature":{state:"21.4",attributes:{friendly_name:"Indetemperatur",unit_of_measurement:"°C",device_class:"temperature"}},
        "light.garden":{state:"off",attributes:{friendly_name:"Havelys"}},
        "sensor.hidden":{state:"42",attributes:{friendly_name:"Ikke valgt"}},
@@ -122,7 +124,7 @@ test("Morgendis shows a real screen schedule, retains a manual override and link
          if(req.type==="tiny_liveboard/get")return data;
          if(req.type==="tiny_liveboard/news")return {items:req.feeds?.includes("headlines")?
            [{title:"Valgt billednyhed",image:"https://board.test/pic.svg",url:"https://board.test/article",body:"Simuleret kilde"}]:
-           [{title:"Nyhedsbjælkens egen kilde",url:"https://board.test/ticker"}]};
+           [{title:"Nyhedsbjælkens egen kilde",url:"https://board.test/ticker",published:1797778200}]};
          if(req.type==="tiny_liveboard/calendar")return {items:[{title:"Lang aftale til kontrol af layoutet",
            startDay:new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Copenhagen"}).format(new Date()),
            when:Math.floor(Date.now()/1000)+60,until:Math.floor(Date.now()/1000)+3660}]};
@@ -169,6 +171,17 @@ test("Morgendis shows a real screen schedule, retains a manual override and link
    await page.evaluate(()=>panel.board.refreshAgendaWidgets());
    await agenda.getByText("Lang aftale til kontrol af layoutet").waitFor();
    await ticker.getByText("Nyhedsbjælkens egen kilde").waitFor();
+   assert.ok(await ticker.locator(".widget-news-track.news-static").count());
+   assert.match(await ticker.locator(".morning-news-meta").textContent(),/Uge \d+.*Nyeste/);
+   assert.equal(await ticker.locator("time.morning-news-latest").getAttribute("datetime"),
+     new Date(1797778200*1000).toISOString());
+   if(width!==390){
+     assert.match(await page.locator(".wall-mist-status").innerText(),/Online.*Dag/s);
+     assert.equal(await page.locator(".wall-mist-sun span").count(),2);
+   }
+   const [open,clip,meta]=await Promise.all([".wall-news-open",".morning-news-window",".morning-news-meta"]
+     .map(css=>ticker.locator(css).boundingBox()));
+   assert.ok(open.x+open.width<=clip.x+1&&clip.x+clip.width<=meta.x+1);
    await headlines.getByText("Valgt billednyhed").waitFor();
    assert.equal(await headlines.locator("img").evaluate(img=>getComputedStyle(img).objectFit),"contain");
    const boxes=await Promise.all([home,controls,agenda,headlines,ticker,scheduleWidget].map(c=>c.boundingBox()));

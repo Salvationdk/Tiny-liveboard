@@ -4,8 +4,8 @@ Nicolaj bad 20. december om at færdiggøre det hele. Arbejd mod [de 11 aftalte 
 
 | Referencer | Kontrol, før designet kaldes færdigt |
 |---|---|
-| 1 · Dansk morgenoverblik | 04e.20: kalender, vejrmålinger og energi er tættere på referencen. Rest: præcise vejrrækker/timeprognose, visuel sammenhæng omkring radar og tilbud, topbjælkens ikoner og tæthed. |
-| 11 · Dansk morgendis | [04e.22](04e22/README.md): lige kameraer, TimeSwitch, hjemmekort, kalender, Lovelace/hurtigvalg og separat billednyhed i referenceplacering. Rest: top- og bundlinjens detaljer og visning med rigtige kilder på fysisk panel. |
+| 1 · Dansk morgenoverblik | 04e.20: kalender, vejrmålinger og energi er tættere på referencen. [04e.31](04e31/README.md) opdaterer topnavigation og separat nyhedsbjælke. Rest: præcise vejrrækker/timeprognose, visuel sammenhæng omkring radar og tilbud. |
+| 11 · Dansk morgendis | [04e.22](04e22/README.md): lige kameraer, TimeSwitch, hjemmekort, kalender, Lovelace/hurtigvalg og separat billednyhed i referenceplacering. [04e.31](04e31/README.md) opdaterer top og bund. Rest: rigtige kilder og fysisk panel. |
 | 7 · Designbibliotek | 04e.21: Miniaturer viser genkendelige, skalerede indholdstyper i rigtig skabelongeometri uden privat indhold. [04e.24](04e24/README.md): selvstændigt valgbart Standby er leveret. Rest: tættere visuel lighed i selve biblioteket og fysisk kontrol af natlæsbarhed. |
 | 4 · Kontrolcenter | [04e.23](04e23/README.md): genkendelig skitse af aktiv tavle samt TimeSwitch, rotation, hændelsesstatus og medier i egne felter. Ingen ekstra kamerastream og ingen nye rettigheder. Rest: resterende visuelle forskelle og konkret paneltest; styring af andre skærme og regler er fortsat i Studio. |
 | 8 · Skærme og ugeplan | [04e.29](04e29/README.md): skærmkort over profiler og ugeplan side om side; søgning og gemt layoutskitse for online skærme. Rest: fysisk læsbarhed og virkelige skærmstatusser. |

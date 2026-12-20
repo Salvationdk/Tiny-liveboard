@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.31 · Top- og bundbjælker på morgentavlerne
+
+Morgenoverblik bruger lokale vektorikoner, tydelig aktiv fane og forbindelsesstatus. Morgendis har separat ur, dato, og på brede skærme faktiske soltider og aktiv profil. Nyhedsknap og publiceringstidspunkt har egne felter uden for overskrifterne; en enkelt overskrift står stille. Ingen nye kilder eller ændring af gemte tavler. [Begge tavler i tre størrelser](docs/design/04e31/README.md). 226 lokale JavaScript-tests bestod uden spring, og statisk kontrol fandt ingen fejl. Ingen GitHub Actions, fysisk prøve eller release.
+
 ## 04e.30 · Studio på computer og mobil
 
 Lærredet har en synlig række til tilføjelse, lag og egenskaber. Målskærm og kendt status står ved forhåndsvisningen. Live-indikatoren vises først efter bekræftet fjernsession, og på telefonen er elementindstillingerne tilgængelige fra bundmenuen. Visningsskift og zoom genbruger udkastet uden ændring af koordinater eller gemmeforløb. [Tre skærmbilleder](docs/design/04e30/README.md). 226 lokale JavaScript-tests bestod uden spring, og statisk kontrol fandt ingen fejl. Ingen GitHub Actions, fysisk prøve eller release.
