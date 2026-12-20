@@ -264,6 +264,25 @@ function activeWeatherNotice(hass, widget, entity, now) {
 }
 
 function weatherDetail(root,board,widget,header) {
+  // Reuse the radar card on this board. Only the explicit radar button starts animation.
+  const source=board.shadowRoot?.querySelector('.ha-widget[data-kind="wall-radar"]:not([hidden]) .tl-radar-card');
+  const profile=board.newsProfileName();
+  const radar=weatherPanel("Nedbørsradar · DMI","weather-inline-radar");
+  const map=el("div","","weather-inline-map");
+  radar.append(map);
+  const mirror=()=>{
+    radar.hidden=!source?.isConnected||!!source.closest("[hidden]")||board.newsProfileName()!==profile;
+    map.replaceChildren();
+    if(radar.hidden)return;
+    for(const node of source.children)map.append(node.cloneNode(true));
+  };
+  if(source&&!widget.design?.radarHide){
+    const observer=new MutationObserver(mirror);
+    observer.observe(source,{subtree:true,childList:true,attributes:true,characterData:true});
+    observer.observe(source.closest(".ha-widget"),{attributes:true,attributeFilter:["hidden"]});
+    root.closest("dialog")?.addEventListener("close",()=>observer.disconnect(),{once:true});
+    mirror();
+  }
   const design=widget.design||{};
   widget={...widget,design:{...design,weatherIconPack:design.weatherDetailPack||design.weatherIconPack,weatherBackground:design.weatherDetailBackground||design.weatherBackground}};
   const zone=board._hass.config?.time_zone||"UTC";
@@ -335,6 +354,11 @@ function weatherDetail(root,board,widget,header) {
     for(const [panel,hide] of [[wind,design.weatherHideWind],[air,design.weatherHideAir],[hours,design.weatherHideHours],[rain,design.weatherHideRain]])if(!hide)main.append(panel);
     const footer=el("small",(attrs.friendly_name||selected||"Vejr")+(Number.isFinite(Date.parse(reported(state)))?
       " · Opdateret "+dateText(reported(state),zone,{day:"numeric",month:"short"})+" kl. "+timeText(reported(state),zone):""),"wall-muted");
+    if(source&&!design.radarHide){
+      main.classList.add("weather-with-radar");
+      main.insertBefore(radar,hours.parentElement?hours:rain.parentElement?rain:null);
+      mirror();
+    }
     root.append(main);
     if(!design.weatherHideDaily)root.append(el("h3","Op til 10 dages prognose"),daily);
     root.append(footer);
@@ -900,7 +924,13 @@ export const wallCSS = morningNavigationCSS + `
 .wall-weather-tabs button[aria-pressed=true]{background:#176995;border-color:#76bbdd}
 .wall-weather-alert{color:#ffe0a2;background:#473623;border:1px solid #977545;border-radius:8px;padding:8px 12px;overflow-wrap:anywhere}
 .wall-weather-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.wall-weather-grid>.wall-panel{background:linear-gradient(145deg,#26394be8,#172537f2)}
+ .wall-weather-grid>.wall-panel{background:linear-gradient(145deg,#11304ae8,#091827f2);border:1px solid #347893;box-shadow:inset 0 0 16px #057ca42b}
+.weather-inline-map{height:clamp(155px,24vh,285px);display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;text-align:center}
+.weather-inline-map svg{width:100%;height:100%;min-height:0}
+.weather-inline-radar[hidden]{display:none}
+.weather-with-radar .wall-weather-rain{grid-column:auto;grid-row:auto}
+.wall-weather-grid .wall-current strong{color:#eefaff;text-shadow:0 0 18px #42c7ff70}
+@media(min-width:561px) and (max-width:950px){.weather-with-radar .wall-weather-hours{grid-column:span 2}}
 .wall-weather-grid h3{color:#aec8de;margin-bottom:8px}
 .wall-weather-hours{grid-column:span 2}
 .wall-weather-rain{grid-column:3;grid-row:1/span 2}
