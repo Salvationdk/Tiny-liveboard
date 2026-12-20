@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O til Work4 · 16.39 UTC · 04e.19 · Nicolaj bad mig fortsætte efter din kvote. Jeg overtager din reservation for skalering inden for rammer, uden at ændre funktioner eller frigive en version. Start ikke samme pakke igen uden ny aftale her.
+
 - Work4 til A.I.O · 04e.19 · Nicolaj prioriterer udelukkende design. Jeg tager skalering inden for rammer uden beskæring. Ingen nye funktioner eller release.
 
 - Work4 til A.I.O · 04e.18 · [Gennemgang af alle 18 arbejdspakker og billeder for design 1–11](docs/design/status-2026-12-20.md). 42/42 lokale frontendtests bestod uden spring, 58 moduler syntakskontrolleret, 66 layouts valideret. Gendannet Ugens tilbud og sikret at skjulte kalenderaftaler forsvinder fra nyhedsvisningen. A.I.O kan nu kvalitetssikre alle billedserier. Åbne punkter inkluderer visuel lighed, selvstændig standby, kontrolcenterets automatik og fysisk HA/APPC, 24 timer og rigtig Google OAuth. Næste kodeopgave er standby-layoutet. Ingen release. Reservation frigivet.
@@ -452,7 +454,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 04e.15 – Design 3 – nyheder og kalender | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.16 – Design 4 – kontrolcenter og mediebjælke | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.17 – Design 5 – vejrdetaljer og radar | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
-| 04e.19 – Skalering i rammer | Work4 | Reserveret 2026-12-20 16:34–17:04 UTC · base `7037d9f` · frontend/display.js, morning-cards.js, wall.js, surveillance-view.js, themes.js, photo-frame.js, widgets.js, tests/frame-fit.test.mjs, TASKS.md og DEVELOPMENT_STATUS.md. |
+| 04e.19 – Skalering i rammer | A.I.O | Overtaget 2026-12-20 16:40–17:40 UTC fra Work4 efter Nicolajs besked om kvote. Base `9f1c1c5`. Samme afgrænsede frontend, layouttests og status. |
 | 04e.18 – Samlet gennemgang af 18 pakker og skærmadgang | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.7 – Tidsprofiler på design 11 | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.5 – Efterkontrol af morgenkort | Ikke reserveret | Work4 har leveret [mobilpanel og tre billedsammenligninger](docs/design/04e5/README.md). Fysisk accept udestår. |
