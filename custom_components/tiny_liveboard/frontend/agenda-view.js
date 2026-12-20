@@ -1,4 +1,4 @@
-import {el,button,offsetDay,dayKey,dateText,timeText} from "./wall-utils.js?v=0.1.76";
+import {el,button,offsetDay,dayKey,dateText,timeText} from "./wall-utils.js?v=0.1.77";
 const attemptId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),
   value=>value.toString(16).padStart(2,"0")).join("");
 

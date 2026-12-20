@@ -1,4 +1,4 @@
-import {n,dayKey} from "./wall-utils.js?v=0.1.76";
+import {n,dayKey} from "./wall-utils.js?v=0.1.77";
 
 // Same two-hour observation window as the optional DMI readings.
 export function observationAge(stamp,now=Date.now()){

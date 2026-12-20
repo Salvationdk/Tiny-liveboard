@@ -703,3 +703,72 @@ def test_display_settings_lists_only_owned_devices_and_revokes_old_display():
         assert results[-1] == (3, {"calendar_display": {"revision": 2, "enabled": False}})
 
     asyncio.run(run())
+
+
+def test_separate_same_account_google_service_grants():
+    async def run():
+        store, provider = Store(), Provider()
+        service = GoogleLink(store, provider)
+        await linked_for_display(service, provider)
+        scopes = module["SERVICE_SCOPES"]
+        calls = []
+        permit = True
+        async def auth(owner="admin"):
+            return owner == "admin" and permit
+        provider_scope = scopes["tasks"]
+        provider_subject = "123"
+
+        async def fake_json(method, url, **kwargs):
+            calls.append((method, url, kwargs))
+            if url == module["TOKEN_URL"]:
+                return {"access_token": "private-access", "refresh_token": "private-refresh",
+                        "token_type": "Bearer", "scope": provider_scope}
+            if url == module["USERINFO_URL"]:
+                return {"email_verified": True, "email": "owner@example.test", "sub": provider_subject}
+            return {"items": []}
+        service._json = fake_json
+
+        async def start(name):
+            url = urlsplit(await service.begin("admin", service=name))
+            values = parse_qs(url.query)
+            assert values["scope"] == ["openid email " + scopes[name]]
+            return values["state"][0]
+
+        state = await start("tasks")
+        provider_scope = scopes["tasks"] + " " + scopes["contacts"]
+        assert not await service.complete(state, "fixture", "", auth)
+        assert not service.status("admin")["services"]["tasks"]
+        provider_scope = scopes["tasks"]
+        provider_subject = "different"
+        assert not await service.complete(await start("tasks"), "fixture", "", auth)
+        provider_subject = "123"
+        assert await service.complete(await start("tasks"), "fixture", "", auth)
+        assert not service.status("admin")["services"]["tasks"]
+        await service.confirm("admin")
+        assert service.status("admin")["calendar_linked"]
+        assert service.status("admin")["services"] == {"tasks": True, "contacts": False, "drive": False, "photos": False, "youtube": False, "gmail": False}
+        assert "private-refresh" not in repr(service.status("admin"))
+        assert not any(service.status("other")["services"].values())
+
+        async def read(fetch):
+            return await fetch("GET", "https://tasks.googleapis.com/fixture")
+
+        assert await service.use_service("admin", "tasks", revalidate=auth, action=read) == {"items": []}
+        provider_scope = scopes["contacts"]
+        with pytest.raises(LinkError, match="Godkend"):
+            await service.use_service("admin", "tasks", revalidate=auth, action=read)
+        with pytest.raises(LinkError):
+            await service.use_service("other", "tasks", revalidate=auth, action=read)
+        provider_scope = scopes["tasks"]
+        async def lost(fetch):
+            nonlocal permit
+            permit = False
+            return await fetch("GET", "https://tasks.googleapis.com/fixture")
+        with pytest.raises(LinkError, match="Ingen data"):
+            await service.use_service("admin", "tasks", revalidate=auth, action=lost)
+        permit = True
+        await service.disable_service("admin", "tasks")
+        assert service.status("admin")["calendar_linked"]
+        assert not service.status("admin")["services"]["tasks"]
+        assert not any(url == module["REVOKE_URL"] for _, url, _ in calls)
+    asyncio.run(run())

@@ -1,5 +1,13 @@
 # Udviklingsstatus
 
+## 0.1.77 · 17f Google-tilvalg og 18b simuleret døgn
+
+Separat samtykke pr. Google-tjeneste til samme bekræftede konto. Privat Studio har Tasks, kontaktnavne, Gmail-indbakketal, Drive-kopi af placeringer og korttyper, Fotos Picker med midlertidigt preview og YouTube-metadata for ét valgt video-id. Ingen mailindhold, nye vægpaneldata, direkte Drive-medieafspilning eller automatisk gendannelse. [Guide og reel accept](docs/google-services.md).
+
+Live Remote rydder lukkede editor- og skærmabonnementer uden at stoppe, når en socket er lukket. Driftstesten kørte et simuleret døgn med 4.320 livstegnstidspunkter og 24 redigeringsforløb, inklusive afbrud, genstart og tilbagevej til et gemt snapshot. Ingen ophobning af lukket editor, genafspilning af udkast eller blokering af sunde peers. [Fysisk prøvematrix](tests/operational-recovery.md) udestår.
+
+233 Python-tests og 17 delprøver, 194 Node-tests inklusive Chromium 138 med simuleret HA; ingen spring eller statikfejl. Fælles browsercache hævet; APPC-adresselås uændret. Ingen rigtig OAuth-konto, installationsændring, GitHub Actions eller HACS-release.
+
 ## 0.1.76 · 07s: gruppeskift som HA-automatisering
 
 HA-administratoren kan se og forhåndskontrollere gruppen, sende det præcise udvalg og aflæse separate skærmkvitteringer. En tids- eller hændelsesudløst automation har kun adgang via en udtrykkelig, tilbagekaldelig nøgle begrænset til ét LiveBoard og én grupperevision. Kun et fingeraftryk opbevares privat. Gruppeændring eller manglende aktiv administratoradgang stopper nye kørsler. Offline, redigerende og utilgængelige skærme springes over; intet genafspilles. Studio og Live Remote er uændret.

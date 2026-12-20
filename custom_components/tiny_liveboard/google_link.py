@@ -2,6 +2,7 @@
 import asyncio
 import base64
 import hashlib
+import json
 import re
 import secrets
 import time
@@ -20,6 +21,14 @@ IDENTITY_SCOPES = {"openid", "email", "https://www.googleapis.com/auth/userinfo.
 CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events.owned.readonly"
 CALENDAR_URL = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
 TTL = 600
+SERVICE_SCOPES = {
+    "tasks": "https://www.googleapis.com/auth/tasks.readonly",
+    "contacts": "https://www.googleapis.com/auth/contacts.readonly",
+    "drive": "https://www.googleapis.com/auth/drive.appdata",
+    "photos": "https://www.googleapis.com/auth/photospicker.mediaitems.readonly",
+    "youtube": "https://www.googleapis.com/auth/youtube.readonly",
+    "gmail": "https://www.googleapis.com/auth/gmail.labels",
+}
 
 
 class GoogleLinkError(Exception):
@@ -69,6 +78,7 @@ class GoogleLink:
         self.clock = clock
         self._data = {}
         self.pending = {}
+        self.service_requests = set()
         self.lock = asyncio.Lock()
 
     async def load(self):
@@ -76,7 +86,8 @@ class GoogleLink:
         rows = value.get("owners", {}) if isinstance(value, dict) else None
         if not isinstance(rows, dict) or any(
             not isinstance(row, dict) or not isinstance(row.get("client"), dict)
-            or not isinstance(row.get("account", {}), dict) for row in rows.values()
+            or not isinstance(row.get("account", {}), dict)
+            or not isinstance(row.get("services", {}), dict) for row in rows.values()
         ):
             raise ValueError("Invalid Google account store")
         self._data = rows
@@ -105,6 +116,8 @@ class GoogleLink:
                 "email": linked.get("email", ""), "pending": bool(pending),
                 "calendar_linked": linked.get("calendar_read") is True,
                 "calendar_pending": pending.get("calendar") is True,
+                "services": {name: bool(self._service_grant(row, name)) for name in SERVICE_SCOPES},
+                "service_pending": pending.get("service", ""),
                 "confirm_email": staged.get("email", ""),
                 "redirect": row.get("client", {}).get("redirect", "")}
 
@@ -171,31 +184,37 @@ class GoogleLink:
             await self._save(owner, configured)
             self.pending.pop(owner, None)
 
-    async def begin(self, owner, calendar=False):
+    async def begin(self, owner, calendar=False, *, service=None):
         async with self.lock:
             self._expire()
             row = self._data.get(owner, {})
             client = row.get("client")
             previous = row.get("account", {})
-            if not client or (previous and not calendar):
+            if (service is not None and (service not in SERVICE_SCOPES or calendar or not previous)):
+                raise GoogleLinkError("Knyt først en Google-konto til Studio.")
+            if not client or (previous and not calendar and not service):
                 raise GoogleLinkError("Indstil OAuth-klienten, eller frakobl den nuværende konto først.")
             if owner in self.pending:
                 raise GoogleLinkError("Afslut eller annullér den ventende godkendelse først.")
             state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
             challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest()).rstrip(b"=").decode()
             self.pending[owner] = {"state": state, "verifier": verifier,
-                                   "calendar": calendar, "until": self.clock() + TTL}
+                                   "calendar": calendar, "service": service or "", "until": self.clock() + TTL}
             return AUTH_URL + "?" + urlencode({
                 "client_id": client["client_id"], "redirect_uri": client["redirect"],
-                "response_type": "code", "scope": SCOPE + (" " + CALENDAR_SCOPE if calendar else ""),
+                "response_type": "code",
+                "scope": SCOPE + (" " + CALENDAR_SCOPE if calendar else
+                                  " " + SERVICE_SCOPES[service] if service else ""),
                 "access_type": "offline", "prompt": "consent",
                 "state": state, "code_challenge": challenge, "code_challenge_method": "S256",
             })
 
-    async def _json(self, method, url, **kwargs):
+    async def _json(self, method, url, *, max_bytes=None, picture=False, **kwargs):
         try:
             async with self.session.request(method, url, allow_redirects=False,
                                             timeout=ClientTimeout(total=10), **kwargs) as result:
+                if method == "DELETE" and result.status in (200, 204):
+                    return {}
                 if result.status != 200:
                     if (result.status == 400 and method == "POST" and url == TOKEN_URL
                             and kwargs.get("data", {}).get("grant_type") == "refresh_token"):
@@ -203,7 +222,30 @@ class GoogleLink:
                         if isinstance(error, dict) and error.get("error") == "invalid_grant":
                             raise GoogleCalendarReconnectError()
                     raise GoogleLinkError("Google gennemførte ikke godkendelsen.")
-                data = await result.json()
+                if picture:
+                    mime = result.content_type
+                    if mime not in ("image/jpeg", "image/png", "image/webp"):
+                        raise GoogleLinkError("Google returnerede ikke et understøttet billede.")
+                    chunks = bytearray()
+                    async for chunk in result.content.iter_chunked(4096):
+                        if len(chunks) + len(chunk) > 160000:
+                            raise GoogleLinkError("Billedforhåndsvisningen er for stor.")
+                        chunks.extend(chunk)
+                    magic = (mime == "image/jpeg" and chunks.startswith(b"\xff\xd8\xff") or
+                             mime == "image/png" and chunks.startswith(b"\x89PNG\r\n\x1a\n") or
+                             mime == "image/webp" and chunks.startswith(b"RIFF") and chunks[8:12] == b"WEBP")
+                    if not magic:
+                        raise GoogleLinkError("Google returnerede ikke et gyldigt billede.")
+                    data = {"mime": mime, "image": base64.b64encode(chunks).decode("ascii")}
+                elif max_bytes is None:
+                    data = await result.json()
+                else:
+                    chunks = bytearray()
+                    async for chunk in result.content.iter_chunked(4096):
+                        if len(chunks) + len(chunk) > max_bytes:
+                            raise GoogleLinkError("Google-filen er for stor.")
+                        chunks.extend(chunk)
+                    data = json.loads(chunks.decode("utf-8"))
         except (ClientError, TimeoutError, ValueError) as err:
             raise GoogleLinkError("Google svarer ikke eller gav et ugyldigt svar.") from err
         if not isinstance(data, dict):
@@ -232,8 +274,10 @@ class GoogleLink:
             granted = token.get("scope")
             scopes = set(granted.split()) if isinstance(granted, str) else set()
             calendar = request["calendar"]
-            allowed = IDENTITY_SCOPES | ({CALENDAR_SCOPE} if calendar else set())
-            if not scopes or not scopes <= allowed or (calendar and CALENDAR_SCOPE not in scopes):
+            service = request.get("service", "")
+            required = CALENDAR_SCOPE if calendar else SERVICE_SCOPES.get(service)
+            allowed = IDENTITY_SCOPES | ({required} if required else set())
+            if not scopes or not scopes <= allowed or (required and required not in scopes):
                 return False
             identity = await self._json("GET", USERINFO_URL, headers=headers)
             email, subject = identity.get("email"), identity.get("sub")
@@ -242,14 +286,15 @@ class GoogleLink:
                     or not isinstance(subject, str) or not subject or len(subject) > 255):
                 return False
             previous = self._data[owner].get("account", {})
-            if previous and subject != previous.get("subject"):
+            if ((previous and subject != previous.get("subject")) or (service and not previous)
+                    or not await authorize(owner)):
                 return False
             refresh = token.get("refresh_token")
-            if calendar and not valid_token(refresh):
+            if required and not valid_token(refresh):
                 return False
             revocable = refresh if valid_token(refresh) else token["access_token"]
             self.pending[owner] = {"until": self.clock() + TTL, "calendar": calendar,
-                                   "upgrade": bool(previous), "account": {
+                                   "service": service, "upgrade": bool(previous), "account": {
                 "email": email, "subject": subject, "revocation_token": revocable,
                 "calendar_read": calendar,
             }}
@@ -258,11 +303,86 @@ class GoogleLink:
     async def confirm(self, owner):
         async with self.lock:
             self._expire()
-            account = self.pending.get(owner, {}).get("account")
+            staged = self.pending.get(owner, {})
+            account = staged.get("account")
             if not account:
                 raise GoogleLinkError("Der er ingen godkendt konto at bekræfte.")
-            await self._save(owner, {**self._data[owner], "account": account})
+            row = self._data[owner]
+            service = staged.get("service")
+            if service:
+                if account["subject"] != row.get("account", {}).get("subject"):
+                    raise GoogleLinkError("Tjenesten skal bruge samme Google-konto.")
+                grant = {"subject": account["subject"], "revocation_token": account["revocation_token"]}
+                await self._save(owner, {**row, "services": {**row.get("services", {}), service: grant}})
+            else:
+                await self._save(owner, {**row, "account": account})
             self.pending.pop(owner, None)
+
+    @staticmethod
+    def _service_grant(row, service):
+        grant = row.get("services", {}).get(service)
+        if (service in SERVICE_SCOPES and isinstance(grant, dict) and grant.get("subject")
+                and grant.get("subject") == row.get("account", {}).get("subject")
+                and valid_token(grant.get("revocation_token"))):
+            return grant
+        return None
+
+    def service_stamp(self, owner, service):
+        row = self._data.get(owner)
+        return row if row and self._service_grant(row, service) else None
+
+    async def disable_service(self, owner, service):
+        async with self.lock:
+            row = self._data.get(owner, {})
+            if service not in SERVICE_SCOPES or "client" not in row:
+                raise GoogleLinkError("Google-tjenesten er ikke tilgængelig.")
+            services = dict(row.get("services", {}))
+            services.pop(service, None)
+            await self._save(owner, {**row, "services": services})
+            if self.pending.get(owner, {}).get("service") == service:
+                self.pending.pop(owner, None)
+
+    async def use_service(self, owner, service, *, revalidate, action):
+        """One private operation, with the exact grant checked at each network boundary."""
+        row = self._data.get(owner, {})
+        grant = self._service_grant(row, service)
+        if grant is None:
+            raise GoogleLinkError("Godkend først den valgte Google-tjeneste.")
+        key = (owner, service)
+        if key in self.service_requests:
+            raise GoogleLinkError("Den valgte Google-tjeneste arbejder allerede.")
+        self.service_requests.add(key)
+        try:
+            async def check():
+                if self._data.get(owner) is not row or not await revalidate() or self._data.get(owner) is not row:
+                    raise GoogleLinkError("Adgangen blev ændret. Ingen data vises.")
+            await check()
+            client = row["client"]
+            token = await self._json("POST", TOKEN_URL, data={
+                "grant_type": "refresh_token", "refresh_token": grant["revocation_token"],
+                "client_id": client["client_id"], "client_secret": client["client_secret"],
+            })
+            await check()
+            scope = token.get("scope")
+            required = SERVICE_SCOPES[service]
+            if scope is not None and (not isinstance(scope, str) or required not in scope.split()
+                                      or not set(scope.split()) <= IDENTITY_SCOPES | {required}):
+                raise GoogleLinkError("Godkend den valgte Google-tjeneste igen.")
+            headers = bearer(token)
+
+            async def request(method, url, **kwargs):
+                await check()
+                reply = await self._json(method, url, headers={**headers, **kwargs.pop("headers", {})}, **kwargs)
+                await check()
+                return reply
+
+            result = await action(request)
+            await check()
+            return result
+        except GoogleCalendarReconnectError as exc:
+            raise GoogleLinkError("Godkend den valgte Google-tjeneste igen.") from exc
+        finally:
+            self.service_requests.discard(key)
 
     async def _calendar_headers(self, client, refresh):
         token = await self._json("POST", TOKEN_URL, data={
@@ -410,7 +530,13 @@ class GoogleLink:
                 cleared["display_revision"] = self._display_revision(row) + 1
             await self._save(owner, cleared)
             self.pending.pop(owner, None)
-            return await self._revoke(account)
+            # Provider revocation may remove every scope for one OAuth client. The
+            # explicit full disconnect is the only place where we do this.
+            revocables = {item["revocation_token"]: item
+                          for item in [account, *(row.get("services", {}).values())]
+                          if isinstance(item, dict) and valid_token(item.get("revocation_token"))}
+            results = await asyncio.gather(*(self._revoke(item) for item in revocables.values()))
+            return bool(results) and all(results)
 
     def close(self):
         self.pending.clear()

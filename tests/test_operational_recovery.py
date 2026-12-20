@@ -275,3 +275,124 @@ def test_registered_haswitch_service_controls_current_screen_and_is_removed(monk
             await services[DOMAIN, "switch_status"][0](call(b.admin.id, key))
         assert error.value.code == "not_found"
     asyncio.run(run())
+
+
+def test_dead_sockets_do_not_block_replacement_expiry_or_reload_of_healthy_peers():
+    class DeadSocket(Connection):
+        broken = False
+
+        def send_event(self, message_id, data):
+            if self.broken:
+                raise BrokenPipeError("simulated disconnect")
+            super().send_event(message_id, data)
+
+    async def run():
+        b = Bench()
+        b.wall = DeadSocket(b.owner)
+        b.editor = DeadSocket(b.admin)
+        r = b.remote()
+        b.watch(r, b.wall)
+        b.edit(r, {"boardTheme": "draft"})
+        b.wall.broken = b.editor.broken = True
+        replacement = DeadSocket(b.owner)
+        b.watch(r, replacement)
+        assert not b.wall.subscriptions and not b.editor.subscriptions
+        assert replacement.latest["live"] is None
+        b.editor.broken = False
+        b.edit(r, {"boardTheme": "draft"})
+        replacement.broken = b.editor.broken = True
+        r.watchers[DEVICE].seen -= 51
+        r.expire()
+        assert not r.edits and not replacement.subscriptions and not b.editor.subscriptions
+        b.wall.broken = False
+        b.watch(r, b.wall)
+        b.editor.broken = False
+        b.edit(r, {"boardTheme": "draft"})
+        peer = Connection(b.owner)
+        r.watch(peer, {"id": 1, "device": "2" * 32, "profile": "Day", "metrics": METRICS})
+        reply = asyncio.get_running_loop().create_future()
+        r.debug_requests["request"] = (DEVICE, b.wall, reply)
+        b.wall.broken = b.editor.broken = True
+        r.close()
+        assert reply.cancelled() and not r.debug_requests
+        assert not r.watchers and not r.edits and not r.control_requests
+        assert not peer.subscriptions and not b.wall.subscriptions and not b.editor.subscriptions
+        assert peer.latest["reload"] is True
+
+    asyncio.run(run())
+
+
+def test_virtual_day_of_restarts_edits_and_reconnections_then_snapshot_restore():
+    async def run():
+        b = Bench()
+        now = 100.0
+        b.ns["time"] = SimpleNamespace(monotonic=lambda: now)
+        r = b.remote()
+        b.watch(r, b.wall)
+        await r.save(b.editor, b.edit(r, {"boardTheme": "baseline"}))
+        baseline = deepcopy(b.disk.data)
+        expected = "baseline"
+        heartbeat = {"device": DEVICE, "profile": "Day", "metrics": METRICS}
+        for tick in range(1, 24 * 60 * 3 + 1):
+            now += 20
+            if tick % 180:
+                r.measure(b.wall, heartbeat)
+                r.expire()
+                continue
+            r.measure(b.wall, heartbeat)
+            r.begin(b.editor, {"id": tick + 10, "device": DEVICE})
+            msg = {"device": DEVICE, "token": b.editor.latest["token"],
+                   "layout": {"boardTheme": f"hour-{tick // 180}"}}
+            r.update(b.editor, msg)
+            assert b.wall.latest["live"] == msg["layout"]
+            hour = tick // 180
+            if hour % 4 == 0:
+                await r.save(b.editor, msg)
+                expected = msg["layout"]["boardTheme"]
+            elif hour % 4 == 1:
+                r.end(DEVICE)
+            elif hour % 4 == 2:
+                now += 51
+                r.expire()
+                assert not b.wall.subscriptions
+                b.watch(r, b.wall)
+            else:
+                r.close()
+                await b.disk.flush()
+                r = b.remote()
+                await r.load()
+                b.watch(r, b.wall)
+            assert not b.editor.subscriptions
+            assert not r.edits
+            assert b.wall.latest["saved"] == {"boardTheme": expected}
+            assert b.wall.latest["live"] is None
+            with pytest.raises(b.error, match="afsluttet"):
+                r.update(b.editor, msg)
+        assert now >= 24 * 60 * 60
+        r.close()
+        b.disk.data = baseline
+        restored = b.remote()
+        await restored.load()
+        b.watch(restored, b.wall)
+        assert b.wall.latest["saved"] == {"boardTheme": "baseline"}
+        assert b.wall.latest["live"] is None and not restored.edits
+
+    asyncio.run(run())
+
+
+def test_ha_can_delete_shared_connection_subscriptions_after_callbacks():
+    async def run():
+        b = Bench()
+        b.wall = b.editor
+        r = b.remote()
+        b.watch(r, b.wall)
+        r.begin(b.editor, {"id": 2, "device": DEVICE})
+        # HA ActiveConnection takes a snapshot, invokes each callback, then
+        # deletes the key itself, even when both roles use the same WebSocket.
+        for key, unsubscribe in list(b.wall.subscriptions.items()):
+            unsubscribe()
+            del b.wall.subscriptions[key]
+        await asyncio.sleep(0)
+        assert not r.watchers and not r.edits and not b.wall.subscriptions
+
+    asyncio.run(run())

@@ -2,6 +2,8 @@
 
 Tiny LiveBoard is a Home Assistant integration for a responsive wall display. The sidebar panel and optional Lovelace card use the same saved configuration and renderer. Studio is available to administrators from the unprofiled sidebar panel.
 
+[Private Google-tjenester](docs/google-services.md) · [Driftsprøve og tilbagevej](tests/operational-recovery.md)
+
 ## Installation og opdatering
 
 1. Tilføj dette repository i HACS som en brugerdefineret integration, og installér den ønskede version. Ved manuel installation kopieres hele `custom_components/tiny_liveboard` til Home Assistants `config/custom_components`.
@@ -13,7 +15,7 @@ HACS-konfigurationen angiver Home Assistant 2025.6 som minimum. FFmpeg skal vær
 
 ### Vis Tiny LiveBoard som kort i Lovelace
 
-Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.66`. Opret derefter et manuelt kort.
+Tilføj JavaScript-modulressourcen `/tiny_liveboard/display.js?v=0.1.77`. Opret derefter et manuelt kort.
 
 ```yaml
 type: custom:tiny-liveboard-card

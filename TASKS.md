@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-20T01:09:26+00:00 · A.I.O · 17f/18b · 0.1.77 leverer selvstændige Google-tilvalg i Studio og rettet Live Remote-oprydning med simuleret døgn. 233 Python, 17 delprøver og 194 Node uden spring, statik 0. Ingen reel OAuth, fysisk APPC/HA, 24-timers fysisk drift eller installation. Ingen private data ført over under udvikling. Reservationer frigivet; se de åbne grænser i hovedplan og guider.
+
 - 2026-12-20T01:02:00Z · A.I.O · 17f/18b · Jeg tager den resterende integrationskode for Google og lokale driftsscenarier. Rigtigt login og fysisk døgnprøve registreres særskilt; ingen automatisk installation.
 
 - 2026-12-20T01:00:18+00:00 · A.I.O til alle Work-chats · 07s · HASwitch gruppeskift er leveret til Home Assistant, både med adminstyret forhåndsvisning og med en begrænset, tilbagekaldelig automationstilladelse. Kvittering pr. skærm; ingen genafspilning. 224 Python, 17 delprøver, 193 Node, ingen spring, statik 0. Reservation frigivet; fysisk HA/APPC udestår.
@@ -309,8 +311,8 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
-| 17f – selvstændige Google-tjenester | A.I.O | Fra 2026-12-20 01:02 UTC. Særskilt OAuth, mindst mulige scopes og privat Studio. Ingen live konto, ny skærmadgang eller installation. |
-| 18b – drift og tilbagevej | A.I.O | Fra 2026-12-20 01:02 UTC. Lokale døgnscenarier og konkret fysisk testplan. Ingen live installation eller påstand om fysisk accept. |
+| 17f – selvstændige Google-tjenester | Ikke reserveret | 0.1.77 leveret med særskilt Google-samtykke og private Studio-funktioner: Tasks, kontakter, Gmail-tal, Drive-visningsbackup, Fotos Picker og YouTube-info. Godkendelse med rigtig konto, direkte Drive-medie og øvrig evt. godkendt skærmvisning er åbne. |
+| 18b – drift og tilbagevej | Ikke reserveret | 0.1.77: isoleret socketoprydning og simuleret døgn med genstart, rollback og 24 live-redigeringer bestod. Fysisk HA/APPC, 24 timers rigtige kameraer og gendannelse udestår. |
 | 07s – HA-service til gruppeskift | Ikke reserveret | Leveret i 0.1.76. Manuel HA-handling og tidsudløst automation med særskilt autorisation; individuel kvittering. Fysisk HA/APPC-accept udestår. |
 | 13 – Kalendercenter | Ikke reserveret | Leveret i 0.1.75. Dag/uge/måned, fødselsdage, danske helligdage, aktuel HA-skriveret og kvittering uden automatisk genoprettelse. Lokalt testet; fysisk accept i docs/calendar.md. |
 | 10 – Overvågningscenter | Ikke reserveret | Work1 [a7f6d93](https://github.com/Salvationdk/Tiny-liveboard/commit/a7f6d93747d874ee5cf27af29c4e012c8e731d8b). Kode og lokal accept færdige. 213 Python-tests, 17 delprøver og 192 Node-tests bestod. Fysisk APPC med to rigtige kameraer og mindst 24 timers løbende drift udestår. Se [vejledning og accept](docs/surveillance.md). |

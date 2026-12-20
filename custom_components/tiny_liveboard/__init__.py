@@ -27,7 +27,12 @@ from .rolling import REWIND_NAME, RollingArchive
 from .drive import DriveUploads
 from .google_calendar_display import CalendarDisplaySession, read_calendar_display
 from .google_link import CALLBACK_PATH as GOOGLE_CALLBACK_PATH
-from .google_link import GoogleCalendarReconnectError, GoogleLink, GoogleLinkError, callback_response
+from .google_link import (SERVICE_SCOPES as GOOGLE_SERVICE_SCOPES,
+                          GoogleCalendarReconnectError, GoogleLink, GoogleLinkError, callback_response)
+from .google_services import (
+    backup as google_drive_backup, preview as google_service_preview, read_backup as google_drive_read,
+    photos_cleanup, photos_finish, photos_start, youtube_lookup,
+)
 from .news import SOURCES, NewsEngine, settings
 from .migration import migrate_config, migrate_device_patch
 from .liveboards import ASSIGNMENTS as LIVEBOARD_ASSIGNMENTS
@@ -484,7 +489,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-076", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.76",
+        "name": "tiny-liveboard-panel-077", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.77",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -567,7 +572,13 @@ class GoogleLinkCallback(HomeAssistantView):
 @websocket_api.websocket_command({
     vol.Required("type"): "tiny_liveboard/google_link",
     vol.Required("action"): vol.In(("status", "configure", "begin", "begin_calendar", "calendar_preview",
-                                     "confirm", "cancel", "disconnect", "display_status", "display_configure")),
+                                     "confirm", "cancel", "disconnect", "display_status", "display_configure",
+                                     "begin_service", "disable_service", "service_preview", "drive_backup", "drive_read",
+                                     "photos_start", "photos_finish", "photos_cancel", "youtube_lookup")),
+    vol.Optional("service"): vol.In(tuple(GOOGLE_SERVICE_SCOPES)),
+    vol.Optional("video_id"): vol.Match(r"^[A-Za-z0-9_-]{11}\Z"),
+    vol.Optional("backup_id"): vol.Match(r"^[A-Za-z0-9_-]{1,128}\Z"),
+    vol.Optional("backup_profile"): vol.All(str, vol.Length(min=1, max=64)),
     vol.Optional("display_revision"): vol.All(int, vol.Range(min=0)),
     vol.Optional("display_enabled"): bool,
     vol.Optional("display_board"): vol.Match(r"^[0-9a-f]{32}\Z"),
@@ -587,6 +598,10 @@ async def google_link_command(hass, connection, msg):
     if action in ("display_status", "display_configure"):
         await google_calendar_display_command(hass, connection, service, msg)
         return
+    if action in ("begin_service", "disable_service", "service_preview", "drive_backup", "drive_read",
+                  "photos_start", "photos_finish", "photos_cancel", "youtube_lookup"):
+        await google_service_command(hass, connection, service, msg)
+        return
     result = {}
     try:
         if action == "configure":
@@ -601,11 +616,106 @@ async def google_link_command(hass, connection, msg):
             result["revoked"] = await service.cancel(owner)
         elif action == "disconnect":
             previous = service.calendar_display_settings(owner)
+            hass.data[DOMAIN].get("google_photo_sessions", {}).pop(owner, None)
             result["revoked"] = await service.disconnect(owner)
             notify_google_calendar_screen(hass.data[DOMAIN], owner, previous)
     except GoogleLinkError as error:
         code = "google_calendar_reconnect" if isinstance(error, GoogleCalendarReconnectError) else "google_link"
         connection.send_error(msg["id"], code, str(error))
+        return
+    connection.send_result(msg["id"], {**service.status(owner), **result})
+
+
+async def google_service_command(hass, connection, service, msg):
+    """Private administrator UI; no data or download on the panel channel."""
+    data = hass.data[DOMAIN]
+    owner = connection.user.id
+    action, name = msg["action"], msg.get("service")
+    kind = (name if action == "service_preview" else "photos" if action.startswith("photos_") else
+            "drive" if action.startswith("drive_") else "youtube" if action == "youtube_lookup" else None)
+    stamp = service.service_stamp(owner, kind) if kind else None
+    profile = msg.get("backup_profile", "")
+    saved_config = data["config"]
+
+    async def active():
+        user = await hass.auth.async_get_user(owner)
+        return bool(user and user.id == owner and user.is_admin and user.is_active
+                    and hass.data.get(DOMAIN) is data and not data.get("closing"))
+
+    if not await active():
+        connection.send_error(msg["id"], "unauthorized", "Kun den aktive ejer kan bruge Google-tjenester.")
+        return
+    result = {}
+    try:
+        if action == "begin_service":
+            if name not in GOOGLE_SERVICE_SCOPES:
+                raise GoogleLinkError("Vælg en Google-tjeneste.")
+            result["authorization_url"] = await service.begin(owner, service=name)
+        elif action == "disable_service":
+            if name == "photos":
+                data.get("google_photo_sessions", {}).pop(owner, None)
+            await service.disable_service(owner, name)
+        elif action == "service_preview":
+            result["service_result"] = await service.use_service(owner, name, revalidate=active,
+                action=lambda request: google_service_preview(request, name))
+        elif action == "drive_backup":
+            if not profile or profile not in saved_config.get("profiles", {}) or not allowed_profile(saved_config, connection.user, profile):
+                raise GoogleLinkError("Vælg først et navngivet, gemt LiveBoard.")
+            async def allowed():
+                return await active() and saved_config is data["config"]
+            result["service_result"] = await service.use_service(owner, "drive", revalidate=allowed,
+                action=lambda request: google_drive_backup(request, profile_config(saved_config, profile)))
+        elif action == "drive_read":
+            result["service_result"] = await service.use_service(owner, "drive", revalidate=active,
+                action=lambda request: google_drive_read(request, msg.get("backup_id")))
+        elif action == "youtube_lookup":
+            result["service_result"] = await service.use_service(owner, "youtube", revalidate=active,
+                action=lambda request: youtube_lookup(request, msg.get("video_id")))
+        elif action.startswith("photos_"):
+            sessions = data.setdefault("google_photo_sessions", {})
+            session = sessions.get(owner)
+            now = time.monotonic()
+            if session and session["expires"] <= now:
+                sessions.pop(owner, None)
+                session = None
+            if action == "photos_start":
+                if session:
+                    raise GoogleLinkError("Afslut eller luk dit nuværende fotovalg først.")
+                async def start(request):
+                    key, url = await photos_start(request)
+                    sessions[owner] = {"key": key, "expires": time.monotonic() + 600, "next": time.monotonic() + 5}
+                    return {"picker_url": url}
+                result["service_result"] = await service.use_service(owner, "photos", revalidate=active, action=start)
+            else:
+                if session is None:
+                    raise GoogleLinkError("Fotovalget er udløbet. Åbn et nyt valg.")
+                if action == "photos_finish" and now < session["next"]:
+                    raise GoogleLinkError("Vent lidt, og tjek dit fotovalg igen.")
+                async def finish(request):
+                    if action == "photos_cancel":
+                        await photos_cleanup(request, session["key"])
+                        sessions.pop(owner, None)
+                        return {"closed": True}
+                    session["next"] = time.monotonic() + 10
+                    selected = await photos_finish(request, session["key"])
+                    if selected["ready"]:
+                        # A failed cleanup must not resurrect the selection or persist it.
+                        sessions.pop(owner, None)
+                        try:
+                            await photos_cleanup(request, session["key"])
+                        except GoogleLinkError:
+                            selected["cleanup_unconfirmed"] = True
+                    else:
+                        session["next"] = time.monotonic() + selected["delay"]
+                    return selected
+                result["service_result"] = await service.use_service(owner, "photos", revalidate=active, action=finish)
+    except (ValueError, GoogleLinkError) as err:
+        connection.send_error(msg["id"], "google_service", str(err) if isinstance(err, GoogleLinkError)
+                              else "Google returnerede ikke et gyldigt resultat. Kontrollér valget før et nyt forsøg.")
+        return
+    if (not await active() or (kind and service.service_stamp(owner, kind) is not stamp)
+            or (action == "drive_backup" and saved_config is not data["config"])):
+        connection.send_error(msg["id"], "unauthorized", "Adgangen blev ændret. Ingen data vises.")
         return
     connection.send_result(msg["id"], {**service.status(owner), **result})
 

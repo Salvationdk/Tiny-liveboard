@@ -267,15 +267,28 @@ class RemoteStudio:
         return {"saved": saved, "live": live, "profile": profile,
                 "editing": bool(edit and edit.profile == profile)}
 
-    def publish(self, device, layouts_reset=False):
+    @staticmethod
+    def _notify_closed(subscription, data):
+        """A socket may already be gone while its subscription is being removed."""
+        try:
+            subscription.connection.send_event(subscription.message_id, data)
+        except (OSError, RuntimeError):
+            pass
+
+    def publish(self, device, layouts_reset=False, *, closing=False):
         watch = self.watchers.get(device)
-        if watch and self.allowed_profile(self.config(), watch.connection.user, watch.profile):
+        if not watch:
+            return
+        if self.allowed_profile(self.config(), watch.connection.user, watch.profile):
             state = self.snapshot(device, watch.profile)
             if layouts_reset:
                 state["layouts_reset"] = True
+        else:
+            state = {"saved": {}, "live": None, "profile": watch.profile, "editing": True}
+        if closing:
+            self._notify_closed(watch, state)
+        else:
             watch.connection.send_event(watch.message_id, state)
-        elif watch:
-            watch.connection.send_event(watch.message_id, {"saved": {}, "live": None, "profile": watch.profile, "editing": True})
 
     def watch(self, connection, msg):
         device, profile = msg["device"], msg["profile"]
@@ -283,13 +296,15 @@ class RemoteStudio:
         previous = self.watchers.get(device)
         if previous:
             self.end(device, "Forbindelsen til målskærmen blev erstattet.")
-            previous.connection.send_event(previous.message_id, {"saved": {}, "live": None, "superseded": True})
+            previous.connection.subscriptions.pop(previous.message_id, None)
+            self._notify_closed(previous, {"saved": {}, "live": None, "superseded": True})
         watch = self.watchers[device] = Watcher(connection, msg["id"], profile)
 
         def unsubscribe():
             if self.watchers.get(device) is watch:
                 del self.watchers[device]
-                self.end(device, "Forbindelsen til målskærmen blev afbrudt.")
+                self.end(device, "Forbindelsen til målskærmen blev afbrudt.",
+                         unsubscribing=connection)
 
         connection.subscriptions[msg["id"]] = unsubscribe
         connection.send_result(msg["id"])
@@ -692,13 +707,20 @@ class RemoteStudio:
             else:
                 self.publish(device)
 
-    def end(self, device, message="", *, notify=True, kind="closed"):
+    def end(self, device, message="", *, notify=True, kind="closed", unsubscribing=None):
         edit = self.edits.pop(device, None)
         if not edit:
             return
-        self.publish(device)
         if notify:
-            edit.connection.send_event(edit.message_id, {"type": kind, "message": message})
+            remove = edit.connection.subscriptions.pop
+            if edit.connection is unsubscribing:
+                # HA deletes entries after invoking callbacks during connection teardown.
+                asyncio.get_running_loop().call_soon(remove, edit.message_id, None)
+            else:
+                remove(edit.message_id, None)
+        self.publish(device, closing=True)
+        if notify:
+            self._notify_closed(edit, {"type": kind, "message": message})
 
     @callback
     def expire(self, now=None):
@@ -708,7 +730,7 @@ class RemoteStudio:
             if clock - watch.seen > 50:
                 watch.connection.subscriptions.pop(watch.message_id, None)
                 del self.watchers[device]
-                watch.connection.send_event(watch.message_id, {"reload": True})
+                self._notify_closed(watch, {"reload": True})
                 self.end(device, "Målskærmen svarer ikke.")
         for device, edit in list(self.edits.items()):
             if (edit.deadline <= clock
@@ -718,11 +740,12 @@ class RemoteStudio:
     def close(self):
         for _, _, reply in self.debug_requests.values():
             reply.cancel()
+        self.debug_requests.clear()
         for device in list(self.edits):
             self.end(device, "Tiny LiveBoard genindlæses.")
         for watch in self.watchers.values():
             watch.connection.subscriptions.pop(watch.message_id, None)
-            watch.connection.send_event(watch.message_id, {"saved": {}, "live": None, "reload": True})
+            self._notify_closed(watch, {"saved": {}, "live": None, "reload": True})
         self.watchers.clear()
         self.control_requests.clear()
 
