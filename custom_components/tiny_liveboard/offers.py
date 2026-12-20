@@ -128,21 +128,25 @@ def period(first, last):
 
 
 def current_offer(item, retailer, today):
+    if not isinstance(item, dict):
+        return False
     first, last = item.get("valid_from"), item.get("valid_until")
     if not all(isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) for value in (first, last)):
         return False
     if not (iso_day(first) and iso_day(last) and first <= today.isoformat() <= last):
         return False
     price, image = item.get("price"), item.get("image")
-    if type(price) not in (int, float) or not math.isfinite(price) or not 0 <= price <= 100000:
+    if type(price) not in (int, float) or not 0 < price <= 100000 or not math.isfinite(price):
         return False
     if not isinstance(item.get("name"), str) or not item["name"].strip() or not isinstance(image, str):
         return False
     try:
+        if len(image) > 2048 or any(char.isspace() for char in image):
+            return False
         url = urlsplit(image)
         hosts = (IMAGE_HOSTS[retailer],) if retailer in IMAGE_HOSTS else PREJ_IMAGE_HOSTS
         return (url.scheme == "https" and url.netloc in hosts
-                and url.path not in ("", "/"))
+                and url.path not in ("", "/") and not url.path.lower().endswith((".pdf", ".htm", ".html")))
     except ValueError:
         return False
 
@@ -192,7 +196,7 @@ def rema_metadata(source, rows, today):
         for index in read(product, "prices"):
             value = values[index] if type(index) is int and 0 <= index < len(values) else None
             if (not isinstance(value, dict) or read(value, "is_advertised") is not True
-                    or read(value, "price") != row["price"]):
+                    or type(read(value, "price")) not in (int, float) or read(value, "price") != row["price"]):
                 continue
             start, end = iso_day(read(value, "starting_at")), iso_day(read(value, "ending_at"))
             if start and end and start <= today <= end:
@@ -269,7 +273,12 @@ def parse_prej(retailer, data, today):
             if not isinstance(prices, list):
                 continue
             offer = next((price for price in prices if isinstance(price, dict)
-                          and price.get("chain_slug") == chain and price.get("is_offer") is True), {})
+                          and price.get("chain_slug") == chain and price.get("is_offer") is True
+                          and type(price.get("price")) is int and 0 < price["price"] <= 10_000_000
+                          and isinstance(price.get("offer_starts"), str) and isinstance(price.get("offer_ends"), str)
+                          and len(price["offer_starts"]) == len(price["offer_ends"]) == 10
+                          and iso_day(price["offer_starts"]) and iso_day(price["offer_ends"])
+                          and price["offer_starts"] <= today.isoformat() <= price["offer_ends"]), {})
         else:
             offer = product
         cents = offer.get("price")

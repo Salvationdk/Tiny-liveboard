@@ -19,7 +19,7 @@ DENMARK = ZoneInfo("Europe/Copenhagen")
 
 
 def finite(value):
-    return type(value) in (float, int) and math.isfinite(value)
+    return type(value) in (float, int) and abs(value) < 1e308 and math.isfinite(value)
 
 
 def longitude_zone(longitude):
@@ -29,25 +29,26 @@ def longitude_zone(longitude):
 
 
 def aggregate_spot(rows, now, zone):
+    now = now.astimezone(timezone.utc)
     hours, days, quarters = defaultdict(list), defaultdict(list), {}
-    for row in rows:
-        try:
-            if row["PriceArea"] != zone or not finite(row["DayAheadPriceDKK"]):
-                continue
-            stamp = datetime.fromisoformat(row["TimeUTC"])
-            stamp = stamp.replace(tzinfo=timezone.utc) if stamp.tzinfo is None else stamp.astimezone(timezone.utc)
-            amount = row["DayAheadPriceDKK"] / 1000
-        except (KeyError, ValueError, TypeError):
+    for row in rows if isinstance(rows, list) else ():
+        if not isinstance(row, dict) or row.get("PriceArea") != zone or not finite(row.get("DayAheadPriceDKK")):
             continue
-        day = stamp.astimezone(DENMARK).date().isoformat()
-        quarters[stamp] = amount
-        hours[stamp.replace(minute=0, second=0, microsecond=0)].append(amount)
+        try:
+            stamp = datetime.fromisoformat(row["TimeUTC"])
+            if "T" not in row["TimeUTC"] and " " not in row["TimeUTC"]:
+                continue
+            stamp = stamp.replace(tzinfo=timezone.utc) if stamp.tzinfo is None else stamp.astimezone(timezone.utc)
+            if stamp.minute % 15 or stamp.second or stamp.microsecond or not 1 < stamp.year < 9999:
+                continue
+        except (KeyError, ValueError, TypeError, OverflowError):
+            continue
+        quarters[stamp] = row["DayAheadPriceDKK"] / 1000
 
+    # Group by absolute hour first. Local 02:00 occurs twice in October.
     for stamp, amount in quarters.items():
         days[stamp.astimezone(DENMARK).date().isoformat()].append(amount)
-    hours.clear()
-    for stamp, amount in quarters.items():
-        hours[stamp.replace(minute=0, second=0, microsecond=0)].append(amount)
+        hours[stamp.replace(minute=0)].append(amount)
     current = now.replace(minute=now.minute // 15 * 15, second=0, microsecond=0)
     today = now.astimezone(DENMARK).date().isoformat()
     def avg(values):
@@ -66,13 +67,15 @@ def aggregate_spot(rows, now, zone):
 
 def closest_station(rows, latitude, longitude):
     candidates = []
-    for row in rows:
-        coordinates = row.get("coordinates") or {}
+    for row in rows if isinstance(rows, list) else ():
+        if not isinstance(row, dict) or not isinstance(row.get("coordinates"), dict) or not isinstance(row.get("prices"), list):
+            continue
+        coordinates = row["coordinates"]
         lat, lon = coordinates.get("latitude"), coordinates.get("longitude")
         if not (finite(lat) and finite(lon)):
             continue
         for price in row.get("prices") or []:
-            if "95" not in str(price.get("product_name", "")) or not finite(price.get("price")) or price["price"] <= 0:
+            if not isinstance(price, dict) or "95" not in str(price.get("product_name", "")) or not finite(price.get("price")) or price["price"] <= 0:
                 continue
             p1, p2 = math.radians(latitude), math.radians(lat)
             dx = math.radians(lon-longitude)
@@ -116,10 +119,10 @@ class WallPrices:
         async with self.lock:
             now = time.monotonic()
             value = self.cache.get(key)
-            if value and now-value[0] < (ttl if value[1] else 120):
+            if value and value[2] == params and now-value[0] < (ttl if value[1] else 120):
                 return value[1]
             result = await self.fetch(url, params)
-            self.cache[key] = (now,result)
+            self.cache[key] = (now, result, params)
             return result
 
     async def get(self, region):
@@ -136,8 +139,10 @@ class WallPrices:
                 "sort":"TimeUTC asc", "limit":"4000",
             }))
         result=await asyncio.gather(*tasks)
+        now = datetime.now(timezone.utc)
+        today = now.astimezone(DENMARK).date()
         station=closest_station(result[0].get("items",[]),lat,lon) if finite(lat) and finite(lon) else None
-        if station:
+        if station and station["id"]:
             async with self.lock:
                 try:
                     stored=await self.store.async_load() or {}

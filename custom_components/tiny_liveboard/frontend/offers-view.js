@@ -29,14 +29,15 @@ export function offerPeriod(item) {
     (first.getUTCFullYear()===last.getUTCFullYear()?dateText(first,"Europe/Copenhagen",{day:"numeric",month:"short"}):full(first))+" – "+full(last);
 }
 
-function activeOffer(item,today) {
-  if(typeof item?.name!=="string"||!item.name.trim()||typeof item.image!=="string"||
-    !["string","number"].includes(typeof item.price)||String(item.price).trim()===""||
-    n(item.price)===null||Number(item.price)<0||Number(item.price)>100000||
+export function activeOffer(item,today) {
+  if(typeof item?.name!=="string"||!item.name.trim()||item.name.length>240||
+    typeof item.image!=="string"||item.image.length>2048||/\s/.test(item.image)||
+    typeof item.price==="string"&&!/^\d+(?:\.\d{1,2})?$/.test(item.price.trim())||
+    n(item.price)===null||Number(item.price)<=0||Number(item.price)>100000||
     !offerPeriod(item)||item.valid_from>today||item.valid_until<today)return null;
   try{
     const url=new URL(item.image);
-    if(url.protocol!=="https:"||url.username||url.password||url.pathname==="/")return null;
+    if(url.protocol!=="https:"||url.username||url.password||url.pathname==="/"||/\.(?:pdf|html?)$/i.test(url.pathname))return null;
     return url.href;
   }catch{return null}
 }
@@ -53,8 +54,19 @@ export function shopContent(root,board,widget,expanded,openOffers) {
   const markets=Object.keys(STORES);
   const zone="Europe/Copenhagen";
   let loadedDay=dayKey(new Date(),zone);
+  const dialog=root.closest("dialog"),profile=board.newsProfileName();
+  if(expanded&&dialog?.classList.contains("wall-modal")){
+    dialog.style.setProperty("--wall-detail-height","100%");dialog.style.setProperty("--wall-detail-top","0px");
+  }
+  const live=()=>cards.isConnected&&board.newsProfileName()===profile;
+  let queued=false;
+  function repaint(){
+    if(queued)return;
+    queued=true;
+    requestAnimationFrame(()=>{queued=false;paint()});
+  }
   function paint() {
-    if(!root.isConnected)return;
+    if(!live())return;
     const today=dayKey(new Date(),zone);
     const available=new Map();
     const valid=items=>{
@@ -69,7 +81,7 @@ export function shopContent(root,board,widget,expanded,openOffers) {
     };
     for(const key of markets){
       const state=validState(board._hass,widget.offerSources?.[key]);
-      const supplied=valid(dataRows(state,["offers","items"]));
+      const supplied=valid(dataRows(state,["offers","items"]).slice(0,200));
       const rows=supplied.length?supplied:valid(results.get(key)||[]);
       if(rows.length)available.set(key,rows);
     }
@@ -103,40 +115,58 @@ export function shopContent(root,board,widget,expanded,openOffers) {
       const brand=el("div","","wall-offer-brand");brand.append(shopLogo(key),el("span",STORES[key]));product.append(brand);
       product.append(el("strong",item.name));
       if(expanded&&typeof item.description==="string")product.append(el("small",item.description.slice(0,160),"wall-muted"));
-      if(expanded&&typeof item.note==="string")product.append(el("small",item.note.slice(0,160),"wall-muted"));
+      if(typeof item.note==="string"&&item.note.trim())product.append(el("small",item.note.slice(0,160),"wall-muted"));
       product.append(el("small","Gælder "+offerPeriod(item),"wall-offer-dates"));
       const visual=el("img","","wall-product-image");
-      visual.alt="";visual.loading="lazy";visual.referrerPolicy="no-referrer";
-      visual.onerror=()=>{if(row.isConnected){failedImages.add(image);paint()}};
+      // Keep the entire offer out of view until a real picture has loaded.
+      row.style.display="none";
+      visual.alt=item.name;visual.referrerPolicy="no-referrer";
+      visual.onerror=()=>{
+        if(row.isConnected&&live()){failedImages.add(image);row.remove();repaint()}
+      };
+      visual.onload=()=>{
+        if(!row.isConnected||!live())return;
+        if(!visual.naturalWidth||!visual.naturalHeight){visual.onerror();return}
+        if(dayKey(new Date(),zone)!==today){repaint();return}
+        row.style.removeProperty("display");message.hidden=true;
+      };
       visual.src=image;
       row.append(product,el("b",money(item.price)+" kr."),visual);
       cards.append(row);
     }
     if(expanded&&matching.length>limit)cards.append(button("Vis flere tilbud ("+(matching.length-limit)+")",()=>{limit+=48;paint()}));
-    message.hidden=!!matching.length;
-    message.textContent=pending.size?"Henter tilbud…":query&&available.size?"Ingen varer matcher søgningen.":
+    message.hidden=false;
+    message.textContent=matching.length?"Henter produktbilleder…":pending.size?"Henter tilbud…":query&&available.size?"Ingen varer matcher søgningen.":
       "Ingen gyldige tilbud med billede lige nu.";
     const issues=[...new Set(statuses.values())];
     sourceStatus.hidden=!issues.length;
     sourceStatus.textContent=issues.map(status=>({
+      unavailable:"En tilbudskilde er utilgængelig.",
       prej_auth:"Prej-nøglen blev afvist. Kontrollér nøglen i integrationens indstillinger.",
       prej_quota:"Prej har nået sin forespørgselsgrænse. Der prøves automatisk igen.",
       prej_unavailable:"Nogle tilbud fra Prej er midlertidigt utilgængelige."
-    })[status]).join(" ");
+    })[status]||"En tilbudskilde er utilgængelig.").join(" ");
   }
   async function load(key) {
     if(pending.has(key))return;
     pending.add(key);
-    const profile=board.newsProfileName(),cacheKey=JSON.stringify([profile,key,loadedDay]);
-    const request=cachedRequest(board,"wallOffers",cacheKey,()=>board._hass.callWS({type:"tiny_liveboard/offers",retailer:key,profile}),{limit:24,fallback:{items:[],status:"unavailable"},valid:v=>Array.isArray(v?.items)&&!v.status});
+    const cacheKey=JSON.stringify([profile,key,loadedDay]);
+    const request=cachedRequest(board,"wallOffers",cacheKey,async()=>{
+      let timer;
+      try{
+        return await Promise.race([board._hass.callWS({type:"tiny_liveboard/offers",retailer:key,profile}),
+          new Promise(resolve=>{timer=setTimeout(()=>resolve({unavailable:true}),55000)})]);
+      }finally{clearTimeout(timer)}
+    },{limit:24,fallback:{items:[],status:"unavailable"},valid:v=>Array.isArray(v?.items)&&!v.status&&!v.unavailable});
     const result=await request;
     pending.delete(key);
-    if(!root.isConnected)return;
+    if(!live())return;
     if(cacheKey!==JSON.stringify([board.newsProfileName(),key,loadedDay])){void load(key);return}
     results.set(key,Array.isArray(result?.items)?result.items:[]);
-    if(result?.status)statuses.set(key,result.status);
+    if(result?.unavailable||!Array.isArray(result?.items))statuses.set(key,"unavailable");
+    else if(result?.status)statuses.set(key,result.status);
     else statuses.delete(key);
-    paint();
+    repaint();
   }
   function select(key) {selection=key;category="";paint()}
   if(expanded){
@@ -150,26 +180,37 @@ export function shopContent(root,board,widget,expanded,openOffers) {
     main.append(filters,cards,message,sourceStatus);
     root.append(search,sort,tabs,main);
   }else{
-    root.append(cards,message);
+    root.append(cards,message,sourceStatus);
     if(!board.previewMode)root.append(button("Se alle tilbud",()=>openOffers?.()));
   }
   for(const key of markets)void load(key);
   // A card can be constructed before being attached to the dashboard.
   queueMicrotask(paint);
-  if(expanded||!board.previewMode){
-    let updated=Date.now();
-    const timer=setInterval(()=>{
-      if(!root.isConnected){clearInterval(timer);return}
-      if(document.hidden)return;
-      const now=Date.now(),today=dayKey(new Date(now),zone);
-      if(loadedDay!==today||now-updated>=300000){
-        loadedDay=today;updated=now;
-        failedImages.clear();
-        for(const key of markets)void load(key);
-        paint();
-      }
-    },15000);
-    root.closest("dialog")?.addEventListener("close",()=>clearInterval(timer),{once:true});
-  }
+  let updated=Date.now();
+  const sources=()=>Object.values(widget.offerSources||{}).map(id=>board._hass.states[id]);
+  let previous=sources();
+  const update=()=>{
+    if(!live()){cleanup();cards.replaceChildren();tabs.replaceChildren();filters.replaceChildren();return}
+    if(document.hidden)return;
+    const now=Date.now(),today=dayKey(new Date(now),zone),current=sources();
+    const changed=current.some((state,index)=>previous[index]!==state);
+    previous=current;
+    if(loadedDay!==today||now-updated>=300000){
+      if(loadedDay!==today){results.clear();statuses.clear()}
+      loadedDay=today;updated=now;
+      failedImages.clear();
+      for(const key of markets)void load(key);
+      paint();
+    }else if(changed)paint();
+  };
+  const timer=setInterval(update,5000);
+  // Danish midnight always falls on a UTC hour, including on DST change days.
+  let boundary;
+  const hour=()=>{
+    boundary=setTimeout(()=>{if(live())hour();update()},3600000-Date.now()%3600000);
+  };
+  hour();
+  const cleanup=()=>{clearInterval(timer);clearTimeout(boundary);document.removeEventListener("visibilitychange",update)};
+  document.addEventListener("visibilitychange",update);
+  dialog?.addEventListener("close",cleanup,{once:true});
 }
-
