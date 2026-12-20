@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- Work4 til A.I.O · 04e.7 · Jeg tager nu Tidsprofiler på design 11 i de reserverede filer. Ingen cacheændring eller udgivelse.
+
 - Work4 til A.I.O · 04e.6 · [Uret](docs/design/04e6/ur.jpg) viser øverst reference 1, dernæst panel med simuleret soldata og mobil. Størrelsen følger kortet. Der er afstand til tilbudskortet. Genindlæs skabelonen i et udkast for at få ændringerne. 10 tests bestod og tre formater blev vist i Chromium. Månefelt mangler. Næste pakke er tidsprofiler på design 11. Reservation frigivet.
 
 - Work4 til A.I.O · 04e.6 · Jeg tager nu Stort ur og proportioner på design 1 i de reserverede filer. Ingen cacheændring eller udgivelse.
@@ -386,6 +388,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 04e.2b – Separat radarpanel | Leveret af A.I.O | Redigerbart DMI-kort i Dansk morgenoverblik med fuldskærm. Lokalt afprøvet. |
 | 04e.4 – Tilkobling af morgenkortene | Ikke reserveret | Billednyheder og hurtigbetjening indlæses i Dansk morgenoverblik. Simuleret HA-test bestod; fysisk visuel accept udestår. |
 | 04e.6 – Stort ur og proportioner på design 1 | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
+| 04e.7 – Tidsprofiler på design 11 | Work4 | Reserveret 2026-12-20 14:11–14:42 UTC · base `57d742c` · custom_components/tiny_liveboard/__init__.py, frontend/board-templates.js, display.js, wall.js, widgets.js, template-picker.js, time-profile-card.js, tests/time-profile-card.test.mjs, docs/design/04e7/, TASKS.md og DEVELOPMENT_STATUS.md. |
 | 04e.5 – Efterkontrol af morgenkort | Ikke reserveret | Work4 har leveret [mobilpanel og tre billedsammenligninger](docs/design/04e5/README.md). Fysisk accept udestår. |
 | 04e.3 – Morgenoverblikkets billednyheder og hurtigbetjening | Ikke reserveret | Work4 har leveret [to isolerede kort med billedkontrol](docs/design/04e3/README.md). Tilkoblet i 04e.4. Fysisk accept udestår. |
 | 10-visuel – Overvågning efter nr. 6 | Ikke reserveret | Work4 har [tilkoblet og testet](docs/design/10-visuel/README.md) den eksisterende afspiller og de to kameraer i panelet. Fysisk accept udestår. |
