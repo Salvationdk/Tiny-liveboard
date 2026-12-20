@@ -1,5 +1,11 @@
 # Udviklingsstatus
 
+## 0.1.76 · 07s: gruppeskift som HA-automatisering
+
+HA-administratoren kan se og forhåndskontrollere gruppen, sende det præcise udvalg og aflæse separate skærmkvitteringer. En tids- eller hændelsesudløst automation har kun adgang via en udtrykkelig, tilbagekaldelig nøgle begrænset til ét LiveBoard og én grupperevision. Kun et fingeraftryk opbevares privat. Gruppeændring eller manglende aktiv administratoradgang stopper nye kørsler. Offline, redigerende og utilgængelige skærme springes over; intet genafspilles. Studio og Live Remote er uændret.
+
+224 Python-tests, 17 delprøver og 193 Node-tests inkl. Chromium 138 med simuleret HA, ingen spring, statik 0. Se [opsætning og fysisk prøve](docs/group-automation.md). Ingen HA-installation, fysisk APPC-prøve, Actions eller HACS-release.
+
 ## 0.1.75 · 13 Kalendercenter og cacheløft efter 10
 
 Den almindelige HA-kalender virker uden Google. Navigation følger dag, fire dage, uge eller måned. Fødselsdage, danske helligdage, haltende kilder og heldagsgrænser er kontrolleret. Ved sommertid afvises et ikke-eksisterende klokkeslæt; ved vintertid afvises gentagne, tvetydige klokkeslæt.

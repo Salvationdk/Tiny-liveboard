@@ -1,6 +1,6 @@
-import {groupDispatchStudio} from "./control-group-switch.js?v=0.1.75";
-import {controlGroupEditor} from "./control-group-editor.js?v=0.1.75";
-import {createControlActions, switchBlock, controlStatusText} from "./control-center-actions.js?v=0.1.75";
+import {groupDispatchStudio} from "./control-group-switch.js?v=0.1.76";
+import {controlGroupEditor} from "./control-group-editor.js?v=0.1.76";
+import {createControlActions, switchBlock, controlStatusText} from "./control-center-actions.js?v=0.1.76";
 
 const reasons = new Map([
   ["offline", "Skærmen er offline."],

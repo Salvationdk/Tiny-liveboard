@@ -46,6 +46,7 @@ from .remote import RemoteStudio, register_commands, without_layout
 from .rotations import filtered_plans, validate_plan
 from .event_rules import filter_rules, replace_visible_rules
 from .haswitch import register_services, unregister_services
+from .group_automation import GroupAutomation
 
 DOMAIN = "tiny_liveboard"
 _LOGGER = logging.getLogger(__name__)
@@ -409,6 +410,13 @@ async def async_setup_entry(hass, entry):
     await data["remote"].load(
         lambda profile, patch: migrate_device_patch(patch, profile_config(legacy_config, profile))
     )
+    grants = GroupAutomation(Store(hass, 1, DOMAIN + ".group_automation", private=True, atomic_writes=True))
+    try:
+        await grants.load()
+    except (OSError, ValueError, TypeError):
+        _LOGGER.warning("Tiny LiveBoard group automation storage unavailable")
+    else:
+        data["group_automation"] = grants
     if config != legacy_config:
         await store.async_save(config)
     if "weather" in entry.data:
@@ -476,7 +484,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-075", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.75",
+        "name": "tiny-liveboard-panel-076", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.76",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(

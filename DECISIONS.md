@@ -57,3 +57,5 @@
 - **Google 17e er et aktivt valg og ikke del af almindelig kalendersynkronisering.** Ingen aftaletitler uden for privat Studio-preview. Panelindhold er kortlivet, optaget-tider fjernes når betingelserne skifter, og et afkortet eller utilgængeligt svar er ikke ledigt. Ingen ændring af skærmens rolle, Google-scope eller layouts.
 
 - **Kalender 13 bruger Home Assistants aktuelle adgang.** Tvetydige lokale tider ved vintertid afvises frem for at vælge forkert instans. Oprettelse bruger et forsøgskendetegn pr. bruger og kalender; kvitteringsopslag kan aldrig oprette noget nyt. Der beholdes kun et kortlivet fingeraftryk og en status, ikke aftalens tekst.
+
+- **07s: En HA-automation uden bruger-ID har ingen generelle administratorrettigheder.** Kun en aktiv administrator kan oprette en tilbagekaldelig nøgle til én bestemt grupperevision og ét bestemt board. Nøglen må ikke udvide valg i kaldet; den oprindelige ejers rolle og målskærmenes rettigheder genkontrolleres. Gem kun nøglens fingeraftryk privat. En almindelig eller anonym handling uden den snævre tilladelse får fortsat intet skift.

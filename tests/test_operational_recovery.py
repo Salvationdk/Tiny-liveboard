@@ -270,7 +270,7 @@ def test_registered_haswitch_service_controls_current_screen_and_is_removed(monk
         await b.disk.flush()
         await new.load()
         switch.register_services(hass, DOMAIN, {"remote": new})
-        assert set(services) == {(DOMAIN, "switch_board"), (DOMAIN, "switch_status")}
+        assert set(services) == {(DOMAIN, name) for name in ("switch_board", "switch_status", *switch._GROUP_SERVICES)}
         with pytest.raises(b.error) as error:
             await services[DOMAIN, "switch_status"][0](call(b.admin.id, key))
         assert error.value.code == "not_found"

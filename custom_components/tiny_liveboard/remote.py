@@ -425,8 +425,46 @@ class RemoteStudio:
             raise RemoteError("offline", "Skærmen kunne ikke modtage fjernskiftet.") from err
         return {"status": "requested", "device": device, "request_id": request_id}
 
-    async def control_group_switch(self, user, msg):
+    async def control_group_plan(self, user, group_id, board_id):
+        """Read a fresh group preview without dispatching or saving anything."""
         async with self.group_lock, self.config_lock:
+            if not (user.is_admin is True and getattr(user, "is_active", False) is True):
+                raise RemoteError("unauthorized", "Kun en aktiv administrator kan skifte skærmgrupper.")
+            group = self.groups.get(group_id)
+            if group is None:
+                raise RemoteError("not_found", "Skærmgruppen blev ikke fundet.")
+            config = self.config()
+            profile = next((name for name, value in config.get("_liveboard_ids", {}).items()
+                            if name and value == board_id), "")
+            if not profile:
+                raise RemoteError("not_found", "LiveBoardet blev ikke fundet.")
+            expected, rows = {}, []
+            for device in group["members"]:
+                watch = self.watchers.get(device)
+                record = self.devices.get(device)
+                if record is None or watch is None or time.monotonic() - watch.seen > 50:
+                    reason = "offline"
+                elif (record.get("owner") != watch.connection.user.id
+                      or getattr(watch.connection.user, "is_active", False) is not True
+                      or not self.allowed_profile(config, watch.connection.user, profile)):
+                    reason = "unauthorized"
+                elif device in self.edits:
+                    reason = "busy"
+                else:
+                    reason = ""
+                    expected[device] = watch.profile
+                rows.append({"device": device, "status": "blocked", "reason": reason}
+                            if reason else {"device": device, "status": "ready"})
+            return {"group_id": group_id, "board_id": board_id, "revision": self.group_revision,
+                    "expected_profiles": expected, "results": rows}
+
+    async def control_group_switch(self, user, msg, *, resolve_user=None):
+        async with self.group_lock, self.config_lock:
+            if resolve_user is not None:
+                requested_by = user.id
+                user = await resolve_user(requested_by)
+                if user is None or user.id != requested_by:
+                    raise RemoteError("unauthorized", "Kun en aktiv administrator kan skifte skærmgrupper.")
             if not (user.is_admin is True and getattr(user, "is_active", False) is True):
                 raise RemoteError("unauthorized", "Kun en aktiv administrator kan skifte skærmgrupper.")
             revision, key, board = msg["revision"], msg["group_id"], msg["board_id"]
@@ -442,8 +480,24 @@ class RemoteStudio:
                            for device, profile in expected.items())):
                 raise RemoteError("invalid_group", "Skærmvalget svarer ikke til den viste gruppe.")
             ids = self.config().get("_liveboard_ids", {})
-            if not isinstance(board, str) or not board or not any(name and value == board for name, value in ids.items()):
+            profile = next((name for name, value in ids.items() if name and value == board), "")
+            if not isinstance(board, str) or not board or not profile:
                 raise RemoteError("not_found", "LiveBoardet blev ikke fundet.")
+            verified = {}
+            if resolve_user is not None:
+                # A connected socket can outlive a permission change. Check the live
+                # HA account, then require the exact same watcher during dispatch.
+                for device in expected:
+                    watch = self.watchers.get(device)
+                    if watch is not None:
+                        target = await resolve_user(watch.connection.user.id)
+                        if (target is not None and target.id == watch.connection.user.id
+                                and target.is_active is True and self.allowed_profile(self.config(), target, profile)):
+                            verified[device] = watch
+                current = await resolve_user(user.id)
+                if current is None or current.id != user.id or not (current.is_admin and current.is_active):
+                    raise RemoteError("unauthorized", "Kun en aktiv administrator kan skifte skærmgrupper.")
+                user = current
             results = []
             for device in members:
                 if device not in expected:
@@ -451,6 +505,10 @@ class RemoteStudio:
                     continue
                 try:
                     watch = self.watchers.get(device)
+                    if (watch is not None and resolve_user is not None and verified.get(device) is not watch):
+                        raise RemoteError("unauthorized", "Målskærmens adgang er ændret.")
+                    if watch is not None and time.monotonic() - watch.seen > 50:
+                        raise RemoteError("offline", "Skærmen svarer ikke.")
                     if watch and (self.devices.get(device, {}).get("owner") != watch.connection.user.id
                                   or getattr(watch.connection.user, "is_active", False) is not True):
                         raise RemoteError("unauthorized", "Målskærmens adgang er ændret.")

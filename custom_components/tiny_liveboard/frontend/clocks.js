@@ -68,7 +68,7 @@ export function refreshNewsClock(box,widget,hass){
     if(!board||!tile||board.previewMode||board.studioRequested||box.busy)return;
     box.busy=true;
     try{
-      const {openWallView}=await import("./wall.js?v=0.1.75");
+      const {openWallView}=await import("./wall.js?v=0.1.76");
       if(box.isConnected&&board.mode==="normal"&&!tile.hidden)
         openWallView(board,"news",widget,tile.newsRenderedItems||[]);
     }catch{box.title="Nyhedscenteret kunne ikke åbnes. Prøv igen."}

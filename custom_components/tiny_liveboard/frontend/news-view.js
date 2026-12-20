@@ -1,6 +1,6 @@
-import {newsClockEditor} from "./clocks.js?v=0.1.75";
-import {mountCommunication} from "./news-communication.js?v=0.1.75";
-import {el,button,dateText,timeText} from "./wall-utils.js?v=0.1.75";
+import {newsClockEditor} from "./clocks.js?v=0.1.76";
+import {mountCommunication} from "./news-communication.js?v=0.1.76";
+import {el,button,dateText,timeText} from "./wall-utils.js?v=0.1.76";
 function mobileQR(label,text,description) {
   const group=el("div","","wall-qr");
   const result=el("div"),show=button(label,async()=>{
@@ -9,7 +9,7 @@ function mobileQR(label,text,description) {
     try{
       const value=text();
       if(!value)return;
-      const {renderQR}=await import("./qr.js?v=0.1.75");
+      const {renderQR}=await import("./qr.js?v=0.1.76");
       if(group.isConnected)result.append(renderQR(value,description),el("small",description));
     }catch(error){result.append(el("small",error instanceof RangeError?error.message:"QR-koden kunne ikke vises."))}
     finally{show.disabled=false}

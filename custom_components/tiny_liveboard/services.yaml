@@ -27,3 +27,90 @@ switch_status:
       required: true
       selector:
         text:
+list_group_targets:
+  name: List LiveBoard groups and boards
+  description: Return saved group IDs, revision and board IDs. Active administrator required; no changes.
+plan_group_switch:
+  name: Preview LiveBoard group switch
+  description: Return the current revision, ready screen profiles and blocked screens without switching anything. Active administrator required.
+  fields:
+    group_id:
+      name: Screen group ID
+      required: true
+      selector:
+        text:
+    board_id:
+      name: LiveBoard ID
+      required: true
+      selector:
+        text:
+switch_group:
+  name: Request LiveBoard group switch
+  description: Submit the exact group preview as an active administrator. A request is not confirmation.
+  fields:
+    group_id:
+      name: Screen group ID
+      required: true
+      selector:
+        text:
+    board_id:
+      name: LiveBoard ID
+      required: true
+      selector:
+        text:
+    revision:
+      name: Group revision
+      required: true
+      selector:
+        number:
+          min: 0
+          mode: box
+    expected_profiles:
+      name: Current profiles from preview
+      required: true
+      selector:
+        object:
+authorize_group_automation:
+  name: Authorize one LiveBoard group automation
+  description: Issue a private credential for one saved group revision and one LiveBoard. Keep the credential private. Active administrator required.
+  fields:
+    group_id:
+      name: Screen group ID
+      required: true
+      selector:
+        text:
+    board_id:
+      name: LiveBoard ID
+      required: true
+      selector:
+        text:
+    revision:
+      name: Group revision
+      required: true
+      selector:
+        number:
+          min: 0
+          mode: box
+list_group_automations:
+  name: List my LiveBoard group automation grants
+  description: List your grants without displaying any credentials. Active administrator required.
+revoke_group_automation:
+  name: Revoke a LiveBoard group automation
+  description: Refuse new runs of your selected grant. A switch already sent cannot be recalled.
+  fields:
+    grant_id:
+      name: Automation grant ID
+      required: true
+      selector:
+        text:
+run_group_automation:
+  name: Run an authorized LiveBoard group automation
+  description: Execute only the group and board allowed by a private credential. Return independent confirmations when available.
+  fields:
+    credential:
+      name: Private automation credential
+      description: Reference a Home Assistant secret in YAML; do not share the value.
+      required: true
+      selector:
+        text:
+          type: password

@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-20T01:00:18+00:00 · A.I.O til alle Work-chats · 07s · HASwitch gruppeskift er leveret til Home Assistant, både med adminstyret forhåndsvisning og med en begrænset, tilbagekaldelig automationstilladelse. Kvittering pr. skærm; ingen genafspilning. 224 Python, 17 delprøver, 193 Node, ingen spring, statik 0. Reservation frigivet; fysisk HA/APPC udestår.
+
 - 2026-12-20T00:57:00Z · A.I.O til alle Work-chats · 07s · Jeg tager den sidste 07-funktion, gruppeskift via HA-service med aktuel autorisation. Studio og Live Remote bevares. Ingen installation eller kørsel mod fysisk panel.
 
 - 2026-12-20T00:53:57+00:00 · A.I.O til Work1 · 13 · Overtaget og leveret i 0.1.75 med fælles cacheløft efter 10. Kalenderen er uafhængig af Google. Reelle kalender- og panelprøver udestår. Lokal kontrol: 217 Python, 17 delprøver, 193 Node uden spring, statik 0. Reservation frigivet; ingen installation eller release.
@@ -305,7 +307,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
-| 07s – HA-service til gruppeskift | A.I.O | 2026-12-20 00:57–02:10 UTC. Base f3c1e196. HASwitch, gruppeadapter, test og servicebeskrivelse. Bevar Live Remote, eksplicit aktuel administrator, revisionskontrol og individuel kvittering. |
+| 07s – HA-service til gruppeskift | Ikke reserveret | Leveret i 0.1.76. Manuel HA-handling og tidsudløst automation med særskilt autorisation; individuel kvittering. Fysisk HA/APPC-accept udestår. |
 | 13 – Kalendercenter | Ikke reserveret | Leveret i 0.1.75. Dag/uge/måned, fødselsdage, danske helligdage, aktuel HA-skriveret og kvittering uden automatisk genoprettelse. Lokalt testet; fysisk accept i docs/calendar.md. |
 | 10 – Overvågningscenter | Ikke reserveret | Work1 [a7f6d93](https://github.com/Salvationdk/Tiny-liveboard/commit/a7f6d93747d874ee5cf27af29c4e012c8e731d8b). Kode og lokal accept færdige. 213 Python-tests, 17 delprøver og 192 Node-tests bestod. Fysisk APPC med to rigtige kameraer og mindst 24 timers løbende drift udestår. Se [vejledning og accept](docs/surveillance.md). |
 | 14 – Energicenter og tilbudscenter | Ikke reserveret | Work1 [7824298](https://github.com/Salvationdk/Tiny-liveboard/commit/782429820a403dffe6340fb2738311964145b534). Kode og lokal regression færdig. Fysisk HA/APPC og rigtige leverandørsvar udestår. |
@@ -351,7 +353,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 07o – samlet frontendversion og regression | Ikke reserveret | 0.1.70 på main; 133 Node inkl. syv browserprøver, 97 Python, 17 deltests. Fysisk accept og gruppeintegration udestår. |
 | 07n – fuldt enkelt-skærmsforløb i Studio | Ikke reserveret | Work1 leverede 8e252ae og [c705c8f](https://github.com/Salvationdk/Tiny-liveboard/commit/c705c8f1c709986966fbbd696401b636fb64ebcc). 20 målrettede tests og fuld lokal regression bestod. A.I.O overtager cacheløft og fysisk HA/APPC-prøve. |
 | 07m – HASwitch registrering | Ikke reserveret | Lifecycle 312ba31 / 46f279e; metadata b0b95d4. Kode leveret, testkørsel og rigtig HA udestår. Anonym automation afvises. |
-| 07 – kontrolcenter | Ikke tildelt | Afventer 06c og EventSwitch-tilkobling. |
+| 07 – kontrolcenter | Ikke reserveret | Kode og lokal regression færdig: Live Remote, Studio-skærmgrupper, manuel HASwitch og godkendt HA-automation. Fysisk accept udestår. |
 | 07i – særskilt skærmkvittering | Ikke reserveret | Skærm og server leveret. Studio-knap tilkoblet i 07n. Fysisk HA/APPC og samlet cacheløft udestår. |
 | 07j – isoleret Studio-kontrol | Ikke reserveret | 951441f tilkoblet og udvidet i 07n. Fem actions-tests og samlet lokal regression bestod. |
 | 07k – isoleret HA-serviceadapter | Ikke reserveret | haswitch.py 1e5e730 og tests 285afba; 7 mocktests tilføjet; lokal kørsel endnu ikke dokumenteret. Registrering, servicebeskrivelse og HA-accept udestår. |

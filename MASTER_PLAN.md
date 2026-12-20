@@ -68,3 +68,5 @@ Status 17d: den valgte registrerede skærms eksisterende HA-forbindelse kan hent
 Status 17e (0.1.74): Studio kan til- og fravælge optaget-tider for ét LiveBoard og én registreret skærm. Standard er fra. Det almindelige kalenderkort viser kun perioder på netop den valgte ejers aktive skærm, uden titler. Rigtig OAuth- og paneltest samt øvrige Google-tjenester udestår. Fælles browsercache er hævet efter 09, 11, 12 og 14.
 
 Status 10/13 (0.1.75): overvågningscenteret er indlemmet i fælles cacheløft. Almindelig HA-kalender har dag/uge/måned, danske helligdage og fødselsdage, ny prøvning af skriveadgang og kvittering uden genoprettelse ved manglende svar. UI og server er lokalt testet uden Google. Rigtig HA, WebView 96, delt kalender og fysisk kamera-/døgnaccept udestår.
+
+Status 07s (0.1.76): Gruppeskift kan også køres som almindelig HA-handling og som hjemmeautomatisering med en separat, tilbagekaldelig tilladelse til præcis én grupperevision og ét LiveBoard. Afprøvet lokalt med uafhængig skærmkvittering; fysisk HA/APPC-accept udestår.
