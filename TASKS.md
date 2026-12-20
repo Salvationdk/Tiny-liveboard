@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · **18c.1 reserveret.** Første selvtest: telefon starter en læseprøve mod registreret målskærm, serveren beholder et begrænset og privat resultat, og telefonen kan hente én rapport. Omfatter Remote Studio-kommandoregistrering, diagnostik-UI og lokale prøver. Ingen profilskift, Actions eller release.
+
 - A.I.O · **04e.36 leveret og frigivet.** Alle 11 referencer er afstemt mod samme main-grundlag i tre simulerede skærmformater. Morgendis-uret holder klokken på én linje inde på tidslinjen ved døgnets ender. På mobil vises tilbudsbillede og pris samlet; fulde detaljer via den eksisterende tilbudsvisning. [Visuel afstemning og resterende fysisk accept](docs/design/04e36/README.md). 226 lokale JavaScript-tests, statik 0. Næste: Indstillinger → Selvtest, lokalt rapportformat og vejledt fysisk testliste. Ingen Actions, installation eller udgivelse.
 
 - A.I.O · **04e.36 reserveret.** Sammenligner alle 11 referencer på samme main-revision; retter ombrydning af TimeSwitch-uret i Morgendis og tester billedrammer og mobilvisning. Ingen ændrede tidsregler, Actions eller release.
