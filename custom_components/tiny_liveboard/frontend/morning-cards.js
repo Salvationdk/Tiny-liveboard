@@ -64,11 +64,18 @@ aside span{-webkit-line-clamp:2}
 .short .lead b{font-size:1.09em}
 .short aside button:nth-child(3){display:none}
 .grid span{-webkit-line-clamp:2;line-height:1.13}
+.home-summary{padding:0 7px 5px}
+.home-summary .grid{grid-template-columns:1fr;grid-auto-rows:minmax(28px,auto);align-content:start;gap:0}
+.home-summary .grid button{justify-content:flex-start;min-height:0;border:0;border-radius:0;border-bottom:1px solid #366785;background:transparent;padding:2px 3px;text-align:left}
+.home-summary .grid button>div{flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.home-summary .grid small{flex:none;display:block;font-weight:600;white-space:nowrap}
+.mist-quick .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .symbol,.grid .symbol{display:block;width:1.45em;flex:none;line-height:0}
 .grid .symbol{width:1.85em}
 .grid button.on .symbol,.grid button.on ha-icon{filter:drop-shadow(0 0 5px #93f6ff)}
 .tiny{padding:4px;font-size:13px}
 .tiny header,.tiny aside,.tiny .summary,.tiny small{display:none}
+.home-summary header{min-height:25px;display:flex}
 .tiny .lead{gap:5px;align-items:center}
 .tiny .paged .lead{width:calc(100% - 44px)}
 .tiny .lead img{width:30%;max-width:65px}
@@ -118,16 +125,17 @@ function icon(name){
   glyph.setAttribute("icon",name);glyph.setAttribute("aria-hidden","true");
   return glyph;
 }
-function frame(host,title,symbol,grid=false){
+function frame(host,title,symbol,grid=false,variant=""){
   const shell=el("div"),root=shell.attachShadow({mode:"open"});
   const section=el("section"),header=el("header"),body=el("main");
+  if(variant)section.classList.add(variant);
   header.append(icon(symbol),title);
   if(grid)body.className="grid";
   section.append(header,body);
   root.append(el("style",css),section);
   host.append(shell);
   let dialog,launch;
-  if(grid){
+  if(grid&&variant!=="home-summary"){
     launch=el("button",null,"launch");
     launch.type="button";launch.hidden=true;
     launch.append(icon("mdi:gesture-tap-button"),"Hurtigvalg ›");
@@ -142,10 +150,10 @@ function frame(host,title,symbol,grid=false){
   }
   const observer=new ResizeObserver(([entry])=>{
     const {width,height}=entry.contentRect;
-    const tiny=grid?height<126||(width<410&&height<234):height<119||width<300;
+    const tiny=grid?variant==="mist-quick"?height<105||width<155:height<126||(width<410&&height<234):height<119||width<300;
     section.classList.toggle("medium",grid&&width<490);
     section.classList.toggle("tiny",tiny);
-    if(grid&&launch.hidden===tiny){
+    if(launch&&launch.hidden===tiny){
       if(dialog.open)dialog.close();
       launch.hidden=!tiny;
       (tiny?dialog:section).append(body);
@@ -226,13 +234,15 @@ const states=new Map(Object.entries({
 }));
 const icons={light:"lightbulb-outline",switch:"power",fan:"fan",climate:"thermometer",sensor:"flash",
   media_player:"television",cover:"garage",alarm_control_panel:"shield-check-outline"};
-export function mountMorningControls(host){
-  const {body,destroy}=frame(host,"Smart Home – Hurtigbetjening","mdi:briefcase-outline",true);
+export function mountMorningControls(host,title="Smart Home – Hurtigbetjening"){
+  const summary=title==="Hjemmet";
+  const variant=summary?"home-summary":title==="Hurtigvalg"?"mist-quick":"";
+  const {body,destroy}=frame(host,title,summary?"mdi:home-outline":"mdi:briefcase-outline",true,variant);
   const busy=new Set(),failed=new Set();
   let current,signature,disposed=false;
   function paint(){
     if(disposed)return;
-    const {widgets,hass,preview}=current;
+    const {widgets,hass}=current,preview=summary||current.preview;
     const rows=(Array.isArray(widgets)?widgets:[]).filter(w=>typeof w?.entity==="string"&&w.entity&&!w.hidden&&!w.removed).slice(0,8);
     const key=JSON.stringify(rows.map(w=>[w.entity,w.title,hass?.states?.[w.entity]?.state,
       hass?.states?.[w.entity]?.attributes?.friendly_name,hass?.states?.[w.entity]?.attributes?.unit_of_measurement,
@@ -240,7 +250,7 @@ export function mountMorningControls(host){
       quickAction(w,hass,preview),busy.has(w.entity),failed.has(w.entity)]));
     if(key===signature)return;
     signature=key;body.replaceChildren();
-    if(!rows.length)body.textContent="Ingen hurtigvalg konfigureret";
+    if(!rows.length)body.textContent=summary?"Ingen målinger valgt":"Ingen hurtigvalg konfigureret";
     for(const w of rows){
       const id=w.entity,state=hass?.states?.[id],domain=id.split(".")[0],value=state?.state;
       const action=quickAction(w,hass,preview);
@@ -256,7 +266,7 @@ export function mountMorningControls(host){
       btn.title=name+" · "+text+(action?"":" · Kun visning");
       btn.append(icon(state?.attributes?.icon||(state?.attributes?.device_class==="temperature"?"mdi:thermometer":"mdi:"+(icons[domain]||"gesture-tap-button"))),label);
       btn.onclick=async()=>{
-        const args=quickAction(w,current.hass,current.preview);
+        const args=quickAction(w,current.hass,summary||current.preview);
         if(!args||busy.has(id)||disposed||!body.contains(btn))return;
         busy.add(id);failed.delete(id);paint();
         try{await current.hass.callService(...args)}catch{failed.add(id)}

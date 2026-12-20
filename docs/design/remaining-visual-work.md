@@ -5,7 +5,7 @@ Nicolaj bad 20. december om at færdiggøre det hele. Arbejd mod [de 11 aftalte 
 | Referencer | Kontrol, før designet kaldes færdigt |
 |---|---|
 | 1 · Dansk morgenoverblik | 04e.20: kalender, vejrmålinger og energi er tættere på referencen. Rest: præcise vejrrækker/timeprognose, visuel sammenhæng omkring radar og tilbud, topbjælkens ikoner og tæthed. |
-| 11 · Dansk morgendis | Behold lige store kameraer og TimeSwitch. Sammenlign hjemmekort, kalender, Lovelace, billednyheden nederst og statusbjælken. |
+| 11 · Dansk morgendis | [04e.22](04e22/README.md): lige kameraer, TimeSwitch, hjemmekort, kalender, Lovelace/hurtigvalg og separat billednyhed i referenceplacering. Rest: top- og bundlinjens detaljer og visning med rigtige kilder på fysisk panel. |
 | 7 · Designbibliotek | 04e.21: Miniaturer viser genkendelige, skalerede indholdstyper i rigtig skabelongeometri uden privat indhold. Rest: tættere billedlig lighed med reference og et selvstændigt valgbart standby-layout. |
 | 4 · Kontrolcenter | Visuel tavleforhåndsvisning og placering af eksisterende automatik, skærme og mediebjælke i stedet for generiske bokse. Indstillinger beholder nuværende rettigheder. |
 | 8–10 · Skærme og Studio | Skærmoversigt, profil og ugeplan samlet på bred skærm; desktop med lærred, lag og egenskaber; brugbar mobilforhåndsvisning plus navigation og knapper inden for skærmen. |

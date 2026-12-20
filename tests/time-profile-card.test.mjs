@@ -102,14 +102,32 @@ test("Morgendis shows a real screen schedule, retains a manual override and link
       }
       close(){clearInterval(this.timer);this.connectionState="closed"}
     };
-     Object.assign(base,{go2rtc:"https://board.test",streamName0:"front",streamName1:"back"});
+     Object.assign(base,{go2rtc:"https://board.test",streamName0:"front",streamName1:"back",widgets:[
+       {kind:"wall-morning-controls",wallDevices:["sensor.room_temperature","light.garden"]},
+       {kind:"news",morningNews:true,newsFeeds:["headlines"]},{kind:"news",newsFeeds:["ticker"]},
+     ]});
      await import("/display.js");
      const {buildBoardTemplate}=await import("/board-templates.js");
-     const {theme,...patch}=buildBoardTemplate("morning-mist",base,{orientation:innerWidth<600?"portrait":"landscape"});
+     const {theme,...patch}=buildBoardTemplate("morning-mist",base,{orientation:innerWidth<600?"portrait":"landscape",weatherEntity:"weather.home"});
      window.panel=document.createElement("tiny-liveboard-panel");
      const data={...base,...theme,...patch,_revision:1,autoReturn:0};
-     panel.hass={user:{id:"local",is_admin:true},config:{time_zone:"Europe/Copenhagen"},states:{},
-       connection:{connected:true},callWS:async req=>req.type==="tiny_liveboard/get"?data:[]};
+     panel.hass={user:{id:"local",is_admin:true},config:{time_zone:"Europe/Copenhagen"},states:{
+       "weather.home":{state:"cloudy",last_updated:new Date().toISOString(),attributes:{
+         temperature:2,temperature_unit:"°C",humidity:92,wind_speed:6,wind_speed_unit:"m/s",pressure:1018,pressure_unit:"hPa"}},
+       "sensor.room_temperature":{state:"21.4",attributes:{friendly_name:"Indetemperatur",unit_of_measurement:"°C",device_class:"temperature"}},
+       "light.garden":{state:"off",attributes:{friendly_name:"Havelys"}},
+       "sensor.hidden":{state:"42",attributes:{friendly_name:"Ikke valgt"}},
+     },services:{light:{toggle:{}}},callService:async(...args)=>calls.push(args),
+       connection:{connected:true,addEventListener(){},removeEventListener(){},subscribeMessage:async()=>()=>{}},callWS:async req=>{
+         if(req.type==="tiny_liveboard/get")return data;
+         if(req.type==="tiny_liveboard/news")return {items:req.feeds?.includes("headlines")?
+           [{title:"Valgt billednyhed",image:"https://board.test/pic.svg",url:"https://board.test/article",body:"Simuleret kilde"}]:
+           [{title:"Nyhedsbjælkens egen kilde",url:"https://board.test/ticker"}]};
+         if(req.type==="tiny_liveboard/calendar")return {items:[{title:"Lang aftale til kontrol af layoutet",
+           startDay:new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Copenhagen"}).format(new Date()),
+           when:Math.floor(Date.now()/1000)+60,until:Math.floor(Date.now()/1000)+3660}]};
+         return [];
+       }};
      document.body.append(panel);
    });
  },config);
@@ -117,6 +135,7 @@ test("Morgendis shows a real screen schedule, retains a manual override and link
    await page.setViewportSize({width,height});
    await page.goto("https://board.test/tiny-liveboard?screen=wall&profile=Dag");
    const card=page.locator(".time-profiles");
+   const scheduleWidget=page.locator('[data-kind="wall-time-profiles"]');
    await card.locator(".profile-slot").first().waitFor();
    assert.equal(await card.locator(".profile-slot").count(),4);
    assert.equal(await card.locator("[aria-current=time]").count(),1);
@@ -127,7 +146,40 @@ test("Morgendis shows a real screen schedule, retains a manual override and link
    await page.waitForFunction(()=>[...panel.board.shadowRoot.querySelectorAll(".camera video")].filter(v=>v.currentTime>0).length===2);
    const [a,b]=await Promise.all(["#c0","#c1"].map(id=>page.locator(id).boundingBox()));
    assert.ok(Math.abs(a.width-b.width)<1&&a.height===b.height&&a.x+a.width<=b.x);
-   if(width===390)assert.ok((await card.locator(".profile-info").boundingBox()).y<(await card.locator(".profile-slots").boundingBox()).y);
+   if(width===390){
+     assert.ok((await card.locator(".profile-info").boundingBox()).y<(await card.locator(".profile-slots").boundingBox()).y);
+     await card.getByRole("link",{name:"Redigér tidsplan"}).scrollIntoViewIfNeeded();
+     assert.ok(await scheduleWidget.locator(".widget-content").evaluate(el=>el.scrollTop>0));
+     await scheduleWidget.locator(".widget-content").evaluate(el=>{el.scrollTop=0});
+     const toolbar=await page.locator(".tools").boundingBox();
+     for(const selector of [".wall-date",".wall-clock"]){
+       const headerPart=await page.locator(selector).boundingBox();
+       assert.ok(headerPart.width>0&&headerPart.x+headerPart.width<=toolbar.x);
+     }
+   }
+   const home=page.locator('[data-title="Hjemmet"]');
+   const controls=page.locator('[data-title="Hurtigvalg"]');
+   const agenda=page.locator('[data-kind="calendar"]');
+   const headlines=page.locator('[data-news-view="morning"]');
+   const ticker=page.locator('[data-kind="news"]:not([data-news-view])');
+   await home.getByText("21.4 °C",{exact:true}).waitFor();
+   assert.equal(await home.getByRole("button",{name:/Indetemperatur/}).isEnabled(),false);
+   assert.equal(await home.getByText("Ikke valgt").count(),0);
+   await page.waitForFunction(()=>panel.board.agendaState?.items?.length===1);
+   await page.evaluate(()=>panel.board.refreshAgendaWidgets());
+   await agenda.getByText("Lang aftale til kontrol af layoutet").waitFor();
+   await ticker.getByText("Nyhedsbjælkens egen kilde").waitFor();
+   await headlines.getByText("Valgt billednyhed").waitFor();
+   assert.equal(await headlines.locator("img").evaluate(img=>getComputedStyle(img).objectFit),"contain");
+   const boxes=await Promise.all([home,controls,agenda,headlines,ticker,scheduleWidget].map(c=>c.boundingBox()));
+   const unique=[a,b,...boxes];
+   for(const [i,x] of unique.entries())for(const y of unique.slice(i+1))
+     assert.ok(x.x+x.width<=y.x+1||y.x+y.width<=x.x+1||x.y+x.height<=y.y+1||y.y+y.height<=x.y+1,JSON.stringify({width,i,x,y}));
+   const launcher=controls.getByRole("button",{name:/Hurtigvalg/});
+   if(await launcher.isVisible())await launcher.click();
+   await controls.getByRole("button",{name:/Havelys/}).click();
+   assert.deepEqual(await page.evaluate(()=>calls),[["light","toggle",{entity_id:"light.garden"}]]);
+   if(await launcher.isVisible())await page.keyboard.press("Escape");
    if(process.env.TLB_CAPTURE_DIR)await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/mist"+width+".png"});
    if(width!==390){
      await page.evaluate(()=>{panel.board.hass={...panel.board._hass,user:{id:"guest",is_admin:false}}});

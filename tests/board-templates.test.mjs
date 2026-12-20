@@ -121,7 +121,10 @@ test("reloading a morning template keeps the selected card feeds distinct from t
  assert.deepEqual(n.find(w=>w.morningNews).newsFeeds,["Billedkort"]);
  assert.deepEqual(n.find(w=>!w.morningNews).newsFeeds,["Bjælke"]);
  assert.deepEqual(p.widgets.find(w=>w.kind==="wall-morning-controls").wallDevices,["sensor.valid"]);
- assert.equal(buildBoardTemplate("morning-mist",base).widgets.some(w=>w.morningNews),false);
+ const mist=buildBoardTemplate("morning-mist",base);
+ assert.deepEqual(mist.widgets.find(w=>w.morningNews).newsFeeds,["Billedkort"]);
+ assert.deepEqual(mist.widgets.find(w=>w.kind==="news"&&!w.morningNews).newsFeeds,["Bjælke"]);
+ assert.equal(buildBoardTemplate("morning-mist",base,{includeNews:false}).widgets.some(w=>w.kind==="news"),false);
 });
 
 test("radar is separately editable in Dansk morgenoverblik without camera overlap or forced sources",()=>{
@@ -150,4 +153,32 @@ test("center layouts reuse chosen sources without introducing extra controls",()
  const news=buildBoardTemplate("news-center",base);
  assert.deepEqual(news.widgets.filter(w=>w.kind==="news").map(w=>w.newsFeeds),[["local"]]);
  assert.equal(buildBoardTemplate("energy-center",base).theme.boardTheme,"emeraldTech");
+});
+
+
+test("Morgendis separates selected home states from Lovelace or quick controls without modifying the draft",()=>{
+ const base={widgets:[
+  {kind:"wall-morning-controls",hidden:true,wallDevices:["sensor.hidden"]},
+  {kind:"wall-morning-controls",wallDevices:["sensor.room","light.hall","script.never"]},
+  {kind:"wall-status",wallDevices:["sensor.power","switch.hall","sensor.room"]},
+  {kind:"lovelace",hidden:true,card:{type:"entities",entities:["sensor.hidden"]}},
+  {kind:"lovelace",title:"Mit kort",card:{type:"entities",entities:["switch.hall"]}},
+ ]};
+ const prior=JSON.stringify(base);
+ for(const orientation of ["landscape","portrait"]){
+   const {widgets}=buildBoardTemplate("morning-mist",base,{orientation});
+   const home=widgets.find(w=>w.title==="Hjemmet"),calendar=widgets.find(w=>w.kind==="calendar");
+   const controls=widgets.find(w=>w.kind==="lovelace"),headlines=widgets.find(w=>w.morningNews);
+   assert.deepEqual(home.wallDevices,["sensor.room","sensor.power"]);
+   assert.deepEqual(controls.card.entities,["switch.hall"]);
+   assert.ok(home.y<controls.y||home.x<calendar.x&&calendar.x<controls.x);
+   assert.ok(headlines.y>=controls.y+controls.h);
+   controls.card.entities.push("light.changed");
+ }
+ assert.equal(JSON.stringify(base),prior);
+ const without=buildBoardTemplate("morning-mist",{widgets:base.widgets.slice(0,4)});
+ assert.deepEqual(without.widgets.find(w=>w.title==="Hurtigvalg").wallDevices,["light.hall","switch.hall"]);
+ assert.equal(without.widgets.some(w=>w.kind==="lovelace"),false);
+ const twice=buildBoardTemplate("morning-mist",without);
+ assert.deepEqual(twice.widgets.find(w=>w.title==="Hurtigvalg").wallDevices,["light.hall","switch.hall"]);
 });

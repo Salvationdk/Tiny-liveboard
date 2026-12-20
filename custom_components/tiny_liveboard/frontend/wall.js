@@ -843,6 +843,13 @@ export const wallCSS = morningNavigationCSS + `
 
 @media(max-width:699px){.wall-status-chip{display:none}}
 @media(max-width:460px){.wall-status-weather,.wall-status-devices{display:none}.wall-status-content{gap:4px}}
+@media(max-width:460px){
+  .wall-status-with-profiles:not(.morning-nav){grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;
+    align-content:center;justify-items:start;gap:3px;padding-right:calc(var(--wall-toolbar-gutter,0px) + 3px)!important}
+  .wall-status-with-profiles .wall-date{max-width:100%;white-space:normal;line-height:1.13}
+  .wall-status-with-profiles .wall-clock{font-size:clamp(18px,5.1vw,26px)}
+  .wall-status-with-profiles .wall-status-right{position:absolute;right:9px;bottom:2px}
+}
 .wall-control-overview{display:grid;grid-template-columns:clamp(150px,19%,260px) minmax(0,1fr);gap:10px}
 .wall-control-mini{position:relative;width:min(100%,520px);aspect-ratio:16/9;margin:12px auto 0;background:#081423;overflow:hidden;border-radius:8px}
 .wall-control-mini span{display:grid;place-items:center;position:absolute;box-sizing:border-box;border-radius:5px;border:1px solid #45b7e5;font:12px system-ui;overflow:hidden;background:linear-gradient(125deg,#194562,#0d2338)}

@@ -1,9 +1,10 @@
+import {cloneConfig} from "./compat.js?v=0.1.78";
 import {designPresetValues} from "./themes.js?v=0.1.78";
 // Named, data-only starting layouts. The caller owns preview, undo and save.
 export const boardTemplates=Object.freeze([
   Object.freeze({id:"camera-agenda",title:"Kamera og kalender",description:"Kameraer i den ene side, aftaler og vejr i den anden."}),
   Object.freeze({id:"morning-dk",title:"Dansk morgenoverblik",description:"Stort hovedkamera med billede-i-billede, vejr og separat radar samt nyheder i egen række."}),
-  Object.freeze({id:"morning-mist",title:"Dansk morgendis",description:"To lige store kameraer, statuslinje med ur og vejr ved siden af. Nyheder i egen række."}),
+  Object.freeze({id:"morning-mist",title:"Dansk morgendis",description:"To lige store kameraer, vejr og tidsprofiler, med hjem, kalender og billednyheder i egne felter."}),
   Object.freeze({id:"news-center",title:"Nyhedscenter",description:"Billednyheder med dine eksisterende kilder og et separat ur."}),
   Object.freeze({id:"energy-center",title:"Energi og priser",description:"Energi og brændstof med direkte adgang til fuldskærm."}),
   Object.freeze({id:"smart-center",title:"Smart Home",description:"Hurtigvalg for dine valgte enheder. Redigér enhederne på kortet."}),
@@ -45,12 +46,24 @@ function hasCamera(base,id){
   return configured&&base.visibility?.[id]!==false&&!settings?.hidden&&!settings?.removed;
 }
 
+const quickDevice=id=>validId(id,/^(?:light|switch|fan|input_boolean|button|input_button|sensor|climate|media_player|cover|alarm_control_panel)\.[a-z0-9_]{1,120}$/);
 function quickCard(base,area){
   const cards=Array.isArray(base.widgets)?base.widgets.filter(w=>w&&!w.hidden&&!w.removed):[];
   const previous=cards.find(w=>w.kind==="wall-morning-controls")||cards.find(w=>w.kind==="wall-status");
-  const wallDevices=Array.isArray(previous?.wallDevices)?previous.wallDevices.filter(id=>
-    validId(id,/^(?:light|switch|fan|input_boolean|button|input_button|sensor|climate|media_player|cover|alarm_control_panel)\.[a-z0-9_]{1,120}$/)).slice(0,8):[];
+  const wallDevices=Array.isArray(previous?.wallDevices)?previous.wallDevices.filter(quickDevice).slice(0,8):[];
   return row("wall-morning-controls","",area,{wallDevices});
+}
+
+function mistCards(base,home,controls){
+  const cards=Array.isArray(base.widgets)?base.widgets.filter(w=>w&&!w.hidden&&!w.removed):[];
+  const devices=[...new Set(["wall-morning-controls","wall-status"].flatMap(kind=>cards.filter(w=>w.kind===kind))
+    .flatMap(w=>!w.schedule?.length&&Array.isArray(w.wallDevices)?w.wallDevices.filter(quickDevice):[]))];
+  const lovelace=cards.find(w=>w.kind==="lovelace"&&w.card&&typeof w.card.type==="string"&&w.card.type.trim());
+  return [
+    row("wall-morning-controls","Hjemmet",home,{wallDevices:devices.filter(id=>id.startsWith("sensor.")).slice(0,8)}),
+    lovelace?{...cloneConfig(lovelace),...row("lovelace",lovelace.title||"Lovelace",controls)}:
+      row("wall-morning-controls","Hurtigvalg",controls,{wallDevices:devices.filter(id=>!id.startsWith("sensor.")).slice(0,8)}),
+  ];
 }
 
 export function buildBoardTemplate(id,base={},options={}){
@@ -116,14 +129,17 @@ export function buildBoardTemplate(id,base={},options={}){
 
 // References 1 and 11. Never revive hidden or removed camera sources.
 function morningBoard(base,portrait,wx,news,includeNews,mist){
+  if(mist&&(news?.hidden||news?.removed))news=null;
   const active=cameraSlots.filter(id=>hasCamera(base,id));
   const layout={c0:box(1,11,22,34),c1:box(24,11,22,34)};
   const previous=Array.isArray(base.widgets)?base.widgets.find(w=>w?.kind==="wall-status"):null;
-  const previousNews=Array.isArray(base.widgets)?base.widgets.find(w=>w?.kind==="news"&&w.morningNews===true):null;
+  const previousNews=Array.isArray(base.widgets)?base.widgets.find(w=>w?.kind==="news"&&w.morningNews===true&&!w.hidden&&!w.removed):null;
   const wallDevices=Array.isArray(previous?.wallDevices)?previous.wallDevices.filter(id=>
     validId(id,/^(?:switch|light|input_boolean|media_player)\.[a-z0-9_]{1,120}$/)).slice(0,8):[];
   const widgets=[row("wall-status","",box(0,0,100,9),{entity:wx,z:20,wallNavigation:!mist,wallDevices})];
   const bottom=includeNews?92:99;
+  const headlines=area=>({...newsRow(previousNews||(news&&!news.hidden&&!news.removed?news:null)),
+    ...area,title:"",z:2,locked:false,morningNews:true});
   const prices=pos=>row("wall-prices","Energi og brændstof",pos,{fullscreen:true});
   const offers=pos=>row("wall-offers","Ugens tilbud",pos,{fullscreen:true});
   const profiles=pos=>row("wall-time-profiles","",pos);
@@ -132,13 +148,16 @@ function morningBoard(base,portrait,wx,news,includeNews,mist){
       layout[active[0]]=box(1,11,98,27);
       layout[active[1]]=box(65,24,32,12);
     }else{
-      active.forEach((id,i)=>{layout[id]=box(1+i*50,11,active.length===1?98:48,26)});
+      active.forEach((id,i)=>{layout[id]=box(1+i*50,11,active.length===1?98:48,mist?21:26)});
     }
     const y=active.length?39:11;
     if(mist){
-      widgets.push(weather(box(1,y,48,55-y),wx),clock(box(51,y,48,55-y)),
-        calendar(box(1,56,48,12)),prices(box(1,69,48,10)),offers(box(1,80,48,bottom-80)),
-        profiles(box(51,56,48,bottom-56)));
+      const top=active.length?34:11;
+      widgets.push(weather(box(1,top,48,48-top),wx),clock(box(51,top,48,48-top)),
+        row("calendar","I dag i kalenderen",box(51,49,48,14),{fullscreen:true}),
+        ...mistCards(base,box(1,49,48,14),box(1,64,48,includeNews?14:bottom-64)),
+        profiles(box(51,64,48,bottom-64)));
+      if(includeNews)widgets.push(headlines(box(1,79,48,bottom-79)));
     }else{
       const weatherEnd=active.length?52:45,mid=weatherEnd+1;
       widgets.push(weather(box(1,y,48,weatherEnd-y),wx),radar(box(51,y,48,weatherEnd-y)),
@@ -149,9 +168,10 @@ function morningBoard(base,portrait,wx,news,includeNews,mist){
     active.forEach((id,i)=>{layout[id]=box(1+i*25,11,active.length===1?49:24,35)});
     const left=active.length?51:1;
     widgets.push(weather(box(left,11,74-left,35),wx),
-      calendar(box(1,47,36,22)),prices(box(38,47,36,22)),
-      offers(box(1,70,42,bottom-70)),clock(box(44,70,30,bottom-70)),
+      row("calendar","I dag i kalenderen",box(25,47,25,includeNews?22:bottom-47),{fullscreen:true}),
+      ...mistCards(base,box(1,47,23,includeNews?22:bottom-47),box(51,47,23,includeNews?22:bottom-47)),
       profiles(box(75,11,24,bottom-11)));
+    if(includeNews)widgets.push(headlines(box(1,70,73,bottom-70)));
   }else{
     if(active.length)layout[active[0]]=box(1,11,36,35);
     if(active.length===2)layout[active[1]]=box(23,29,13,15);
@@ -162,7 +182,6 @@ function morningBoard(base,portrait,wx,news,includeNews,mist){
   }
   if(!mist){
     const labels=box=>quickCard(base,box);
-    const headlines=box=>({...newsRow(previousNews||news),...box,title:"",z:2,locked:false,morningNews:true});
     const clockCard=widgets.find(w=>w.kind==="clock");
     clockCard.title="";
     if(portrait){

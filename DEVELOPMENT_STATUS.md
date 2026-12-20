@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.22 · Hjem, kalender og billednyhed i Dansk morgendis
+
+Dansk morgendis har nu to lige kameraer, TimeSwitch og separate områder til Hjemmet, kalender, eksisterende Lovelace eller hurtigvalg og billednyhed. Valgte sensorer er kun til læsning og nyhederne ligger over deres uafhængige bjælke uden overlap. Mobilens dato og ur undgår værktøjslinjen. 224 lokale frontendtests bestod uden spring, statik 0. Se [tre renderinger med simuleret HA](docs/design/04e22/README.md). Ingen ændring af gemte tavler, fysisk test, Actions eller HACS-release.
+
 ## 04e.21 · Genkendelige miniaturer i designbiblioteket
 
 De 11 valgbare kort viser nu tegnet indhold, der gør kamera, vejr, radar, kalender, priser og andre elementer genkendelige, med skabelonens faktiske geometri og valgte retning. Illustrationerne skaleres inden for deres egne rammer. Skjulte kameraer vises ikke; der hentes ingen kamerabilleder, private data eller eksterne billeder. Anvend stadig kun med et særskilt valg i udkastet.

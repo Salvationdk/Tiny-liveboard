@@ -1,6 +1,6 @@
 # Tiny LiveBoard · hovedplan
 
-Aktuel koordinering (20. december 2026): Work4 leder implementeringen; A.I.O vedligeholder projektstatus og prioritering. Første overdragede trin er den faktiske tilkobling af overvågningscenteret (design nr. 6). Dansk morgenoverblik (nr. 1) har nu eget redigerbart DMI-radarfelt og adgang til den eksisterende radaranimation i fuldskærm; det store ur og den sidste visuelle tilpasning står åbne. Dansk morgendis (nr. 11) mangler stadig tidsprofilerne i højre kolonne. Se [reservationer og overdragelse](TASKS.md).
+Aktuel koordinering (20. december 2026): A.I.O leder den resterende designrunde. Reference 1 og 11 har separate indlæselige morgenlayouts. Dansk morgendis bruger to lige kameraer, TimeSwitch og særskilte kort til hjem, kalender, Lovelace/hurtigvalg og billednyhed. Næste konkrete design er kontrolcenteret; se [designkøen](docs/design/remaining-visual-work.md), [referenceprøver](docs/design/04e22/README.md) og [reservationer](TASKS.md). Fysisk accept og udgivelse er særskilte trin.
 
 Målet er en modulær informations- og betjeningsplatform i Home Assistant. En fysisk skærm kan vise flere virtuelle LiveBoards, og samme LiveBoard kan vises på flere skærme. Vi genbruger den fungerende integration og dens redigeringsforløb. Nedenstående nummerering gør den samlede 18-pakkeplan operationel i GitHub; afledt af dens læsbare krav, ikke gengivet fra dens visuelle roadmap.
 

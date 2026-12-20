@@ -601,7 +601,7 @@ renderWidgets(){const stage=this.shadowRoot.querySelector(".stage");for(const [i
   if(["calendar","wall-weather","wall-prices"].includes(v.kind)&&this.cfg.widgets.some(w=>w?.kind==="wall-morning-controls"&&!w.hidden&&!w.removed))
     el.dataset.morningSummary="";
   el.style.padding="0";
-  if(v.title&&v.kind!=="news"){
+  if(v.title&&!["news","wall-morning-controls"].includes(v.kind)){
     const heading=document.createElement("small");
     heading.className="widget-title";
     const icons={"wall-weather":"weather-partly-cloudy","wall-radar":"radar","calendar":"calendar-month-outline",
@@ -637,7 +637,12 @@ destroyMorningCards(){
 updateMorningControls(el,widget){
   const body=el.querySelector(".widget-content");
   body.classList.add("morning-card-host");
-  body.morningCard??=mountMorningControls(body);
+  const title=widget.title||"Smart Home – Hurtigbetjening";
+  if(body.morningControlsTitle!==title){
+    body.morningCard?.destroy();
+    body.morningControlsTitle=title;
+    body.morningCard=mountMorningControls(body,title);
+  }
   const allow=()=>this.previewMode!==true&&!this.studioRequested&&this.mode==="normal"&&
     this._hass?.connection?.connected===true&&typeof this._hass.callService==="function"&&el.isConnected&&!el.hidden&&
     !this.shadowRoot.querySelector(".editor")&&this.scheduledVisible(widget)&&
@@ -669,7 +674,11 @@ renderContentWidget(el,widget){
   if(widget.kind==="wall-morning-controls"){this.updateMorningControls(el,widget);return}
   if(widget.kind==="wall-radar"){this.updateRadarCard(el);return}
   if(WALL_KINDS.includes(widget.kind)){
-    if(widget.kind==="wall-status")body.classList.add("wall-status-content");
+    if(widget.kind==="wall-status"){
+      body.classList.add("wall-status-content");
+      if(this.cfg.widgets?.some(w=>w.kind==="wall-time-profiles"&&!w.hidden&&!w.removed))
+        body.classList.add("wall-status-with-profiles");
+    }
     const configured=this.wallWidget(widget);
     body.wallData=this.wallTileKey(configured);
     paintWallTile(body,this,configured);return;
