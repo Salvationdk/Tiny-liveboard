@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.23 · Kontrolcenterets tavleskitse og automatikstatus
+
+Kontrolcenteret viser nu den aktive tavles synlige kort som en genkendelig skitse i tavlens billedformat. TimeSwitch, Rotation, EventSwitch og forbindelsen til den aktuelle skærm har egne felter. Medieafspilleren ligger under overblikket; eksisterende adgang og Studio-redigering genbruges. Ingen kamerastream eller ekstra privat data hentes i forhåndsvisningen. 224 lokale frontendtests bestod uden spring, statik 0. [Se tre størrelser](docs/design/04e23/README.md). Ingen Actions, installation, fysisk prøve eller HACS-release.
+
 ## 04e.22 · Hjem, kalender og billednyhed i Dansk morgendis
 
 Dansk morgendis har nu to lige kameraer, TimeSwitch og separate områder til Hjemmet, kalender, eksisterende Lovelace eller hurtigvalg og billednyhed. Valgte sensorer er kun til læsning og nyhederne ligger over deres uafhængige bjælke uden overlap. Mobilens dato og ur undgår værktøjslinjen. 224 lokale frontendtests bestod uden spring, statik 0. Se [tre renderinger med simuleret HA](docs/design/04e22/README.md). Ingen ændring af gemte tavler, fysisk test, Actions eller HACS-release.

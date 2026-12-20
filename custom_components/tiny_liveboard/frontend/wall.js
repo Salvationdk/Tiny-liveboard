@@ -1,3 +1,6 @@
+import {miniatureArtwork} from "./board-schematic.js?v=0.1.78";
+import {profileDay} from "./time-profile-card.js?v=0.1.78";
+import {rotationEntries} from "./rotation.js?v=0.1.78";
 import {mediaPlayer,mediaAction} from "./media-center.js?v=0.1.78";
 import {morningNavigation,morningNavigationCSS} from "./wall-navigation.js?v=0.1.78";
 import {currentWeather,observationAge,reported,forecastRows} from "./weather-data.js?v=0.1.78";
@@ -504,36 +507,94 @@ function playerBar(dialog,board){
 }
 
 function deviceContent(root,board,widget) {
-  const overview=el("div","","wall-control-overview"),links=el("nav"),summary=el("section","","wall-panel");
-  const mini=el("div","","wall-control-mini");
-  mini.setAttribute("aria-label","Placering af synlige kort");
-  let prior="";
+  const overview=el("div","","wall-control-overview"),links=el("nav"),summary=el("section","","wall-panel wall-control-board");
+  const side=el("aside","","wall-control-side"),mini=el("div","","wall-control-mini");
+  links.setAttribute("aria-label","Visninger på tavlen");
+  mini.setAttribute("role","img");
+  mini.setAttribute("aria-label","Skitse af synlige kort på den aktive tavle");
+  side.setAttribute("aria-label","Automatik og skærmstatus");
+  const canEdit=()=>board._hass?.user?.is_admin===true&&!board.previewMode&&!board.studioRequested&&board.cfg.kiosk!=="yes";
+  let prior="",planKey="",planConfig,plan;
   const refresh=()=>{
-    const active=board.boardModel?.profiles.get(board.activeProfile);
+    void board.automaticBoardSelection; // Reuse the current visibility-filtered model, never request more data.
+    const model=board.boardModel;
+    const active=model?.profiles.get(board.activeProfile);
     const types={"wall-status":"Status","wall-weather":"Vejr","wall-radar":"Radar","wall-prices":"Energi",
       "wall-offers":"Tilbud","wall-morning-controls":"Hurtigvalg",calendar:"Kalender",clock:"Ur",news:"Nyheder"};
     const boxes=(board.cfg.widgets||[]).filter(w=>w&&!w.removed&&board.scheduledVisible(w))
-      .map(w=>[types[w.kind]||w.title||"Kort",w]);
+      .map(w=>[w.title||types[w.kind]||"Kort",w.kind,w]);
     for(const id of ["c0","c1"])if(board.mainVisible(id)&&board.cfg.layout?.[id]&&
-      (board.cfg["camera"+id[1]]||board.cameraURL(+id[1])))boxes.push(["Kamera "+(+id[1]+1),board.cfg.layout[id]]);
+      (board.cfg["camera"+id[1]]||board.cameraURL(+id[1])))boxes.push(["Kamera "+(+id[1]+1),"camera",board.cfg.layout[id]]);
+    const now=new Date(),params=new URLSearchParams(location.search);
+    const screen=params.get("screen")||"",device=board.registeredDeviceId;
+    const zone=board._hass.config?.time_zone||"UTC";
+    const key=[screen,zone,Math.floor(+now/60000)].join("|");
+    if(planKey!==key||planConfig!==board.baseConfig){
+      planKey=key;planConfig=board.baseConfig;
+      plan=screen&&model?.screens.get(screen)?.rules.length?profileDay(model,screen,now,zone):null;
+    }
+    const scoped=field=>{
+      const values=board.baseConfig?.[field];
+      return device&&values&&Object.prototype.hasOwnProperty.call(values,device)?values[device]:null;
+    };
+    const rotation=scoped("rotations"),events=scoped("event_rules");
+    const rotationCards=rotation?.enabled===true&&model?rotationEntries(model,rotation.entries).slice(0,8):[];
+    const eventCount=Array.isArray(events)?events.filter(rule=>rule?.enabled===true&&model?.boards.has(rule.boardId)).length:0;
+    const connected=board._hass.connection?.connected;
+    const stage=board.shadowRoot?.querySelector(".stage");
+    const ratio=stage?.clientWidth>0&&stage?.clientHeight>0?stage.clientWidth/stage.clientHeight:16/9;
     const snapshot=JSON.stringify([active?.title,board.activeProfile,board.manualBoardProfile,board.eventActive,
-      board.rotationActive,board._hass.connection?.connected,board.automaticBoardSelection?.source,
-      boxes.map(([label,w])=>[label,w.x,w.y,w.w,w.h])]);
+      board.rotationActive,connected,board.automaticBoardSelection?.source,key,plan,rotationCards,eventCount,Boolean(device),canEdit(),ratio,
+      boxes.map(([label,kind,w])=>[label,kind,w.x,w.y,w.w,w.h])]);
     if(snapshot===prior)return;
     prior=snapshot;
     mini.replaceChildren();
-    for(const [label,w] of boxes){
+    mini.style.setProperty("--wall-mini-ratio",String(ratio));
+    for(const [label,kind,w] of boxes){
       if(![w.x,w.y,w.w,w.h].every(Number.isFinite))continue;
-      const tile=el("span",label);
+      const tile=el("span","","wall-control-tile");
+      tile.dataset.kind=kind;
+      tile.title=label;
+      const drawing=miniatureArtwork(root.ownerDocument,kind);
+      if(drawing)tile.append(drawing);
+      tile.append(el("small",label));
       Object.assign(tile.style,{left:w.x+"%",top:w.y+"%",width:w.w+"%",height:w.h+"%"});
       mini.append(tile);
     }
-    summary.replaceChildren(el("h3","Aktivt LiveBoard · "+(active?.title||board.activeProfile||"Standardvisning")));
+    const title=el("header","","wall-control-board-heading");
+    title.append(el("h3","Aktivt LiveBoard · "+(active?.title||board.activeProfile||"Standardvisning")));
+    if(canEdit())title.append(button("Redigér i Studio",()=>{
+      if(!canEdit()||!root.isConnected)return;
+      root.closest("dialog")?.close();board.openStudio();
+    }));
+    summary.replaceChildren(title);
     const source=board.manualBoardProfile?"Manuelt valg":board.eventActive?"Hændelse":board.rotationActive?"Rotation":
       board.automaticBoardSelection?.source==="schedule"?"Tidsplan":"Fast visning";
-    summary.append(el("p",source),el("small",board._hass.connection?.connected===false?"Offline":
-      board._hass.connection?.connected===true?"Forbundet til Home Assistant":"Forbindelse ukendt"));
+    summary.append(el("p",source,"wall-control-mode"));
     if(mini.children.length)summary.append(mini);
+    const fact=(title,copy,items=[])=>{
+      const card=el("section","","wall-panel wall-control-fact");
+      card.append(el("h3",title),el("p",copy));
+      if(items.length){
+        const list=el("ul");
+        for(const [label,current] of items){
+          const li=el("li",label);
+          if(current)li.setAttribute("aria-current","true");
+          list.append(li);
+        }
+        card.append(list);
+      }
+      return card;
+    };
+    const clock=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+    side.replaceChildren(fact("TimeSwitch",plan?"Ugeplan for denne skærm":"Ingen ugeplan på dette skærmlink",
+      (plan?.rows||[]).slice(0,8).map(slot=>[(slot.profile?.title||"Standardvisning")+" · "+clock(slot.start)+"–"+clock(slot.end),
+        slot.start<slot.end?slot.start<=plan.minute&&plan.minute<slot.end:slot.start<=plan.minute||plan.minute<slot.end])),
+      fact("Rotation",board.rotationActive?"Kører nu":rotationCards.length?"Konfigureret · kører ikke nu":"Ingen aktiv rotation",
+        rotationCards.map(row=>[(model.profiles.get(row.profile)?.title||row.profile)+" · "+row.durationMs/1000+" sek.",board.rotationActive&&row.profile===board.activeProfile])),
+      fact("EventSwitch",board.eventActive?"Hændelsesvisning aktiv":eventCount?eventCount+" aktive regler · afventer hændelse":"Ingen aktive regler"),
+      fact("Denne skærm",connected===false?"Offline":connected===true?"Forbundet til Home Assistant":"Forbindelse ukendt",
+        [[device?"Registreret":"Ikke registreret",false]]));
   };
   for(const [id,title] of [["home","Overblik"],["camera","Kameraer"],["wall-weather","Vejr"],["news","Nyheder"],
     ["calendar","Kalender"],["wall-offers","Tilbud"],["wall-prices","Energi"]]){
@@ -543,7 +604,7 @@ function deviceContent(root,board,widget) {
       root.closest("dialog")?.close();route();
     }));
   }
-  overview.append(links,summary);root.append(overview);
+  overview.append(links,summary,side);root.append(overview);
   const grid=el("div","","wall-device-grid"),notice=el("p","","wall-muted");
   notice.setAttribute("role","status");root.append(grid,notice);
   const pending=new Set(),tiles=new Map();
@@ -560,7 +621,11 @@ function deviceContent(root,board,widget) {
       const label=el("p",available?(DEVICE_STATE[current.state]||current.state):"Utilgængelig","wall-device-state");
       card.append(heading,label);
       const send=async(service,args={})=>{
-        if(pending.has(id))return;
+        const state=board._hass?.states?.[id],allowed=Array.isArray(widget.wallDevices)&&widget.wallDevices.includes(id);
+        if(pending.has(id)||!allowed||!root.isConnected||!root.closest("dialog")?.open||
+          board.previewMode||board.studioRequested||board._hass.connection?.connected===false||
+          !board.cfg.widgets?.includes(widget)||!board.scheduledVisible(widget)||
+          !state||["unknown","unavailable"].includes(state.state))return;
         pending.add(id);notice.textContent="";draw();
         try{await board._hass.callService(domain,service,{entity_id:id,...args})}
         catch{notice.textContent="Home Assistant kunne ikke ændre "+(data.friendly_name||id)+"."}
@@ -678,7 +743,7 @@ export function paintWallStatus(root, board, widget, force=false) {
 
 export function openWallView(board, kind, widget={}, items=[]) {
   const titles={calendar:"Kalender","wall-weather":"Vejrudsigt","wall-radar":"DMI nedbørsradar","wall-prices":"Priser & statistik · el & benzin",
-    "wall-offers":"Ugens tilbud",news:"Nyheder · seneste overskrifter",devices:"Hjem & enheder"};
+    "wall-offers":"Ugens tilbud",news:"Nyheder · seneste overskrifter",devices:"Kontrolcenter · hjem og enheder"};
   const dialog=el("dialog","","news-reader wall-detail");
   dialog.dataset.wallKind=kind;
   const header=el("header");
@@ -850,33 +915,44 @@ export const wallCSS = morningNavigationCSS + `
   .wall-status-with-profiles .wall-clock{font-size:clamp(18px,5.1vw,26px)}
   .wall-status-with-profiles .wall-status-right{position:absolute;right:9px;bottom:2px}
 }
-.wall-control-overview{display:grid;grid-template-columns:clamp(150px,19%,260px) minmax(0,1fr);gap:10px}
-.wall-control-mini{position:relative;width:min(100%,520px);aspect-ratio:16/9;margin:12px auto 0;background:#081423;overflow:hidden;border-radius:8px}
-.wall-control-mini span{display:grid;place-items:center;position:absolute;box-sizing:border-box;border-radius:5px;border:1px solid #45b7e5;font:12px system-ui;overflow:hidden;background:linear-gradient(125deg,#194562,#0d2338)}
-.wall-control-mini span:nth-child(3n){border-color:#9c88fa;background:#282051}
-.wall-control-mini span:nth-child(4n){border-color:#42e3b6;background:#0b373c}
-@media(min-width:1050px){
-  .wall-control-overview .wall-panel{display:grid;grid-template-columns:1fr minmax(0,1.8fr);gap:8px;align-content:center}
-  .wall-control-overview .wall-control-mini{grid-column:2;grid-row:1/4;align-self:center}
-}
-.wall-control-overview nav{display:grid;gap:6px;align-content:start}
-.wall-control-overview .wall-panel{background:radial-gradient(ellipse at 80% 130%,#00697a,#07182a 65%);color:#eafaff;padding:18px;border:1px solid #347ba0}
-.wall-control-overview h3{font-size:clamp(18px,2vw,32px);overflow-wrap:anywhere}
-.wall-detail[data-wall-kind=devices] .wall-player-bar{position:static;order:-1}
+.wall-control-overview{display:grid;grid-template-columns:clamp(128px,16%,232px) minmax(0,1.8fr) minmax(0,1fr);gap:10px;align-items:start}
+.wall-control-mini{position:relative;width:100%;max-width:calc(44vh * var(--wall-mini-ratio,1.778));aspect-ratio:var(--wall-mini-ratio,1.778);margin:6px auto 0;background:#081423;overflow:hidden;border:1px solid #347ba0;border-radius:8px;box-sizing:border-box}
+.wall-control-tile{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;
+  border-radius:5px;border:1px solid #45b9e8;overflow:hidden;background:linear-gradient(125deg,#174663,#0b2538);color:#eafaff}
+.wall-control-tile[data-kind=camera]{background:linear-gradient(145deg,#163d59,#102134)}
+.wall-control-tile[data-kind=news]{border-color:#9c88fa;background:#282051}
+.wall-control-tile[data-kind=calendar],.wall-control-tile[data-kind=wall-morning-controls]{border-color:#42e3b6;background:#0b373c}
+.wall-control-tile svg{width:80%;height:65%;min-height:0;color:#a8e7ff;pointer-events:none}
+.wall-control-tile path{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.wall-control-tile small{font-size:clamp(7px,.8vw,13px);line-height:1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wall-control-overview nav,.wall-control-side{display:grid;gap:6px;align-content:start;min-width:0}
+.wall-control-overview .wall-panel{min-width:0;background:radial-gradient(ellipse at 80% 130%,#105067,#07182a 65%);color:#eafaff;padding:10px;border:1px solid #347ba0}
+.wall-control-overview h3{margin:0;font-size:clamp(15px,1.32vw,23px);overflow-wrap:anywhere}
+.wall-control-board-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.wall-control-board-heading button,.wall-control-overview nav button{min-height:44px}
+.wall-control-mode,.wall-control-fact p{margin:4px 0;color:#bddef6;font-size:clamp(12px,1.02vw,17px)}
+.wall-control-fact ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:4px;margin:6px 0 0;padding:0;list-style:none}
+.wall-control-fact li{border:1px solid #406a8c;border-radius:5px;line-height:1.2;font-size:clamp(11px,.88vw,15px);padding:4px;overflow-wrap:anywhere}
+.wall-control-fact li[aria-current]{background:#075e86;border-color:#76eaff}
+.wall-detail[data-wall-kind=devices] .wall-player-bar{position:static;order:1}
 .wall-detail[data-wall-kind=devices] .wall-view-body{align-content:start}
+.wall-detail[data-wall-kind=devices] .wall-device-grid{order:2}
+.wall-detail[data-wall-kind=devices] .wall-view-body>p[role="status"]{order:3}
 .wall-player-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;bottom:0;z-index:3;padding:10px;background:linear-gradient(110deg,#142c4e,#071429);border:1px solid #427bb0;border-radius:12px;color:#edfbff}
 .wall-player-bar[hidden],.wall-player-bar [hidden],.wall-player-bar output:empty{display:none}
 .wall-player-bar strong{flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wall-detail .wall-player-bar img{flex:none;width:48px;height:48px;object-fit:contain;background:var(--wall-surface,#0a2133);border-radius:6px}
 .wall-player-bar select{max-width:min(100%,190px);min-height:44px;background:#10273a;color:white;border:1px solid #4487b9;border-radius:7px}
 .wall-player-bar input{width:clamp(90px,15vw,260px);min-height:40px;accent-color:#5ce8ff}
-@media(max-width:680px){
+@media(max-width:950px){
   .wall-control-overview{grid-template-columns:minmax(0,1fr)}
+  .wall-control-side{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wall-control-mini{max-width:min(550px,calc(48vh * var(--wall-mini-ratio,1.778)))}
   .wall-control-overview nav{display:flex;overflow-x:auto}
   .wall-control-overview nav button{flex:none}
-  .wall-detail[data-wall-kind=devices] .wall-player-bar{order:0}
   .wall-player-bar{position:static;gap:6px}
 }
+@media(max-width:460px){.wall-control-side{grid-template-columns:minmax(0,1fr)}}
 .wall-device-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px}
 .wall-device{display:grid;justify-items:start;gap:12px;background:linear-gradient(145deg,#293f54,#182639)}
 .wall-device-state{margin:0;border-bottom:1px solid var(--wall-border);width:100%;padding-bottom:8px;color:#afd2ed}
