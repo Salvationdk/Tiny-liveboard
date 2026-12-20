@@ -317,7 +317,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
-| 04d – Dansk morgenoverblik | Work4 | Reserveret 2026-12-20 10:37–11:07 UTC · base `4da4c22` · board-templates.js, template-picker.js, display.js, skabelontests og status. |
+| 04d – Dansk morgenoverblik | Work4 | Reserveret 2026-12-20 10:37–11:07 UTC · base `4da4c22` · board-templates.js, template-picker.js, display.js, skabelontests samt docs/design og status. |
 | 18c – opdaterings- og acceptstatus | Ikke reserveret | Testudgivelse og tilbagevej dokumenteret. Installation og fysisk accept udestår. |
 | 17g – direkte Google Drive-medier | Ikke reserveret | 0.1.78: direkte afspilning af udtrykkeligt valgte korte klip i privat Studio. Særskilt `drive.file`, maks. 8 MiB. Rigtig Google/HA-accept og større streaming står særskilt. |
 | 17f – selvstændige Google-tjenester | Ikke reserveret | 0.1.77 leveret med særskilt Google-samtykke og private Studio-funktioner: Tasks, kontakter, Gmail-tal, Drive-visningsbackup, Fotos Picker og YouTube-info. Godkendelse med rigtig konto, direkte Drive-medie og øvrig evt. godkendt skærmvisning er åbne. |
