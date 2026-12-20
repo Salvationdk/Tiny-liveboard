@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.25 · Vejrcenterets vind, radar og prognoser
+
+Vejrcenteret har nu separate felter til aktuelt vejr, vejrmålinger, vind og den eksisterende radar. De første 12 timer og syv dage står side om side på brede skærme; ekstra døgn og temperaturgraf kan foldes ud. Synlige data og eksisterende vejralarmer, kilder og radaradgang er bevaret. Vindstød vises kun fra kilden. 226 lokale JavaScript-tests uden spring og statik 0, herunder radar uden dobbeltkald og visning i tre størrelser. [Skærmbilleder fra simulation](docs/design/04e25/README.md). Ingen GitHub Actions, fysisk prøve eller HACS-release.
+
 ## 04e.24 · Selvstændig Nattilstand / Standby
 
 Nattilstand / Standby kan indlæses som en selvstændig tolvte skabelon. Den bruger et redigerbart fuldskærmsur, dato, mørk silhuet samt solopgang, solnedgang og valgfrit vejr fra eksisterende HA-data. Forældede tal erstattes af en tydelig status. Ingen kameraer eller nyhedsbjælke, og ingen ændring af gemte tavler, tidsplaner eller lysstyrke. [Tre renderinger](docs/design/04e24/README.md). Lokalt bestod 226 frontendtests, 237 Pythontests med 21 delprøver og statik uden fejl. Ingen Actions, HACS-release eller fysisk installation.

@@ -11,7 +11,7 @@ Nicolaj bad 20. december om at færdiggøre det hele. Arbejd mod [de 11 aftalte 
 | 8–10 · Skærme og Studio | Skærmoversigt, profil og ugeplan samlet på bred skærm; desktop med lærred, lag og egenskaber; brugbar mobilforhåndsvisning plus navigation og knapper inden for skærmen. |
 | 2 · Tilbud og energi | Færdiggør grafik, varegruppernes layout og placér skærmens eksisterende mediekontrol. Ingen indkøbsliste og ingen uverificerede priser eller rabatter. |
 | 3 · Nyheder og kalender | Arrangér hovedhistorier, kort læsevisning, kalenderens grupper og eksisterende mediekontrol som i referencen. Bevar kilderettigheder og skjult kalender. |
-| 5 · Vejrcenter | Tydeligere aktuelt vejr, separat vindfelt, radar, grafer og syvdagesrækker. Brug kun tilgængelige målinger og eksisterende radar. |
+| 5 · Vejrcenter | [04e.25](04e25/README.md): aktuelt vejr, separat vindfelt, radar og time-/syvdageskort følger referencens rækkefølge. Rest: præcise topdetaljer, atmosfæremåler og visuel kontrol med rigtig radar og vejrdata. |
 | 6 · Overvågning | Finjustér tæthed, afspilningsknapper, hændelsesinformation og tydelig 24-timerslinje. Kamera/PiP skal stadig holde sig over tidslinjen. Ingen PTZ, biler eller opløsningsmærker. |
 
 Godkend hver leverance med skærmbilleder fra den kørende visning i APPC-format, 16:9 og 390 px, testdata markeret som sådanne. Afprøv længere tekster, stående/brede medier, fraværende kilder, touch, scroll og uændret Live Remote. Brug kun eksisterende data og UI-handlinger. Fysisk APPC/WebView 96 og distribution via HACS er særskilte trin, ikke noget simulering kan godkende. Ingen Actions eller ny udgivelse uden særskilt aftale.

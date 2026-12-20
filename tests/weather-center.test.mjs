@@ -39,10 +39,10 @@ test("Weather center shares the existing DMI radar and shows forecast without a 
       panel.hass={user:{id:"local",is_admin:true},config:{time_zone:"Europe/Copenhagen"},
         states:{"weather.home":{state:"cloudy",last_updated:new Date().toISOString(),attributes:{
           friendly_name:"Roskilde",temperature:2,temperature_unit:"°C",wind_speed:6,wind_speed_unit:"m/s",
-          wind_bearing:220,humidity:85,pressure:1018,pressure_unit:"hPa",cloud_coverage:70,uv_index:1}}},
+          wind_bearing:220,wind_gust_speed:12,humidity:85,pressure:1018,pressure_unit:"hPa",cloud_coverage:70,uv_index:1}}},
         services:{},connection:{connected:true,addEventListener(){},removeEventListener(){},subscribeMessage:async(fn,req)=>{
           const daily=req.forecast_type==="daily";
-          fn({forecast:Array.from({length:daily?7:24},(_,i)=>({
+          fn({forecast:Array.from({length:daily?10:24},(_,i)=>({
             datetime:new Date(Date.now()+i*(daily?24:1)*3600000).toISOString(),
             temperature:2+i%4,templow:-1,condition:i%2?"cloudy":"sunny",precipitation_probability:25,precipitation:i%3
           }))});
@@ -72,9 +72,31 @@ test("Weather center shares the existing DMI radar and shows forecast without a 
   const view=page.locator("dialog.wall-weather-detail");
   await view.locator(".weather-inline-map svg image").waitFor({state:"attached"});
   await view.locator(".wall-day").nth(6).waitFor();
-  assert.equal(await view.locator(".wall-day").count(),7);
+  assert.equal(await view.locator(".wall-day:visible").count(),7);
+  assert.equal(await view.locator(".wall-weather-more-days .wall-day").count(),3);
+  assert.equal(await view.locator(".wall-hour").count(),12);
+  await view.getByRole("heading",{name:"Vejret nu",exact:true}).waitFor();
+  await view.getByRole("heading",{name:"Vindretning",exact:true}).waitFor();
+  await view.locator(".wall-weather-wind").getByText("Vindstød 12 m/s",{exact:true}).waitFor();
+  const selectors=[".wall-weather-now",".wall-weather-air",".wall-weather-wind",".weather-inline-radar",
+    ".wall-weather-hours",".wall-weather-week",".wall-weather-rain"];
+  const boxes=await Promise.all(selectors.map(s=>view.locator(s).boundingBox()));
+  for(const [i,x] of boxes.entries())for(const y of boxes.slice(i+1))
+    assert.ok(x.x+x.width<=y.x+1||y.x+y.width<=x.x+1||x.y+x.height<=y.y+1||y.y+y.height<=x.y+1);
+  if(width>1050){
+    assert.ok(boxes[0].y===boxes[3].y&&boxes[0].x<boxes[1].x&&boxes[1].x<boxes[2].x&&boxes[2].x<boxes[3].x);
+    assert.ok(boxes[4].y===boxes[5].y&&boxes[4].x<boxes[5].x);
+  }else assert.ok(boxes[4].y<boxes[5].y&&boxes[0].y<boxes[3].y);
+  await view.getByText("Se flere dage",{exact:true}).click();
+  assert.equal(await view.locator(".wall-day:visible").count(),10);
+  await view.getByText("Se flere dage",{exact:true}).click();
+  const tempGraph=view.getByText("Temperaturgraf · op til 48 timer",{exact:true});
+  await tempGraph.click();
+  await view.locator(".wall-chart-weather").waitFor();
+  await tempGraph.click();
   assert.equal(await page.evaluate(()=>radarCalls.length),2);
   assert.ok(await view.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await view.evaluate(el=>{el.scrollTop=0});
   if(process.env.TLB_CAPTURE_DIR)await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/weather"+width+".png"});
   await tile.evaluate(el=>el.hidden=true);
   await view.locator(".weather-inline-radar").waitFor({state:"hidden"});

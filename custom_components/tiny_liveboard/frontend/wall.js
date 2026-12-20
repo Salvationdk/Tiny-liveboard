@@ -288,6 +288,8 @@ function weatherDetail(root,board,widget,header) {
   const mirror=()=>{
     radar.hidden=!source?.isConnected||!!source.closest("[hidden]")||board.newsProfileName()!==profile;
     map.replaceChildren();
+    if(radar.parentElement?.classList.contains("wall-weather-top"))
+      radar.parentElement.dataset.columns=String([...radar.parentElement.children].filter(card=>!card.hidden).length);
     if(radar.hidden)return;
     for(const node of source.children)map.append(node.cloneNode(true));
   };
@@ -330,18 +332,26 @@ function weatherDetail(root,board,widget,header) {
       const qualifier=board._hass.states[widget.weatherWarning]?.attributes?.friendly_name;
       root.append(el("div","⚠ "+(qualifier?qualifier+" · ":"Vejrvarsel · ")+warning,"wall-weather-alert"));
     }
-    const main=el("div","","wall-weather-grid");
-    const wind=weatherPanel("Nu & vind","wall-weather-now");
-    const windBody=el("div","","wall-weather-now-body"),measured=el("div","","wall-current");
-    const reading=el("div");
+    const main=el("div","","wall-weather-grid"),top=el("div","","wall-weather-top");
+    const nowCard=weatherPanel("Vejret nu","wall-weather-now");
+    const measured=el("div","","wall-current"),reading=el("div");
     reading.append(el("strong",temp(attrs.temperature)),el("span",snapshot.condition?condition:""));
     if(n(attrs.apparent_temperature)!==null)reading.append(el("small","Føles som "+temp(attrs.apparent_temperature),"wall-muted"));
     const extremes=el("small","","wall-muted");
     reading.append(extremes);
     measured.append(themedWeatherIcon(currentWeatherIconKey(snapshot.condition,board._hass),widget,"wall-weather-icon"),reading);
-    windBody.append(measured,windCompass(attrs));wind.append(windBody);
-
-    const air=weatherPanel("Atmosfære & sol","wall-weather-air"),airBody=el("div","","wall-weather-air-body");
+    nowCard.append(measured);
+    const wind=weatherPanel("Vindretning","wall-weather-wind");
+    wind.append(windCompass({wind_bearing:attrs.wind_bearing}));
+    const bearing=compassBearing(attrs.wind_bearing),windFacts=el("div","","wall-wind-facts");
+    if(bearing)windFacts.append(el("strong",bearing.label+" · "+number(bearing.degrees,0)+"°"));
+    for(const [label,value] of [["Vind",attrs.wind_speed],["Vindstød",attrs.wind_gust_speed]]){
+      const metric=weatherMeasure(value,attrs.wind_speed_unit);
+      if(metric)windFacts.append(el("span",label+" "+metric));
+    }
+    if(!windFacts.childElementCount)windFacts.append(el("small","Ingen tilgængelige vindmålinger","wall-muted"));
+    wind.append(windFacts);
+    const air=weatherPanel("Vejrdata · atmosfære og sol","wall-weather-air"),airBody=el("div","","wall-weather-air-body");
     const metrics=el("dl","","wall-weather-metrics");
     for(const [label,value] of [
       ["☂ Nedbør lige nu",weatherMeasure(attrs.precipitation_rate,"mm/h")],["◒ Luftfugtighed",weatherMeasure(attrs.humidity,"%")],["◉ Lufttryk",weatherMeasure(attrs.pressure,attrs.pressure_unit)],
@@ -360,22 +370,22 @@ function weatherDetail(root,board,widget,header) {
     if(!design.weatherHideMoon)airBody.append(moonDetails(now));
     if(!airBody.childElementCount)airBody.append(el("p","Kilden leverer ingen atmosfære- eller soldata.","wall-muted"));
     air.append(airBody);
-    const hours=weatherPanel("Time for time · næste 48 timer","wall-weather-hours");
+    const hours=weatherPanel("Time for time · næste 12 timer","wall-weather-hours");
     const rain=weatherPanel("Nedbør · næste 48 timer","wall-weather-rain");
-    const daily=el("div","","wall-weather-week");
+    const week=weatherPanel("7-dages udsigt","wall-weather-week");
+    const daily=el("div"),hourCards=el("div","Henter prognose…","wall-hour-cards");
     const chartBody=el("div","Henter prognose…","wall-weather-hours-scroll");
+    const graph=el("details","","wall-weather-temp-graph");
+    graph.append(el("summary","Temperaturgraf · op til 48 timer"),chartBody);
     const rainBody=el("div","Henter prognose…");
-    hours.append(chartBody);rain.append(rainBody);
-    for(const [panel,hide] of [[wind,design.weatherHideWind],[air,design.weatherHideAir],[hours,design.weatherHideHours],[rain,design.weatherHideRain]])if(!hide)main.append(panel);
+    hours.append(hourCards,graph);rain.append(rainBody);week.append(daily);
+    for(const [panel,hide] of [[nowCard,design.weatherHideWind],[air,design.weatherHideAir],[wind,design.weatherHideWind]])if(!hide)top.append(panel);
+    if(source&&!design.radarHide){top.append(radar);mirror()}
+    if(top.childElementCount)main.append(top);
+    for(const [panel,hide] of [[hours,design.weatherHideHours],[week,design.weatherHideDaily],[rain,design.weatherHideRain]])if(!hide)main.append(panel);
     const footer=el("small",(attrs.friendly_name||selected||"Vejr")+(Number.isFinite(Date.parse(reported(state)))?
       " · Opdateret "+dateText(reported(state),zone,{day:"numeric",month:"short"})+" kl. "+timeText(reported(state),zone):""),"wall-muted");
-    if(source&&!design.radarHide){
-      main.classList.add("weather-with-radar");
-      main.insertBefore(radar,hours.parentElement?hours:rain.parentElement?rain:null);
-      mirror();
-    }
     root.append(main);
-    if(!design.weatherHideDaily)root.append(el("h3","Op til 10 dages prognose"),daily);
     root.append(footer);
     if(used.length)root.append(dmiAttribution(used,zone));
     for(const [param,label,unit,panel] of [["wind_max","Maks. vind seneste 10 min","m/s",wind],["sun_last1h_glob","Solskin seneste time","min",air],["radia_glob","Solindstråling","W/m²",air],["precip_past10min","Nedbør seneste 10 min","mm",rain]]){
@@ -391,25 +401,40 @@ function weatherDetail(root,board,widget,header) {
     const relevant=()=>current===generation&&root.isConnected;
     requestForecast(board,selected,"daily").then(rows=>{
       if(!relevant())return;
-      const days=el("div","","wall-days");
+      const days=el("div","","wall-days"),extra=el("div","","wall-days");
       const future=rows.slice(0,10);
       const today=future.find(row=>dayKey(new Date(row.datetime),zone)===dayKey(now,zone));
       if(today)extremes.textContent=[n(today.templow)!==null?"Min "+temp(today.templow):"",
         n(today.temperature)!==null?"Maks "+temp(today.temperature):""].filter(Boolean).join(" / ");
-      for(const row of future){
-        const [glyph,label]=weather(row.condition),day=el("div","","wall-day");
+      for(const [i,row] of future.entries()){
+        const [,label]=weather(row.condition),day=el("div","","wall-day");
         day.title=label;
-        day.append(el("b",dateText(row.datetime,zone,{weekday:"long"})),themedWeatherIcon(row.condition,widget,"wall-day-icon"),
+        day.append(el("b",dateText(row.datetime,zone,{weekday:"short"})),
+          el("small",dateText(row.datetime,zone,{day:"numeric",month:"short"}),"wall-muted"),
+          themedWeatherIcon(row.condition,widget,"wall-day-icon"),
           el("strong",temp(row.temperature)+(n(row.templow)!==null?" / "+temp(row.templow):"")));
         if(n(row.precipitation_probability)!==null)day.append(el("small",number(row.precipitation_probability,0)+" % nedbør","wall-muted"));
-        days.append(day);
+        (i<7?days:extra).append(day);
       }
       daily.replaceChildren(days.childElementCount?days:el("p","Kilden leverer ingen døgnprognose.","wall-muted"));
+      if(extra.childElementCount){
+        const more=el("details","","wall-weather-more-days");
+        more.append(el("summary","Se flere dage"),extra);daily.append(more);
+      }
     });
     requestForecast(board,selected,"hourly").then(rows=>{
       if(!relevant())return;
       const future=rows;
       const points=future.slice(0,48);
+      hourCards.replaceChildren();
+      for(const row of points.slice(0,12)){
+        const column=el("div","","wall-hour");
+        column.append(el("time",timeText(row.datetime,zone)),themedWeatherIcon(row.condition,widget,"wall-day-icon"),
+          el("strong",temp(row.temperature)));
+        if(n(row.precipitation_probability)!==null)column.append(el("small",number(row.precipitation_probability,0)+" % nedbør","wall-muted"));
+        hourCards.append(column);
+      }
+      if(!hourCards.childElementCount)hourCards.textContent="Kilden leverer ingen timeprognose.";
       chartBody.replaceChildren(chart(points.map(row=>({
         value:row.temperature,label:timeText(row.datetime,zone),condition:row.condition,
         detail:n(row.precipitation_probability)===null?"":number(row.precipitation_probability,0)+" %",
@@ -1049,23 +1074,36 @@ export const wallCSS = morningNavigationCSS + `
 .wall-weather-tabs button{min-height:42px}
 .wall-weather-tabs button[aria-pressed=true]{background:#176995;border-color:#76bbdd}
 .wall-weather-alert{color:#ffe0a2;background:#473623;border:1px solid #977545;border-radius:8px;padding:8px 12px;overflow-wrap:anywhere}
-.wall-weather-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
- .wall-weather-grid>.wall-panel{background:linear-gradient(145deg,#11304ae8,#091827f2);border:1px solid #347893;box-shadow:inset 0 0 16px #057ca42b}
-.weather-inline-map{height:clamp(155px,24vh,285px);display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;text-align:center}
+.wall-weather-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.wall-weather-top{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr));gap:10px;align-items:stretch}
+.wall-weather-grid>.wall-panel,.wall-weather-top>.wall-panel{min-width:0;background:linear-gradient(145deg,#11304ae8,#091827f2);border:1px solid #347893;box-shadow:inset 0 0 16px #057ca42b}
+.wall-weather-top>.wall-weather-now{background:radial-gradient(ellipse at 38% 36%,#214967 0%,#10273d 44%,#081724 100%);display:flex;flex-direction:column}
+.wall-weather-now .wall-current{flex:1;align-self:stretch;justify-content:center;min-height:145px;margin:0}
+.wall-weather-now .wall-current strong{font-size:clamp(34px,4.7vw,85px);line-height:1;text-shadow:0 0 18px #42c7ff70}
+.wall-weather-now .wall-weather-icon{font-size:clamp(33px,4.4vw,82px);flex:none}
+.wall-weather-wind .wall-wind-compass{margin:8px auto 10px;width:clamp(108px,10vw,160px);height:clamp(108px,10vw,160px)}
+.wall-wind-facts{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;text-align:center;font-size:.81em}
+.wall-wind-facts span{padding:3px 6px;border:1px solid #285878;border-radius:6px}
+.weather-inline-map{height:clamp(150px,22vh,258px);display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;text-align:center}
 .weather-inline-map svg{width:100%;height:100%;min-height:0}
 .weather-inline-radar[hidden]{display:none}
-.weather-with-radar .wall-weather-rain{grid-column:auto;grid-row:auto}
-.wall-weather-grid .wall-current strong{color:#eefaff;text-shadow:0 0 18px #42c7ff70}
-@media(min-width:561px) and (max-width:950px){.weather-with-radar .wall-weather-hours{grid-column:span 2}}
-.wall-weather-grid h3{color:#aec8de;margin-bottom:8px}
-.wall-weather-hours{grid-column:span 2}
-.wall-weather-rain{grid-column:3;grid-row:1/span 2}
+.wall-weather-grid .wall-current strong{color:#eefaff}
+.wall-weather-grid h3{color:#c6e7fa;margin-bottom:8px}
+.wall-weather-rain{grid-column:1/-1}
 .wall-weather-rain>div{display:grid;gap:6px}
 .wall-weather-rain p{margin:0}
 .wall-rain-number{color:#b4dafa;font-size:1.75em}
+.wall-hour-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.wall-hour{display:grid;gap:3px;text-align:center;border:1px solid #295d78;border-radius:6px;background:#0b283b;padding:5px 2px;font-size:.77em;overflow-wrap:anywhere}
+.wall-hour time{color:#dbe7f6;font-variant-numeric:tabular-nums}
+.wall-weather-temp-graph,.wall-weather-more-days{margin-top:8px}
+.wall-weather-temp-graph summary,.wall-weather-more-days summary{cursor:pointer;color:#c3e9fa;font-size:.82em;min-height:30px}
+@media(min-width:1051px){
+  .wall-weather-top[data-columns="4"]{grid-template-columns:1.15fr .85fr .8fr 1.2fr}
+}
 .wall-chart-precipitation .wall-plot i{background:#4da2d3}
-.wall-weather-now-body,.wall-weather-air-body{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.wall-weather-now-body .wall-current{flex:1 1 152px}
+.wall-weather-air-body{display:grid;align-content:start;gap:7px}
+.wall-weather-air-body .wall-weather-metrics{grid-template-columns:minmax(0,1fr) auto}
 .wall-wind-compass{position:relative;display:grid;place-items:center;flex:0 0 auto;width:clamp(92px,9vw,132px);height:clamp(92px,9vw,132px);
  border:1px solid #6f8da7;border-radius:50%;background:#162739}
 .wall-wind-compass>[data-point]{position:absolute;color:#a8bed2;font-size:.57em}
@@ -1089,16 +1127,16 @@ export const wallCSS = morningNavigationCSS + `
 .wall-weather-hours-scroll{overflow:auto}
 .wall-weather-hours .wall-chart{min-width:clamp(330px,49vw,640px)}
 .wall-weather-detail .wall-weather-week .wall-days{grid-template-columns:repeat(7,minmax(0,1fr));margin:0}
-.wall-weather-detail .wall-day{padding:7px;line-height:1.2}
+.wall-weather-detail .wall-day{padding:5px;line-height:1.2;overflow-wrap:anywhere;border:1px solid #295d78;border-radius:6px;background:#0b283b}
 @media(max-width:950px){
-  .wall-weather-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .wall-weather-rain{grid-column:span 2;grid-row:auto}
+  .wall-weather-top{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wall-weather-detail .wall-weather-week .wall-days{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
-@media(max-width:560px){
-  .wall-weather-grid{grid-template-columns:minmax(0,1fr)}
-  .wall-weather-rain,.wall-weather-hours{grid-column:auto}
+@media(max-width:650px){
+  .wall-weather-grid,.wall-weather-top{grid-template-columns:minmax(0,1fr)}
+  .wall-hour-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
   .wall-weather-tabs{order:3;flex:1 1 100%}
-  .wall-weather-detail .wall-weather-week .wall-days{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wall-weather-detail .wall-weather-week .wall-days{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
 .wall-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:5px;margin-top:8px}
