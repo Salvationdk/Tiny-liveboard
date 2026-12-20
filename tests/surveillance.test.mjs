@@ -1,0 +1,188 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {readFile,mkdtemp,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {execFileSync} from "node:child_process";
+
+const executablePath=process.env.TLB_CHROMIUM;
+test("wall panel reuses two moving streams for PiP, reconnect, rewind, events and clips",
+  {skip:!executablePath}, async t=>{
+  const {chromium}=createRequire(import.meta.url)(process.env.TLB_PLAYWRIGHT||"playwright-core");
+  const browser=await chromium.launch({executablePath,headless:true});
+  t.after(()=>browser.close());
+  const dir=await mkdtemp(join(tmpdir(),"tlb-rewind-"));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const movie=join(dir,"test.webm");
+  execFileSync("ffmpeg",["-nostdin","-v","error","-f","lavfi","-i","testsrc2=s=160x90:r=10",
+    "-t","12","-c:v","libvpx","-deadline","realtime","-threads","1",movie],{timeout:15000});
+  const data=await readFile(movie);
+  const page=await browser.newPage({viewport:{width:1366,height:768}});
+  const errors=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  page.setDefaultTimeout(12000);
+  await page.route("**/*",async route=>{
+    const url=new URL(route.request().url()),path=url.pathname;
+    if(url.origin!=="https://board.test")return route.abort();
+    if(path==="/tiny-liveboard")return route.fulfill({contentType:"text/html",body:"<!doctype html><body style='margin:0'></body>"});
+    if(/^\/[\w-]+\.js$/.test(path))return route.fulfill({contentType:"text/javascript",
+      body:await readFile(new URL("../custom_components/tiny_liveboard/frontend"+path,import.meta.url))});
+    if(path==="/test.webm")return route.fulfill({contentType:"video/webm",body:data});
+    return route.fulfill({status:404,body:""});
+  });
+  await page.goto("https://board.test/tiny-liveboard");
+  const now=1798000000;
+  await page.evaluate(async now=>{
+    // Only the signalling and the remote peer are simulated. The two video
+    // elements decode moving canvas streams and the archive plays a local file.
+    window.peers=[];window.sockets=[];window.calls=[];
+    window.WebSocket=class {
+      static OPEN=1;
+      constructor(url){
+        this.name=url.searchParams.get("src");this.readyState=1;
+        sockets.push(this);setTimeout(()=>this.onopen?.(),0);
+      }
+      send(data){
+        if(JSON.parse(data).type==="webrtc/offer")
+          this.onmessage?.({data:JSON.stringify({type:"webrtc/answer",value:this.name})});
+      }
+      close(){this.readyState=3}
+    };
+    window.RTCPeerConnection=class {
+      constructor(){peers.push(this)}
+      addTransceiver(){}
+      async createOffer(){return {sdp:"local"}}
+      async setLocalDescription(offer){this.localDescription=offer}
+      async setRemoteDescription({sdp}){
+        this.name=sdp;
+        const canvas=document.createElement("canvas");
+        canvas.width=160;canvas.height=90;
+        const ctx=canvas.getContext("2d");
+        let i=0;
+        this.timer=setInterval(()=>{
+          ctx.fillStyle=this.name==="front"?"red":"blue";ctx.fillRect(0,0,160,90);
+          ctx.fillStyle="white";ctx.fillRect(++i%160,0,5,90);
+        },50);
+        const stream=canvas.captureStream(20);
+        this.track=stream.getVideoTracks()[0];
+        this.ontrack?.({track:this.track,streams:[stream]});
+        this.connectionState="connected";this.onconnectionstatechange?.();
+      }
+      close(){clearInterval(this.timer);this.connectionState="closed"}
+    };
+    const recording=URL.createObjectURL(await (await fetch("/test.webm")).blob());
+    await import("/display.js");
+    window.panel=document.createElement("tiny-liveboard-panel");document.body.append(panel);
+    window.rows=[86400,3602,40,28,15].map((age,i)=>({
+      file:i+".mp4",kind:"rolling",duration:12,modified:now-age
+    }));
+    panel.hass={user:{id:"local",is_admin:true},states:{},config:{time_zone:"Europe/Copenhagen"},
+      callWS:async msg=>{
+        calls.push(msg);
+        if(msg.type==="tiny_liveboard/get")return {profiles:{},dockNews:"no",autoReturn:0,
+          widgets:[{kind:"wall-status",x:0,y:0,w:100,h:8,z:2}],
+          layout:{c0:{x:0,y:9,w:50,h:88},c1:{x:50,y:9,w:50,h:88}},
+          go2rtc:"https://board.test",streamName0:"front",streamName1:"back",rewind0:"yes",rewind1:"yes"};
+        if(msg.action==="clip")return {file:"saved.mp4"};
+        if(msg.type==="tiny_liveboard/rewind")return {now,items:rows,markers:[86400,3601,39,17,16,10].map(age=>({time:now-age}))};
+        if(msg.action==="resolve")return {url:recording};
+        return [];
+      }};
+  },now);
+  const moving=()=>page.waitForFunction(()=>[...panel.board.shadowRoot.querySelectorAll(".camera video")]
+    .filter(v=>!v.paused&&v.videoWidth===160&&v.currentTime>0.15).length===2);
+  await moving();
+  const c0=page.locator("#c0"),c1=page.locator("#c1");
+  await c0.locator('[data-action="expand"]').click();
+  await c1.locator(".wall-camera-inset-swap").click();
+  await c0.locator(".wall-camera-inset-swap").waitFor();
+  await c1.locator('[data-action="inset"]').click();
+  await c0.waitFor({state:"hidden"});
+  await c1.locator('[data-action="inset"]').click();
+  await c0.waitFor();
+  assert.deepEqual(await page.evaluate(()=>peers.map(p=>p.name)),["front","back"]);
+  await page.evaluate(()=>{peers[0].connectionState="failed";peers[0].onconnectionstatechange()});
+  await page.waitForFunction(()=>peers.length===3&&peers[2].name==="front");
+  await moving();
+  assert.deepEqual(await page.evaluate(()=>peers.map(p=>p.track.readyState)),["ended","live","live"]);
+  await c1.locator('[data-action="rewind"]').click();
+  const dialog=page.locator("dialog.wall-rewind"),seek=dialog.locator('input[type="range"]');
+  const button=text=>dialog.getByRole("button",{name:text,exact:true});
+  await button("PiP: højre").click();
+  assert.equal(await page.locator(".stage").getAttribute("data-rewind-pip"),"left");
+  await button("PiP: venstre").click();
+  await c0.waitFor({state:"hidden"});
+  await button("PiP: skjult").click();
+  await c0.waitFor();
+  assert.equal(await seek.getAttribute("min"),String(now-86400));
+  assert.equal(await seek.getAttribute("max"),String(now));
+  assert.equal(await dialog.locator(".wall-rewind-coverage i").count(),4);
+  assert.equal(await dialog.getByLabel("Bevægelseshændelser").locator("option").count(),6);
+  const jump=age=>seek.evaluate((slider,stamp)=>{
+    slider.value=stamp;slider.dispatchEvent(new Event("input"));slider.dispatchEvent(new Event("change"));
+  },now-age);
+  await jump(86400);
+  const video=dialog.locator("video");
+  await video.waitFor();
+  await page.waitForFunction(()=>panel.board.shadowRoot.querySelector("dialog video")?.readyState>=2);
+  const grip=page.locator(".wall-pip-grip");
+  await grip.click();
+  const box=await grip.boundingBox();
+  await page.mouse.move(box.x+6,box.y+6);
+  await page.mouse.down();
+  await page.mouse.move(600,280,{steps:5});
+  await page.mouse.up();
+  assert.equal(await page.locator(".stage").getAttribute("data-rewind-pip"),"custom");
+  assert.equal(await page.evaluate(()=>panel.board.mode),"c1");
+  await button("4×").click();
+  assert.equal(await video.evaluate(v=>v.playbackRate),4);
+  await button("1×").click();
+  await jump(0);
+  assert.equal(await video.count(),0);
+  await dialog.getByText(/ingen optagelse på det valgte tidspunkt/).waitFor();
+  await dialog.getByLabel("Tidslinjens længde").selectOption("1");
+  await button("‹ Tidligere").click();
+  assert.equal(await seek.getAttribute("max"),String(now-3600));
+  await button("Senere ›").click();
+  await jump(16);
+  await button("‹ Forrige bevægelse").click();
+  await video.waitFor();
+  await page.waitForFunction(()=>panel.board.shadowRoot.querySelector(".wall-rewind-player video")?.currentTime>=10);
+  assert.equal(await page.evaluate(()=>calls.filter(m=>m.action==="resolve").at(-1).file),"3.mp4");
+  const mark=async(age,label)=>{
+    await jump(age);
+    await video.waitFor();
+    await video.evaluate(async v=>{
+      if(v.readyState<1)await new Promise(resolve=>v.addEventListener("loadedmetadata",resolve,{once:true}));
+      if(v.seeking)await new Promise(resolve=>v.addEventListener("seeked",resolve,{once:true}));
+      v.pause();
+    });
+    await button(label).click();
+  };
+  const save=button("Gem markeret klip");
+  await mark(18,"Markér start på tidslinjen");
+  await mark(14,"Markér slut på tidslinjen");
+  assert.ok(await save.isDisabled());
+  await mark(32,"Markér start på tidslinjen");
+  await mark(25,"Markér slut på tidslinjen");
+  await save.click();
+  const clip=await page.evaluate(()=>calls.find(m=>m.action==="clip"));
+  assert.deepEqual([clip.slot,clip.start,clip.end],[1,now-32,now-25]);
+  await mark(32,"Markér start på tidslinjen");
+  await mark(25,"Markér slut på tidslinjen");
+  assert.ok(await save.isEnabled());
+  await page.evaluate(()=>{window.rows=rows.filter(row=>row.file!=="2.mp4")});
+  await button("Opdatér arkiv").click();
+  assert.ok(await save.isDisabled());
+  await page.evaluate(()=>{window.playback=panel.board.shadowRoot.querySelector("dialog video")});
+  await button("● Gå til live").click();
+  await dialog.waitFor({state:"detached"});
+  await moving();
+  assert.equal(await page.locator(".wall-pip-grip").count(),0);
+  assert.equal(await page.evaluate(()=>playback.hasAttribute("src")),false);
+  await page.evaluate(()=>panel.remove());
+  assert.deepEqual(await page.evaluate(()=>[peers.length,peers.every(p=>p.connectionState==="closed"&&
+    p.track.readyState==="ended"),sockets.every(s=>s.readyState===3)]),[3,true,true]);
+  assert.deepEqual(errors,[]);
+});

@@ -94,7 +94,7 @@ export class CameraEngine {
    const pc=this.pc=new RTCPeerConnection();const ws=this.ws=new WebSocket(url);let candidates=[],remote=false;
    const send=(type,value)=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type,value}))};
    pc.addTransceiver("video",{direction:"recvonly"});
-   pc.ontrack=e=>{if(this.pc!==pc)return;this.video.srcObject=e.streams[0]||new MediaStream([e.track]);this.status.textContent="Modtager stream…";this.video.play().catch(()=>{if(this.pc===pc){this.blocked=true;this.status.textContent="Afspilning blokeret"}});e.track.onended=()=>this.retry(pc)};
+   pc.ontrack=e=>{if(this.pc!==pc)return;this.track=e.track;this.video.srcObject=e.streams[0]||new MediaStream([e.track]);this.status.textContent="Modtager stream…";this.video.play().catch(()=>{if(this.pc===pc){this.blocked=true;this.status.textContent="Afspilning blokeret"}});e.track.onended=()=>this.retry(pc)};
    pc.onicecandidate=e=>{if(e.candidate)send("webrtc/candidate",e.candidate.candidate)};
    pc.onconnectionstatechange=()=>{if(this.pc!==pc)return;if(pc.connectionState==="connected"){clearTimeout(this.timeout);clearTimeout(this.disconnectTimer);clearTimeout(this.retryTimer);this.retryTimer=null;if(!this.blocked)this.status.textContent="Afventer videobillede…"}else if(pc.connectionState==="failed")this.retry(pc);else if(pc.connectionState==="disconnected"){this.status.textContent="go2rtc: forbindelsen er afbrudt";clearTimeout(this.disconnectTimer);this.disconnectTimer=setTimeout(()=>{if(pc.connectionState==="disconnected")this.retry(pc)},5000)}};
    ws.onopen=async()=>{try{const offer=await pc.createOffer();await pc.setLocalDescription(offer);if(this.pc!==pc)return;send("webrtc/offer",pc.localDescription.sdp)}catch{this.retry(pc)}};
@@ -165,7 +165,14 @@ export class CameraEngine {
   this.delay=Math.min(this.delay*2,120000);
  }
 
- cleanup(){const m=this.mse;this.mse=null;if(m){clearTimeout(m.timer);if(m.ws){m.ws.onopen=null;m.ws.onmessage=null;m.ws.onerror=null;m.ws.onclose=null;m.ws.close()}this.video.removeAttribute("src");this.video.load();if(m.url)URL.revokeObjectURL(m.url)}clearTimeout(this.fallbackTimeout);clearTimeout(this.fallbackRetry);if(this.fallback){this.fallback.onload=null;this.fallback.onerror=null;this.fallback.removeAttribute("src");this.fallback.remove();this.fallback=null;this.video.style.visibility=""}this.metrics=null;this.lastVideoFrame=0;this.status.title="";clearTimeout(this.timeout);clearTimeout(this.disconnectTimer);this.monitor=frameMonitor();this.blocked=false;const ws=this.ws,pc=this.pc;this.ws=null;this.pc=null;if(ws){ws.onclose=null;ws.onerror=null;ws.onmessage=null;ws.onopen=null;ws.close()}if(pc){pc.onconnectionstatechange=null;pc.ontrack=null;pc.onicecandidate=null;pc.close()}this.video.srcObject=null}
+ cleanup(){const m=this.mse;this.mse=null;if(m){clearTimeout(m.timer);if(m.ws){m.ws.onopen=null;m.ws.onmessage=null;m.ws.onerror=null;m.ws.onclose=null;m.ws.close()}this.video.removeAttribute("src");this.video.load();if(m.url)URL.revokeObjectURL(m.url)}clearTimeout(this.fallbackTimeout);clearTimeout(this.fallbackRetry);if(this.fallback){this.fallback.onload=null;this.fallback.onerror=null;this.fallback.removeAttribute("src");this.fallback.remove();this.fallback=null;this.video.style.visibility=""}this.metrics=null;this.lastVideoFrame=0;this.status.title="";clearTimeout(this.timeout);clearTimeout(this.disconnectTimer);this.monitor=frameMonitor();this.blocked=false;const ws=this.ws,pc=this.pc;this.ws=null;this.pc=null;if(ws){ws.onclose=null;ws.onerror=null;ws.onmessage=null;ws.onopen=null;ws.close()}if(pc){pc.onconnectionstatechange=null;pc.ontrack=null;pc.onicecandidate=null;pc.close()}
+  if(this.track){
+   this.track.onended=null;
+   this.track.stop();
+   this.track=null;
+  }
+  this.video.srcObject=null;
+ }
  close(){this.closed=true;document.removeEventListener("visibilitychange",this.onVisibility);clearInterval(this.watch);clearInterval(this.statsTimer);clearTimeout(this.retryTimer);this.cleanup();this.video.onresize=null;this.video.onplaying=null}
 }
 

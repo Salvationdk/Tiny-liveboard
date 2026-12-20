@@ -2,6 +2,7 @@
 import asyncio
 import csv
 from datetime import datetime, timezone
+import math
 import os
 from pathlib import Path
 import re
@@ -14,6 +15,8 @@ from .media import MediaError, configured_stream, ffmpeg_input, kill_process
 HOURS = 24
 SEGMENT_SECONDS = 60
 RESERVE = 1024**3
+CHECK_SECONDS = 10
+RETRY_SECONDS = 15
 REWIND_NAME = re.compile(r"(camera_[a-z0-9_]+)_(\d{8}_\d{6})_([a-f0-9]{8})_rewind\.mp4")
 
 
@@ -30,6 +33,7 @@ class RollingArchive:
         self.states = {}
         self.lock = asyncio.Lock()
         self.quota = 8 * 1024**3
+        self._finalized_bytes = None
 
     async def configure(self, config):
         wanted = {}
@@ -52,8 +56,11 @@ class RollingArchive:
                     task.cancel()
                     stopped.append(task)
                     self.tasks.pop(entity)
+
             if stopped:
                 await asyncio.gather(*stopped, return_exceptions=True)
+                for entity in set(self.states) - self.tasks.keys():
+                    self.states.pop(entity)
             for entity, source in wanted.items():
                 if entity not in self.tasks:
                     self.tasks[entity] = source, asyncio.create_task(self._record(entity, source))
@@ -80,22 +87,31 @@ class RollingArchive:
 
     def listing(self, entity):
         prefix = entity.replace(".", "_")
-        threshold = time.time() - HOURS * 3600
+        now = time.time()
+        threshold = now - HOURS * 3600
         items = []
         for stamp, path, size, camera in self._entries():
-            if camera != prefix or stamp < threshold:
+            if camera != prefix:
                 continue
             duration = SEGMENT_SECONDS
             sidecar = path.with_suffix(".duration")
             if not sidecar.is_symlink():
                 try:
-                    duration = float(sidecar.read_text())
-                except (OSError, ValueError):
+                    values = sidecar.read_text(encoding="ascii").splitlines()
+                    duration = float(values[0])
+                    # Older markers contain only the duration.
+                    if len(values) == 2:
+                        precise = float(values[1])
+                        if abs(precise - stamp) < 1:
+                            stamp = precise
+                except (OSError, ValueError, IndexError):
                     pass
+            if not threshold <= stamp <= now:
+                continue
             if not 0 < duration <= 600:
                 duration = SEGMENT_SECONDS
             items.append({"kind": "rolling", "file": path.name, "modified": stamp, "size": size, "duration": duration})
-        return items[-1500:]
+        return items
 
     async def save_range(self, entity, start, end):
         if not 1 <= end - start <= 300:
@@ -111,28 +127,49 @@ class RollingArchive:
         for row in rows[first + 1:]:
             if covered >= end:
                 break
-            if row["modified"] - covered > 2:
+            if abs(row["modified"] - covered) > 0.001:
                 break
             filenames.append(row["file"])
             covered = row["modified"] + row["duration"]
-        if covered < end:
+        if covered + 0.001 < end:
             raise MediaError("Den valgte periode går over et hul i optagelserne eller er endnu ikke gemt.")
         return await self.media.save_clip("rolling", filenames[0], start_offset,
-                                         start_offset + end - start, filenames[1:])
+                                         start_offset + (end - start), filenames[1:])
 
     def maintain_if_present(self):
         if self.folder.is_dir() and not self.folder.is_symlink() and not self.media.root.is_symlink():
             self._maintain()
 
-    def _maintain(self):
-        self.folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    def _maintain(self, check_pending=False):
         if self.media.root.is_symlink() or self.folder.is_symlink():
             raise MediaError("Ugyldigt mappevalg til tilbagespoling.")
-        threshold = time.time() - HOURS * 3600
+        self.folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+        now = time.time()
+        threshold = now - HOURS * 3600
         with self.media.file_lock:
-            rows = self._entries()
+            # Both recorders share one budget. Unfinished runs also use real space.
+            pending = 0
+            for path in self.folder.glob("*.part"):
+                if not REWIND_NAME.fullmatch(path.with_suffix(".mp4").name) or path.is_symlink():
+                    continue
+                try:
+                    stat = path.stat()
+                    if stat.st_mtime < now - 600:
+                        path.unlink()
+                    else:
+                        pending += stat.st_size
+                except FileNotFoundError:
+                    continue
+            if pending > self.quota:
+                return False
             free = shutil.disk_usage(self.folder).free
-            total = sum(row[2] for row in rows)
+            # Recount the entire archive at each publication. Between segments,
+            # inspect only growing files unless the disk or quota is under pressure.
+            if (check_pending and self._finalized_bytes is not None and free >= RESERVE
+                    and pending + self._finalized_bytes <= self.quota):
+                return True
+            rows = self._entries()
+            total = pending + sum(row[2] for row in rows)
             for stamp, path, size, _camera in rows:
                 if stamp >= threshold and total <= self.quota and free >= RESERVE:
                     break
@@ -143,38 +180,55 @@ class RollingArchive:
                 except OSError:
                     continue
                 total -= size
-                free += size
-                try:
-                    path.with_suffix(".duration").unlink(missing_ok=True)
-                except OSError:
-                    pass
-        for path in self.folder.glob("*.part"):
-            try:
-                if not path.is_symlink() and path.stat().st_mtime < time.time() - 600:
-                    path.unlink(missing_ok=True)
-            except OSError:
-                continue
-        return free >= RESERVE and total <= self.quota
+                path.with_suffix(".duration").unlink(missing_ok=True)
+                # A reader may still hold the deleted file open.
+                free = shutil.disk_usage(self.folder).free
+            self._finalized_bytes = total - pending
+            return free >= RESERVE and total <= self.quota
 
-    def _publish(self, row, run):
+    def _discard_pending(self, run):
+        if self.folder.is_symlink() or self.media.root.is_symlink():
+            return
+        with self.media.file_lock:
+            for path in self.folder.glob(f"*_{run}_rewind.part"):
+                if REWIND_NAME.fullmatch(path.with_suffix(".mp4").name) and not path.is_symlink():
+                    path.unlink(missing_ok=True)
+
+    def _publish(self, row, run, origin):
         path = self.folder / Path(row[0]).name
-        final = path.with_suffix(".mp4")
-        match = REWIND_NAME.fullmatch(final.name)
-        if not match or match[3] != run or path.is_symlink() or not path.is_file() or not path.stat().st_size:
-            return False
-        try:
-            duration = float(row[2]) - float(row[1])
-            with final.with_suffix(".duration").open("x", encoding="ascii") as marker:
-                marker.write(str(duration))
-        except (IndexError, ValueError, OSError):
-            pass
-        path.replace(final)
-        return True
+        match = REWIND_NAME.fullmatch(path.with_suffix(".mp4").name)
+        if not match or match[3] != run or path.suffix != ".part" or len(row) != 3:
+            raise MediaError("Ugyldigt arkivsegment.")
+        start, end = float(row[1]), float(row[2])
+        if not math.isfinite(start) or not 0 < end - start <= 600:
+            raise MediaError("Ugyldig segmentlængde.")
+        # FFmpeg opens the next file at a keyframe. Derive the timeline from
+        # its CSV timestamps, independent of write delays and whole-second names.
+        if origin is None:
+            origin = segment_time(match) - start
+        stamp = origin + start
+        name = datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y%m%d_%H%M%S")
+        final = self.folder / f"{match[1]}_{name}_{run}_rewind.mp4"
+        with self.media.file_lock:
+            if path.is_symlink() or not path.is_file() or not path.stat().st_size or final.exists():
+                raise MediaError("Ugyldig videofil.")
+            if not self._maintain():
+                return None
+            marker = final.with_suffix(".duration")
+            with marker.open("x", encoding="ascii") as handle:
+                handle.write(f"{end - start}\n{stamp}")
+            try:
+                path.replace(final)
+                self._finalized_bytes += final.stat().st_size
+            except OSError:
+                marker.unlink(missing_ok=True)
+                raise
+        return origin
 
     async def _record(self, entity, source_override):
         prefix = entity.replace(".", "_")
         while True:
-            worker = None
+            worker = run = origin = None
             try:
                 if not await self.hass.async_add_executor_job(self._maintain):
                     self.states[entity] = "Mangler lagerplads"
@@ -196,17 +250,37 @@ class RollingArchive:
                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
                     env={**os.environ, "TZ": "UTC"},
                 )
-                while line := await asyncio.wait_for(worker.stdout.readline(), 180):
-                    row = next(csv.reader([line.decode("utf-8", "replace")]), [])
-                    if row and await self.hass.async_add_executor_job(self._publish, row, run):
-                        if not await self.hass.async_add_executor_job(self._maintain):
+                deadline = time.monotonic() + 180
+                while True:
+                    try:
+                        line = await asyncio.wait_for(worker.stdout.readline(), CHECK_SECONDS)
+                    except TimeoutError:
+                        if time.monotonic() >= deadline:
+                            raise
+                        if not await self.hass.async_add_executor_job(self._maintain, True):
                             self.states[entity] = "Mangler lagerplads"
                             break
+                        continue
+                    if not line:
+                        break
+                    row = next(csv.reader([line.decode("utf-8", "replace")]), [])
+                    if not row:
+                        continue
+                    origin = await self.hass.async_add_executor_job(self._publish, row, run, origin)
+                    if origin is None:
+                        self.states[entity] = "Mangler lagerplads"
+                        break
+                    deadline = time.monotonic() + 180
                 if self.states[entity].startswith("Optager"):
                     self.states[entity] = "Stream afbrudt · prøver igen"
-            except (MediaError, OSError, ValueError, TimeoutError):
+            except (MediaError, OSError, ValueError, TimeoutError, OverflowError, csv.Error):
                 self.states[entity] = "Stream utilgængelig · prøver igen"
             finally:
                 if worker is not None:
                     await kill_process(worker)
-            await asyncio.sleep(15)
+                if run:
+                    try:
+                        await self.hass.async_add_executor_job(self._discard_pending, run)
+                    except OSError:
+                        self.states[entity] = "Mangler lagerplads"
+            await asyncio.sleep(RETRY_SECONDS)

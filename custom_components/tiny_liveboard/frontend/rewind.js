@@ -56,7 +56,7 @@ export function clipControls(video, save) {
     const commit = add("Gem klip", async () => {
       if (busy) return;
       const from = start.valueAsNumber, until = end.valueAsNumber;
-      if (!Number.isFinite(from) || !Number.isFinite(until) || from < 0 ||
+      if (!Number.isFinite(video.duration) || !Number.isFinite(from) || !Number.isFinite(until) || from < 0 ||
           until > video.duration || until - from < 1 || until - from > MAX_CLIP) {
         status.textContent = "Vælg mellem 1 sekund og 5 minutter inden for optagelsen.";
         return;
@@ -124,28 +124,36 @@ export function rewindHistory(board, slot, title, mayClip) {
   timeline.append(navigation, scale, coverage, events, seek, position, speeds, list, eventList, refresh, status);
   const range = node("div"), marks = node("output");
   range.className = "wall-rewind-range";
-  let from = null, until = null;
+  let from = null, until = null, exporting = false;
   const markFrom = control("Markér start på tidslinjen", () => { from = Number(seek.value); updateMarks(); });
   const markUntil = control("Markér slut på tidslinjen", () => { until = Number(seek.value); updateMarks(); });
   const exportClip = control("Gem markeret klip", async () => {
-    exportClip.disabled = true;
+    if (exporting || exportClip.disabled) return;
+    exporting = markFrom.disabled = markUntil.disabled = exportClip.disabled = true;
     marks.textContent = "Gemmer klip…";
     try {
       await request("rewind", {slot, action: "clip", start: from, end: until});
       from = until = null;
-      updateMarks();
       marks.textContent = "Klippet ligger i galleriet som en separat optagelse.";
     } catch (error) {
       marks.textContent = error?.message || "Klippet kunne ikke gemmes.";
-      exportClip.disabled = false;
+    } finally {
+      exporting = false;
+      updateMarks(true);
     }
   });
-  function updateMarks() {
+  function updateMarks(keepMessage = false) {
+    if (exporting) return;
     markFrom.disabled = markUntil.disabled = seek.disabled;
-    exportClip.disabled = from === null || until === null || until - from < 1 || until - from > MAX_CLIP;
+    const complete = from !== null && until !== null;
+    const validLength = complete && until - from >= 1 && until - from <= MAX_CLIP;
+    const covered = validLength && periods.some(p => p.start <= from && until <= p.end);
+    exportClip.disabled = seek.disabled || !covered;
+    if (keepMessage) return;
     marks.textContent = ["Start: " + (from === null ? "—" : precise.format(new Date(from * 1000))),
       "Slut: " + (until === null ? "—" : precise.format(new Date(until * 1000)))].join(" · ");
-    if (from !== null && until !== null && exportClip.disabled) marks.textContent += " · Vælg 1 sekund til 5 minutter.";
+    if (complete && !covered) marks.textContent += validLength
+      ? " · Der mangler video i perioden." : " · Vælg 1 sekund til 5 minutter.";
   }
   if (mayClip) {
     range.append(markFrom, markUntil, exportClip, marks);
@@ -172,6 +180,7 @@ export function rewindHistory(board, slot, title, mayClip) {
     const grip=node("button","↔ Flyt PiP");grip.type="button";grip.className="wall-pip-grip";grip.setAttribute("aria-label","Træk for at flytte kamerabilledet");
     inset.append(grip);
     let drag=null;
+    grip.onclick = e => e.stopPropagation();
     grip.onpointerdown=e=>{
       if(mode===2)return;
       e.preventDefault();e.stopPropagation();
@@ -206,6 +215,7 @@ export function rewindHistory(board, slot, title, mayClip) {
   const full = new Intl.DateTimeFormat("da-DK", {timeZone: zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
   const clock = new Intl.DateTimeFormat("da-DK", {timeZone: zone, hour: "2-digit", minute: "2-digit"});
   const precise = new Intl.DateTimeFormat("da-DK", {timeZone: zone, hour: "2-digit", minute: "2-digit", second: "2-digit"});
+  let periods = [];
   if (mayClip) updateMarks();
   const time = stamp => full.format(new Date(stamp * 1000));
   let rows = [], selected = null, generation = 0, pending = false, scrubbing = false, speed = 1;
@@ -220,6 +230,7 @@ export function rewindHistory(board, slot, title, mayClip) {
   const clearPlayer = () => {
     const video = player.querySelector("video");
     if (video) {
+      video.onloadedmetadata = video.onended = video.ontimeupdate = video.onerror = null;
       video.pause();
       video.removeAttribute("src");
       video.load();
@@ -228,7 +239,14 @@ export function rewindHistory(board, slot, title, mayClip) {
   dialog.addEventListener("close", () => { generation++; clearPlayer(); }, {once: true});
 
   const gap = () => { status.textContent = "Der er ingen optagelse på det valgte tidspunkt."; };
+  function reveal(stamp) {
+    if (stamp >= Number(seek.min) && stamp <= Number(seek.max)) return;
+    const latest = Math.floor(archive.now);
+    windowEnd = stamp + hours * 1800 >= latest ? null : Math.floor(stamp + hours * 1800);
+    renderArchive(archive, true);
+  }
   const at = (item, stamp) => {
+    reveal(stamp);
     seek.value = String(Math.floor(stamp));
     position.textContent = "Optagelse · " + precise.format(new Date(stamp * 1000)) + " · " + durationText(stamp - item.modified);
     list.value = item.file;
@@ -248,6 +266,7 @@ export function rewindHistory(board, slot, title, mayClip) {
       video.preload = "auto";
       video.playbackRate = speed;
       video.onloadedmetadata = () => {
+        if (token !== generation || !dialog.open) return;
         if (offset >= video.duration) {
           gap();
           return;
@@ -260,7 +279,10 @@ export function rewindHistory(board, slot, title, mayClip) {
       };
       video.onended = () => {
         const index = rows.findIndex(row => row.file === item.file), next = rows[index + 1];
-        if (index >= 0 && next && next.modified <= item.modified + item.duration + 2) void play(next);
+        if (token !== generation || !dialog.open || scrubbing || index < 0 || !next) return;
+        const end = item.modified + item.duration;
+        if (Math.abs(next.modified - end) <= 0.001) void play(next);
+        else gap();
       };
       video.onerror = () => { message.textContent = "Optagelsen kan ikke afspilles i denne browser."; };
       player.replaceChildren(video, clipControls(video, mayClip ? (start, end) => request("media_gallery", {
@@ -273,6 +295,7 @@ export function rewindHistory(board, slot, title, mayClip) {
   }
   function seekTo(stamp) {
     scrubbing = false;
+    reveal(stamp);
     const item = covering(stamp);
     if (item) { status.textContent = ""; void play(item, stamp - item.modified); }
     else {
@@ -325,23 +348,27 @@ export function rewindHistory(board, slot, title, mayClip) {
 
   function jumpEvent(direction){
     const stamp=Number(seek.value);
-    const target=direction<0?eventTimes.filter(t=>t<stamp-1).pop():eventTimes.find(t=>t>stamp+1);
+    const target=direction<0?eventTimes.filter(t=>Math.floor(t)<stamp).pop():eventTimes.find(t=>Math.floor(t)>stamp);
     if(target==null)return;
-    if(target<Number(seek.min)||target>Number(seek.max)){windowEnd=Math.min(Number(archive.now),target+hours*1800);renderArchive(archive,true)}
     seekTo(target);
   }
   function shiftWindow(direction){
     if(!archive)return;
-    const now=Number(archive.now);
+    player.querySelector("video")?.pause();
+    const now=Math.floor(archive.now);
     windowEnd=Math.max(now-HOURS*3600+hours*3600,Math.min(now,Number(seek.max)+direction*hours*3600));
+    if(windowEnd===now)windowEnd=null;
     renderArchive(archive,true);
+    position.textContent = time(Number(seek.value));
   }
   function renderArchive(response,preserve=false){
       const old=Number(seek.value);
       const latest=Math.floor(response.now);
       const now=Math.min(latest,Math.max(latest-HOURS*3600+hours*3600,windowEnd??latest)), first=now-hours*3600;
       rows = Array.isArray(response.items) ? response.items.slice().sort((a,b)=>a.modified-b.modified) : [];
-      eventTimes=(Array.isArray(response.markers)?response.markers:[]).map(e=>e.time).filter(t=>Number.isFinite(t)&&covering(t)).sort((a,b)=>a-b);
+      eventTimes = (Array.isArray(response.markers) ? response.markers : []).map(e => e?.time)
+        .filter(t => Number.isFinite(t) && t >= latest-HOURS*3600 && t <= response.now && covering(t))
+        .sort((a,b) => a-b);
       previous.disabled=next.disabled=!eventTimes.length;
       earlier.disabled=first<=latest-HOURS*3600;later.disabled=now>=latest;
       scale.replaceChildren();
@@ -350,10 +377,9 @@ export function rewindHistory(board, slot, title, mayClip) {
       coverage.replaceChildren();
       events.replaceChildren();
       eventList.replaceChildren(new Option("Vælg bevægelseshændelse", ""));
-      const markers = (Array.isArray(response.markers) ? response.markers : []).filter(
-        event => Number.isFinite(event?.time) && event.time >= first && event.time <= now && covering(event.time));
+      const markers = eventTimes.filter(t => t >= first && t <= now);
       const columns = new Set();
-      for (const {time: stamp} of markers.slice().reverse()) {
+      for (const stamp of markers.slice().reverse()) {
         const label = "Bevægelse · " + time(stamp);
         eventList.add(new Option(label, stamp));
         const column = Math.floor(100 * (stamp - first) / (hours * 3600));
@@ -366,10 +392,10 @@ export function rewindHistory(board, slot, title, mayClip) {
         events.append(marker);
       }
       eventList.hidden = !markers.length;
-      const periods = [];
+      periods = [];
       for (const row of rows) {
         const end = row.modified + row.duration, last = periods[periods.length - 1];
-        if (last && row.modified - last.end <= 2) last.end = Math.max(last.end, end);
+        if (last && row.modified - last.end <= 0.001) last.end = Math.max(last.end, end);
         else periods.push({start: row.modified, end});
       }
       for (const period of periods) {
@@ -389,7 +415,7 @@ export function rewindHistory(board, slot, title, mayClip) {
         seek.value = String(rows.length ? Math.max(first,Math.min(now,Math.floor(rows[rows.length - 1].modified))) : now);
         position.textContent = rows.length ? "Vælg et tidspunkt med video." : "Arkivet er tomt.";
       }
-      if (mayClip && from === null && until === null && markFrom.disabled !== seek.disabled) updateMarks();
+      if (mayClip && (from !== null || until !== null || markFrom.disabled !== seek.disabled)) updateMarks();
       status.textContent = [response.status, rows.length ? "Ældste optagelse " + time(rows[0].modified) : "Ingen færdige optagelser endnu"].filter(Boolean).join(" · ");
   }
   async function load(){

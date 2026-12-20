@@ -306,13 +306,16 @@ class MediaEngine:
 
     async def save_clip(self, kind, name, start, end, following=()):
         match = re.fullmatch(r"(camera_[a-z0-9_]+)_(\d{8}_\d{6})_[a-f0-9]{8}(?:_pre|_rewind)?\.mp4", name)
-        if not match or kind not in ("recordings", "rolling") or not 1 <= end - start <= 300:
+        if not match or kind not in ("recordings", "rolling") or start < 0 or not 1 <= end - start <= 300:
             raise MediaError("Vælg et klip mellem 1 sekund og 5 minutter.")
         if self.clip_lock.locked():
             raise MediaError("Der gemmes allerede et klip. Prøv igen om lidt.")
         names = (name, *following)
         if len(names) > 10 or following and kind != "rolling":
             raise MediaError("Markér et kortere udsnit af arkivet.")
+        if any(not re.fullmatch(match[1] + r"_\d{8}_\d{6}_[a-f0-9]{8}_rewind\.mp4", part)
+               for part in following):
+            raise MediaError("Alle segmenter skal være fra samme kamera.")
         async with self.clip_lock:
             def reserve_source():
                 with self.file_lock:
@@ -342,18 +345,22 @@ class MediaEngine:
                     seek = ["-f", "concat", "-safe", "1", "-protocol_whitelist", "file",
                             "-i", str(playlist), "-ss", str(start)]
                 proc = await asyncio.create_subprocess_exec(
-                    binary, "-nostdin", "-loglevel", "error", "-threads", "2", *seek,
+                    binary, "-nostdin", "-loglevel", "error", "-threads", "2", "-progress", "pipe:1", *seek,
                     "-t", str(end-start), "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264",
                     "-preset", "ultrafast", "-crf", "23", "-threads", "2", "-pix_fmt", "yuv420p",
                     "-maxrate", "5M", "-bufsize", "10M", "-c:a", "aac", "-b:a", "128k",
                     "-movflags", "+faststart", "-f", "mp4", str(temporary),
-                    stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
+                    stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
                 )
                 try:
-                    result = await asyncio.wait_for(proc.wait(), 180)
+                    progress, _ = await asyncio.wait_for(proc.communicate(), 180)
                 finally:
                     await kill_process(proc)
-                if result or not await self.has_video(temporary):
+                # FFmpeg can exit successfully on early EOF. Never publish a
+                # truncated clip just because it has one decodable frame.
+                times = re.findall(rb"^out_time_us=(\d+)$", progress, re.MULTILINE)
+                if (proc.returncode or not times or int(times[-1]) / 1_000_000 < end - start - 0.25
+                        or not await self.has_video(temporary)):
                     raise MediaError("Den markerede del kunne ikke gemmes som video.")
                 await self.hass.async_add_executor_job(temporary.replace, target)
                 return {"file": target.name, "drive": await self.queue_upload(target)}
