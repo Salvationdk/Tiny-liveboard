@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 14 · Danske energiperioder og gyldige tilbudskort
+
+Work1 [7824298](https://github.com/Salvationdk/Tiny-liveboard/commit/782429820a403dffe6340fb2738311964145b534). Energicenter med faktisk HA-måling eller pris, dansk kvarterspris, visning af gentagne timer, billigste kommende periode og genindlæsning ved datoskift. Varekort kræver positiv pris, navn, indlæst billede og gyldige datoer. Fejl i én butik skjuler ikke andre butikker. Hele den lokale regression efter 12 og 14 bestod med 204 Python-tests, 17 delprøver og 188 Node-tests uden spring, inkl. Chromium 138 med simuleret HA, 92/96/100 kvarterer, kildesvigt og dansk midnat. Compileall og statisk kontrol uden fejl. Ingen kendt lokal testfejl. Fælles frontendfiler til 17e er urørte. Næste skridt for A.I.O er samlet cacheløft og fysisk HA/APPC-accept af 12 og 14 på WebView 96 med to registrerede skærme, sensorrettigheder, rigtige kilder, touch og dvale. Ingen installation eller release.
+
 ## 12 · Nyhedscenter og skærmvalgte driftsmeldinger
 
 Work1 [86663c8](https://github.com/Salvationdk/Tiny-liveboard/commit/86663c86bc2c7b118ba024002c1fb52cfa3ee3f4). Nyhedsuret åbner fuldskærm med lokalt urvalg, kildefilter, læser og arkiv. Driftsmelding fra én valgt HA-sensor er slået fra som standard. Kun administrator vælger registrerede skærme. Serveren kontrollerer aktiv forbindelse, ejer, profil, redigering og læseret. Ingen ændring af fælles frontendfiler til 17e. Lokalt bestod 199 Python-tests og 17 delprøver, compileall, statisk kontrol og to nye Chromium 138-prøver med simuleret HA i 390 og 1024 px. Ingen kendt lokal fejl. Fysisk test med to skærme, rigtig HA, touch og WebView 96 samt fælles cacheløft udestår. Work1 tager nu 14.
