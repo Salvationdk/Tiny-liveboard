@@ -917,6 +917,7 @@ refreshAgendaWidgets(){
     node.agendaVersion=agendaVersion;
     node.replaceChildren();
     const today=new Intl.DateTimeFormat("sv-SE",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(now));
+    node.dataset.agendaDate=today;
     const upcoming=(state.items||[]).filter(item=>item.until*1000>now).sort((a,b)=>a.when-b.when);
     const todayItems=upcoming.filter(item=>item.startDay<=today&&(item.endDay||item.startDay)>=today);
     const morning=node.closest("[data-morning-summary]");
@@ -952,6 +953,9 @@ refreshAgendaWidgets(){
         row.append(time,title);
       }else row.textContent=timing+" · "+item.title;
       row.title=item.title;row.className="agenda-row";
+      row.dataset.agendaGroup=todayItems.includes(item)?"today":"upcoming";
+      row.dataset.agendaTime=timing;
+      if(/^\d{4}-\d{2}-\d{2}$/.test(item.startDay||""))row.dataset.agendaDate=todayItems.includes(item)?today:item.startDay;
       node.append(row);
     }
     if(state.error&&state.items){const note=document.createElement("small");note.textContent="Kalenderdata kan være ufuldstændige eller forældede";node.append(note)}

@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.26 · Hovedhistorier og kalendergrupper
+
+Nyhedscenteret har nu op til tre hovedhistorier, en særskilt liste til seneste nyt og en kompakt hurtiglæser med billede uden beskæring. Mobilvisningen har vandret bladring i de tre historier. Kalenderen grupperer de samme allerede viste aftaler i I dag og Kommende, med en ugestribe for viste aftaler og genvej til afsnittet. Skjult kalender skjuler både aftaler og genvej. Ingen nye kilder, kalenderkald eller ændringer af gemte tavler. 226 lokale JavaScript-tests uden spring, statik 0. [Tre testbilleder](docs/design/04e26/README.md). Ingen GitHub Actions, fysisk prøve eller HACS-release.
+
 ## 04e.25 · Vejrcenterets vind, radar og prognoser
 
 Vejrcenteret har nu separate felter til aktuelt vejr, vejrmålinger, vind og den eksisterende radar. De første 12 timer og syv dage står side om side på brede skærme; ekstra døgn og temperaturgraf kan foldes ud. Synlige data og eksisterende vejralarmer, kilder og radaradgang er bevaret. Vindstød vises kun fra kilden. 226 lokale JavaScript-tests uden spring og statik 0, herunder radar uden dobbeltkald og visning i tre størrelser. [Skærmbilleder fra simulation](docs/design/04e25/README.md). Ingen GitHub Actions, fysisk prøve eller HACS-release.

@@ -10,7 +10,7 @@ Nicolaj bad 20. december om at færdiggøre det hele. Arbejd mod [de 11 aftalte 
 | 4 · Kontrolcenter | [04e.23](04e23/README.md): genkendelig skitse af aktiv tavle samt TimeSwitch, rotation, hændelsesstatus og medier i egne felter. Ingen ekstra kamerastream og ingen nye rettigheder. Rest: resterende visuelle forskelle og konkret paneltest; styring af andre skærme og regler er fortsat i Studio. |
 | 8–10 · Skærme og Studio | Skærmoversigt, profil og ugeplan samlet på bred skærm; desktop med lærred, lag og egenskaber; brugbar mobilforhåndsvisning plus navigation og knapper inden for skærmen. |
 | 2 · Tilbud og energi | Færdiggør grafik, varegruppernes layout og placér skærmens eksisterende mediekontrol. Ingen indkøbsliste og ingen uverificerede priser eller rabatter. |
-| 3 · Nyheder og kalender | Arrangér hovedhistorier, kort læsevisning, kalenderens grupper og eksisterende mediekontrol som i referencen. Bevar kilderettigheder og skjult kalender. |
+| 3 · Nyheder og kalender | [04e.26](04e26/README.md): tre hovedhistorier, seneste nyt, hurtiglæser, I dag/Kommende og en ugestribe for viste aftaler. Skjult kalender vises ikke. Rest: præcise topdetaljer, visuel mediebjælke og kontrol med rigtige feeds. |
 | 5 · Vejrcenter | [04e.25](04e25/README.md): aktuelt vejr, separat vindfelt, radar og time-/syvdageskort følger referencens rækkefølge. Rest: præcise topdetaljer, atmosfæremåler og visuel kontrol med rigtig radar og vejrdata. |
 | 6 · Overvågning | Finjustér tæthed, afspilningsknapper, hændelsesinformation og tydelig 24-timerslinje. Kamera/PiP skal stadig holde sig over tidslinjen. Ingen PTZ, biler eller opløsningsmærker. |
 
