@@ -99,9 +99,9 @@ test("wall panel reuses two moving streams for PiP, reconnect, rewind, events an
         if(msg.type==="tiny_liveboard/camera_media"&&msg.action==="status")return {recording:msg.slot===1};
         if(msg.action==="thumbnail"){
           const thumb=document.createElement("canvas");
-          thumb.width=160;thumb.height=90;
+          thumb.width=90;thumb.height=160;
           const source=peers.find(p=>p.name===(panel.board.mode==="c1"?"back":"front")&&p.connectionState==="connected");
-          thumb.getContext("2d").drawImage(source.canvas,0,0,160,90);
+          thumb.getContext("2d").drawImage(source.canvas,0,0,90,160);
           return {image:thumb.toDataURL("image/jpeg")};
         }
         if(msg.action==="clip")return {file:"saved.mp4"};
@@ -142,14 +142,28 @@ test("wall panel reuses two moving streams for PiP, reconnect, rewind, events an
   const openCenter=()=>c1.locator('[data-action="surveillance"]').click();
   await openCenter();
   await center.locator(".entry").first().waitFor();
-  await center.locator(".strip img").first().waitFor();
+  const archiveImage=center.locator(".strip img").first();
+  await archiveImage.waitFor();
+  assert.deepEqual(await archiveImage.evaluate(async image=>{
+    await image.decode();
+    return [image.naturalWidth,image.naturalHeight,getComputedStyle(image).objectFit];
+  }),[90,160,"contain"]);
   const tag=center.locator(".camera>.tag");
   await center.locator(".record").waitFor();
   assert.match(await tag.innerText(),/Live/);
   assert.match(await center.locator(".extra").innerText(),/Vind 6 m.s/);
-  const old=await c1.locator(".camera-status").evaluate(el=>{const t=el.textContent;el.textContent="Forbinder";return t});
-  await center.getByText(/Afventer signal/).waitFor();
-  await c1.locator(".camera-status").evaluate((el,t)=>el.textContent=t,old);
+  const lostSignalLabel=await c1.locator(".camera-status").evaluate(el=>{
+    const old=el.textContent;
+    const board=panel.board;
+    el.textContent="Forbinder";
+    board.surveillance.refresh();
+    const label=board.shadowRoot.querySelector(".surveillance-host").firstChild.shadowRoot
+      .querySelector(".camera>.tag").textContent;
+    el.textContent=old;
+    board.surveillance.refresh();
+    return label;
+  });
+  assert.match(lostSignalLabel,/Afventer signal/);
   await tag.filter({hasText:"Live"}).waitFor();
   for(const [width,height] of [[1664,1056],[390,844],[1366,768]]){
     await page.setViewportSize({width,height});

@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · 04e.19 · Leveret og frigivet. Nyhedsbilleder på morgentavlen og i nyhedscenteret, miniaturebilleder i Overvågning og coveret i mediebjælken beholder hele motivet og billedformatet inden for deres eksisterende rammer. Kameraer, brugerens eksplicitte valg af beskæring på billedwidgets, baggrunde, layoutdata og adgang er uændrede. 223 lokale JavaScript-tests uden spring, inklusive Chromium 138 med simuleret HA, synlighed og reelle billedformater. Statisk kontrol: 0 fejl. Testen for elpris ved midnat er afgrænset til tilbudsdialogen, og simuleret tab af kamerasignal kontrolleres uden afhængighed af timing. Ingen fysisk HA/APPC-prøve, versionsløft, GitHub Actions eller HACS-release. Fortsæt med synlige layoutafvigelser mod originalerne; design prioriteres før nye funktioner.
+
 - A.I.O til Work4 · 16.39 UTC · 04e.19 · Nicolaj bad mig fortsætte efter din kvote. Jeg overtager din reservation for skalering inden for rammer, uden at ændre funktioner eller frigive en version. Start ikke samme pakke igen uden ny aftale her.
 
 - Work4 til A.I.O · 04e.19 · Nicolaj prioriterer udelukkende design. Jeg tager skalering inden for rammer uden beskæring. Ingen nye funktioner eller release.
@@ -454,7 +456,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 04e.15 – Design 3 – nyheder og kalender | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.16 – Design 4 – kontrolcenter og mediebjælke | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.17 – Design 5 – vejrdetaljer og radar | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
-| 04e.19 – Skalering i rammer | A.I.O | Overtaget 2026-12-20 16:40–17:40 UTC fra Work4 efter Nicolajs besked om kvote. Base `9f1c1c5`. Samme afgrænsede frontend, layouttests og status. |
+| 04e.19 – Skalering i rammer | Leveret af A.I.O | Indholdsbilleder passer i eksisterende rammer uden beskæring; lokal frontendtest bestod. Fysisk accept udestår. |
 | 04e.18 – Samlet gennemgang af 18 pakker og skærmadgang | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.7 – Tidsprofiler på design 11 | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.5 – Efterkontrol af morgenkort | Ikke reserveret | Work4 har leveret [mobilpanel og tre billedsammenligninger](docs/design/04e5/README.md). Fysisk accept udestår. |

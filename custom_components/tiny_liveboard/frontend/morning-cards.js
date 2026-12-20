@@ -32,7 +32,7 @@ button:focus-visible{outline:2px solid #6befff;outline-offset:-2px}
 main{flex:1;min-height:0;display:flex;gap:8px}
 article{flex:1;min-width:0;position:relative}
 .lead{display:flex;gap:10px;width:100%;height:100%}
-img{display:block;width:35%;height:100%;object-fit:cover;border-radius:9px}
+img{display:block;flex:none;width:35%;height:100%;min-width:0;object-fit:contain;object-position:center;background:#081823;border-radius:9px}
 .copy{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;height:100%}
 b,span,small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 b{font-size:1.27em;line-height:1.12}

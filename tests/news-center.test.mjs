@@ -20,7 +20,7 @@ test("News shows selectable sources and follows the authorized calendar",
     if(path==="/photo0.jpg"&&process.env.TLB_FIXTURES)
       return route.fulfill({contentType:"image/jpeg",body:await readFile(process.env.TLB_FIXTURES+"/photo0.jpg")});
     if(path==="/photo0.jpg")return route.fulfill({contentType:"image/svg+xml",
-      body:'<svg xmlns="http://www.w3.org/2000/svg" width="72" height="48"><rect width="72" height="48" fill="green"/></svg>'});
+      body:'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="300"><rect width="120" height="300" fill="green"/></svg>'});
     if(!/^\/[\w-]+\.js$/.test(path))return route.fulfill({status:404,body:""});
     return route.fulfill({contentType:"text/javascript",body:await readFile(new URL("../custom_components/tiny_liveboard/frontend"+path,import.meta.url))});
   });
@@ -54,6 +54,16 @@ test("News shows selectable sources and follows the authorized calendar",
   await root.locator(".news-event").first().waitFor();
   assert.match(await root.locator(".news-agenda").innerText(),/Planlægningsmøde/);
   assert.ok(await root.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  for (const selector of [".wall-news-lead img",".wall-news-more article img"]) {
+    const photo=root.locator(selector).first();
+    await photo.waitFor();
+    assert.ok(await photo.evaluate(async img=>{
+      await img.decode();
+      const bounds=img.getBoundingClientRect(),card=img.closest("article").getBoundingClientRect();
+      return img.naturalHeight>0&&getComputedStyle(img).objectFit==="contain"&&
+        bounds.width>0&&bounds.height>0&&bounds.left>=card.left-1&&bounds.right<=card.right+1;
+    }),selector+" is contained in its card");
+  }
   if(process.env.TLB_CAPTURE_DIR)await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/news"+width+".png"});
   if(width===390)await page.getByLabel("Nyhedskilde",{exact:true}).selectOption("Lokalt");
   else await root.getByRole("button",{name:/Lokalt/}).click();

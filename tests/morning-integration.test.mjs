@@ -53,7 +53,11 @@ test("morning preset renders Work4 cards in the real panel using filtered news a
   const news=page.locator('.ha-widget[data-news-view="morning"]');
   const controls=page.locator('.ha-widget[data-kind="wall-morning-controls"]');
   await news.getByRole("button",{name:/Valgt artikel/}).waitFor();
-  assert.equal(await news.locator("img").evaluate(async image=>{await image.decode();return image.naturalWidth}),72);
+  const imageFit=await news.locator("img").evaluate(async image=>{
+    await image.decode();
+    return {width:image.naturalWidth,fit:getComputedStyle(image).objectFit};
+  });
+  assert.deepEqual(imageFit,{width:72,fit:"contain"});
   assert.equal(await news.getByText("Kun i bjælken").count(),0);
   await page.locator('.ha-widget[data-kind="news"]:not([data-news-view])').getByText("Kun i bjælken").waitFor();
   if(process.env.TLB_MORNING_CAPTURE)await page.screenshot({path:process.env.TLB_MORNING_CAPTURE});

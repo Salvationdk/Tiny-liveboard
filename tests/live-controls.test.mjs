@@ -32,7 +32,7 @@ test("Control center uses only authorized board players and rechecks access befo
     const {theme,...patch}=buildBoardTemplate("morning-dk",{},{orientation:innerWidth<600?"portrait":"landscape"});
     window.panel=panel;window.actions=[];
     patch.widgets.find(w=>w.kind==="wall-status").wallDevices=["media_player.stue","light.lampe"];
-    const unit={state:"playing",attributes:{friendly_name:"Stue",media_title:"Morgenradio",media_artist:"Teststation",supported_features:5,volume_level:0.35}};
+    const unit={state:"playing",attributes:{friendly_name:"Stue",media_title:"Morgenradio",media_artist:"Teststation",supported_features:5,volume_level:0.35,entity_picture:"/photo0.jpg"}};
     panel.hass={user:{id:"local",is_admin:true},config:{time_zone:"Europe/Copenhagen"},
       states:{"media_player.stue":unit,"media_player.andet":{state:"idle",attributes:{friendly_name:"Andet"}},
         "light.lampe":{state:"on",attributes:{friendly_name:"Læselys"}}},callService:async(...args)=>actions.push(args),connection:{connected:true},callWS:async req=>{
@@ -47,6 +47,10 @@ test("Control center uses only authorized board players and rechecks access befo
   await bar.waitFor();
   assert.equal(await bar.locator("option").count(),1);
   assert.match(await bar.innerText(),/Morgenradio/);
+  assert.ok(await bar.locator("img").evaluate(async img=>{
+    await img.decode();
+    return img.naturalWidth>0&&getComputedStyle(img).objectFit==="contain"&&img.clientWidth===48;
+  }));
   assert.ok(await bar.evaluate(n=>n.scrollWidth<=n.clientWidth+1));
   if(process.env.TLB_CAPTURE_DIR)await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/controls"+width+".png"});
   await bar.getByRole("button",{name:/Pause/}).click();

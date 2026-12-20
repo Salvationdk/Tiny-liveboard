@@ -103,7 +103,7 @@ test("panel prices, details, decoded products, search, partial failures and midn
   await page.clock.setFixedTime(new Date("2026-12-04T23:00:00Z"));
   await page.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
   await dialog.getByText(/Ingen gyldige tilbud/).waitFor();
-  await page.getByText(/Ingen bekræftet elpris/).waitFor({state:"attached"});
+  await dialog.getByText(/Ingen bekræftet elpris/).waitFor({state:"attached"});
   assert.equal(await dialog.locator(".wall-offer-row").count(),0);
   assert.ok(await page.evaluate(()=>calls.some(c=>c.type.endsWith("/wall_prices")&&c.region==="DK2")));
   assert.deepEqual(errors,[]);

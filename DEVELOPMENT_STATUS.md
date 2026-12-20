@@ -1,5 +1,11 @@
 # Udviklingsstatus
 
+## 04e.19 · Indholdsbilleder i deres eksisterende rammer
+
+A.I.O overtog Work4s reservation efter Nicolajs besked. Nyhedsbilleder på morgentavlen og i nyhedscenteret, miniaturebilleder i Overvågning og coveret i mediebjælken beholder hele motivet og billedformatet inden for deres eksisterende rammer. Kameraer, brugerens eksplicitte valg af beskæring på billedwidgets, baggrunde, layoutdata og adgang er uændrede.
+
+223 lokale JavaScript-tests uden spring, inklusive Chromium 138 med simuleret HA, synlighed og reelle billedformater. Statisk kontrol: 0 fejl. Testen for elpris ved midnat er afgrænset til tilbudsdialogen, og simuleret tab af kamerasignal kontrolleres uden afhængighed af timing. Ingen fysisk HA/APPC-prøve, versionsløft, GitHub Actions eller HACS-release.
+
 ## 04e.18 · Samlet gennemgang af 18 pakker og skærmadgang
 
 Work4 efter [2a53f81](https://github.com/Salvationdk/Tiny-liveboard/commit/2a53f813e1c566b221f0d536d07472d742d52420). [Gennemgang af alle 18 arbejdspakker og billeder for design 1–11](docs/design/status-2026-12-20.md). 42/42 lokale frontendtests bestod uden spring, 58 moduler syntakskontrolleret, 66 layouts valideret. Gendannet Ugens tilbud og sikret at skjulte kalenderaftaler forsvinder fra nyhedsvisningen. A.I.O kan nu kvalitetssikre alle billedserier. Åbne punkter inkluderer visuel lighed, selvstændig standby, kontrolcenterets automatik og fysisk HA/APPC, 24 timer og rigtig Google OAuth. Næste kodeopgave er standby-layoutet. Ingen release. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.
