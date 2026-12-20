@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.12 · Design 8 – skærmkort og TimeSwitch
+
+Work4 efter [25b5d79](https://github.com/Salvationdk/Tiny-liveboard/commit/25b5d799f6cf68190895f071d073e6f4926206d9). [Design 8](docs/design/04e12/README.md) med skærmkort og navne på ugeplanens intervaller. Studio-test bestod på tre størrelser med offline skærm, dagsvalg og uden afsendt skift eller gemning. Ingen live-miniaturer. Næste pakke er Studio i design 9 og 10. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.
+
 ## 04e.11 · Design 7 – visuelt skabelonbibliotek
 
 Work4 efter [805f4fe](https://github.com/Salvationdk/Tiny-liveboard/commit/805f4fe079651f6e6a0408878008a6857d2ea393). [Designbibliotek i Studio](docs/design/04e11/README.md) med 11 skematiske forhåndsvisninger, heraf fire nye layouts. 16 lokale tests bestod, inkl. telefon, valg, retning og anvend uden automatisk gemning. 66 varianter valideret. Standby og fuld visuel lighed udestår. Næste pakke er design 8. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.

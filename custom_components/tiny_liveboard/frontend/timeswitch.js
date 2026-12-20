@@ -46,9 +46,17 @@ export const timeSwitchCSS=`
 .editor .week-days button[aria-pressed=true]{border-color:var(--tl-accent);outline:none}
 .editor .week-days button:focus-visible{outline:2px solid var(--tl-accent)}
 .studio-week .week-axis small{grid-column:2;display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
-.week-track{display:flex;position:relative;height:16px;border-radius:4px;overflow:hidden;background:#819cbe50}
+.week-track{display:flex;position:relative;height:34px;border-radius:6px;overflow:hidden;background:#819cbe50;min-width:0}
+.week-track>span{box-sizing:border-box;min-width:0;flex:none;display:grid;align-content:center;overflow:hidden;border-right:1px solid #082038;color:#041627;white-space:nowrap;font-size:12px;line-height:1.15;text-align:center}
+.week-track>span.week-default{background:#283f5b!important;color:#fff}
+.week-track b,.week-track small{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.week-track small{font-size:11px;color:inherit}
+.week-track>span[data-overlap]{background-image:repeating-linear-gradient(120deg,transparent 0 4px,#141f3722 4px 7px)}
+.studio-week .week-badge{border-radius:8px;background:linear-gradient(120deg,#10436b,#071929);color:#effcff}
+.studio-week .week-badge strong{color:#8cecff}
+@media(max-width:600px){.week-track small{display:none}.week-track b{font-size:11px}}
 .week-track [data-overlap]{background-image:repeating-linear-gradient(120deg,transparent 0 4px,#141f3777 4px 7px)}
-.week-track i{position:absolute;height:100%;width:2px;background:white;box-shadow:0 0 0 1px #0f172a}
+.week-track i{position:absolute;height:100%;width:2px;background:linear-gradient(white 16%,#10213440 16% 84%,white 84%);pointer-events:none}
 .studio-week .week-interval{display:grid;grid-template-columns:9px auto minmax(0,1fr);gap:7px;align-items:baseline;margin:6px 0;font-size:13px;font-variant-numeric:tabular-nums}
 .week-interval i{height:9px;border-radius:50%}
 .week-interval small{display:block}
@@ -108,6 +116,12 @@ function overview(host,week,zone,view){
       const band=element("span");
       band.style.width=((slot.end-slot.start)/14.4)+"%";
       band.style.backgroundColor=color(slot);
+      if(!slot.rules.length)band.className="week-default";
+      const title=slot.profile?.title||"Standardvisning";
+      const time=clock(slot.start)+"–"+clock(slot.end);
+      band.title=title+" · "+time;
+      // Short intervals remain proportional. The selected day lists every interval below.
+      if(slot.end-slot.start>=180)band.append(element("b",title),element("small",slot.end-slot.start<360?clock(slot.start):time));
       if(slot.rules.length>1)band.dataset.overlap="true";
       track.append(band);
     }

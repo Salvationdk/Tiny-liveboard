@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {readFile} from "node:fs/promises";
+
+test("Studio shows authorized screen cards and effective weekly bands without switching",
+ {skip:!process.env.TLB_CHROMIUM},async t=>{
+  const {chromium}=createRequire(import.meta.url)(process.env.TLB_PLAYWRIGHT||"playwright-core");
+  const browser=await chromium.launch({executablePath:process.env.TLB_CHROMIUM,headless:true});
+  t.after(()=>browser.close());
+  for(const [width,height] of [[1664,1056],[1366,768],[390,844]]){
+  const page=await browser.newPage({viewport:{width,height}});
+  const failures=[];
+  page.on("pageerror",error=>failures.push(error.message));
+  page.setDefaultTimeout(7500);
+  await page.route("**/*",async route=>{
+    const url=new URL(route.request().url()),path=url.pathname;
+    if(url.origin!=="https://board.test")return route.abort();
+    if(path==="/tiny-liveboard-studio")return route.fulfill({contentType:"text/html",body:"<!doctype html><body style='margin:0'></body>"});
+    if(!/^\/[\w-]+\.js$/.test(path))return route.fulfill({status:404,body:""});
+    return route.fulfill({contentType:"text/javascript",body:await readFile(new URL("../custom_components/tiny_liveboard/frontend"+path,import.meta.url))});
+  });
+  await page.goto("https://board.test/tiny-liveboard-studio");
+  await page.evaluate(async()=>{
+    await import("/display.js");
+    const panel=document.createElement("tiny-liveboard-panel");
+    window.writes=[];
+    const data={profiles:{Morgen:{},Dag:{},Nat:{}},screens:{wall:"Nat"},autoReturn:0,_revision:1,
+      schedules:[{screen:"wall",profile:"Morgen",start:"06:00",end:"12:00",days:[1,2,3,4,5]},
+        {screen:"wall",profile:"Dag",start:"12:00",end:"21:00",days:[0,1,2,3,4,5,6]}]};
+    panel.hass={user:{id:"local",is_admin:true},config:{time_zone:"Europe/Copenhagen"},
+      states:{},connection:{connected:true},callWS:async req=>{
+        if(req.type==="tiny_liveboard/get")return data;
+        if(req.type.endsWith("/control_snapshot"))return [
+          {device:"k",name:"Køkken",primary:true,profile:"Dag",online:true},
+          {device:"s",name:"Stue",profile:"Morgen",online:true},
+          {device:"h",name:"Have",profile:"Morgen",online:false}];
+        if(req.type.endsWith("/control_switch"))writes.push(req);
+        if(req.type.includes("save"))writes.push(req);
+        return [];
+      }};
+    document.body.append(panel);
+  });
+  const tab=page.getByRole("button",{name:"Skærme og profiler",exact:true});
+  await page.locator(".studio-panel-stack").waitFor({state:"attached"});
+  if(await tab.isVisible())await tab.click();
+  else await page.getByLabel("Studio sektion",{exact:true}).selectOption("Skærme og profiler");
+  const cards=page.locator(".tl-screen-cards");
+  await cards.waitFor();
+  assert.equal(await cards.locator("li").count(),3);
+  assert.doesNotMatch(await cards.locator("li").filter({hasText:"Have"}).innerText(),/Morgen/);
+  const schedule=page.getByText("Automatiske profilskift · TimeSwitch",{exact:true});
+  await schedule.click();
+  const week=page.locator(".studio-week");
+  await week.locator(".week-days button").first().waitFor();
+  assert.equal(await week.locator(".week-days button").count(),7);
+  assert.match(await week.locator(".week-track").first().textContent(),/Morgen/);
+  await week.locator(".week-days button").last().click();
+  assert.equal(await week.locator(".week-days button").last().getAttribute("aria-pressed"),"true");
+  for(const [el,id] of [[cards,"screens"],[week.locator(".week-days"),"week"]]){
+    await el.scrollIntoViewIfNeeded();
+    assert.ok(await el.evaluate(n=>n.clientWidth>0&&n.scrollWidth<=n.clientWidth+1));
+    if(process.env.TLB_CAPTURE_DIR)await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/"+id+width+".png"});
+  }
+  assert.deepEqual(await page.evaluate(()=>writes),[]);
+  assert.deepEqual(failures,[]);
+  await page.close();
+ }
+});
