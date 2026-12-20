@@ -101,7 +101,7 @@ test("wall panel reuses two moving streams for PiP, reconnect, rewind, events an
     await page.setViewportSize({width,height});
     await page.waitForFunction(()=>panel.board.shadowRoot.querySelector("#c1").classList.contains("wall-camera-inset"));
     const [main,inset,news]=await Promise.all([c0.boundingBox(),c1.boundingBox(),
-      page.locator('.ha-widget[data-kind="news"]').boundingBox()]);
+      page.locator('.ha-widget[data-kind="news"]:not([data-news-view])').boundingBox()]);
     assert.ok(main&&inset&&news,"both streams and the footer are visible");
     assert.ok(inset.x>main.x&&inset.y>main.y&&inset.x+inset.width<main.x+main.width&&
       inset.y+inset.height<main.y+main.height,"inset is inside the main camera");

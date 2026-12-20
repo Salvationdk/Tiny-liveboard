@@ -112,3 +112,14 @@ test("two Danish reference layouts are structurally distinct and only use config
  assert.equal(overviewCameraInset({c0:boxes.c0,c1:boxes.c0},["c0","c1"]),null);
  assert.deepEqual(overviewCameraInset({c0:first.layout.c1,c1:first.layout.c0},["c0","c1"]),{primary:"c1",secondary:"c0"});
 });
+
+test("reloading a morning template keeps the selected card feeds distinct from the footer",()=>{
+ const base={widgets:[{kind:"news",morningNews:true,newsFeeds:["Billedkort"]},
+    {kind:"news",newsFeeds:["Bjælke"]},{kind:"wall-morning-controls",wallDevices:["sensor.valid","script.no"]}]};
+ const p=buildBoardTemplate("morning-dk",base);
+ const n=p.widgets.filter(w=>w.kind==="news");
+ assert.deepEqual(n.find(w=>w.morningNews).newsFeeds,["Billedkort"]);
+ assert.deepEqual(n.find(w=>!w.morningNews).newsFeeds,["Bjælke"]);
+ assert.deepEqual(p.widgets.find(w=>w.kind==="wall-morning-controls").wallDevices,["sensor.valid"]);
+ assert.equal(buildBoardTemplate("morning-mist",base).widgets.some(w=>w.morningNews),false);
+});

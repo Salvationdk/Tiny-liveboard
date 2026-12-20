@@ -1,5 +1,13 @@
 # Udviklingsstatus
 
+## 04e.4 · Billednyheder og hurtigbetjening i det indlæselige morgenlayout
+
+Dansk morgenoverblik har Work4s billednyheder i midten og hurtigbetjening nederst til venstre. Billedkort og nyhedsbjælke er separate; hvert kort bevarer sine egne valgte kilder. Artiklen åbner i den eksisterende læser med samme filtrerede artikler. Kun eksplicit valgte enheder med tilgængelige HA-tilstande vises. Toggle/tryk begrænses til understøttede HA-tjenester på den aktive tavle; forhåndsvisning er skrivebeskyttet. Hent skabelonen igen i et udkast for at indlæse de nye kort.
+
+235 Python-tests, 17 delprøver, 206 Node-tests med Chromium 138 og statik uden fejl. Afprøvet med simuleret HA: separat kildeliste, indlæst artikelbillede, læser, én tilladt HA-handling, ikke-valgte og manglende enheder, skrivebeskyttet forhåndsvisning og geometri på 1664 × 1056, 1366 × 768 og 390 × 844. Ikke en fysisk APPC- eller HA-prøve.
+
+Visuel gennemgang af renderingen: midter- og bundrækkerne følger reference nr. 1. Radaren mangler i den øverste række, og ur/tæthed/typografi er endnu ikke på niveau med originalen. Ingen cacheændring, installation eller udgivelse.
+
 ## 04e.2a · Morgenoverblikkets topnavigation
 
 Dansk morgenoverblik har fast topnavigation med rigtige genveje til de eksisterende fuldskærmsvisninger. Overblik lukker detaljen; skjulte eller ikke opsatte kilder tvinges ikke frem. På en smal skærm kan menuen rulles vandret, uden at Studio og Fuldskærm overlapper den. Dansk morgendis beholder sin statuslinje. Det nye valg kan slås til eller fra i Studio på statuskortet.

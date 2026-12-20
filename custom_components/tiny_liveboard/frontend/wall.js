@@ -8,7 +8,7 @@ import {priceContent} from "./price-view.js?v=0.1.78";
 import {weather,currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual} from "./weather-visual.js?v=0.1.78";
 export {currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual};
 import {n,number,money,validState,el,button,dayKey,offsetDay,weekNumber,timeText,dateText,dataRows} from "./wall-utils.js?v=0.1.78";
-export const WALL_KINDS = ["wall-status", "wall-weather", "wall-prices", "wall-offers"];
+export const WALL_KINDS = ["wall-status", "wall-weather", "wall-prices", "wall-offers", "wall-morning-controls"];
 export function wallPreset(config, weatherEntity) {
   const news=(config.widgets||[]).find(widget=>widget.kind==="news")||{};
   const box=(kind,title,x,y,w,h,extra={})=>({kind,title,x,y,w,h,z:2,locked:true,...extra});
@@ -472,7 +472,7 @@ function morningRoutes(board){
     if(!entry||routes.has(kind)||!board.scheduledVisible(entry))continue;
     if(kind==="wall-status"&&entry.wallNavigation===true&&entry.wallDevices?.some(id=>board._hass.states[id])){
       routes.set("devices",()=>openWallView(board,"devices",entry));
-    }else if(kind==="news"){
+    }else if(kind==="news"&&entry.morningNews!==true){
       // Reuse the current ticker's own filtered headlines, never another profile's data.
       routes.set(kind,()=>board.shadowRoot.querySelector(
         '.ha-widget[data-widget-index="'+index+'"] .wall-news-open')?.click());
@@ -710,6 +710,8 @@ export const wallCSS = morningNavigationCSS + `
 .wall-button[aria-pressed=true]{background:#365571}
 .wall-button:focus-visible,.wall-detail a:focus-visible{outline:2px solid #8cc9ff}
 .board.wall-dashboard .ha-widget[data-kind="news"]{border-top:1px solid var(--wall-border);font-size:clamp(12px,1.35vw,22px)}
+.morning-card-host{height:100%;min-height:0;padding:0!important;overflow:hidden}
+.board.wall-dashboard .ha-widget[data-news-view="morning"]{border:0}
 .wall-news-open{color:inherit;font-weight:700;background:var(--wall-surface);border:0;min-height:36px;padding:0 12px;align-self:stretch}
 .wall-tile-body{padding:0 12px 10px!important;font-size:clamp(10px,1vw,18px)}
 .board.wall-dashboard .widget-agenda{padding:0 12px;font-size:clamp(10px,1vw,18px)}

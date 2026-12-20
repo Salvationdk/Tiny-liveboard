@@ -78,3 +78,7 @@ Behold nr. 1 og 11 som separate presets. Kamerapositioner for nr. 1 gemmes som a
 ## 04e.2a · Navigation genbruger de virkelige visninger
 
 Topmenuen er et eksplicit boolesk valg på statuskortet. Morgenoverblik vælger den, mens eksisterende tavler og Morgendis beholder deres statuslinje som før. Ingen knap opretter datakilder, henter et andet profileret nyhedsfeed eller omgår rettigheder. Nyhedsknappen bruger den aktive bjælkes eksisterende læser og filtrering. Manglende/ikke konfigurerede funktioner giver et inaktivt menupunkt. HA's eksisterende Studio- og fuldskærmskontroller beholder deres plads.
+
+## 04e.4 · Forsiden viser de samme filtre som artikellæseren
+
+Billedkortet er en visning af det eksisterende nyhedsmodul og bruger sin egen eksplicitte kildeliste; tom liste efter succes eller fejl må ikke fyldes med artikler fra en anden konfiguration. Hurtigbetjeningskortet har en redigerbar, eksplicit enhedsliste. Kortet viser kun enheder tilgængelige i den aktuelle HA-session og genvaliderer deltager, tavle, element og HA-tjeneste ved klik. Ingen nye kilder, tjenestetilladelser eller automatisk betjening. Ændringer af gemte tavler foretages ved at indlæse i udkast og selv gemme.

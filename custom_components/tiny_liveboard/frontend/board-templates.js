@@ -45,7 +45,7 @@ export function buildBoardTemplate(id,base={},options={}){
   base=base??{};options=options??{};
   const portrait=options.orientation==="portrait";
   const wx=validId(options.weatherEntity,/^weather\.[a-z0-9_]{1,120}$/);
-  const currentNews=Array.isArray(base.widgets)?base.widgets.find(w=>w?.kind==="news"):null;
+  const currentNews=Array.isArray(base.widgets)?base.widgets.find(w=>w?.kind==="news"&&w.morningNews!==true):null;
   if(id==="morning-dk"||id==="morning-mist")
     return morningBoard(base,portrait,wx,currentNews,options.includeNews!==false,id==="morning-mist");
   const includeNews=options.includeNews===true||id!=="photo-frame"&&
@@ -92,6 +92,8 @@ function morningBoard(base,portrait,wx,news,includeNews,mist){
   const active=cameraSlots.filter(id=>hasCamera(base,id));
   const layout={c0:box(1,11,22,34),c1:box(24,11,22,34)};
   const previous=Array.isArray(base.widgets)?base.widgets.find(w=>w?.kind==="wall-status"):null;
+  const previousQuick=Array.isArray(base.widgets)?base.widgets.find(w=>w?.kind==="wall-morning-controls"):null;
+  const previousNews=Array.isArray(base.widgets)?base.widgets.find(w=>w?.kind==="news"&&w.morningNews===true):null;
   const wallDevices=Array.isArray(previous?.wallDevices)?previous.wallDevices.filter(id=>
     validId(id,/^(?:switch|light|input_boolean|media_player)\.[a-z0-9_]{1,120}$/)).slice(0,8):[];
   const widgets=[row("wall-status","",box(0,0,100,9),{entity:wx,z:20,wallNavigation:!mist,wallDevices})];
@@ -119,6 +121,29 @@ function morningBoard(base,portrait,wx,news,includeNews,mist){
     const x=active.length?38:1;
     widgets.push(weather(box(x,11,99-x,35),wx),calendar(box(1,47,45,22)),
       prices(box(47,47,52,22)),offers(box(1,70,64,bottom-70)),clock(box(66,70,33,bottom-70)));
+  }
+  if(!mist){
+    const quickDevices=Array.isArray(previousQuick?.wallDevices)?previousQuick.wallDevices.filter(id=>
+      validId(id,/^(?:light|switch|fan|input_boolean|button|input_button|sensor|climate|media_player|cover|alarm_control_panel)\.[a-z0-9_]{1,120}$/)).slice(0,8):wallDevices;
+    const labels=box=>row("wall-morning-controls","",box,{wallDevices:quickDevices});
+    const headlines=box=>({...newsRow(previousNews||news),...box,title:"",z:2,locked:false,morningNews:true});
+    const clockCard=widgets.find(w=>w.kind==="clock"),offerCard=widgets.find(w=>w.kind==="wall-offers");
+    const calendarCard=widgets.find(w=>w.kind==="calendar"),priceCard=widgets.find(w=>w.kind==="wall-prices");
+    if(portrait){
+      Object.assign(calendarCard,box(1,56,48,14));
+      Object.assign(priceCard,box(51,56,48,14));
+      Object.assign(offerCard,box(51,71,48,12));
+      Object.assign(clockCard,box(51,84,48,bottom-84));
+      if(includeNews)widgets.push(headlines(box(1,71,48,12)));
+      widgets.push(labels(box(1,includeNews?84:71,48,bottom-(includeNews?84:71))));
+    }else{
+      Object.assign(calendarCard,box(1,47,27,22));
+      Object.assign(priceCard,box(69,47,30,22));
+      Object.assign(offerCard,box(34,70,32,bottom-70));
+      if(includeNews)widgets.push(headlines(box(29,47,39,22)));
+      else Object.assign(calendarCard,box(1,47,67,22));
+      widgets.push(labels(box(1,70,32,bottom-70)));
+    }
   }
   if(includeNews)widgets.push(newsRow(news));
   return {layout,widgets,dockNews:"no",theme:designPresetValues("neonBlue"),

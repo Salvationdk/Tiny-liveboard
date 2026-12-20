@@ -1,6 +1,6 @@
 import {boardTemplates,buildBoardTemplate} from "./board-templates.js?v=0.1.78";
 
-const captions={"wall-status":"Status","wall-prices":"Energi","wall-offers":"Tilbud",image:"Billedramme","clock":"Ur","calendar":"Kalender","wall-weather":"Vejr","news":"Nyheder"};
+const captions={"wall-morning-controls":"Hurtigbetjening","wall-status":"Status","wall-prices":"Energi","wall-offers":"Tilbud",image:"Billedramme","clock":"Ur","calendar":"Kalender","wall-weather":"Vejr","news":"Nyheder"};
 import {overviewCameraInset} from "./board-layout.js?v=0.1.78";
 
 const element=(doc,tag,text)=>{
@@ -60,7 +60,7 @@ export function templatePicker(doc,{readDraft,readWeather,canApply,onApply}){
     const boxes=[...cameras.map(id=>({
       caption:id===inset?.primary?"Hovedkamera":id===inset?.secondary?"Billed-i-billed":id==="c0"?"Kamera 1":"Kamera 2",
       box:patch.layout[id],inset:id===inset?.secondary,
-    })),...patch.widgets.map(widget=>({caption:captions[widget.kind]||widget.title,box:widget}))];
+    })),...patch.widgets.map(widget=>({caption:widget.morningNews?"Billednyheder":captions[widget.kind]||widget.title,box:widget}))];
     for(const {caption,box,inset} of boxes){
       const label=element(doc,"span",caption);
       setBox(label,box);

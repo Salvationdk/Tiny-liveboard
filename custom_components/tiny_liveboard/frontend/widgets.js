@@ -5,7 +5,7 @@ import {cloneConfig} from "./compat.js?v=0.1.78";
 
 export const widgetKinds = [
   ["lovelace", "Lovelace-kort"], ["news","Nyhedsbjælke"],
-  ["wall-status","Vægpanel · dato og ur"],["wall-weather","Vejrudsigt"],["wall-prices","El- og benzinpriser"],["wall-offers","Ugens tilbud"],
+  ["wall-status","Vægpanel · dato og ur"],["wall-morning-controls","Smart Home · hurtigbetjening"],["wall-weather","Vejrudsigt"],["wall-prices","El- og benzinpriser"],["wall-offers","Ugens tilbud"],
   ["clock","Ur"], ["calendar","Kalender"], ["text","Tekst"], ["image","Billede eller billedramme"], ["state", "Sensor eller status"],
   ["toggle", "Tænd / sluk"], ["button", "Trykknap"], ["brightness", "Lysstyrke"],
   ["temperature", "Termostat"], ["history", "Historikgraf"], ["gauge", "Måleinstrument"]
@@ -432,6 +432,7 @@ function contentInputs(widget,change,sources){
     label.append(control);fields.append(label);
   };
   if(widget.kind==="news"){
+    field("morningNews","Vis nyheder som billedkort","checkbox",false);
     field("newsSpeed","Sekunder pr. gennemløb","number",60);
     field("newsDirection","Rulleretning",[["left","Mod venstre"],["right","Mod højre"],["none","Stille"]],"left");
     for(const [key,label,fallback] of [["newsHeadline","Overskrift",true],["newsDescription","Beskrivelse",false],
@@ -469,6 +470,12 @@ function contentInputs(widget,change,sources){
 
 export function widgetInputs(hass, widget, change, sources=[]) {
   const fragment = document.createDocumentFragment();
+  if(widget.kind==="wall-morning-controls"){
+    fragment.append(entityPicker(hass,widget.wallDevices||[],ids=>change("wallDevices",ids.slice(0,8)),
+      {domains:["switch","light","fan","input_boolean","button","input_button","media_player",
+        "sensor","climate","cover","alarm_control_panel"],multiple:true,title:"Op til 8 enheder til hurtigbetjening"}));
+    return fragment;
+  }
   if(["wall-status","wall-weather"].includes(widget.kind)){
     fragment.append(entityPicker(hass,widget.entity?[widget.entity]:[],ids=>change("entity",ids[0]||""),
       {domains:["weather"],title:"Vejr fra Home Assistant",placeholder:"Automatisk valg af vejrentitet"}));

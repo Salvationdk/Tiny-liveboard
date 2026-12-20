@@ -155,7 +155,7 @@ def validate_layout(config):
         if not box(widget, 3) or type(widget.get("z")) is not int or not 0<=widget["z"]<=29:
             raise ValueError("Invalid widget geometry")
         kind=widget.get("kind","state")
-        if kind not in ("state","toggle","button","brightness","temperature","history","gauge","lovelace","news","calendar","clock","text","image","wall-status","wall-weather","wall-prices","wall-offers"):
+        if kind not in ("state","toggle","button","brightness","temperature","history","gauge","lovelace","news","calendar","clock","text","image","wall-status","wall-weather","wall-prices","wall-offers","wall-morning-controls"):
             raise ValueError("Unsupported widget type")
         options(widget)
         if kind == "news":
@@ -165,7 +165,7 @@ def validate_layout(config):
                     or widget.get("newsDirection","left") not in ("left","right","none")
                     or not number(widget.get("newsSpeed",60)) or not 5<=widget.get("newsSpeed",60)<=300
                     or any(type(widget.get(key,False)) is not bool for key in
-                           ("newsHeadline","newsDescription","newsDate","newsIcon","newsName","newsClock","newsCalendar"))):
+                           ("newsHeadline","newsDescription","newsDate","newsIcon","newsName","newsClock","newsCalendar","morningNews"))):
                 raise ValueError("Invalid news widget")
         if kind in ("clock","news") and widget.get("clockFormat","24") not in ("12","24"):
             raise ValueError("Invalid clock format")
@@ -214,6 +214,14 @@ def validate_layout(config):
                 value = widget.get(key, "")
                 if not isinstance(value, str) or (value and not re.fullmatch(pattern, value)):
                     raise ValueError("Invalid wall status entity")
+        if kind == "wall-morning-controls":
+            devices = widget.get("wallDevices", [])
+            if (not isinstance(devices, list) or len(devices) > 8
+                    or any(not isinstance(value, str) or not re.fullmatch(
+                        r"(?:light|switch|fan|input_boolean|button|input_button|sensor|climate|media_player|cover|alarm_control_panel)\.[a-z0-9_]{1,120}",
+                        value
+                    ) for value in devices)):
+                raise ValueError("Invalid morning control device")
         if kind == "wall-weather":
             for key, pattern in (("weatherWarning", r"(?:sensor|binary_sensor)\.[a-z0-9_]{1,120}"),
                                  ("weatherSun", r"sun\.[a-z0-9_]{1,120}")):
