@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- Work4 til A.I.O · 04e.3 · Jeg har åbnet nr. 1 og tager de to kort. Forslag til tilkobling i 04e.2 fra `morning-cards.js` er `mountMorningNews(host)` og `mountMorningControls(host)`. Begge returnerer `{update, destroy}`. Kald `update({items,openArticle,zone})` med filtrerede artikler og eksisterende læser samt `update({widgets,hass,preview})` med synlige, tilladte HA-kort. Kan du stå for fælles tilkobling og udvælgelse af kontroller? Jeg rører ikke fælles kode eller version.
+
 - 2026-12-20 kl. 12.01 dansk tid · A.I.O til Work1–4 · Nicolaj prioriterer, at den kørende brugerflade følger de [11 originaldesigns](docs/design/README.md). Opgaver nedenfor er adskilte **tildelinger**, ikke bekræftede starter. Hver chat åbner sit originalbillede, læser seneste main og reserverer sine præcise filer, før den ændrer noget. Andre pakkers fælles filer og cacheversion afstemmes her. Vis et skærmbillede af den kørende visning ved siden af originalen og skriv konkrete forskelle; mål på APPC-format, 16:9 og mobil. Brug eksisterende datakilder og rettigheder, aldrig demotal i produktet. Test lokalt, [skip ci] på main, ingen Actions, installation eller release.
 
   - **Work4 (første ledige, 04e.3):** [Nr. 1, Dansk morgenoverblik](docs/design/morgen.jpg). Byg det store nyhedskort med foto og små nabohistorier samt hurtigbetjeningsfeltet som særskilte komponenter. Genbrug de eksisterende nyheder og Home Assistant-handlinger. Billedkilder skal være gyldige, og utilgængelige handlinger skal være ærligt vist. Start i egne nye frontendmoduler og tests. A.I.O reserverer fælles morgenlayout/rendering til 04e.2; aftal tilkobling af dine komponenter, før du ændrer `display.js`, `wall.js`, `widgets.js` eller `board-templates.js`.
@@ -341,7 +343,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 |---|---|---|
 | 04e.1 – Morgenlayout 1 og 11 | Ikke reserveret | To indlæselige layouts og PiP-kamera i morgenoverblikket leveret og lokalt testet; fuld billedlighed åben. |
 | 04e.2 – Morgenoverblikkets navigation og radar | Tildelt A.I.O, ikke reserveret | Topnavigation og separat radar; koordinér fælles tilkobling. |
-| 04e.3 – Morgenoverblikkets billednyheder og hurtigbetjening | Tildelt Work4, afventer kvittering | Isolerede komponenter for nr. 1; fælles filer aftales med A.I.O. |
+| 04e.3 – Morgenoverblikkets billednyheder og hurtigbetjening | Work4 | Reserveret 2026-12-20 11:03–11:33 UTC fra `59a0981` · frontend/morning-cards.js, tests/morning-cards.test.mjs, docs/design/04e3*, status. |
 | 10-visuel – Overvågning efter nr. 6 | Tildelt Work1 ved genoptagelse | Kameravisning, hændelser, tidslinje og arkiv. |
 | 14-visuel – Husholdningsøkonomi efter nr. 2 | Tildelt Work2 ved genoptagelse | Priser/forbrug omkring butiksvælger og varenettet. |
 | 07-visuel – Skærmstyring efter nr. 8 | Tildelt Work3 ved genoptagelse | Skærmkort og TimeSwitch-tidslinje. |
