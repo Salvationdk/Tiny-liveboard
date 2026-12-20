@@ -30,7 +30,7 @@ from .google_link import CALLBACK_PATH as GOOGLE_CALLBACK_PATH
 from .google_link import (SERVICE_SCOPES as GOOGLE_SERVICE_SCOPES,
                           GoogleCalendarReconnectError, GoogleLink, GoogleLinkError, callback_response)
 from .google_services import (
-    backup as google_drive_backup, preview as google_service_preview, read_backup as google_drive_read,
+    read_drive_media, backup as google_drive_backup, preview as google_service_preview, read_backup as google_drive_read,
     photos_cleanup, photos_finish, photos_start, youtube_lookup,
 )
 from .news import SOURCES, NewsEngine, settings
@@ -489,7 +489,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-077", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.77",
+        "name": "tiny-liveboard-panel-078", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.78",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -574,9 +574,10 @@ class GoogleLinkCallback(HomeAssistantView):
     vol.Required("action"): vol.In(("status", "configure", "begin", "begin_calendar", "calendar_preview",
                                      "confirm", "cancel", "disconnect", "display_status", "display_configure",
                                      "begin_service", "disable_service", "service_preview", "drive_backup", "drive_read",
-                                     "photos_start", "photos_finish", "photos_cancel", "youtube_lookup")),
+                                     "photos_start", "photos_finish", "photos_cancel", "youtube_lookup", "drive_media_play")),
     vol.Optional("service"): vol.In(tuple(GOOGLE_SERVICE_SCOPES)),
     vol.Optional("video_id"): vol.Match(r"^[A-Za-z0-9_-]{11}\Z"),
+    vol.Optional("media_id"): vol.Match(r"^[A-Za-z0-9_-]{1,128}\Z"),
     vol.Optional("backup_id"): vol.Match(r"^[A-Za-z0-9_-]{1,128}\Z"),
     vol.Optional("backup_profile"): vol.All(str, vol.Length(min=1, max=64)),
     vol.Optional("display_revision"): vol.All(int, vol.Range(min=0)),
@@ -599,7 +600,7 @@ async def google_link_command(hass, connection, msg):
         await google_calendar_display_command(hass, connection, service, msg)
         return
     if action in ("begin_service", "disable_service", "service_preview", "drive_backup", "drive_read",
-                  "photos_start", "photos_finish", "photos_cancel", "youtube_lookup"):
+                  "photos_start", "photos_finish", "photos_cancel", "youtube_lookup", "drive_media_play"):
         await google_service_command(hass, connection, service, msg)
         return
     result = {}
@@ -632,6 +633,7 @@ async def google_service_command(hass, connection, service, msg):
     owner = connection.user.id
     action, name = msg["action"], msg.get("service")
     kind = (name if action == "service_preview" else "photos" if action.startswith("photos_") else
+            "drive_media" if action == "drive_media_play" else
             "drive" if action.startswith("drive_") else "youtube" if action == "youtube_lookup" else None)
     stamp = service.service_stamp(owner, kind) if kind else None
     profile = msg.get("backup_profile", "")
@@ -668,6 +670,9 @@ async def google_service_command(hass, connection, service, msg):
         elif action == "drive_read":
             result["service_result"] = await service.use_service(owner, "drive", revalidate=active,
                 action=lambda request: google_drive_read(request, msg.get("backup_id")))
+        elif action == "drive_media_play":
+            result["service_result"] = await service.use_service(owner, "drive_media", revalidate=active,
+                action=lambda request: read_drive_media(request, msg.get("media_id")))
         elif action == "youtube_lookup":
             result["service_result"] = await service.use_service(owner, "youtube", revalidate=active,
                 action=lambda request: youtube_lookup(request, msg.get("video_id")))

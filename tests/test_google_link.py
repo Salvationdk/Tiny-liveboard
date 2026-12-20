@@ -746,7 +746,7 @@ def test_separate_same_account_google_service_grants():
         assert not service.status("admin")["services"]["tasks"]
         await service.confirm("admin")
         assert service.status("admin")["calendar_linked"]
-        assert service.status("admin")["services"] == {"tasks": True, "contacts": False, "drive": False, "photos": False, "youtube": False, "gmail": False}
+        assert service.status("admin")["services"] == {"tasks": True, "contacts": False, "drive": False, "drive_media": False, "photos": False, "youtube": False, "gmail": False}
         assert "private-refresh" not in repr(service.status("admin"))
         assert not any(service.status("other")["services"].values())
 
@@ -771,4 +771,38 @@ def test_separate_same_account_google_service_grants():
         assert service.status("admin")["calendar_linked"]
         assert not service.status("admin")["services"]["tasks"]
         assert not any(url == module["REVOKE_URL"] for _, url, _ in calls)
+    asyncio.run(run())
+
+
+def test_drive_media_consent_includes_open_with_but_not_full_drive_access():
+    async def run():
+        provider = Provider()
+        service = GoogleLink(Store(), provider)
+        await linked_for_display(service, provider)
+        drive = module["SERVICE_SCOPES"]["drive_media"]
+        install = module["DRIVE_INSTALL"]
+        scopes = drive
+
+        async def fake_json(method, url, **kwargs):
+            if url == module["TOKEN_URL"]:
+                return {"access_token": "fixture-access", "refresh_token": "fixture-refresh",
+                        "token_type": "Bearer", "scope": scopes}
+            return {"email_verified": True, "email": "owner@example.test", "sub": "123"}
+
+        async def auth(owner="admin"):
+            return owner == "admin"
+
+        service._json = fake_json
+        async def begin():
+            params = parse_qs(urlsplit(await service.begin("admin", service="drive_media")).query)
+            assert set(params["scope"][0].split()) == {"openid", "email", drive, install}
+            return params["state"][0]
+        assert not await service.complete(await begin(), "fixture", "", auth)
+        scopes = drive + " " + install + " https://www.googleapis.com/auth/drive"
+        assert not await service.complete(await begin(), "fixture", "", auth)
+        scopes = drive + " " + install
+        assert await service.complete(await begin(), "fixture", "", auth)
+        await service.confirm("admin")
+        assert service.status("admin")["services"]["drive_media"]
+        assert not service.status("admin")["services"]["drive"]
     asyncio.run(run())

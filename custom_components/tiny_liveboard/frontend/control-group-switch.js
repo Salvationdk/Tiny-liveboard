@@ -1,5 +1,5 @@
-import {planGroupSwitch} from "./control-groups.js?v=0.1.77";
-import {groupSnapshot} from "./control-group-editor.js?v=0.1.77";
+import {planGroupSwitch} from "./control-groups.js?v=0.1.78";
+import {groupSnapshot} from "./control-group-editor.js?v=0.1.78";
 
 const blockedCodes = new Set(["offline","conflict","unauthorized","busy","not_found","not_previewed"]);
 const labels = new Map([

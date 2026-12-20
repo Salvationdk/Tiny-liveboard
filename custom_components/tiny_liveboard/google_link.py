@@ -21,10 +21,12 @@ IDENTITY_SCOPES = {"openid", "email", "https://www.googleapis.com/auth/userinfo.
 CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events.owned.readonly"
 CALENDAR_URL = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
 TTL = 600
+DRIVE_INSTALL = "https://www.googleapis.com/auth/drive.install"
 SERVICE_SCOPES = {
     "tasks": "https://www.googleapis.com/auth/tasks.readonly",
     "contacts": "https://www.googleapis.com/auth/contacts.readonly",
     "drive": "https://www.googleapis.com/auth/drive.appdata",
+    "drive_media": "https://www.googleapis.com/auth/drive.file",
     "photos": "https://www.googleapis.com/auth/photospicker.mediaitems.readonly",
     "youtube": "https://www.googleapis.com/auth/youtube.readonly",
     "gmail": "https://www.googleapis.com/auth/gmail.labels",
@@ -204,15 +206,16 @@ class GoogleLink:
                 "client_id": client["client_id"], "redirect_uri": client["redirect"],
                 "response_type": "code",
                 "scope": SCOPE + (" " + CALENDAR_SCOPE if calendar else
-                                  " " + SERVICE_SCOPES[service] if service else ""),
+                                  " " + SERVICE_SCOPES[service] if service else "")
+                         + (" " + DRIVE_INSTALL if service == "drive_media" else ""),
                 "access_type": "offline", "prompt": "consent",
                 "state": state, "code_challenge": challenge, "code_challenge_method": "S256",
             })
 
-    async def _json(self, method, url, *, max_bytes=None, picture=False, **kwargs):
+    async def _json(self, method, url, *, max_bytes=None, picture=False, media=None, **kwargs):
         try:
             async with self.session.request(method, url, allow_redirects=False,
-                                            timeout=ClientTimeout(total=10), **kwargs) as result:
+                                            timeout=ClientTimeout(total=30 if media is not None else 10), **kwargs) as result:
                 if method == "DELETE" and result.status in (200, 204):
                     return {}
                 if result.status != 200:
@@ -222,7 +225,19 @@ class GoogleLink:
                         if isinstance(error, dict) and error.get("error") == "invalid_grant":
                             raise GoogleCalendarReconnectError()
                     raise GoogleLinkError("Google gennemførte ikke godkendelsen.")
-                if picture:
+                if media is not None:
+                    mime, expected = media
+                    if result.content_type not in (mime, "application/octet-stream"):
+                        raise GoogleLinkError("Google returnerede ikke det valgte medieformat.")
+                    chunks = bytearray()
+                    async for chunk in result.content.iter_chunked(65536):
+                        if len(chunks) + len(chunk) > expected:
+                            raise GoogleLinkError("Drive-filen ændrede størrelse eller er for stor.")
+                        chunks.extend(chunk)
+                    if len(chunks) != expected:
+                        raise GoogleLinkError("Drive-filen blev ikke hentet helt.")
+                    data = {"data": bytes(chunks)}
+                elif picture:
                     mime = result.content_type
                     if mime not in ("image/jpeg", "image/png", "image/webp"):
                         raise GoogleLinkError("Google returnerede ikke et understøttet billede.")
@@ -277,7 +292,10 @@ class GoogleLink:
             service = request.get("service", "")
             required = CALENDAR_SCOPE if calendar else SERVICE_SCOPES.get(service)
             allowed = IDENTITY_SCOPES | ({required} if required else set())
-            if not scopes or not scopes <= allowed or (required and required not in scopes):
+            if service == "drive_media":
+                allowed |= {DRIVE_INSTALL}
+            if (not scopes or not scopes <= allowed or (required and required not in scopes)
+                    or (service == "drive_media" and DRIVE_INSTALL not in scopes)):
                 return False
             identity = await self._json("GET", USERINFO_URL, headers=headers)
             email, subject = identity.get("email"), identity.get("sub")
@@ -365,8 +383,11 @@ class GoogleLink:
             await check()
             scope = token.get("scope")
             required = SERVICE_SCOPES[service]
+            allowed = IDENTITY_SCOPES | {required}
+            if service == "drive_media":
+                allowed |= {DRIVE_INSTALL}
             if scope is not None and (not isinstance(scope, str) or required not in scope.split()
-                                      or not set(scope.split()) <= IDENTITY_SCOPES | {required}):
+                                      or not set(scope.split()) <= allowed):
                 raise GoogleLinkError("Godkend den valgte Google-tjeneste igen.")
             headers = bearer(token)
 

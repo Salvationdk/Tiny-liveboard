@@ -1,4 +1,5 @@
 """Small, explicitly requested Google projections and a visual-only Drive backup."""
+import base64
 from datetime import datetime, timezone
 import json
 import re
@@ -215,3 +216,48 @@ async def photos_finish(request, key):
 
 async def photos_cleanup(request, key):
     await request("DELETE", PICKER_URL + "/sessions/" + key)
+
+
+DRIVE_MEDIA_MAX = 8 * 1024 * 1024
+DRIVE_MEDIA_TYPES = frozenset(("video/mp4", "audio/mp4", "audio/mpeg", "audio/wav",
+                               "video/webm", "audio/webm", "audio/ogg"))
+
+
+def drive_media_header(mime, content):
+    """Match the actual media container before handing it to a browser decoder."""
+    if len(content) < 12:
+        return False
+    if mime in ("video/mp4", "audio/mp4"):
+        return content[4:8] == b"ftyp" and 12 <= int.from_bytes(content[:4], "big") <= len(content)
+    if mime == "audio/mpeg":
+        return content[:3] == b"ID3" or content[0] == 255 and content[1] & 224 == 224
+    if mime == "audio/wav":
+        return content[:4] == b"RIFF" and content[8:12] == b"WAVE"
+    if mime in ("video/webm", "audio/webm"):
+        return content[:4] == bytes.fromhex("1a45dfa3")
+    return mime == "audio/ogg" and content[:4] == b"OggS"
+
+
+async def read_drive_media(request, key):
+    """Read precisely one file previously opened with this OAuth application."""
+    if not isinstance(key, str) or not _FILE_ID.fullmatch(key):
+        raise ValueError("Invalid Drive media ID")
+    url = DRIVE_URL + "/" + key
+    metadata = await request("GET", url, max_bytes=8192, params={
+        "fields": "id,name,mimeType,size,trashed,isAppAuthorized,capabilities(canDownload)",
+    })
+    mime = metadata.get("mimeType")
+    size = metadata.get("size")
+    capabilities = metadata.get("capabilities")
+    if (metadata.get("id") != key or metadata.get("trashed") is not False
+            or metadata.get("isAppAuthorized") is not True
+            or not isinstance(capabilities, dict) or capabilities.get("canDownload") is not True
+            or not isinstance(mime, str) or mime not in DRIVE_MEDIA_TYPES
+            or not isinstance(size, str) or not re.fullmatch(r"[1-9][0-9]{0,7}", size)
+            or not 12 <= int(size) <= DRIVE_MEDIA_MAX):
+        raise ValueError("Unsupported or unauthorized Drive media")
+    raw = (await request("GET", url, params={"alt": "media"}, media=(mime, int(size)))).get("data")
+    if not isinstance(raw, bytes) or len(raw) != int(size) or not drive_media_header(mime, raw):
+        raise ValueError("Drive media content did not match metadata")
+    return {"title": bounded_text(metadata.get("name")) or "Valgt medie", "mime": mime,
+            "data": base64.b64encode(raw).decode("ascii")}

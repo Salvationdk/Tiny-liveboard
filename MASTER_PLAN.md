@@ -72,3 +72,5 @@ Status 10/13 (0.1.75): overvågningscenteret er indlemmet i fælles cacheløft. 
 Status 07s (0.1.76): Gruppeskift kan også køres som almindelig HA-handling og som hjemmeautomatisering med en separat, tilbagekaldelig tilladelse til præcis én grupperevision og ét LiveBoard. Afprøvet lokalt med uafhængig skærmkvittering; fysisk HA/APPC-accept udestår.
 
 Status 17f/18b (0.1.77): Google-tjenesterne har særskilte frivillige samtykker. Privat Studio kan nu vise åbne opgaver, kontaktnavne og Gmail-indbakketal, gemme/hente en visual-only Drive-kopi, åbne Google Fotos Picker med kortlivet billedpreview samt slå én YouTube-videos metadata op. Ingen nye Google-data på panelet, direkte Drive-afspilning eller fuld HA-gendannelse via Google. Rigtig OAuth og fysisk skærmtest udestår. Live Remote lukker afbrudte abonnementer uden at blokere andre; et simuleret døgn med genstart/tilbagevej bestod. Fysisk HA/APPC-døgn og rollback udestår.
+
+Status 17g (0.1.78): Direkte afspilning af én udtrykkeligt valgt Drive-fil i privat Studio er leveret til korte klip (maks. 8 MiB), særskilt `drive.file`, uden vægvisning. Rigtig Google/HA-accept og større streaming står særskilt.

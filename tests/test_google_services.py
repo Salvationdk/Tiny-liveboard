@@ -168,3 +168,46 @@ def test_private_websocket_denies_user_or_discard_result_when_role_changes():
         assert calls == [api["TASKS_URL"]]
         assert not sent and len(errors) == 2 and errors[-1][:2] == (8, "unauthorized")
     asyncio.run(run())
+
+
+def test_drive_media_exact_file_and_real_bytes_are_required():
+    import base64
+
+    async def run():
+        raw = bytes.fromhex("000000186674797069736f6d0000000069736f6d6d703432")
+        meta = {"id": "Media_123", "name": "Kort film", "mimeType": "video/mp4",
+                "size": str(len(raw)), "trashed": False, "isAppAuthorized": True,
+                "capabilities": {"canDownload": True}, "webContentLink": "not-returned"}
+        calls = []
+        data = raw
+
+        async def request(method, url, **kwargs):
+            calls.append(kwargs)
+            assert method == "GET" and url == api["DRIVE_URL"] + "/Media_123"
+            if kwargs["params"].get("alt") == "media":
+                assert kwargs["media"] == ("video/mp4", len(raw))
+                return {"data": data}
+            assert kwargs["max_bytes"] == 8192
+            return dict(meta)
+
+        actual = await api["read_drive_media"](request, "Media_123")
+        assert actual == {"title": "Kort film", "mime": "video/mp4",
+                          "data": base64.b64encode(raw).decode()}
+        assert len(calls) == 2
+        for key, invalid in (("id", "other"), ("isAppAuthorized", False), ("trashed", True),
+                              ("mimeType", "text/html"), ("size", "8388609"),
+                              ("capabilities", {"canDownload": False})):
+            original, meta[key] = meta[key], invalid
+            calls.clear()
+            with pytest.raises(ValueError):
+                await api["read_drive_media"](request, "Media_123")
+            assert len(calls) == 1
+            meta[key] = original
+        calls.clear()
+        with pytest.raises(ValueError):
+            await api["read_drive_media"](request, "https://anything.invalid")
+        assert not calls
+        data = b"<script>" + b" " * (len(raw) - 8)
+        with pytest.raises(ValueError):
+            await api["read_drive_media"](request, "Media_123")
+    asyncio.run(run())

@@ -62,3 +62,7 @@
 
 - **Google 17f er privat og formålsbegrænset.** Separate scopes og samme verificerede Google-identitet. Gennemlæs den aktive HA-rolle og den valgte konto/tjenestes revision igen ved netværksgrænser. Ingen Google-udvidelse til skærme. Drive gemmer kun udtrykkeligt valgt, redigeret layoutgeometri og korttype i appDataFolder; Fotos preview bruger valgte medier, uden permanent kopi. Lokalt fravalg sletter kun tjenestens lokale adgang; fælles tilbagekaldelse kræver fuld frakobling.
 - **18b adskiller testdøgn fra fysisk døgn.** Virtualiser et døgn med livstegn, forbindelsesfejl og tilbagevej i det lokalt automatiserede forløb. Fysisk 24/7-accept må først markeres efter HA/APPC, rigtige kameraer og sikker tilbageførsel. En afbrudt WebSocket må ikke afbryde oprydning for andre.
+
+## 17g · Afgrænset Drive-afspilning
+
+Brug separat OAuth `drive.file` og Googles Åbn med frem for bred Drive-læseadgang. Kontrollér id, appadgang, downloadrettighed, størrelse og mediecontainer før levering til privat Studio. Overfør kun den valgte fil, maks. 8 MiB, uden offentlig afspilningsrute eller lagring. Prioritér isolering af vægvisning og andre Google-tilvalg.

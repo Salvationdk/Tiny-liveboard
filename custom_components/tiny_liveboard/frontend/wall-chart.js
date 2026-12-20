@@ -1,5 +1,5 @@
-import {n,el} from "./wall-utils.js?v=0.1.77";
-import {themedWeatherIcon} from "./weather-visual.js?v=0.1.77";
+import {n,el} from "./wall-utils.js?v=0.1.78";
+import {themedWeatherIcon} from "./weather-visual.js?v=0.1.78";
 export function chart(items,format,kind="bar",widget=null) {
   const valid=items.filter(item=>n(item.value)!==null);
   if(!valid.length)return el("p","Ingen data fra kilden","wall-muted");

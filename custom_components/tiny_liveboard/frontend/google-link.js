@@ -41,6 +41,7 @@ export function googleAccountPanel(hass, {active = () => true, profiles = () => 
     busy = true;
     const generation = accessGeneration;
     preview.replaceChildren();
+    stopDriveMedia();
     try {
       const result = await hass.callWS({type:"tiny_liveboard/google_link", action, ...values});
       if (!active() || generation !== accessGeneration) return null;
@@ -125,6 +126,62 @@ export function googleAccountPanel(hass, {active = () => true, profiles = () => 
     }
     source.value = "";
   }), saveBackup);
+  const driveMediaControls = element("section");
+  const file = field("Drive-fil-id eller Drive-link");
+  file.input.maxLength = 512;
+  const playerSlot = element("div");
+  let drivePlayer = null, driveURL = null, driveWatch = null;
+  function stopDriveMedia() {
+    if (driveWatch !== null) clearInterval(driveWatch);
+    driveWatch = null;
+    if (drivePlayer) {
+      drivePlayer.pause();
+      drivePlayer.removeAttribute("src");
+      drivePlayer.load();
+      drivePlayer = null;
+    }
+    if (driveURL !== null) URL.revokeObjectURL(driveURL);
+    driveURL = null;
+    playerSlot.replaceChildren();
+  }
+  driveMediaControls.append(
+    element("p", "Åbn først filen med Tiny LiveBoard fra Åbn med i Google Drev. Indsæt derefter filens link eller id. Maks. 8 MiB. Mediet gemmes ikke og vises ikke på vægpanelet."),
+    file.wrapper, button("Brug filen valgt i Google Drev", () => {
+      const key = driveOpenedFile(new URLSearchParams(location.search).get("state"));
+      if (!key || !active()) {
+        output.textContent = "Intet entydigt Drive-valg i denne fane. Indsæt filens link eller id.";
+        return;
+      }
+      file.input.value = key;
+      output.textContent = "Fil valgt. Tryk Indlæs medie fra Drev for at hente den.";
+    }), button("Indlæs medie fra Drev", async () => {
+      const key = driveMediaId(file.input.value);
+      if (!key) {output.textContent = "Indsæt et gyldigt Google Drev-link eller fil-id.";return;}
+      const result = (await send("drive_media_play", {media_id:key}))?.service_result;
+      if (!result || !active() || document.visibilityState === "hidden") return;
+      const media = mediaBlob(result);
+      if (!media) {output.textContent = "Drive-filen kunne ikke åbnes som et sikkert medieformat.";return;}
+      file.input.value = "";
+      const player = element(media.type.startsWith("video/") ? "video" : "audio");
+      player.controls = true; player.preload = "metadata";
+      player.setAttribute("playsinline", "");
+      player.style.maxWidth = "100%";
+      if (!player.canPlayType(media.type)) {
+        output.textContent = "Denne browser understøtter ikke medieformatet.";return;
+      }
+      driveURL = URL.createObjectURL(media); drivePlayer = player;
+      player.src = driveURL;
+      player.onerror = () => {
+        if (drivePlayer !== player) return;
+        stopDriveMedia();
+        output.textContent = "Browseren kunne ikke afspille filens kodning.";
+      };
+      playerSlot.append(element("p", result.title), player);
+      output.textContent = "Mediet er klar. Tryk Afspil.";
+      driveWatch = setInterval(() => {
+        if (!panel.isConnected || !active() || document.visibilityState === "hidden") stopDriveMedia();
+      }, 250);
+    }), button("Luk Drive-medie", stopDriveMedia), playerSlot);
   const videoId = element("input"); videoId.maxLength = 11;
   videoId.setAttribute("aria-label", "YouTube-video-id");
   const youtubeControls = element("section");
@@ -177,7 +234,8 @@ export function googleAccountPanel(hass, {active = () => true, profiles = () => 
     ["tasks", "Google Tasks", "Se åbne opgaver"],
     ["contacts", "Google Kontakter", "Se kontaktnavne"],
     ["gmail", "Gmail", "Se antal ulæste i indbakken"],
-    ["drive", "Google Drive", "Se private visningsbackups"],
+    ["drive", "Google Drive-backup", "Se private visningsbackups"],
+    ["drive_media", "Google Drive-medier", ""],
     ["photos", "Google Fotos", ""],
     ["youtube", "YouTube", ""],
   ]) {
@@ -212,6 +270,9 @@ export function googleAccountPanel(hass, {active = () => true, profiles = () => 
     section.append(element("h3", label), startService, removeService);
     if (what) section.append(read);
     if (service === "drive") section.append(driveControls);
+    if (service === "drive_media") section.append(
+      element("p", "Særskilt adgang til filer, du åbner med appen. Tiny LiveBoard læser kun den ene fil, du vælger, og ændrer den ikke."),
+      driveMediaControls);
     if (service === "gmail") section.append(element("p", "Henter kun antal i indbakken. Ingen mails læses eller ændres."));
 
     if (service === "photos") section.append(photosControls);
@@ -227,6 +288,7 @@ export function googleAccountPanel(hass, {active = () => true, profiles = () => 
       read.hidden = remove.hidden = state?.services?.[service] !== true;
     }
     driveControls.hidden = state?.services?.drive !== true;
+    driveMediaControls.hidden = state?.services?.drive_media !== true;
     photosControls.hidden = state?.services?.photos !== true;
     youtubeControls.hidden = state?.services?.youtube !== true;
     if (photosControls.hidden) {photoLink.hidden = true;photoLink.removeAttribute("href");}
@@ -255,6 +317,8 @@ export function googleAccountPanel(hass, {active = () => true, profiles = () => 
     element("p", "Aftaletitler vises kun i denne private forhåndsvisning. Skærmvisning af optaget-tider slås til særskilt nedenfor."));
   panel.clearPrivatePreview = () => {
     accessGeneration++;
+    stopDriveMedia();
+    file.input.value = "";
     preview.replaceChildren();
     photoLink.hidden = true; photoLink.removeAttribute("href");
     link.hidden = true; link.removeAttribute("href");
@@ -262,4 +326,47 @@ export function googleAccountPanel(hass, {active = () => true, profiles = () => 
   };
   refreshView();
   return panel;
+}
+
+
+const DRIVE_ID = /^[A-Za-z0-9_-]{1,128}$/;
+const MEDIA_TYPES = new Set(["video/mp4","audio/mp4","audio/mpeg","audio/wav","video/webm","audio/webm","audio/ogg"]);
+export function driveMediaId(value) {
+  const clean = String(value).trim();
+  if (DRIVE_ID.test(clean)) return clean;
+  try {
+    const url = new URL(clean);
+    if (url.origin !== "https://drive.google.com" || url.username || url.password) return "";
+    const route = /^\/file\/d\/([A-Za-z0-9_-]{1,128})(?:\/(?:view|preview|edit))?\/?$/.exec(url.pathname);
+    if (route) return route[1];
+    const queryId = url.pathname === "/open" && url.searchParams.get("id");
+    return queryId && DRIVE_ID.test(queryId) ? queryId : "";
+  } catch {return "";}
+}
+export function driveOpenedFile(state) {
+  if (typeof state !== "string" || state.length > 4096) return "";
+  try {
+    const value = JSON.parse(state);
+    return value?.action === "open" && Array.isArray(value.ids) && value.ids.length === 1 &&
+      typeof value.ids[0] === "string" && DRIVE_ID.test(value.ids[0]) ? value.ids[0] : "";
+  } catch {return "";}
+}
+export function mediaBlob(result) {
+  const maxBytes = 8 * 1024 * 1024;
+  if (!MEDIA_TYPES.has(result?.mime) || typeof result.title !== "string" ||
+      typeof result.data !== "string" || result.data.length > Math.ceil(maxBytes / 3) * 4 ||
+      !result.data.length || result.data.length % 4) return null;
+  const chunks = [];
+  let length = 0;
+  try {
+    for (let offset = 0; offset < result.data.length; offset += 32768) {
+      const slice = atob(result.data.slice(offset, offset + 32768));
+      length += slice.length;
+      if (length > maxBytes) return null;
+      const buffer = new Uint8Array(slice.length);
+      for (let i = 0; i < slice.length; i++) buffer[i] = slice.charCodeAt(i);
+      chunks.push(buffer);
+    }
+    return length < 12 ? null : new Blob(chunks, {type:result.mime});
+  } catch {return null;}
 }
