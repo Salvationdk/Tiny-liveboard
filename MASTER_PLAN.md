@@ -64,3 +64,5 @@ Status 07p: navngivne skærmgrupper kan gemmes privat af en administrator. Næst
 Status 07q/07r.1–2: Studio kan oprette/redigere/fjerne skærmgrupper samt forhåndskontrollere og afsende et gruppeskift med særskilt kvittering pr. skærm. Simuleret browserprøve bestod. Fysisk APPC/HA-accept og HA-servicekontekst udestår.
 
 Status 17d: den valgte registrerede skærms eksisterende HA-forbindelse kan hente minimale optaget-intervaller for sit aktuelle, godkendte LiveBoard. Ingen ændring af roller eller scopes. 17e skal tilføje eksplicit valg i Studio og visning på panelet; fysisk accept og øvrige Google-tjenester udestår.
+
+Status 17e (0.1.74): Studio kan til- og fravælge optaget-tider for ét LiveBoard og én registreret skærm. Standard er fra. Det almindelige kalenderkort viser kun perioder på netop den valgte ejers aktive skærm, uden titler. Rigtig OAuth- og paneltest samt øvrige Google-tjenester udestår. Fælles browsercache er hævet efter 09, 11, 12 og 14.

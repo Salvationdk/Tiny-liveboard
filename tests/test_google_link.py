@@ -383,7 +383,9 @@ def test_display_websocket_uses_live_admin_and_registered_owner(active, admin_us
                    if getattr(node, "name", "") == "google_calendar_display_command")
     namespace = {"DOMAIN": "tiny_liveboard", "LIVEBOARD_IDS": "_liveboard_ids",
                  "GoogleLinkError": LinkError, "allowed_profile": lambda config, user, name: name == "Day"}
-    exec(compile(ast.Module(body=[command], type_ignores=[]), str(source), "exec"), namespace)
+    notify = next(node for node in ast.parse(source.read_text()).body
+                  if getattr(node, "name", "") == "notify_google_calendar_screen")
+    exec(compile(ast.Module(body=[command, notify], type_ignores=[]), str(source), "exec"), namespace)
     async def run():
         store, provider = Store(), Provider()
         service = GoogleLink(store, provider)
@@ -394,7 +396,7 @@ def test_display_websocket_uses_live_admin_and_registered_owner(active, admin_us
             return SimpleNamespace(is_active=active, is_admin=admin_user)
         hass = SimpleNamespace(auth=SimpleNamespace(async_get_user=auth), data={"tiny_liveboard": {
             "config": {"_liveboard_ids": {"Day": DISPLAY_BOARD}},
-            "remote": SimpleNamespace(devices={DISPLAY_DEVICE: {"owner": device_owner}}),
+            "remote": SimpleNamespace(devices={DISPLAY_DEVICE: {"owner": device_owner}}, watchers={}),
             "save_lock": asyncio.Lock(),
         }})
         connection = SimpleNamespace(user=SimpleNamespace(id="admin"),
@@ -530,7 +532,7 @@ def test_wall_busy_reader_calendar_pages(case, expected, page_count, count):
 
 @pytest.mark.parametrize("case", [
     "ok", "other-socket", "other-owner", "inactive", "non-admin", "stale", "no-subscription",
-    "wrong-board", "disabled", "demote-refresh", "demote-response", "replace-watcher",
+    "wrong-board", "editing", "disabled", "demote-refresh", "demote-response", "replace-watcher",
     "switch-board", "disable-response", "reload", "concurrent",
 ])
 def test_registered_screen_websocket_uses_current_scope_and_minimal_data(case):
@@ -585,7 +587,7 @@ def test_registered_screen_websocket_uses_current_scope_and_minimal_data(case):
                                      send_result=lambda *args: results.append(args))
         watch = SimpleNamespace(connection=connection, message_id=7, profile="Day", seen=time.monotonic())
         data = {"google_link": service,
-                "remote": SimpleNamespace(watchers={DISPLAY_DEVICE: watch},
+                "remote": SimpleNamespace(watchers={DISPLAY_DEVICE: watch}, edits={},
                                           devices={DISPLAY_DEVICE: {"owner": "admin"}}),
                 "config": {"_liveboard_ids": {"Day": DISPLAY_BOARD, "Night": "f" * 32},
                            "profiles": {"Day": {}, "Night": {}}}}
@@ -598,6 +600,8 @@ def test_registered_screen_websocket_uses_current_scope_and_minimal_data(case):
             watch.profile = "Night"
         if case == "stale":
             watch.seen -= 51
+        if case == "editing":
+            data["remote"].edits[DISPLAY_DEVICE] = object()
         if case == "no-subscription":
             connection.subscriptions.clear()
 
@@ -646,7 +650,56 @@ def test_registered_screen_websocket_uses_current_scope_and_minimal_data(case):
                     "blocks": [{"start": "2027-01-04", "end": "2027-01-05", "all_day": True}]}
             assert results == [(8, good if case == "ok" else {"status": "unavailable", "blocks": []})]
             before = {"other-socket", "other-owner", "inactive", "non-admin", "stale",
-                      "no-subscription", "wrong-board", "disabled"}
+                      "no-subscription", "wrong-board", "disabled", "editing"}
             assert calls == ([] if case in before else ["POST"] if case == "demote-refresh" else ["POST", "GET"])
+
+    asyncio.run(run())
+
+
+def test_display_settings_lists_only_owned_devices_and_revokes_old_display():
+    import ast
+    from types import SimpleNamespace
+    source = Path(__file__).resolve().parents[1] / "custom_components/tiny_liveboard/__init__.py"
+    functions = [node for node in ast.parse(source.read_text()).body
+                 if getattr(node, "name", "") in {"notify_google_calendar_screen", "google_calendar_display_command"}]
+    namespace = {"DOMAIN": "tiny_liveboard", "LIVEBOARD_IDS": "_liveboard_ids", "GoogleLinkError": LinkError,
+                 "allowed_profile": lambda config, user, name: name == "Day",
+                 "board_titles": lambda config: {DISPLAY_BOARD: "Dagen"}}
+    exec(compile(ast.Module(body=functions, type_ignores=[]), str(source), "exec"), namespace)
+
+    async def run():
+        provider = Provider()
+        service = GoogleLink(Store(), provider)
+        await linked_for_display(service, provider)
+        user = SimpleNamespace(id="admin", is_active=True, is_admin=True)
+        other = "e" * 32
+        events, results = [], []
+        async def auth(owner):
+            assert owner == "admin"
+            return user
+        winner = SimpleNamespace(connection=SimpleNamespace(user=user, send_event=lambda *a: events.append(a)),
+                                 message_id=42)
+        hass = SimpleNamespace(auth=SimpleNamespace(async_get_user=auth), data={"tiny_liveboard": {
+            "config": {"_liveboard_ids": {"Day": DISPLAY_BOARD, "Night": "f" * 32}},
+            "remote": SimpleNamespace(devices={DISPLAY_DEVICE: {"owner": "admin", "name": "Køkken"},
+                                               other: {"owner": "someone else", "name": "Privat"}},
+                                      watchers={DISPLAY_DEVICE: winner}),
+            "save_lock": asyncio.Lock(),
+        }})
+        connection = SimpleNamespace(user=user, send_result=lambda *args: results.append(args))
+        handler = namespace["google_calendar_display_command"]
+        await handler(hass, connection, service, {"id": 1, "action": "display_status"})
+        assert results[-1] == (1, {"calendar_display": {"revision": 0, "enabled": False},
+                                   "boards": [{"id": DISPLAY_BOARD, "name": "Dagen"}],
+                                   "devices": [{"id": DISPLAY_DEVICE, "name": "Køkken"}],
+                                   "calendar_linked": True})
+        assert not events
+        await handler(hass, connection, service, {"id": 2, "action": "display_configure",
+                      "display_revision": 0, "display_enabled": True, "display_board": DISPLAY_BOARD,
+                      "display_device": DISPLAY_DEVICE})
+        await handler(hass, connection, service, {"id": 3, "action": "display_configure",
+                      "display_revision": 1, "display_enabled": False})
+        assert events == [(42, {"google_calendar_changed": True})] * 2
+        assert results[-1] == (3, {"calendar_display": {"revision": 2, "enabled": False}})
 
     asyncio.run(run())

@@ -1,5 +1,13 @@
 # Udviklingsstatus
 
+## 0.1.74 · 17e og fælles cacheløft
+
+Studio → Skærme og profiler → Google-konto → Google Kalender på skærm. Hent egne registrerede skærme og tilladte LiveBoards, vælg én af hver, bekræft særskilt og gem. Gemning er revisionsstyret; ved ukendt svar kræves genindlæsning. Standard er fra.
+
+På det valgte LiveBoards almindelige kalenderkort står kun optaget-tider, aldrig titler. Ingen visning i Studio-preview, på en anden forbindelse eller under Live Remote. Fravalg rydder den berørte aktive skærm; ved bruger-/profilskift, mistet forbindelse eller manglende svar ryddes data også. Den almindelige HA-kalender påvirkes ikke. Navngivet board, den aktive, allerede registrerede HA-admin og særskilt kalenderlæseadgang er påkrævet. Intet gemmes i klientlager eller layout.
+
+Manifest, panelnavn og frontend-cache er synkroniseret efter Work1s 09, 11, 12 og 14. 206 Python-tests, 17 delprøver og 191 Node-tests, inklusive Chromium 138 med simuleret HA; ingen spring eller statikfejl. APPC-ruten er uændret. [Rigtig HA/Google- og panelprøve](tests/google-screen-acceptance.md) udestår; ingen installation eller HACS-release.
+
 ## 14 · Danske energiperioder og gyldige tilbudskort
 
 Work1 [7824298](https://github.com/Salvationdk/Tiny-liveboard/commit/782429820a403dffe6340fb2738311964145b534). Energicenter med faktisk HA-måling eller pris, dansk kvarterspris, visning af gentagne timer, billigste kommende periode og genindlæsning ved datoskift. Varekort kræver positiv pris, navn, indlæst billede og gyldige datoer. Fejl i én butik skjuler ikke andre butikker. Hele den lokale regression efter 12 og 14 bestod med 204 Python-tests, 17 delprøver og 188 Node-tests uden spring, inkl. Chromium 138 med simuleret HA, 92/96/100 kvarterer, kildesvigt og dansk midnat. Compileall og statisk kontrol uden fejl. Ingen kendt lokal testfejl. Fælles frontendfiler til 17e er urørte. Næste skridt for A.I.O er samlet cacheløft og fysisk HA/APPC-accept af 12 og 14 på WebView 96 med to registrerede skærme, sensorrettigheder, rigtige kilder, touch og dvale. Ingen installation eller release.

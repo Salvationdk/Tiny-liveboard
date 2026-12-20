@@ -476,7 +476,7 @@ async def async_setup_entry(hass, entry):
             await hass.async_add_executor_job(data["media"].enforce_quota, int(quota * 1024**3))
     entry.async_on_unload(async_track_time_interval(hass, cleanup_media, timedelta(hours=1)))
     panel_config = {"_panel_custom": {
-        "name": "tiny-liveboard-panel-073", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.73",
+        "name": "tiny-liveboard-panel-074", "module_url": "/tiny_liveboard/bootstrap.js?v=0.1.74",
         "embed_iframe": False, "trust_external": False,
     }}
     frontend.async_register_built_in_panel(
@@ -592,12 +592,29 @@ async def google_link_command(hass, connection, msg):
         elif action == "cancel":
             result["revoked"] = await service.cancel(owner)
         elif action == "disconnect":
+            previous = service.calendar_display_settings(owner)
             result["revoked"] = await service.disconnect(owner)
+            notify_google_calendar_screen(hass.data[DOMAIN], owner, previous)
     except GoogleLinkError as error:
         code = "google_calendar_reconnect" if isinstance(error, GoogleCalendarReconnectError) else "google_link"
         connection.send_error(msg["id"], code, str(error))
         return
     connection.send_result(msg["id"], {**service.status(owner), **result})
+
+
+def notify_google_calendar_screen(data, owner, choice):
+    """Invalidate previously visible times on the affected connection, without data."""
+    if not choice["enabled"]:
+        return
+    remote = data["remote"]
+    device = choice["device_id"]
+    record = remote.devices.get(device)
+    watch = remote.watchers.get(device)
+    if watch is not None and record and record.get("owner") == owner and watch.connection.user.id == owner:
+        try:
+            watch.connection.send_event(watch.message_id, {"google_calendar_changed": True})
+        except (OSError, RuntimeError):
+            pass
 
 
 async def google_calendar_display_command(hass, connection, service, msg):
@@ -606,27 +623,44 @@ async def google_calendar_display_command(hass, connection, service, msg):
     if not (user and user.is_active and user.is_admin):
         connection.send_error(msg["id"], "unauthorized", "Kun den aktive ejer kan vælge kalendervisning.")
         return
+    data = hass.data[DOMAIN]
+    previous = service.calendar_display_settings(owner)
     try:
         if msg["action"] == "display_status":
-            result = service.calendar_display_settings(owner)
-        else:
-            data = hass.data[DOMAIN]
-            async with data["save_lock"]:
-                def can_use_target(expected_owner, board_id, device_id):
-                    record = data["remote"].devices.get(device_id)
-                    config = data["config"]
-                    name = next((name for name, bid in config.get(LIVEBOARD_IDS, {}).items()
-                                 if bid == board_id), "")
-                    return bool(expected_owner == owner and record and record.get("owner") == owner
-                                and name and allowed_profile(config, user, name))
-                result = await service.set_calendar_display(
-                    owner, expected_revision=msg.get("display_revision"),
-                    enabled=msg.get("display_enabled"), board_id=msg.get("display_board"),
-                    device_id=msg.get("display_device"), can_use_target=can_use_target,
-                )
+            config = data["config"]
+            titles = board_titles(config)
+            boards = [
+                {"id": bid, "name": titles.get(bid) or name}
+                for name, bid in config.get(LIVEBOARD_IDS, {}).items()
+                if name and service._display_id(bid) and allowed_profile(config, user, name)
+            ]
+            devices = [
+                {"id": device, "name": record.get("name", "") or "Skærm " + device[-6:]}
+                for device, record in data["remote"].devices.items()
+                if service._display_id(device) and record.get("owner") == owner
+            ]
+            connection.send_result(msg["id"], {"calendar_display": previous, "boards": boards,
+                                               "devices": devices, "calendar_linked": service.status(owner)["calendar_linked"]})
+            return
+        async with data["save_lock"]:
+            def can_use_target(expected_owner, board_id, device_id):
+                record = data["remote"].devices.get(device_id)
+                config = data["config"]
+                name = next((name for name, bid in config.get(LIVEBOARD_IDS, {}).items()
+                             if bid == board_id), "")
+                return bool(expected_owner == owner and record and record.get("owner") == owner
+                            and name and allowed_profile(config, user, name))
+            result = await service.set_calendar_display(
+                owner, expected_revision=msg.get("display_revision"),
+                enabled=msg.get("display_enabled"), board_id=msg.get("display_board"),
+                device_id=msg.get("display_device"), can_use_target=can_use_target,
+            )
     except GoogleLinkError as error:
         connection.send_error(msg["id"], "google_link", str(error))
         return
+    notify_google_calendar_screen(data, owner, previous)
+    if not previous.get("enabled") or previous.get("device_id") != result.get("device_id"):
+        notify_google_calendar_screen(data, owner, result)
     connection.send_result(msg["id"], {"calendar_display": result})
 
 
@@ -655,7 +689,7 @@ async def google_calendar_screen(hass, connection, msg):
     def current_scope():
         if (hass.data.get(DOMAIN) is not data or data.get("closing")
                 or remote.watchers.get(device) is not watch or watch.profile != profile
-                or watch.message_id not in connection.subscriptions
+                or watch.message_id not in connection.subscriptions or device in remote.edits
                 or time.monotonic() - watch.seen > 50
                 or service.calendar_display_settings(owner) != choice):
             return False

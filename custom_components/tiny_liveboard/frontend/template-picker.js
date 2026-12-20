@@ -1,4 +1,4 @@
-import {boardTemplates,buildBoardTemplate} from "./board-templates.js?v=0.1.73";
+import {boardTemplates,buildBoardTemplate} from "./board-templates.js?v=0.1.74";
 
 const captions={image:"Billedramme","clock":"Ur","calendar":"Kalender","wall-weather":"Vejr","news":"Nyheder"};
 const element=(doc,tag,text)=>{

@@ -1,29 +1,30 @@
-import {mountFrame,frameCSS} from "./photo-frame.js?v=0.1.73";
-import {mediaCenter} from "./media-center.js?v=0.1.73";
-import {controlCenterStudio} from "./control-center-studio.js?v=0.1.73";
-import {controlCenterModel} from "./control-center-model.js?v=0.1.73";
-import {controlCenterView} from "./control-center-view.js?v=0.1.73";
-import {fitBoardCameras,nightFilter,resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.73";
+import {googleCalendarSettings,googleScreenReader} from "./google-calendar-screen.js?v=0.1.74";
+import {mountFrame,frameCSS} from "./photo-frame.js?v=0.1.74";
+import {mediaCenter} from "./media-center.js?v=0.1.74";
+import {controlCenterStudio} from "./control-center-studio.js?v=0.1.74";
+import {controlCenterModel} from "./control-center-model.js?v=0.1.74";
+import {controlCenterView} from "./control-center-view.js?v=0.1.74";
+import {fitBoardCameras,nightFilter,resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.74";
 export {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale};
-import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.73";
-import {clipControls, rewindHistory} from "./rewind.js?v=0.1.73";
-import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.73";
-import {shareDialog} from "./share.js?v=0.1.73";
-import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.73";
-import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.73";
-import {cloneConfig} from "./compat.js?v=0.1.73";
-import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.73";
-import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.73";
-import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.73";
-import {rotationStudio} from "./rotation-studio.js?v=0.1.73";
-import {eventStudio} from "./event-studio.js?v=0.1.73";
-import {createRotationClock,visiblePanelProfile} from "./rotation-client.js?v=0.1.73";
-import {createPanelEventClient} from "./event-client.js?v=0.1.73";
-import {boardSwitchControls,boardSwitchCSS,manualBoardChoices} from "./board-switch.js?v=0.1.73";
-import {timeSwitchCSS,timeSwitchEditor,scheduleUpdate} from "./timeswitch.js?v=0.1.73";
-import {templatePicker,templatePickerCSS} from "./template-picker.js?v=0.1.73";
-import {studioCSS,studioWorkspace,studioStep,studioPlacement} from "./studio.js?v=0.1.73";
-import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.73";
+import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.74";
+import {clipControls, rewindHistory} from "./rewind.js?v=0.1.74";
+import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.74";
+import {shareDialog} from "./share.js?v=0.1.74";
+import {cameraResult, debugEvent, diagnosticsEnabled, diagnosticsPanel, errorKind, installDebugPanel, recordNews} from "./diagnostics.js?v=0.1.74";
+import {DisplayConnection, RemoteEdit, deviceId, deviceMetrics, frontendVersion} from "./remote.js?v=0.1.74";
+import {cloneConfig} from "./compat.js?v=0.1.74";
+import {applyTheme,themeCSS,themeControls} from "./themes.js?v=0.1.74";
+import {CameraEngine, activeVideo, frameMonitor, streamURL, discoverStreams} from "./camera.js?v=0.1.74";
+import {applyElementDesign, componentNames, designEditor, details, elementVisible, localSlot, scheduleEditor as elementScheduleEditor} from "./layout.js?v=0.1.74";
+import {rotationStudio} from "./rotation-studio.js?v=0.1.74";
+import {eventStudio} from "./event-studio.js?v=0.1.74";
+import {createRotationClock,visiblePanelProfile} from "./rotation-client.js?v=0.1.74";
+import {createPanelEventClient} from "./event-client.js?v=0.1.74";
+import {boardSwitchControls,boardSwitchCSS,manualBoardChoices} from "./board-switch.js?v=0.1.74";
+import {timeSwitchCSS,timeSwitchEditor,scheduleUpdate} from "./timeswitch.js?v=0.1.74";
+import {templatePicker,templatePickerCSS} from "./template-picker.js?v=0.1.74";
+import {studioCSS,studioWorkspace,studioStep,studioPlacement} from "./studio.js?v=0.1.74";
+import {appendOptions,buildCard,existingCards,entityPicker,widgetConfigured,widgetInputs,widgetKinds} from "./widgets.js?v=0.1.74";
 const EMPTY_NEWS=[];
 const hasOwn=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
 class TinyLiveboard extends HTMLElement {
@@ -226,6 +227,7 @@ connectDisplay(){
 }
 set hass(h){
   const roleChanged=this._hass?.user?.is_admin!==h?.user?.is_admin;
+  if(roleChanged||this._hass?.user?.id!==h?.user?.id||this._hass?.connection!==h?.connection)this.invalidateGoogleBusy();
   if(this.mediaView?.dialog.open&&(roleChanged||this._hass?.user?.id!==h?.user?.id))this.mediaView.dialog.close();
   if(this.ready&&(!h?.user?.is_admin||h.user.id!==this._hass?.user?.id)){
     const editor=this.shadowRoot.querySelector(".editor");
@@ -308,7 +310,7 @@ this.lastVisibleRefresh=Date.now();
 this.resumeBoard=()=>{
   if(!this.ready||!this.isConnected)return;
   this.toggleAttribute("data-tl-suspended",document.hidden);
-  if(document.hidden){this.rotationClock?.reset();this.eventClient?.reset();void this.heartbeat();return}
+  if(document.hidden){this.invalidateGoogleBusy();this.rotationClock?.reset();this.eventClient?.reset();void this.heartbeat();return}
   this.lastVisibleRefresh=Date.now();
   this.layout();this.refresh();applyTheme(this,this.cfg);this.updateTickerSpeed();
   void this.syncConfig();void this.heartbeat();this.displayConnection?.measure();
@@ -327,7 +329,7 @@ this.timer=setInterval(()=>{
 async heartbeat(){if(this.studioRequested||!this.clientWidth||!this.clientHeight)return;const screen=new URLSearchParams(location.search).get("screen");if(!screen||!this.isConnected||!hasOwn(this.baseConfig?.screens||{},screen)||this.heartbeatBusy)return;this.heartbeatBusy=true;try{await this._hass.callWS({type:"tiny_liveboard/screen_heartbeat",screen,profile:this.activeProfile||"",visible:!document.hidden,revision:this.baseConfig._revision??0,viewport:{width:this.clientWidth,height:this.clientHeight}})}catch{}finally{this.heartbeatBusy=false}}
 async syncConfig(){if(this.syncing||this.controlRequest||this.displayConnection?.profileSwitch||!this.isConnected||this.shadowRoot.querySelector(".editor"))return;this.syncing=true;const connection=this.displayConnection,generation=connection?.generation;try{const cfg=await this.requestBoardConfig();if(connection!==this.displayConnection||generation!==connection?.generation||!this.isConnected||this.displayConnection?.profileSwitch||this.shadowRoot.querySelector(".editor")||!cfg||typeof cfg!=="object")return;this.eventRulesGeneration=generation;if(JSON.stringify(cfg)!==JSON.stringify(this.baseConfig)||this.activeProfile!==this.profileName){this.applyConfig(this.setBaseConfig(cfg))}}catch{/* Keep last working configuration while disconnected. */}finally{this.syncing=false}}
 closeDetailDialogs(){for(const dialog of this.shadowRoot?.querySelectorAll('dialog[open]')||[]){try{dialog.close()}catch{}}}
-disconnectedCallback(){this.rotationActive=false;this.eventActive=false;this.eventClient?.reset();this.rotationClock?.reset();this.closeDetailDialogs();if(this.resumeBoard){document.removeEventListener("visibilitychange",this.resumeBoard);window.removeEventListener("online",this.resumeBoard);window.removeEventListener("pageshow",this.resumeBoard);this.resumeBoard=null}this.debugCameraObserver?.disconnect();this.displayConnection?.close();this.displayConnection=null;this.remoteLayout={};clearTimeout(this.startRetry);this.startRetry=0;this.generation=(this.generation??0)+1;clearInterval(this.syncTimer);clearInterval(this.heartbeatTimer);clearTimeout(this.returnTimer);clearInterval(this.timer);clearInterval(this.newsTimer);this.shadowRoot?.querySelector(".editor")?.dispose?.();this.observer?.disconnect();this.cameras?.forEach(c=>c.close());this.publicPrices?.clear();this.wallOffers?.clear();this.dmiRequests?.clear();this.ready=false;this.studioOpened=false}
+disconnectedCallback(){this.invalidateGoogleBusy();this.rotationActive=false;this.eventActive=false;this.eventClient?.reset();this.rotationClock?.reset();this.closeDetailDialogs();if(this.resumeBoard){document.removeEventListener("visibilitychange",this.resumeBoard);window.removeEventListener("online",this.resumeBoard);window.removeEventListener("pageshow",this.resumeBoard);this.resumeBoard=null}this.debugCameraObserver?.disconnect();this.displayConnection?.close();this.displayConnection=null;this.remoteLayout={};clearTimeout(this.startRetry);this.startRetry=0;this.generation=(this.generation??0)+1;clearInterval(this.syncTimer);clearInterval(this.heartbeatTimer);clearTimeout(this.returnTimer);clearInterval(this.timer);clearInterval(this.newsTimer);this.shadowRoot?.querySelector(".editor")?.dispose?.();this.observer?.disconnect();this.cameras?.forEach(c=>c.close());this.publicPrices?.clear();this.wallOffers?.clear();this.dmiRequests?.clear();this.ready=false;this.studioOpened=false}
 render(){this.closeDetailDialogs();this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.observer?.disconnect();this.cameras?.forEach(c=>c.close());this.shadowRoot.innerHTML=`<style>:host{display:block;position:relative;height:100%;background:#07111e;color:#eef6ff;font:16px system-ui;}.board{position:absolute;inset:0;margin:auto;width:var(--tl-width,100%);height:var(--tl-height,100%);display:grid;grid-template-rows:minmax(0,1fr) clamp(20px,calc(6 * var(--tl-host-height,3px)),52px);overflow:hidden}.stage{position:relative;overflow:hidden}.camera{position:absolute;transition:left .55s cubic-bezier(.22,1,.36,1),top .55s cubic-bezier(.22,1,.36,1),width .55s cubic-bezier(.22,1,.36,1),height .55s cubic-bezier(.22,1,.36,1),opacity .35s ease;overflow:hidden;border-radius:12px;cursor:pointer}.camera{background:#172636}.camera video{width:100%;height:100%;object-fit:contain;display:block}.camera-status{position:absolute;bottom:8px;left:8px;background:#07111ecc;padding:4px 8px;border-radius:4px;font-size:12px;pointer-events:none}.camera-diag{position:absolute;right:8px;bottom:8px;z-index:3;background:#07111ee8;color:white;border:1px solid #ffffff44;border-radius:6px;padding:5px 9px}.camera-metrics{position:absolute;right:8px;bottom:44px;z-index:3;background:#07111eee;padding:10px;border-radius:8px;max-width:85%;font-size:13px;white-space:pre-line;pointer-events:none}.camera-metrics[hidden]{display:none}.temp{font-size:clamp(30px,7vw,110px)}.ticker{display:flex;align-items:center;background:#174e85;overflow:hidden}.ticker b,.date{padding:0 16px;white-space:nowrap}.date{background:#0b192b;height:100%;display:flex;align-items:center}.track{flex:1;overflow:hidden}.news{width:max-content;white-space:nowrap;animation:scroll 25s linear infinite}@media(prefers-reduced-motion:reduce){.camera{transition:none}}@keyframes scroll{from{transform:translateX(var(--ticker-start,50vw))}to{transform:translateX(-100%)}}button,input,select{font:inherit}button{cursor:pointer}.editor{position:absolute;inset:5%;background:#15273b;padding:20px;z-index:20;overflow:auto}.editor label{display:block;margin:12px}.editor select,.editor input{max-width:90%}.day{background:#ffffff12;padding:12px;border-radius:8px}.tools{position:absolute;right:12px;top:12px;z-index:40}.ticker{min-width:0;gap:0}.track{min-width:0}.ticker b,.date{font-size:clamp(10px,1.6vw,16px);padding-inline:clamp(4px,1vw,16px)}.date{flex-shrink:0;font-variant-numeric:tabular-nums}.news{font-size:clamp(12px,1.8vw,19px)}.camera,.ha-widget{box-shadow:0 4px 18px #0003}.tools button,.editor button{border:1px solid #ffffff30;border-radius:8px;background:#233d56;color:#eef6ff;padding:7px 12px}.tools button:focus-visible,.editor button:focus-visible{outline:2px solid #9cd5ff;outline-offset:2px}.editor{box-sizing:border-box;inset:clamp(4px,3%,24px);border:1px solid #ffffff30;border-radius:14px;overscroll-behavior:contain}.editor fieldset{min-width:0;border:1px solid #ffffff25;border-radius:10px;margin:12px 0;padding:12px}.editor input,.editor select,.editor textarea{box-sizing:border-box;background:#0d1c2c;color:#eef6ff;border:1px solid #ffffff40;border-radius:6px;padding:6px;max-width:100%}.editor input[type=checkbox]{accent-color:#77b9ef}.editor textarea{width:100%;min-height:70px}.editor button{margin:3px}.editor button:disabled{opacity:.5;cursor:wait}.camera-status{max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board[data-narrow="true"] .ticker b{overflow:hidden;text-overflow:ellipsis}.board[data-narrow="true"] .date{overflow:hidden}@media(max-width:600px){.editor{padding:10px}.editor label{margin:6px}.tools{top:4px;right:4px}}@media(prefers-reduced-motion:reduce){.news{animation:none;white-space:normal;width:auto;max-height:2.5em;overflow:hidden}.camera{transition:none!important}}${themeCSS}
 .news-source-icon{width:1.25em;height:1.25em;object-fit:contain;vertical-align:middle}.news-badge{display:inline-flex;align-items:center}
 .news-article-image{display:block;max-width:100%;max-height:38vh;object-fit:contain;margin:12px auto;border-radius:var(--tl-radius)}.news-article-image[hidden]{display:none}
@@ -434,6 +436,7 @@ ${wallCSS}
 .ha-widget{min-width:0;min-height:0;box-sizing:border-box}.ha-widget>.widget-content{min-width:0;min-height:0;max-width:100%;box-sizing:border-box;overscroll-behavior:contain}.ha-widget>.widget-title{max-width:100%;flex-shrink:0;overflow-wrap:anywhere}.ha-widget .widget-content :is(img,canvas,video){max-width:100%;box-sizing:border-box}.ha-widget .widget-content :is(button,input,select){max-width:100%;box-sizing:border-box}
 .ha-widget[data-kind="lovelace"] .widget-content{min-width:0;min-height:0;max-width:100%;overflow:auto;overscroll-behavior:contain}.ha-widget[data-kind="lovelace"] .widget-content>*{box-sizing:border-box;min-width:0;max-width:100%}.ha-widget .widget-title{min-width:0;overflow-wrap:anywhere}
 .tl-analog-clock{display:block;width:100%;height:auto;max-height:80%;min-height:0;flex-shrink:1}.widget-content.tl-clock-analog{display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.tl-google-busy{display:block;overflow-wrap:anywhere;margin:4px 0;color:var(--tl-text,#eef6ff)}.tl-google-busy[hidden]{display:none}
 .widget-agenda{min-width:0;max-width:100%;overflow:auto}.widget-agenda .agenda-row,.widget-agenda .agenda-summary{overflow-wrap:anywhere;min-width:0}.widget-agenda .agenda-summary{display:block;opacity:.8;font-size:.8em}
 .ticker:focus-within .news,.ticker:hover .news{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.ticker .news{animation:none!important;transform:none!important;max-width:100%;overflow-x:auto}}
@@ -627,7 +630,8 @@ renderContentWidget(el,widget){
     button.onclick=()=>openWallView(this,"calendar",widget);
     button.className="wall-agenda-open";
     const list=document.createElement("div");list.className="widget-agenda";
-    body.append(button,list);return;
+    const busy=document.createElement("small");busy.className="tl-google-busy";busy.hidden=true;
+    body.append(button,busy,list);return;
   }
   if(widget.kind==="image"&&(widget.frameImages?.trim()||widget.frameImages!==undefined&&!widget.imageUrl)){
     mountFrame(body,widget);return;
@@ -785,6 +789,32 @@ syncSchedules(){
     }else if(!this.mainVisible(this.mode))this.mode="normal";
   }
   this.layout();
+}
+
+invalidateGoogleBusy(){this.googleScreenReader?.reset()}
+refreshGoogleBusy(){
+  if(!this.googleScreenReader){
+    const paint=text=>{
+      for(const node of this.shadowRoot?.querySelectorAll(".tl-google-busy")||[]){
+        const value=node.closest(".ha-widget")?.hidden?"":text;
+        if(node.textContent!==value)node.textContent=value;
+        node.hidden=!value;
+      }
+    };
+    this.googleScreenReader=googleScreenReader({paint,scope:()=>{
+      const hass=this._hass, connection=this.displayConnection;
+      const board=liveboardId(this.baseConfig||{},this.activeProfile||"");
+      if(!this.ready||!this.panelView||!this.isConnected||this.previewMode||this.studioRequested||
+          this.studioOpening||document.hidden||hass?.user?.is_admin!==true||
+          connection?.editing!==false||!connection.stop||connection.closed||connection.profileSwitch||
+          connection.connection!==hass.connection||hass.connection?.connected===false||
+          this.shadowRoot?.querySelector(".editor")||
+          !this.shadowRoot?.querySelector('.ha-widget:not([hidden]) .tl-google-busy'))return null;
+      return {device:connection.device,board,user:hass.user.id,socket:hass.connection,generation:connection.generation,
+        zone:hass.config?.time_zone||"UTC",call:msg=>hass.callWS(msg)};
+    }});
+  }
+  this.googleScreenReader.tick();
 }
 
 refreshAgendaWidgets(){
@@ -1586,7 +1616,7 @@ refresh(){if(document.hidden&&!this.previewMode)return;this.syncSchedules();this
     const video=activeVideo(camera);
     if(video&&!video.muted)video.muted=true;
   }
-}if(this.mode==="c0"||this.mode==="c1")this.shadowRoot.querySelector("#"+this.mode+" .capture-tools")?.syncStatus?.();if(!this.shadowRoot?.querySelector(".date"))return;this.refreshNewsWidgets();this.refreshAgendaWidgets();const q=s=>this.shadowRoot.querySelector(s),d=new Date(),zone=this._hass.config?.time_zone||"UTC";
+}if(this.mode==="c0"||this.mode==="c1")this.shadowRoot.querySelector("#"+this.mode+" .capture-tools")?.syncStatus?.();if(!this.shadowRoot?.querySelector(".date"))return;this.refreshNewsWidgets();this.refreshAgendaWidgets();this.refreshGoogleBusy();const q=s=>this.shadowRoot.querySelector(s),d=new Date(),zone=this._hass.config?.time_zone||"UTC";
 q(".board").style.filter=nightFilter(this.cfg,d,zone);
 const compact=this.clientWidth<600;q(".date").textContent=d.toLocaleDateString("da-DK",compact?{day:"numeric",month:"short",timeZone:zone}:{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:zone})+"  "+d.toLocaleTimeString("da-DK",{hour:"2-digit",minute:"2-digit",timeZone:zone});for(const el of this.shadowRoot.querySelectorAll(".ha-widget")){if(el.hidden)continue;const st=this._hass.states[el.dataset.entity];if(el.dataset.kind==="lovelace"){
   const content=el.querySelector(".widget-content"),card=content.lovelaceCard;
@@ -1628,6 +1658,7 @@ openStudio(){
   status.textContent="Åbner Studio…";
   debugEvent("studio","studio_open","started");
   this.studioOpening=true;
+  this.invalidateGoogleBusy();
   requestAnimationFrame(()=>setTimeout(async()=>{
     if(!this.isConnected||!status.isConnected){this.studioOpening=false;return}
     try{
@@ -2879,13 +2910,19 @@ const googleSettings=details("Google-konto");
 const openGoogleSettings=command("Åbn Google-indstillinger",async()=>{
   openGoogleSettings.disabled=true;
   try{
-    const module=await import("./google-link.js?v=0.1.73");
+    const module=await import("./google-link.js?v=0.1.74");
     if(!e.isConnected)return;
     openGoogleSettings.replaceWith(module.googleAccountPanel(this._hass));
   }catch{openGoogleSettings.textContent="Google-indstillinger kunne ikke åbnes. Prøv igen.";
     openGoogleSettings.disabled=false;}
 });
-googleSettings.append(openGoogleSettings);
+googleSettings.append(openGoogleSettings,googleCalendarSettings(document,{
+  active:()=>e.isConnected&&googleSettings.open&&!googleSettings.closest("[hidden]")&&!remoteEdit&&
+    this._hass.user?.id===studioUser&&this._hass.user.is_admin===true&&
+    this._hass.connection===studioConnection&&studioConnection?.connected!==false,
+  call:msg=>this._hass.callWS(msg),
+  onSaved:()=>this.invalidateGoogleBusy()
+}));
 const controlPanel=group("Kontrolcenter",controlActions.root,controlOverview);
 controlPanel.open=true;
 const tabs=[
@@ -3023,7 +3060,7 @@ class TinyLiveboardPanel extends HTMLElement {
   set hass(value){this._hass=value;if(this.board)this.board.hass=value}
 }
 if(!customElements.get("tiny-liveboard-panel"))customElements.define("tiny-liveboard-panel",TinyLiveboardPanel);
-if(!customElements.get("tiny-liveboard-panel-073"))customElements.define("tiny-liveboard-panel-073",class extends TinyLiveboardPanel {});
+if(!customElements.get("tiny-liveboard-panel-074"))customElements.define("tiny-liveboard-panel-074",class extends TinyLiveboardPanel {});
 class TinyLiveboardCard extends HTMLElement {
   setConfig(config){
     const height=Number(config.height??480);

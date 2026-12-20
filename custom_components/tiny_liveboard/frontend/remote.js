@@ -1,7 +1,7 @@
-import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.73";
+import {debugEvent, errorKind} from "./diagnostics.js?v=0.1.74";
 
 // Only JSON messages cross the Home Assistant WebSocket.
-export const frontendVersion = "0.1.73";
+export const frontendVersion = "0.1.74";
 
 export function deviceId() {
   const key = "tiny-liveboard-device";
@@ -53,6 +53,7 @@ export class DisplayConnection {
     this.changed = () => {
       debugEvent("dashboard", "remote_connection", "disconnected");
       this.detach();
+      this.board.invalidateGoogleBusy?.();
       this.onLayout(this.saved);
       this.board.updateToolbar?.();
     };
@@ -91,6 +92,10 @@ export class DisplayConnection {
             this.changed();
             return;
           }
+          if (event.google_calendar_changed === true) {
+            this.board.invalidateGoogleBusy?.();
+            return;
+          }
           if (event.control_switch) {
             void this.board.receiveControlSwitch?.(event.control_switch, this, generation)
               ?.catch(error => debugEvent("dashboard", "remote_switch", errorKind(error)));
@@ -102,6 +107,7 @@ export class DisplayConnection {
           }
           if (event.profile !== (this.board.activeProfile || "")) return;
           this.editing = event.editing !== false;
+          if (this.editing) this.board.invalidateGoogleBusy?.();
           this.board.updateToolbar?.();
           this.saved = event.saved;
           if(event.layouts_reset)void this.board.syncConfig();
@@ -140,6 +146,7 @@ export class DisplayConnection {
     if (this.editing) throw Error("Afslut live-redigeringen før du skifter LiveBoard.");
     const generation = this.generation, pending = {profile};
     this.profileSwitch = pending;
+    this.board.invalidateGoogleBusy?.();
     const payload = this.payload();
     try {
       const result = await this.board._hass.callWS(command("client_switch", {

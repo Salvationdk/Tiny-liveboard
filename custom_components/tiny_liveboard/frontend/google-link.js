@@ -125,7 +125,7 @@ export function googleAccountPanel(hass) {
   }
   config.append(summary, id.wrapper, secret.wrapper, redirect.wrapper, save);
   panel.append(info, check, config, start, enableCalendar, link, confirm, cancel, disconnect, showCalendar, output, preview,
-    element("p", "Kalendervisningen er kun til dig i Studio. Der vises ikke Google-aftaler på vægpanelet endnu."));
+    element("p", "Aftaletitler vises kun i denne private forhåndsvisning. Skærmvisning af optaget-tider slås til særskilt nedenfor."));
   refreshView();
   return panel;
 }
