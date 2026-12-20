@@ -1,11 +1,48 @@
-export function refreshWidgetClock(body,widget,hass){
+export function refreshWidgetClock(body,widget,hass,morning=false){
   const now=new Date(),zone=widget.clockZone&&widget.clockZone!=="local"?widget.clockZone:hass.config?.time_zone||"UTC";
-  const key=[Math.floor(now.getTime()/(widget.clockSeconds?1000:60000)),zone,widget.clockFormat,widget.clockDate,widget.clockStyle,widget.clockDateStyle,widget.clockSeconds].join("/");
+  const large=morning&&widget.clockStyle!=="analog";
+  const sun=large?hass.states?.["sun.sun"]:null;
+  const solar=sun&&!["unavailable","unknown"].includes(sun.state)?sun.attributes:null;
+  const width=large?body.clientWidth:0,height=large?body.clientHeight:0;
+  const key=[large,width,height,solar?.next_rising,solar?.next_setting,Math.floor(now.getTime()/(widget.clockSeconds?1000:60000)),zone,widget.clockFormat,widget.clockDate,widget.clockStyle,widget.clockDateStyle,widget.clockSeconds].join("/");
   if(body.clockKey===key)return;
   body.clockKey=key;
   const date=widget.clockDate===false?"":now.toLocaleDateString("da-DK",{timeZone:zone,dateStyle:widget.clockDateStyle||"long"});
   const time=now.toLocaleTimeString("da-DK",{timeZone:zone,hour:"2-digit",minute:"2-digit",...(widget.clockSeconds?{second:"2-digit"}:{}),hour12:widget.clockFormat==="12"});
   body.classList.toggle("tl-clock-analog",widget.clockStyle==="analog");
+  body.classList.toggle("morning-clock",large);
+  if(large){
+    const digits=document.createElement("strong"),column=document.createElement("div");
+    digits.textContent=time.replaceAll(".",":");
+    const solarRows=solarTimes(solar,zone,now);
+    const showSun=width>=360&&height>=125&&solarRows.length>0;
+    const space=width-(showSun?Math.min(140,width*.3):0)-14;
+    const size=Math.max(12,Math.floor(Math.min(height*(date ? .57 : .8),space/(digits.textContent.length*.64))));
+    digits.style.fontSize=size+"px";
+    column.append(digits);
+    if(date&&height>=48){
+      const label=document.createElement("small");
+      label.textContent=width<260?now.toLocaleDateString("da-DK",{timeZone:zone,day:"numeric",month:"short"}):date;
+      label.style.fontSize=Math.max(11,Math.min(22,height*.17,space/(label.textContent.length*.62)))+"px";
+      column.append(label);
+    }
+    body.replaceChildren(column);
+    if(showSun){
+      const aside=document.createElement("aside");
+      for(const row of solarRows){
+        const line=document.createElement("div"),icon=document.createElement("ha-icon");
+        icon.setAttribute("icon","mdi:weather-sunset-"+row.kind);
+        icon.setAttribute("aria-hidden","true");
+        const label=document.createElement("span");
+        label.textContent=row.title;
+        const value=document.createElement("b");
+        value.textContent=row.time;
+        label.append(value);line.append(icon,label);aside.append(line);
+      }
+      body.append(aside);
+    }
+    return;
+  }
   if(widget.clockStyle!=="analog"){body.textContent=[date,time].filter(Boolean).join(" · ");return}
   const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 100 100");svg.setAttribute("role","img");svg.setAttribute("aria-label",time);svg.classList.add("tl-analog-clock");
   const shape=(tag,attrs)=>{const node=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));svg.append(node);return node};
@@ -78,3 +115,26 @@ export function refreshNewsClock(box,widget,hass){
     if(event.key==="Enter"||event.key===" "){event.preventDefault();box.click()}
   };
 }
+
+export function solarTimes(solar,zone,now){
+  const rows=[];
+  for(const [key,kind,title] of [["next_rising","up","Solopgang"],["next_setting","down","Solnedgang"]]){
+    const instant=Date.parse(solar?.[key]);
+    if(!Number.isFinite(instant)||instant<now.getTime())continue;
+    const time=new Date(instant).toLocaleTimeString("da-DK",{timeZone:zone,hour:"2-digit",minute:"2-digit",hour12:false});
+    rows.push({kind,title,time:time.replace(".",":")});
+  }
+  return rows;
+}
+
+export const morningClockCSS=`
+.ha-widget>.widget-content.morning-clock{display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0;
+  background:radial-gradient(ellipse at 38% 90%,#14567870,transparent 65%),linear-gradient(140deg,#071d32,#04101d)}
+.morning-clock>div{flex:1;min-width:0;text-align:center}
+.morning-clock strong{display:block;color:var(--tl-text);font-weight:600;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+.morning-clock small{display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.morning-clock aside{width:30%;max-width:140px;border-left:1px solid #427995;font-size:12px}
+.morning-clock aside div{display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 0}
+.morning-clock aside b{display:block;font-size:1.35em}
+.morning-clock ha-icon{color:#ffcb54;--mdc-icon-size:24px}
+`;

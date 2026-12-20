@@ -9,7 +9,7 @@ import {controlCenterModel} from "./control-center-model.js?v=0.1.78";
 import {controlCenterView} from "./control-center-view.js?v=0.1.78";
 import {fitBoardCameras,nightFilter,resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,overviewCameraInset,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.78";
 export {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale};
-import {refreshWidgetClock,refreshNewsClock} from "./clocks.js?v=0.1.78";
+import {refreshWidgetClock,refreshNewsClock,morningClockCSS} from "./clocks.js?v=0.1.78";
 import {clipControls, rewindHistory} from "./rewind.js?v=0.1.78";
 import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.78";
 import {shareDialog} from "./share.js?v=0.1.78";
@@ -438,6 +438,7 @@ ${templatePickerCSS}
 ${timeSwitchCSS}
 ${boardSwitchCSS}
 ${wallCSS}
+${morningClockCSS}
 ${surveillanceCSS}
 .ha-widget{min-width:0;min-height:0;box-sizing:border-box}.ha-widget>.widget-content{min-width:0;min-height:0;max-width:100%;box-sizing:border-box;overscroll-behavior:contain}.ha-widget>.widget-title{max-width:100%;flex-shrink:0;overflow-wrap:anywhere}.ha-widget .widget-content :is(img,canvas,video){max-width:100%;box-sizing:border-box}.ha-widget .widget-content :is(button,input,select){max-width:100%;box-sizing:border-box}
 .ha-widget[data-kind="lovelace"] .widget-content{min-width:0;min-height:0;max-width:100%;overflow:auto;overscroll-behavior:contain}.ha-widget[data-kind="lovelace"] .widget-content>*{box-sizing:border-box;min-width:0;max-width:100%}.ha-widget .widget-title{min-width:0;overflow-wrap:anywhere}
@@ -694,7 +695,10 @@ renderContentWidget(el,widget){
   }catch{body.textContent="Vælg en billedadresse i Studio"}
 }
 
-refreshWidgetClock(body,widget){return refreshWidgetClock(body,widget,this._hass)}
+refreshWidgetClock(body,widget){
+  const morning=!widget.title&&this.cfg.widgets?.some(w=>w.kind==="wall-morning-controls");
+  return refreshWidgetClock(body,widget,this._hass,morning);
+}
 refreshNewsClock(box,widget){return refreshNewsClock(box,widget,this._hass)}
 
 renderNewsWidget(el,widget,items=widget.newsFeeds?.length?EMPTY_NEWS:this.newsItems||EMPTY_NEWS,status=widget.newsFeeds?.length?"":this.newsMessage){

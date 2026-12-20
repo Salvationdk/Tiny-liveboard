@@ -130,6 +130,7 @@ function morningBoard(base,portrait,wx,news,includeNews,mist){
     const labels=box=>row("wall-morning-controls","",box,{wallDevices:quickDevices});
     const headlines=box=>({...newsRow(previousNews||news),...box,title:"",z:2,locked:false,morningNews:true});
     const clockCard=widgets.find(w=>w.kind==="clock"),offerCard=widgets.find(w=>w.kind==="wall-offers");
+    clockCard.title="";
     const calendarCard=widgets.find(w=>w.kind==="calendar"),priceCard=widgets.find(w=>w.kind==="wall-prices");
     if(portrait){
       Object.assign(calendarCard,box(1,56,48,14));
@@ -141,7 +142,7 @@ function morningBoard(base,portrait,wx,news,includeNews,mist){
     }else{
       Object.assign(calendarCard,box(1,47,27,22));
       Object.assign(priceCard,box(69,47,30,22));
-      Object.assign(offerCard,box(34,70,32,bottom-70));
+      Object.assign(offerCard,box(34,70,31,bottom-70));
       if(includeNews)widgets.push(headlines(box(29,47,39,22)));
       else Object.assign(calendarCard,box(1,47,67,22));
       widgets.push(labels(box(1,70,32,bottom-70)));

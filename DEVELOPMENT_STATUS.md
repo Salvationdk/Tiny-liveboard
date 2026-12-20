@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.6 · Stort ur og proportioner på design 1
+
+Work4 efter [fca9a52](https://github.com/Salvationdk/Tiny-liveboard/commit/fca9a52eea63158d30fb7e43c7bbc9bb5b54d508). [Uret](docs/design/04e6/ur.jpg) viser øverst reference 1, dernæst panel med simuleret soldata og mobil. Størrelsen følger kortet. Der er afstand til tilbudskortet. Genindlæs skabelonen i et udkast for at få ændringerne. 10 tests bestod og tre formater blev vist i Chromium. Månefelt mangler. Næste pakke er tidsprofiler på design 11. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.
+
 ## 10-visuel · Overvågning i det kørende panel
 
 Work4 efter [8de026e](https://github.com/Salvationdk/Tiny-liveboard/commit/8de026e3e755986b2aaf49fa05343d82adba3474). [Betjening og test](docs/design/10-visuel/README.md). display.js, surveillance-panel.js, surveillance-view.js, rewind.js og tests/surveillance.test.mjs. Chromium med simuleret HA og to bevægelige strømme ved 1664 × 1056, 1366 × 768 og 390 × 844. PiP ligger inde i hovedkameraet over tidslinjen. Samme forbindelser ved ombytning. Testen afspillede lokal video og kontrollerede klipparametre, adgangstab, lukning og genforbindelse. Ingen fysisk lagring, HA/APPC-prøve, versionsændring eller udgivelse. Næste pakke er uret på design 1.
