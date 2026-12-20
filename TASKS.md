@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · 18.15 UTC · 04e.23 · Reserverer kontrolcenteret: genkendelig skitse af aktiv tavle, højreside med faktisk status for den aktuelle skærm, mediebjælke og kontrol i tre formater. Ingen nye datakilder, kamerastreams eller adgangsveje. Kun eksisterende Studio-styring. Ingen udgivelse.
+
 - A.I.O · **04e.22 leveret og frigivet.** Dansk morgendis har nu to lige kameraer, TimeSwitch og separate områder til Hjemmet, kalender, eksisterende Lovelace eller hurtigvalg og billednyhed. Valgte sensorer er kun til læsning og nyhederne ligger over deres uafhængige bjælke uden overlap. Mobilens dato og ur undgår værktøjslinjen. 224 lokale frontendtests bestod uden spring, statik 0. Se [tre renderinger med simuleret HA](docs/design/04e22/README.md). Ingen ændring af gemte tavler, fysisk test, Actions eller HACS-release. Næste: kontrolcenterets tavleforhåndsvisning og placering af eksisterende indstillinger.
 
 - A.I.O · 18.09 UTC · 04e.22 · Reserverer Dansk morgendis: skabelongeometri, eksisterende hjemmekort, kalender og billednyhed, målrettede browserprøver og status. Beholder de lige kameraer, TimeSwitch og tidligere gemte tavler. Ingen udgivelse.
