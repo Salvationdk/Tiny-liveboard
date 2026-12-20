@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-20 · A.I.O · 18c · [v0.1.78](https://github.com/Salvationdk/Tiny-liveboard/releases/tag/v0.1.78) er den ene godkendte HACS-testudgivelse fra `a2fb982`. Ingen ny udgivelse eller installation i denne dokumentationspakke. Næste er opdatering og [fysisk accept](tests/operational-recovery.md); en større Drive-stream hører til en separat ændring.
+
 - 2026-12-20 · A.I.O · 17g · Kode og lokal afprøvning af korte Drive-klip leveret i 0.1.78. Afspilning kræver en fil, som er åbnet med appen, og et særskilt samtykke. Ingen kontoændringer, CI eller fysisk test. Reservation frigivet; se [live-accepten og grænserne](docs/google-services.md#privat-afspilning-af-drive-medier).
 
 - 2026-12-20T01:09:26+00:00 · A.I.O · 17f/18b · 0.1.77 leverer selvstændige Google-tilvalg i Studio og rettet Live Remote-oprydning med simuleret døgn. 233 Python, 17 delprøver og 194 Node uden spring, statik 0. Ingen reel OAuth, fysisk APPC/HA, 24-timers fysisk drift eller installation. Ingen private data ført over under udvikling. Reservationer frigivet; se de åbne grænser i hovedplan og guider.
@@ -313,7 +315,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
-| 18c – opdaterings- og acceptstatus | A.I.O (reserveret 2026-12-20 09:31 UTC, udløb 10:15 UTC) | Base a2fb982. Kun `MASTER_PLAN.md`, `DEVELOPMENT_STATUS.md`, `TASKS.md`, `DECISIONS.md`: føj allerede udgivet testversion og fysisk opdaterings-/tilbagevej til fælles status. Ingen kode, installation, Actions eller ny udgivelse. |
+| 18c – opdaterings- og acceptstatus | Ikke reserveret | Testudgivelse og tilbagevej dokumenteret. Installation og fysisk accept udestår. |
 | 17g – direkte Google Drive-medier | Ikke reserveret | 0.1.78: direkte afspilning af udtrykkeligt valgte korte klip i privat Studio. Særskilt `drive.file`, maks. 8 MiB. Rigtig Google/HA-accept og større streaming står særskilt. |
 | 17f – selvstændige Google-tjenester | Ikke reserveret | 0.1.77 leveret med særskilt Google-samtykke og private Studio-funktioner: Tasks, kontakter, Gmail-tal, Drive-visningsbackup, Fotos Picker og YouTube-info. Godkendelse med rigtig konto, direkte Drive-medie og øvrig evt. godkendt skærmvisning er åbne. |
 | 18b – drift og tilbagevej | Ikke reserveret | 0.1.77: isoleret socketoprydning og simuleret døgn med genstart, rollback og 24 live-redigeringer bestod. Fysisk HA/APPC, 24 timers rigtige kameraer og gendannelse udestår. |

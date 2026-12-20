@@ -66,3 +66,7 @@
 ## 17g · Afgrænset Drive-afspilning
 
 Brug separat OAuth `drive.file` og Googles Åbn med frem for bred Drive-læseadgang. Kontrollér id, appadgang, downloadrettighed, størrelse og mediecontainer før levering til privat Studio. Overfør kun den valgte fil, maks. 8 MiB, uden offentlig afspilningsrute eller lagring. Prioritér isolering af vægvisning og andre Google-tilvalg.
+
+## 18c · Én godkendt testudgivelse, fysisk godkendelse særskilt
+
+[v0.1.78](https://github.com/Salvationdk/Tiny-liveboard/releases/tag/v0.1.78) refererer til den uændrede testede kode på `a2fb982`. Behold `v0.1.54` og øvrige refs til sammenligning og mulig tilbagevej. Testudgivelsen er et engangstilsagn og er ikke et mandat til udgivelse, workflowændring, installation, Google-samtykke eller gendannelse på brugerens vegne. Markér fysisk accept først når den relevante prøve er observeret på rigtig HA/APPC. Brug en backup fra samme version, hvis konfigurationen skal gendannes.

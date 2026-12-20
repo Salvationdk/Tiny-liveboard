@@ -1,5 +1,13 @@
 # Udviklingsstatus
 
+## 0.1.78 · Opdatering via HACS og fysisk accept
+
+[v0.1.78](https://github.com/Salvationdk/Tiny-liveboard/releases/tag/v0.1.78) er en testudgivelse fra `a2fb982`, ikke en installation eller fysisk godkendelse. Minimum Home Assistant 2025.6.0. Tag en backup af den fungerende installation før opdatering. Åbn Tiny LiveBoard i HACS, hent `v0.1.78` igen, og genstart Home Assistant. Hvis versionen ikke vises, inkluder [testversioner i HACS](https://www.hacs.dev/docs/use/entities/switch/) for dette repository.
+
+Bekræft først indlæsning af integrationen, bevaret opsætning og eksisterende LiveBoard på APPC. Prøv derefter Live Remote Studio (gem, annullér og genforbind), eksisterende kameravisning og den lokale kalender. Fortsæt med [fysisk døgnprøve og tilbagevej](tests/operational-recovery.md). Ved fejl: stop accepten; brug den fungerende version og den matchende backup. Fjern ikke integrationen for at gå tilbage. Rigtig Google-konto er en særskilt frivillig prøve; den er ikke et krav for de første trin.
+
+Dette er en dokumentationsændring; der er ikke kørt en ny suite eller ændret noget på en Home Assistant-installation.
+
 ## 0.1.77 · 17f Google-tilvalg og 18b simuleret døgn
 
 Separat samtykke pr. Google-tjeneste til samme bekræftede konto. Privat Studio har Tasks, kontaktnavne, Gmail-indbakketal, Drive-kopi af placeringer og korttyper, Fotos Picker med midlertidigt preview og YouTube-metadata for ét valgt video-id. Ingen mailindhold, nye vægpaneldata, direkte Drive-medieafspilning eller automatisk gendannelse. [Guide og reel accept](docs/google-services.md).
