@@ -1,5 +1,13 @@
 # Udviklingsstatus
 
+## 04d · Dansk morgenoverblik på main efter v0.1.78
+
+Work4 har samlet [11 designreferencer](docs/design/README.md) og tilføjet et første udkast ud fra [morgenbilledet](docs/design/morgen.jpg). Vælg **Studio → Layout → Layoutskabeloner → Dansk morgenoverblik**, vælg retning og tryk **Anvend i udkast**. Dette erstatter nuværende kort, placeringer og tema i udkastet. Kontrollér forhåndsvisningen og brug **Fortryd** eller **Gem**. Afslut live-redigering før anvendelse.
+
+I board-templates.js, template-picker.js og display.js indlæses Neon Blue, topstatus, vejr, kalender, priser, tilbud, ur og nyhedsbjælke samlet. Kun synlige konfigurerede kameraer får plads. To kameraer står side om side. Topnavigation, PiP i selve skabelonen, separat radar, nyhedsartikler med billeder og hurtigbetjening er åbne designopgaver. Skabelonen opretter ingen datakilder.
+
+9 lokale test i board-templates.test.mjs og template-picker.test.mjs bestået inkl. begge retninger og nul til to kameraer. Syntaks kontrolleret for de tre JS-filer. Chromium med simuleret HA ved 390 × 844 og 1280 × 800 viste Neon Blue og syv widgets i forhåndsvisningen uden kameraer. Fortryd genskabte Midnight. Fysisk HA/APPC, vedvarende gemning og visuel lighed afventer. Ingen ændring af udgivet version.
+
 ## 0.1.78 · Opdatering via HACS og fysisk accept
 
 [v0.1.78](https://github.com/Salvationdk/Tiny-liveboard/releases/tag/v0.1.78) er en testudgivelse fra `a2fb982`, ikke en installation eller fysisk godkendelse. Minimum Home Assistant 2025.6.0. Tag en backup af den fungerende installation før opdatering. Åbn Tiny LiveBoard i HACS, hent `v0.1.78` igen, og genstart Home Assistant. Hvis versionen ikke vises, inkluder [testversioner i HACS](https://www.hacs.dev/docs/use/entities/switch/) for dette repository.

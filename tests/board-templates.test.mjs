@@ -9,9 +9,9 @@ const overlaps=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
 const inBounds=r=>r.x>=0&&r.y>=0&&r.w>=3&&r.h>=3&&r.x+r.w<=100&&r.y+r.h<=100;
 const visible=patch=>Object.entries(patch.layout).filter(([id])=>patch.visibility[id]).map(([,box])=>box);
 
-test("five templates fit existing cards and both screen orientations without overlapping",()=>{
- assert.equal(boardTemplates.length,5);
- assert.equal(new Set(boardTemplates.map(t=>t.id)).size,5);
+test("six templates fit existing cards and both screen orientations without overlapping",()=>{
+ assert.equal(boardTemplates.length,6);
+ assert.equal(new Set(boardTemplates.map(t=>t.id)).size,6);
  for(const {id} of boardTemplates){
   for(const orientation of ["landscape","portrait"]){
    for(const base of [{},{camera0:"camera.front"},{camera1:"camera.back"},

@@ -21,7 +21,7 @@ function mounted(){
 }
 test("Studio picker previews format and selected schematic without changing the draft",()=>{
  const f=mounted(),[name,orientation]=f.selectors.children;
- assert.equal(name.children.length,5);
+ assert.equal(name.children.length,6);
  assert.ok(f.diagram.children.some(x=>x.textContent==="Kamera 2"));
  const first=f.diagram.children.find(x=>x.textContent==="Kamera 1").style.width;
  orientation.value="portrait";
@@ -92,4 +92,19 @@ test("photo frame previews a single editable local widget without copying camera
  assert.equal(patch.widgets[0].frameImages,"");
  assert.equal(patch.widgets[0].h,100);
  assert.equal(patch.widgets.length,1);
+});
+
+test("Dansk morgenoverblik loads Neon Blue and cards in one draft without revealing hidden cameras",()=>{
+ const f=mounted(),[name]=f.selectors.children;
+ name.value="morning-dk";
+ name.onchange();
+ assert.equal(f.calls.length,0);
+ assert.ok(f.diagram.children.some(x=>x.textContent==="Energi"));
+ f.draft.visibility={c0:false};
+ f.apply.onclick();
+ const [patch]=f.calls;
+ assert.deepEqual(patch.visibility,{c0:false,c1:true});
+ assert.equal(patch.theme.boardTheme,"neonBlue");
+ assert.deepEqual(patch.widgets.map(w=>w.kind),["wall-status","wall-weather","calendar","wall-prices","wall-offers","clock","news"]);
+ assert.equal(f.draft.theme,undefined);
 });

@@ -2874,6 +2874,12 @@ const templatePanel=details("Layoutskabeloner");
 const applyTemplateDraft=patch=>{
   if(remoteEdit)return;
   snapshot();
+  if(patch.theme){
+    for(const [key,value] of Object.entries(patch.theme)){
+      if(inputs[key])inputs[key].value=String(value);
+    }
+    inputs.boardTheme.dispatchEvent(new Event("change",{bubbles:true}));
+  }
   draft=cloneConfig(patch.layout);
   custom.checked=true;
   dockNews.value=patch.dockNews;

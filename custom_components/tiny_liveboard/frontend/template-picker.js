@@ -1,6 +1,6 @@
 import {boardTemplates,buildBoardTemplate} from "./board-templates.js?v=0.1.78";
 
-const captions={image:"Billedramme","clock":"Ur","calendar":"Kalender","wall-weather":"Vejr","news":"Nyheder"};
+const captions={"wall-status":"Status","wall-prices":"Energi","wall-offers":"Tilbud",image:"Billedramme","clock":"Ur","calendar":"Kalender","wall-weather":"Vejr","news":"Nyheder"};
 const element=(doc,tag,text)=>{
   const node=doc.createElement(tag);
   if(text)node.textContent=text;
@@ -51,6 +51,7 @@ export function templatePicker(doc,{readDraft,readWeather,canApply,onApply}){
     signature=next;
     diagram.dataset.orientation=orientation.value;
     diagram.replaceChildren();
+    diagram.style.background=patch?.theme?.themebg||"";
     if(!patch)return;
     const boxes=[...Object.entries(patch.layout).filter(([id])=>patch.visibility[id]).map(([id,box])=>({
       caption:id==="c0"?"Kamera 1":"Kamera 2",box,
@@ -58,6 +59,8 @@ export function templatePicker(doc,{readDraft,readWeather,canApply,onApply}){
     for(const {caption,box} of boxes){
       const label=element(doc,"span",caption);
       setBox(label,box);
+      if(patch.theme)Object.assign(label.style,{background:patch.theme.themesurface,
+        color:patch.theme.themetext,borderColor:patch.theme.themeaccent});
       diagram.append(label);
     }
     const selected=boardTemplates.find(item=>item.id===name.value);
