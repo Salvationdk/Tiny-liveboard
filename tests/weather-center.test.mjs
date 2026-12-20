@@ -70,6 +70,9 @@ test("Weather center shares the existing DMI radar and shows forecast without a 
   await tile.getByText(/^DMI · kl\./).waitFor();
   await weather.getByRole("button",{name:"Udvid widget til fuld skærm"}).click();
   const view=page.locator("dialog.wall-weather-detail");
+  await view.locator(".wall-full-clock time").waitFor();
+  assert.match(await view.locator(".wall-full-clock time").innerText(),/^\d{2}:\d{2}$/);
+  assert.match(await view.locator(".wall-pressure-gauge figcaption strong").innerText(),/1.?018 hPa/);
   await view.locator(".weather-inline-map svg image").waitFor({state:"attached"});
   await view.locator(".wall-day").nth(6).waitFor();
   assert.equal(await view.locator(".wall-day:visible").count(),7);

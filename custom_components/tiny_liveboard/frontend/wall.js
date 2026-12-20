@@ -230,6 +230,24 @@ export function compassBearing(value) {
   return index<0?null:{degrees:index*22.5,label:points[index].replace(/E/g,"Ø").replace(/W/g,"V")};
 }
 
+function pressureGauge(attrs){
+  const raw=n(attrs.pressure),unit=String(attrs.pressure_unit||"").toLowerCase();
+  const hpa=unit==="pa"&&raw!==null?raw/100:["hpa","mbar"].includes(unit)?raw:null;
+  if(hpa===null||hpa<950||hpa>1050)return null;
+  const panel=el("figure","","wall-pressure-gauge");
+  const ns="http://www.w3.org/2000/svg";
+  const shape=(tag,values)=>{const item=document.createElementNS(ns,tag);
+    for(const [key,value] of Object.entries(values))item.setAttribute(key,String(value));return item};
+  const image=shape("svg",{viewBox:"0 0 120 62","aria-hidden":"true","preserveAspectRatio":"xMidYMid meet"});
+  const arc={d:"M10 55 A50 50 0 0 1 110 55",pathLength:100,fill:"none","stroke-width":7,"stroke-linecap":"round"};
+  image.append(shape("path",{...arc,stroke:"#31556f"}),
+    shape("path",{...arc,stroke:"#67dfdc","stroke-dasharray":(hpa-950)+" 100"}));
+  const caption=el("figcaption");
+  caption.append(el("strong",number(hpa)+" hPa"),el("small","Skala 950–1050 hPa"));
+  panel.append(image,caption);
+  return panel;
+}
+
 function windCompass(attrs) {
   const compass=el("div","","wall-wind-compass"),bearing=compassBearing(attrs.wind_bearing);
   for(const [index,label] of ["N","Ø","S","V"].entries()){
@@ -388,6 +406,8 @@ function weatherDetail(root,board,widget,header) {
       metrics.append(term,reading);
     }
     if(metrics.childElementCount)airBody.append(metrics);
+    const pressure=pressureGauge(attrs);
+    if(pressure)airBody.append(pressure);
     const sun=selected===widget.entity&&widget.weatherSun?validState(board._hass,widget.weatherSun):null;
     const solar=solarDetails(sun,attrs,zone,now);
     if(solar)airBody.append(solar);
@@ -403,7 +423,7 @@ function weatherDetail(root,board,widget,header) {
     graph.append(el("summary","Temperaturgraf · op til 48 timer"),chartBody);
     const rainBody=el("div","Henter prognose…");
     hours.append(hourCards,graph);rain.append(rainBody);week.append(daily);
-    for(const [panel,hide] of [[nowCard,design.weatherHideWind],[air,design.weatherHideAir],[wind,design.weatherHideWind]])if(!hide)top.append(panel);
+    for(const [panel,hide] of [[nowCard,false],[air,design.weatherHideAir],[wind,design.weatherHideWind]])if(!hide)top.append(panel);
     if(source&&!design.radarHide){top.append(radar);mirror()}
     if(top.childElementCount)main.append(top);
     for(const [panel,hide] of [[hours,design.weatherHideHours],[week,design.weatherHideDaily],[rain,design.weatherHideRain]])if(!hide)main.append(panel);
@@ -499,8 +519,13 @@ function playerBar(dialog,board){
   const user=board._hass.user?.id,profile=board.activeProfile;
   const bar=el("section","","wall-player-bar");
   const picker=el("select"),title=el("strong"),cover=el("img"),controls=el("div","","wall-tabs"),status=el("output");
-  cover.alt="";picker.setAttribute("aria-label","Afspiller på tavlen");
-  bar.append(cover,title,picker,controls,status);
+  const metadata=el("div","","wall-player-metadata"),description=el("small");
+  const track=el("div","","wall-player-track"),progress=el("progress"),position=el("span"),duration=el("span");
+  progress.setAttribute("aria-label","Rapporteret afspilningsposition");
+  track.hidden=true;track.append(position,progress,duration);metadata.append(title,description);
+  cover.alt="";cover.onerror=()=>{cover.hidden=true};
+  picker.setAttribute("aria-label","Afspiller på tavlen");
+  bar.append(cover,metadata,picker,controls,status,track);
   const players=()=>{
     if(user!==board._hass.user?.id||profile!==board.activeProfile||board._hass.connection?.connected===false||
         board.previewMode||board.studioRequested)return [];
@@ -521,13 +546,21 @@ function playerBar(dialog,board){
   }
   function draw(){
     const rows=players(),p=rows.find(p=>p.id===picker.value)||rows.find(p=>p.pause)||rows[0];
+    const media=p?.available&&board._hass.states?.[p.id]?.attributes;
+    const total=media?.media_duration,at=media?.media_position;
+    const showTrack=Number.isFinite(total)&&total>0&&Number.isFinite(at)&&at>=0&&at<=total;
+    const pretty=value=>Math.floor(value/60)+":"+String(Math.floor(value%60)).padStart(2,"0");
+    track.hidden=!showTrack;
+    if(showTrack){progress.max=total;progress.value=at;position.textContent=pretty(at);duration.textContent=pretty(total)}
+    else{progress.removeAttribute("value");position.textContent=duration.textContent=""}
     const key=JSON.stringify([rows,p?.id,busy]);
     if(key===signature)return;
     signature=key;bar.hidden=!p;
     if(!p){picker.replaceChildren();controls.replaceChildren();title.textContent="";cover.removeAttribute("src");return}
     picker.replaceChildren(...rows.map(row=>new Option(row.name,row.id)));
     picker.value=p.id;picker.disabled=busy;
-    title.textContent=[p.title||p.name,p.artist,p.status].filter(Boolean).join(" · ");
+    title.textContent=p.title||p.name;
+    description.textContent=[p.artist,p.source,p.status].filter(Boolean).join(" · ");
     cover.hidden=!p.cover;
     if(p.cover)cover.src=p.cover;else cover.removeAttribute("src");
     const cmd=(label,action)=>{
@@ -819,6 +852,35 @@ export function paintWallStatus(root, board, widget, force=false) {
 }
 
 
+const fullscreenBrand={
+  "wall-offers":["Tilbud og energi","cart-outline"],
+  "wall-prices":["Energi og priser","lightning-bolt-outline"],
+  news:["Nyheder og kalender","newspaper-variant-outline"],
+  devices:["Kontrolcenter","home-automation"],
+  "wall-weather":["Vejrcenter","weather-partly-cloudy"],
+};
+function detailHeader(dialog,header,heading,close,board,kind){
+  const branding=fullscreenBrand[kind];
+  if(!branding){header.append(heading,close);return}
+  header.classList.add("wall-full-header");
+  const title=el("div","","wall-full-identity"),text=el("div");
+  const label=el("small","Tiny LiveBoard · "+branding[0]);
+  text.append(label,heading);
+  title.append(morningIcon(header.ownerDocument,branding[1]),text);
+  const clock=el("div","","wall-full-clock"),time=el("time"),date=el("small");
+  clock.append(time,date);header.append(title,clock,close);
+  const update=()=>{
+    if(!dialog.open)return;
+    const now=new Date(),zone=board._hass.config?.time_zone||"UTC";
+    time.dateTime=now.toISOString();
+    time.textContent=timeText(now,zone).replace(".",":");
+    date.textContent=dateText(now,zone,{weekday:"short",day:"numeric",month:"short"});
+  };
+  queueMicrotask(update);
+  const timer=setInterval(update,15000);
+  dialog.addEventListener("close",()=>clearInterval(timer),{once:true});
+}
+
 export function openWallView(board, kind, widget={}, items=[]) {
   const titles={calendar:"Kalender","wall-weather":"Vejrudsigt","wall-radar":"DMI nedbørsradar","wall-prices":"Priser & statistik · el & benzin",
     "wall-offers":"Ugens tilbud",news:"Nyheder · seneste overskrifter",devices:"Kontrolcenter · hjem og enheder"};
@@ -826,7 +888,7 @@ export function openWallView(board, kind, widget={}, items=[]) {
   dialog.dataset.wallKind=kind;
   const header=el("header");
   const heading=el("h2",titles[kind]);heading.id="wall-detail-title";
-  header.append(heading,button("× Luk",()=>dialog.close()));
+  detailHeader(dialog,header,heading,button("× Luk",()=>dialog.close()),board,kind);
   dialog.setAttribute("aria-labelledby",heading.id);
   const root=el("div","","wall-view-body");dialog.append(header,root);
   if(!board.wallLayout)dialog.classList.add("wall-modal");
@@ -1051,7 +1113,13 @@ export const wallCSS = morningNavigationCSS + `
 .wall-detail[data-wall-kind=devices] .wall-view-body>p[role="status"]{order:3}
 .wall-player-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;bottom:0;z-index:3;padding:10px;background:linear-gradient(110deg,#142c4e,#071429);border:1px solid #427bb0;border-radius:12px;color:#edfbff}
 .wall-player-bar[hidden],.wall-player-bar [hidden],.wall-player-bar output:empty{display:none}
-.wall-player-bar strong{flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wall-player-metadata{flex:1 1 120px;min-width:0;max-width:100%}
+.wall-player-metadata strong,.wall-player-metadata small{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wall-player-metadata small{color:#c6def2;font-size:.81em}
+.wall-player-track{display:flex;align-items:center;gap:8px;flex:1 0 100%;min-width:0;font-size:.8em;font-variant-numeric:tabular-nums}
+.wall-player-track progress{flex:1;min-width:0;height:9px;accent-color:#68e0db}
+.wall-player-bar .wall-button{min-height:44px}
+.wall-player-bar .wall-tabs{align-items:center}
 .wall-detail .wall-player-bar img{flex:none;width:48px;height:48px;object-fit:contain;background:var(--wall-surface,#0a2133);border-radius:6px}
 .wall-player-bar select{max-width:min(100%,190px);min-height:44px;background:#10273a;color:white;border:1px solid #4487b9;border-radius:7px}
 .wall-player-bar input{width:clamp(90px,15vw,260px);min-height:40px;accent-color:#5ce8ff}
@@ -1153,6 +1221,28 @@ export const wallCSS = morningNavigationCSS + `
 }
 .wall-detail>header{flex-wrap:wrap;position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;justify-content:space-between;
  background:var(--wall-bg);border-bottom:1px solid var(--wall-border);padding:9px 0}
+.wall-detail>header.wall-full-header{gap:7px 12px;background:linear-gradient(110deg,var(--wall-surface,#0a1e35),var(--wall-bg,#081524));
+  padding:6px 9px;border-bottom-color:var(--tl-accent,#65bcff)}
+.wall-full-identity{flex:1 1 195px;min-width:0;display:flex;align-items:center;gap:8px}
+.wall-full-identity>div{min-width:0;overflow-wrap:anywhere}
+.wall-full-identity .morning-icon{height:clamp(21px,2.1vw,36px);width:clamp(21px,2.1vw,36px);color:var(--tl-accent,#71cfff)}
+.wall-full-identity small,.wall-full-clock small{display:block;font-size:.76em;color:var(--wall-muted)}
+.wall-full-identity h2{text-transform:none;line-height:1.13}
+.wall-full-clock{min-width:max-content;border-left:1px solid var(--wall-border);padding-inline-start:8px;text-align:right}
+.wall-full-clock time{font-weight:750;font-size:1.36em;font-variant-numeric:tabular-nums}
+.wall-full-header>button:last-child{min-height:44px}
+@media(max-width:600px){
+  .wall-detail>header.wall-full-header{gap:4px 6px}
+  .wall-full-identity{flex:1 1 130px}
+  .wall-full-clock small{display:none}
+}
+.wall-pressure-gauge{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:6px;margin:0;
+  padding:4px 5px;border:1px solid #365c74;border-radius:8px;background:#102638}
+.wall-pressure-gauge svg{width:100%;height:auto;max-height:54px}
+.wall-pressure-gauge figcaption{min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.wall-pressure-gauge figcaption>*{display:block}
+@media(max-width:600px){.wall-pressure-gauge{grid-template-columns:75px minmax(0,1fr)}}
+
 .wall-detail h2,.wall-detail h3,.wall-panel h3{margin:0;text-transform:uppercase}
 .wall-detail h2{font-size:1.28em}
 .wall-detail h3{font-size:1em}

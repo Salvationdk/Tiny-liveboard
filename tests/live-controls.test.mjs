@@ -32,7 +32,7 @@ test("Control center uses only authorized board players and rechecks access befo
     const {theme,...patch}=buildBoardTemplate("morning-dk",{},{orientation:innerWidth<600?"portrait":"landscape"});
     window.panel=panel;window.actions=[];
     patch.widgets.find(w=>w.kind==="wall-status").wallDevices=["media_player.stue","light.lampe"];
-    const unit={state:"playing",attributes:{friendly_name:"Stue",media_title:"Morgenradio",media_artist:"Teststation",supported_features:5,volume_level:0.35,entity_picture:"/photo0.jpg"}};
+    const unit={state:"playing",attributes:{friendly_name:"Stue",media_title:"Morgenradio",media_artist:"Teststation",media_duration:240,media_position:72,supported_features:5,volume_level:0.35,entity_picture:"/photo0.jpg"}};
     panel.hass={user:{id:"local",is_admin:true},config:{time_zone:"Europe/Copenhagen"},
       states:{"media_player.stue":unit,"media_player.andet":{state:"idle",attributes:{friendly_name:"Andet"}},
         "light.lampe":{state:"on",attributes:{friendly_name:"Læselys"}}},callService:async(...args)=>actions.push(args),connection:{connected:true},callWS:async req=>{
@@ -49,6 +49,11 @@ test("Control center uses only authorized board players and rechecks access befo
   await bar.waitFor();
   assert.equal(await bar.locator("option").count(),1);
   assert.match(await bar.innerText(),/Morgenradio/);
+  const track=bar.getByRole("progressbar",{name:"Rapporteret afspilningsposition"});
+  assert.equal(await track.getAttribute("value"),"72");
+  assert.equal(await track.getAttribute("max"),"240");
+  assert.match(await bar.locator(".wall-player-track").innerText(),/1:12.*4:00/s);
+  await page.locator("dialog.wall-detail .wall-full-clock time").waitFor();
   assert.ok(await bar.locator("img").evaluate(async img=>{
     await img.decode();
     return img.naturalWidth>0&&getComputedStyle(img).objectFit==="contain"&&img.clientWidth===48;

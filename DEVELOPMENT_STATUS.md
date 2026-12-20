@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.35 · Fuldskærmsbjælker og trykskala
+
+Tilbud, Nyheder, Kontrolcenter og Vejrcenter deler nu en kompakt topbjælke med dato og klokkeslæt. Mediebjælken viser kun den rapporterede afspilningsposition fra en allerede valgt og tilladt afspiller. Vejrcenteret har en trykskala med ægte hPa, når enheden kendes og målingen passer på skalaen. Ingen nye kilder, tilladelser eller betjeningshandlinger. [Fire visninger, tre formater](docs/design/04e35/README.md). 226 lokale JavaScript-tests bestod uden spring, og statisk kontrol fandt ingen fejl. Ingen GitHub Actions, fysisk prøve eller release.
+
 ## 04e.34 · Designbibliotek i fuld bredde
 
 Designbiblioteket åbner nu i hele arbejdsområdet med tre kolonner på brede skærme og en på telefon. De 12 skabeloner kan filtreres efter type, og hver har kort beskrivelse og stående/liggende skitse. Valg ændrer ikke udkastet før Anvend i udkast. Uændrede layouts, gemmehandlinger og Live Remote-begrænsninger; ingen nye datakald. [Tre formater](docs/design/04e34/README.md). 226 lokale JavaScript-tests bestod uden spring, og statisk kontrol fandt ingen fejl. Ingen GitHub Actions, fysisk prøve eller release.
