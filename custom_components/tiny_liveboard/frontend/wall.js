@@ -1,3 +1,4 @@
+import {mediaPlayer,mediaAction} from "./media-center.js?v=0.1.78";
 import {morningNavigation,morningNavigationCSS} from "./wall-navigation.js?v=0.1.78";
 import {currentWeather,observationAge,reported,forecastRows} from "./weather-data.js?v=0.1.78";
 import {cachedRequest} from "./request-cache.js?v=0.1.78";
@@ -404,11 +405,114 @@ function shopContent(root,board,widget,expanded){return renderOffers(root,board,
 const DEVICE_STATE={on:"Tændt",off:"Slukket",standby:"Standby",playing:"Afspiller",paused:"Sat på pause",idle:"Klar"};
 const MEDIA_POWER_ON=128,MEDIA_POWER_OFF=256,MEDIA_SOURCE=2048;
 
+// A detail view only controls players explicitly selected on the current board.
+function playerBar(dialog,board){
+  if(board.previewMode||board.studioRequested)return;
+  const user=board._hass.user?.id,profile=board.activeProfile;
+  const bar=el("section","","wall-player-bar");
+  const picker=el("select"),title=el("strong"),cover=el("img"),controls=el("div","","wall-tabs"),status=el("output");
+  cover.alt="";picker.setAttribute("aria-label","Afspiller på tavlen");
+  bar.append(cover,title,picker,controls,status);
+  const players=()=>{
+    if(user!==board._hass.user?.id||profile!==board.activeProfile||board._hass.connection?.connected===false||
+        board.previewMode||board.studioRequested)return [];
+    const ids=new Set();
+    for(const w of board.cfg.widgets||[]){
+      if(!["wall-status","wall-morning-controls"].includes(w?.kind)||w.removed||!board.scheduledVisible(w))continue;
+      for(const id of w.wallDevices||[])ids.add(id);
+    }
+    return [...ids].map(id=>mediaPlayer(board._hass,id)).filter(Boolean);
+  };
+  let busy=false,signature="";
+  async function send(id,action,value){
+    if(busy||!dialog.open||!bar.isConnected||!players().some(p=>p.id===id))return;
+    busy=true;status.textContent="";draw();
+    try{await mediaAction(board._hass,id,action,value)}
+    catch{status.textContent="Kunne ikke betjene afspilleren."}
+    finally{busy=false;if(dialog.open)draw()}
+  }
+  function draw(){
+    const rows=players(),p=rows.find(p=>p.id===picker.value)||rows.find(p=>p.pause)||rows[0];
+    const key=JSON.stringify([rows,p?.id,busy]);
+    if(key===signature)return;
+    signature=key;bar.hidden=!p;
+    if(!p){picker.replaceChildren();controls.replaceChildren();title.textContent="";cover.removeAttribute("src");return}
+    picker.replaceChildren(...rows.map(row=>new Option(row.name,row.id)));
+    picker.value=p.id;picker.disabled=busy;
+    title.textContent=[p.title||p.name,p.artist,p.status].filter(Boolean).join(" · ");
+    cover.hidden=!p.cover;
+    if(p.cover)cover.src=p.cover;else cover.removeAttribute("src");
+    const cmd=(label,action)=>{
+      const b=button(label,()=>send(p.id,action));
+      b.disabled=busy;return b;
+    };
+    controls.replaceChildren();
+    if(p.pause)controls.append(cmd("Ⅱ Pause","media_pause"));
+    if(p.play)controls.append(cmd("▶ Afspil","media_play"));
+    if(p.setVolume){
+      const slider=el("input");
+      slider.type="range";slider.min="0";slider.max="100";slider.value=p.volume;
+      slider.setAttribute("aria-label","Lydstyrke");slider.disabled=busy;
+      const level=el("span",p.volume+" %");
+      slider.oninput=()=>level.textContent=slider.value+" %";
+      slider.onchange=()=>send(p.id,"volume_set",Number(slider.value));
+      controls.append(slider,level);
+    }else if(p.stepVolume)controls.append(cmd("Lyd −","volume_down"),cmd("Lyd +","volume_up"));
+  }
+  picker.onchange=()=>{status.textContent="";draw()};
+  if(dialog.dataset.wallKind==="devices")dialog.querySelector(".wall-view-body").prepend(bar);
+  else dialog.append(bar);
+  draw();
+  const timer=setInterval(()=>{if(!dialog.isConnected||!dialog.open)clearInterval(timer);else draw()},1500);
+  dialog.addEventListener("close",()=>clearInterval(timer),{once:true});
+}
+
 function deviceContent(root,board,widget) {
+  const overview=el("div","","wall-control-overview"),links=el("nav"),summary=el("section","","wall-panel");
+  const mini=el("div","","wall-control-mini");
+  mini.setAttribute("aria-label","Placering af synlige kort");
+  let prior="";
+  const refresh=()=>{
+    const active=board.boardModel?.profiles.get(board.activeProfile);
+    const types={"wall-status":"Status","wall-weather":"Vejr","wall-radar":"Radar","wall-prices":"Energi",
+      "wall-offers":"Tilbud","wall-morning-controls":"Hurtigvalg",calendar:"Kalender",clock:"Ur",news:"Nyheder"};
+    const boxes=(board.cfg.widgets||[]).filter(w=>w&&!w.removed&&board.scheduledVisible(w))
+      .map(w=>[types[w.kind]||w.title||"Kort",w]);
+    for(const id of ["c0","c1"])if(board.mainVisible(id)&&board.cfg.layout?.[id]&&
+      (board.cfg["camera"+id[1]]||board.cameraURL(+id[1])))boxes.push(["Kamera "+(+id[1]+1),board.cfg.layout[id]]);
+    const snapshot=JSON.stringify([active?.title,board.activeProfile,board.manualBoardProfile,board.eventActive,
+      board.rotationActive,board._hass.connection?.connected,board.automaticBoardSelection?.source,
+      boxes.map(([label,w])=>[label,w.x,w.y,w.w,w.h])]);
+    if(snapshot===prior)return;
+    prior=snapshot;
+    mini.replaceChildren();
+    for(const [label,w] of boxes){
+      if(![w.x,w.y,w.w,w.h].every(Number.isFinite))continue;
+      const tile=el("span",label);
+      Object.assign(tile.style,{left:w.x+"%",top:w.y+"%",width:w.w+"%",height:w.h+"%"});
+      mini.append(tile);
+    }
+    summary.replaceChildren(el("h3","Aktivt LiveBoard · "+(active?.title||board.activeProfile||"Standardvisning")));
+    const source=board.manualBoardProfile?"Manuelt valg":board.eventActive?"Hændelse":board.rotationActive?"Rotation":
+      board.automaticBoardSelection?.source==="schedule"?"Tidsplan":"Fast visning";
+    summary.append(el("p",source),el("small",board._hass.connection?.connected===false?"Offline":
+      board._hass.connection?.connected===true?"Forbundet til Home Assistant":"Forbindelse ukendt"));
+    if(mini.children.length)summary.append(mini);
+  };
+  for(const [id,title] of [["home","Overblik"],["camera","Kameraer"],["wall-weather","Vejr"],["news","Nyheder"],
+    ["calendar","Kalender"],["wall-offers","Tilbud"],["wall-prices","Energi"]]){
+    if(morningRoutes(board).has(id))links.append(button(title,()=>{
+      const route=morningRoutes(board).get(id);
+      if(!route)return;
+      root.closest("dialog")?.close();route();
+    }));
+  }
+  overview.append(links,summary);root.append(overview);
   const grid=el("div","","wall-device-grid"),notice=el("p","","wall-muted");
   notice.setAttribute("role","status");root.append(grid,notice);
   const pending=new Set(),tiles=new Map();
   function draw() {
+    refresh();
     for(const id of widget.wallDevices||[]){
       const current=board._hass.states[id],domain=id.split(".")[0],data=current?.attributes||{};
       const available=current&&!["unavailable","unknown"].includes(current.state);
@@ -548,6 +652,7 @@ export function openWallView(board, kind, widget={}, items=[]) {
   const root=el("div","","wall-view-body");dialog.append(header,root);
   if(!board.wallLayout)dialog.classList.add("wall-modal");
   board.showDashboardDialog(dialog);
+  if(["devices","news","wall-offers","wall-prices"].includes(kind))playerBar(dialog,board);
   const loadDetail=(loader,render)=>{root.replaceChildren(el("p","Indlæser…","wall-muted"));loader().then(module=>{if(!dialog.open||!root.isConnected)return;root.replaceChildren();render(module)}).catch(()=>{if(dialog.open&&root.isConnected)root.replaceChildren(el("p","Visningen kunne ikke indlæses.","wall-muted"),button("Prøv igen",()=>loadDetail(loader,render)))})};
   if(kind==="calendar")loadDetail(()=>import("./agenda-view.js?v=0.1.78"),m=>m.agendaContent(root,board,dialog,header));
   if(kind==="devices")deviceContent(root,board,widget);
@@ -567,7 +672,7 @@ export function openWallView(board, kind, widget={}, items=[]) {
   }
   if(kind==="wall-prices")priceContent(root,board,widget,true);
   if(kind==="wall-offers"){
-    const prices=board.cfg?.widgets?.find(w=>w?.kind==="wall-prices"&&!w.hidden&&!w.removed&&w.fullscreen!==false);
+    const prices=board.cfg?.widgets?.find(w=>w?.kind==="wall-prices"&&board.scheduledVisible(w)&&!w.hidden&&!w.removed&&w.fullscreen!==false);
     const store=el("section","","economy-store");
     root.classList.add("economy-view");
     root.append(store);
@@ -703,6 +808,33 @@ export const wallCSS = morningNavigationCSS + `
 
 @media(max-width:699px){.wall-status-chip{display:none}}
 @media(max-width:460px){.wall-status-weather,.wall-status-devices{display:none}.wall-status-content{gap:4px}}
+.wall-control-overview{display:grid;grid-template-columns:clamp(150px,19%,260px) minmax(0,1fr);gap:10px}
+.wall-control-mini{position:relative;width:min(100%,520px);aspect-ratio:16/9;margin:12px auto 0;background:#081423;overflow:hidden;border-radius:8px}
+.wall-control-mini span{display:grid;place-items:center;position:absolute;box-sizing:border-box;border-radius:5px;border:1px solid #45b7e5;font:12px system-ui;overflow:hidden;background:linear-gradient(125deg,#194562,#0d2338)}
+.wall-control-mini span:nth-child(3n){border-color:#9c88fa;background:#282051}
+.wall-control-mini span:nth-child(4n){border-color:#42e3b6;background:#0b373c}
+@media(min-width:1050px){
+  .wall-control-overview .wall-panel{display:grid;grid-template-columns:1fr minmax(0,1.8fr);gap:8px;align-content:center}
+  .wall-control-overview .wall-control-mini{grid-column:2;grid-row:1/4;align-self:center}
+}
+.wall-control-overview nav{display:grid;gap:6px;align-content:start}
+.wall-control-overview .wall-panel{background:radial-gradient(ellipse at 80% 130%,#00697a,#07182a 65%);color:#eafaff;padding:18px;border:1px solid #347ba0}
+.wall-control-overview h3{font-size:clamp(18px,2vw,32px);overflow-wrap:anywhere}
+.wall-detail[data-wall-kind=devices] .wall-player-bar{position:static;order:-1}
+.wall-detail[data-wall-kind=devices] .wall-view-body{align-content:start}
+.wall-player-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;bottom:0;z-index:3;padding:10px;background:linear-gradient(110deg,#142c4e,#071429);border:1px solid #427bb0;border-radius:12px;color:#edfbff}
+.wall-player-bar[hidden],.wall-player-bar [hidden],.wall-player-bar output:empty{display:none}
+.wall-player-bar strong{flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wall-detail .wall-player-bar img{width:48px;height:48px;object-fit:cover;border-radius:6px}
+.wall-player-bar select{max-width:min(100%,190px);min-height:44px;background:#10273a;color:white;border:1px solid #4487b9;border-radius:7px}
+.wall-player-bar input{width:clamp(90px,15vw,260px);min-height:40px;accent-color:#5ce8ff}
+@media(max-width:680px){
+  .wall-control-overview{grid-template-columns:minmax(0,1fr)}
+  .wall-control-overview nav{display:flex;overflow-x:auto}
+  .wall-control-overview nav button{flex:none}
+  .wall-detail[data-wall-kind=devices] .wall-player-bar{order:0}
+  .wall-player-bar{position:static;gap:6px}
+}
 .wall-device-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px}
 .wall-device{display:grid;justify-items:start;gap:12px;background:linear-gradient(145deg,#293f54,#182639)}
 .wall-device-state{margin:0;border-bottom:1px solid var(--wall-border);width:100%;padding-bottom:8px;color:#afd2ed}

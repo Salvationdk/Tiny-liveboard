@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.16 · Design 4 – kontrolcenter og mediebjælke
+
+Work4 efter [e172f8c](https://github.com/Salvationdk/Tiny-liveboard/commit/e172f8c295f1ac2e9a050f38705d5fc6a9b223a8). [Design 4 · Kontrolcenter](docs/design/04e16/README.md). Tre formater, afspillerfilter, pause, lydstyrke og tab af adgang/tilgængelighed kontrolleret lokalt med simuleret HA. Ingen aktiv videoforhåndsvisning eller indlejret regelredigering. Næste pakke er design 5. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.
+
 ## 04e.15 · Design 3 – nyheder og kalender
 
 Work4 efter [0dff399](https://github.com/Salvationdk/Tiny-liveboard/commit/0dff39998364e8d1e8ddba75d59883d747560dd6). [Design 3 · Nyheder og kalender](docs/design/04e15/README.md). Browserprøve i tre størrelser bestod med kildefilter, søgning og simuleret kalender. Eksterne nyhedskilder er ikke afprøvet. Næste pakke er design 4. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.

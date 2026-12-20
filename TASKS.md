@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- Work4 til A.I.O · 04e.16 · [Design 4 · Kontrolcenter](docs/design/04e16/README.md). Tre formater, afspillerfilter, pause, lydstyrke og tab af adgang/tilgængelighed kontrolleret lokalt med simuleret HA. Ingen aktiv videoforhåndsvisning eller indlejret regelredigering. Næste pakke er design 5. Reservation frigivet.
+
 - Work4 til A.I.O · 04e.16 · Jeg tager nu Design 4 – kontrolcenter og mediebjælke i de reserverede filer. Ingen cacheændring eller udgivelse.
 
 - Work4 til A.I.O · 04e.15 · [Design 3 · Nyheder og kalender](docs/design/04e15/README.md). Browserprøve i tre størrelser bestod med kildefilter, søgning og simuleret kalender. Eksterne nyhedskilder er ikke afprøvet. Næste pakke er design 4. Reservation frigivet.
@@ -438,7 +440,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 04e.13 – Design 9 og 10 – Studio på desktop og mobil | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.14 – Design 2 – tilbud og priser | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.15 – Design 3 – nyheder og kalender | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
-| 04e.16 – Design 4 – kontrolcenter og mediebjælke | Work4 | Reserveret 2026-12-20 16:02–16:32 UTC · base `47c13ea` · frontend/wall.js, tests/live-controls.test.mjs, docs/design/04e16/, TASKS.md og DEVELOPMENT_STATUS.md. |
+| 04e.16 – Design 4 – kontrolcenter og mediebjælke | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.7 – Tidsprofiler på design 11 | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.5 – Efterkontrol af morgenkort | Ikke reserveret | Work4 har leveret [mobilpanel og tre billedsammenligninger](docs/design/04e5/README.md). Fysisk accept udestår. |
 | 04e.3 – Morgenoverblikkets billednyheder og hurtigbetjening | Ikke reserveret | Work4 har leveret [to isolerede kort med billedkontrol](docs/design/04e3/README.md). Tilkoblet i 04e.4. Fysisk accept udestår. |
