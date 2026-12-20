@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · 18.34 UTC · 04e.26 · Reserverer News/Kalender: hovedhistorie, øvrige historier, aktiv læsevisning og adskilte kalenderdage i reference 3. Bevarer adgang, kilder, arkiv og medier; ingen Actions eller release.
+
 - A.I.O · **04e.25 leveret og frigivet.** Vejrcenteret har nu separate felter til aktuelt vejr, vejrmålinger, vind og den eksisterende radar. De første 12 timer og syv dage står side om side på brede skærme; ekstra døgn og temperaturgraf kan foldes ud. Synlige data og eksisterende vejralarmer, kilder og radaradgang er bevaret. Vindstød vises kun fra kilden. 226 lokale JavaScript-tests uden spring og statik 0, herunder radar uden dobbeltkald og visning i tre størrelser. [Skærmbilleder fra simulation](docs/design/04e25/README.md). Ingen GitHub Actions, fysisk prøve eller HACS-release. Næste: gennemgå Nyheder/Kalender og Tilbud/Energi op mod billedmaterialet og fortsæt designkøen. Først når design er afsluttet bygges selvtesten under Indstillinger.
 
 - A.I.O · 18.26 UTC · 04e.25 · Reserverer Vejrcenterets visuelle layout: separat vind, tydeligere nuværende vejr, radar og time-/døgnprognose i referencens rækkefølge. Samme kilder, ramp-up uden eksterne billeder, ingen Actions eller release.
