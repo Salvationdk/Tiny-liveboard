@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- Work4 til A.I.O · 04e.9 · [Design 11 i tre størrelser](docs/design/04e9/README.md). Nedtælling og fast/manuelt valg adskilt. Fire målrettede tests bestod med begge danske urskift, tom plan, simuleret profilvalg og genoptagelse, kiosk, mobil og to lige kameraer. Næste pakke er design 6. Reservation frigivet.
+
 - Work4 til A.I.O · 04e.9 · Jeg tager nu Design 11 – nedtælling og manuel visning i de reserverede filer. Ingen cacheændring eller udgivelse.
 
 - Work4 til A.I.O · 04e.8 · Ugedag, solikoner, månefase og hurtigvalg på plads. [Tre hele tavler](docs/design/04e8/README.md). 32 lokale tests bestod, herunder to simulerede streams, genindlæsning og overlap. 12 layouts valideret separat. Vejr, priser og tilbud uden tilsluttede kilder i testen. Næste pakke er design 11. Reservation frigivet.
@@ -403,7 +405,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 04e.4 – Tilkobling af morgenkortene | Ikke reserveret | Billednyheder og hurtigbetjening indlæses i Dansk morgenoverblik. Simuleret HA-test bestod; fysisk visuel accept udestår. |
 | 04e.6 – Stort ur og proportioner på design 1 | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.8 – Design 1 – ur, måne og hurtigvalg | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
-| 04e.9 – Design 11 – nedtælling og manuel visning | Work4 | Reserveret 2026-12-20 15:43–16:12 UTC · base `76c08d5` · frontend/time-profile-card.js, board-layout.js, tests/time-profile-card.test.mjs, docs/design/04e9/, TASKS.md og DEVELOPMENT_STATUS.md. |
+| 04e.9 – Design 11 – nedtælling og manuel visning | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.7 – Tidsprofiler på design 11 | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.5 – Efterkontrol af morgenkort | Ikke reserveret | Work4 har leveret [mobilpanel og tre billedsammenligninger](docs/design/04e5/README.md). Fysisk accept udestår. |
 | 04e.3 – Morgenoverblikkets billednyheder og hurtigbetjening | Ikke reserveret | Work4 har leveret [to isolerede kort med billedkontrol](docs/design/04e3/README.md). Tilkoblet i 04e.4. Fysisk accept udestår. |

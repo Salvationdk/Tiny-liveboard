@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.9 · Design 11 – nedtælling og manuel visning
+
+Work4 efter [35c04fa](https://github.com/Salvationdk/Tiny-liveboard/commit/35c04fa642aea5d72ccbf7fbc5b8d0b310157dcf). [Design 11 i tre størrelser](docs/design/04e9/README.md). Nedtælling og fast/manuelt valg adskilt. Fire målrettede tests bestod med begge danske urskift, tom plan, simuleret profilvalg og genoptagelse, kiosk, mobil og to lige kameraer. Næste pakke er design 6. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.
+
 ## 04e.8 · Design 1 – ur, måne og hurtigvalg
 
 Work4 efter [01a2fd3](https://github.com/Salvationdk/Tiny-liveboard/commit/01a2fd357904d4d58bd56f55903760b927984beb). Ugedag, solikoner, månefase og hurtigvalg på plads. [Tre hele tavler](docs/design/04e8/README.md). 32 lokale tests bestod, herunder to simulerede streams, genindlæsning og overlap. 12 layouts valideret separat. Vejr, priser og tilbud uden tilsluttede kilder i testen. Næste pakke er design 11. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.

@@ -49,7 +49,7 @@ export function boardReadModel(config){
 
 // The schedule follows HA wall time, including the missing/repeated hour at DST.
 let clockFormatter,clockZone;
-function screenClock(now,zone){
+export function screenClock(now,zone){
   try{
     if(!clockFormatter||clockZone!==zone){
       clockFormatter=new Intl.DateTimeFormat("en-GB",{timeZone:zone,weekday:"short",hour:"2-digit",

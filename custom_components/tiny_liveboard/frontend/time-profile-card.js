@@ -1,7 +1,40 @@
-import {boardReadModel,screenWeek} from "./board-layout.js?v=0.1.78";
+import {boardReadModel,screenWeek,screenClock} from "./board-layout.js?v=0.1.78";
 
 const format=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 const weekdays=["søndag","mandag","tirsdag","onsdag","torsdag","fredag","lørdag"];
+
+// Step to effective boundaries in elapsed minutes. At a clock change, visit
+// the transition itself before considering later slots (skipped/repeated hour).
+function nextChange(week,now,zone){
+  if(week.days.every(day=>day.every(slot=>slot.profile===week.current.profile)))return null;
+  let local=week.local,elapsed=0,offset=0;
+  const read=m=>screenClock(new Date(+now+m*60000),zone);
+  while(elapsed<15*1440){
+    const {day,minute}=local;
+    const slot=week.days[day].find(s=>s.start<=minute&&minute<s.end);
+    if(slot.profile!==week.current.profile)return {...slot,start:minute,day,offset,elapsed};
+    let step=slot.end-minute;
+    const normal=(next,n)=>next.day*1440+next.minute===(day*1440+minute+n)%10080;
+    let target=read(elapsed+step);
+    if(!normal(target,step)){
+      let lo=0;
+      while(step-lo>1){
+        const mid=Math.floor((lo+step)/2);
+        if(normal(read(elapsed+mid),mid))lo=mid;
+        else step=mid;
+      }
+      target=read(elapsed+step);
+    }
+    elapsed+=step;
+    offset+=(target.day-day+7)%7;
+    local=target;
+  }
+  return null;
+}
+function remaining(minutes){
+  const h=Math.floor(minutes/60),m=minutes%60;
+  return [h&&h+" t",m&&m+" min"].filter(Boolean).join(" ");
+}
 
 // Use exactly the effective intervals from Studio, including first-match priority.
 export function profileDay(model,screen,now,zone){
@@ -14,12 +47,7 @@ export function profileDay(model,screen,now,zone){
     if(prior&&prior.profile===slot.profile)prior.end=slot.end;
     else slots.push({...slot});
   }
-  let next=null;
-  for(let offset=0;offset<=7&&!next;offset++){
-    const d=(day+offset)%7;
-    const slot=week.days[d].find(s=>(offset||s.start>minute)&&s.profile!==week.current.profile);
-    if(slot)next={...slot,day:d,offset};
-  }
+  const next=nextChange(week,now,zone);
   // Only fold matching ends of a recurring overnight rule in the list.
   // Keep the 00–24 bar and the next change based on the unmodified schedule.
   const first=slots[0],last=slots[slots.length-1];
@@ -42,7 +70,10 @@ export function paintTimeProfiles(body,board,now=new Date()){
   const screen=new URLSearchParams(location.search).get("screen")||"";
   const zone=board._hass.config?.time_zone||"UTC";
   const edit=board._hass.user?.is_admin===true&&!board.previewMode&&!board.studioRequested&&board.cfg.kiosk!=="yes";
-  const key=JSON.stringify([screen,zone,edit,board.activeProfile,Math.floor(+now/60000),body.clientWidth<260,body.clientHeight<330]);
+  const params=new URLSearchParams(location.search);
+  const fixed=!!(board.profileOverride||params.get("profile")||params.get("board"));
+  const mode=board.manualBoardProfile?"Manuelt valg":fixed?"Fast visning":board.eventActive?"Hændelse":board.rotationActive?"Rotation":"";
+  const key=JSON.stringify([screen,zone,edit,mode,board.activeProfile,Math.floor(+now/60000),body.clientWidth<260,body.clientHeight<330]);
   if(body.planKey===key&&body.planBase===board.baseConfig)return;
   body.planKey=key;body.planBase=board.baseConfig;
   const model=boardReadModel(board.baseConfig);
@@ -51,7 +82,7 @@ export function paintTimeProfiles(body,board,now=new Date()){
   card.classList.toggle("condensed",body.clientWidth<260||body.clientHeight<330);
   const header=node("strong","Tidsstyrede profiler");
   card.append(header);
-  if(!plan){
+  if(!plan||!model.screens.get(screen)?.rules.length){
     card.append(node("p",screen?"Ingen tilgængelig ugeplan for skærmen.":"Åbn tavlen med et skærmlink fra TimeSwitch."));
   }else{
     const rows=node("div",null,"profile-slots"),bar=node("div",null,"profile-track");
@@ -99,9 +130,11 @@ export function paintTimeProfiles(body,board,now=new Date()){
     const info=node("div",null,"profile-info");
     const actual=model.profiles.get(board.activeProfile);
     info.append(node("b","Vises nu · "+label(actual)));
+    if(mode)info.append(node("small",mode));
     if(actual!==plan.current)info.append(node("small","Planlagt · "+label(plan.current)));
     const n=plan.next;
     info.append(node("small",n?"Næste i planen · "+label(n.profile)+" "+(n.offset?weekdays[n.day]+" ":"")+format(n.start):"Ingen planlagte skift"));
+    if(n)info.append(node("div",(mode?"Planen skifter om ":"Skift om ")+remaining(n.elapsed),"profile-countdown"));
     card.append(rows,ticks,bar,info);
   }
   if(edit){
@@ -136,6 +169,7 @@ export const timeProfileCSS=`
 .profile-ticks{font-size:.82em;margin-bottom:-6px}
 .profile-track{position:relative;min-height:12px;border-radius:4px}
 .profile-cursor{width:3px;position:absolute;top:-4px;bottom:-4px;background:white;box-shadow:0 0 4px #000}
+.profile-countdown{font-size:1.08em;font-weight:650;color:#85f6ff;margin-top:5px;font-variant-numeric:tabular-nums}
 .profile-info{padding:10px;border-radius:10px;background:#0e3853}
 .time-profiles a{align-self:center;color:#fff;text-decoration:none;padding:12px 15px;border:1px solid #4394b2;border-radius:9px}
 .time-profiles.condensed{padding:7px;gap:6px;font-size:13px}
