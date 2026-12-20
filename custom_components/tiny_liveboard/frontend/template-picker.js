@@ -1,6 +1,6 @@
 import {boardTemplates,buildBoardTemplate} from "./board-templates.js?v=0.1.78";
 
-const captions={"wall-morning-controls":"Hurtigbetjening","wall-status":"Status","wall-prices":"Energi","wall-offers":"Tilbud",image:"Billedramme","clock":"Ur","calendar":"Kalender","wall-weather":"Vejr","wall-radar":"Radar","news":"Nyheder"};
+const captions={"wall-time-profiles":"Tidsprofiler","wall-morning-controls":"Hurtigbetjening","wall-status":"Status","wall-prices":"Energi","wall-offers":"Tilbud",image:"Billedramme","clock":"Ur","calendar":"Kalender","wall-weather":"Vejr","wall-radar":"Radar","news":"Nyheder"};
 import {overviewCameraInset} from "./board-layout.js?v=0.1.78";
 
 const element=(doc,tag,text)=>{

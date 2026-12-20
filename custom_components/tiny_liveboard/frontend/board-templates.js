@@ -101,6 +101,7 @@ function morningBoard(base,portrait,wx,news,includeNews,mist){
   const bottom=includeNews?92:99;
   const prices=pos=>row("wall-prices","Energi og brændstof",pos,{fullscreen:true});
   const offers=pos=>row("wall-offers","Ugens tilbud",pos,{fullscreen:true});
+  const profiles=pos=>row("wall-time-profiles","",pos);
   if(portrait){
     if(active.length===2&&!mist){
       layout[active[0]]=box(1,11,98,27);
@@ -109,42 +110,43 @@ function morningBoard(base,portrait,wx,news,includeNews,mist){
       active.forEach((id,i)=>{layout[id]=box(1+i*50,11,active.length===1?98:48,26)});
     }
     const y=active.length?39:11;
-    widgets.push(weather(box(1,y,mist?98:48,55-y),wx),calendar(box(1,56,48,17)),
-      prices(box(51,56,48,17)),offers(box(1,74,58,bottom-74)),clock(box(61,74,38,bottom-74)));
-    if(!mist)widgets.push(radar(box(51,y,48,55-y)));
+    if(mist){
+      widgets.push(weather(box(1,y,48,55-y),wx),clock(box(51,y,48,55-y)),
+        calendar(box(1,56,48,12)),prices(box(1,69,48,10)),offers(box(1,80,48,bottom-80)),
+        profiles(box(51,56,48,bottom-56)));
+    }else{
+      widgets.push(weather(box(1,y,48,55-y),wx),radar(box(51,y,48,55-y)),
+        calendar(box(1,56,48,14)),prices(box(51,56,48,14)),
+        offers(box(51,71,48,12)),clock(box(51,84,48,bottom-84)));
+    }
   }else if(mist){
-    active.forEach((id,i)=>{layout[id]=box(1+i*31,11,active.length===1?61:30,34)});
-    const x=active.length?63:1;
-    widgets.push(weather(box(x,11,99-x,34),wx),calendar(box(1,46,46,23)),
-      prices(box(48,46,51,23)),offers(box(1,70,64,bottom-70)),clock(box(66,70,33,bottom-70)));
+    active.forEach((id,i)=>{layout[id]=box(1+i*25,11,active.length===1?49:24,35)});
+    const left=active.length?51:1;
+    widgets.push(weather(box(left,11,74-left,35),wx),
+      calendar(box(1,47,36,22)),prices(box(38,47,36,22)),
+      offers(box(1,70,42,bottom-70)),clock(box(44,70,30,bottom-70)),
+      profiles(box(75,11,24,bottom-11)));
   }else{
     if(active.length)layout[active[0]]=box(1,11,36,35);
     if(active.length===2)layout[active[1]]=box(23,29,13,15);
     const x=active.length?38:1;
-    widgets.push(weather(box(x,11,68-x,35),wx),radar(box(69,11,30,35)),calendar(box(1,47,45,22)),
-      prices(box(47,47,52,22)),offers(box(1,70,64,bottom-70)),clock(box(66,70,33,bottom-70)));
+    widgets.push(weather(box(x,11,68-x,35),wx),radar(box(69,11,30,35)),
+      calendar(box(1,47,27,22)),prices(box(69,47,30,22)),
+      offers(box(34,70,31,bottom-70)),clock(box(66,70,33,bottom-70)));
   }
   if(!mist){
     const quickDevices=Array.isArray(previousQuick?.wallDevices)?previousQuick.wallDevices.filter(id=>
       validId(id,/^(?:light|switch|fan|input_boolean|button|input_button|sensor|climate|media_player|cover|alarm_control_panel)\.[a-z0-9_]{1,120}$/)).slice(0,8):wallDevices;
     const labels=box=>row("wall-morning-controls","",box,{wallDevices:quickDevices});
     const headlines=box=>({...newsRow(previousNews||news),...box,title:"",z:2,locked:false,morningNews:true});
-    const clockCard=widgets.find(w=>w.kind==="clock"),offerCard=widgets.find(w=>w.kind==="wall-offers");
+    const clockCard=widgets.find(w=>w.kind==="clock");
     clockCard.title="";
-    const calendarCard=widgets.find(w=>w.kind==="calendar"),priceCard=widgets.find(w=>w.kind==="wall-prices");
     if(portrait){
-      Object.assign(calendarCard,box(1,56,48,14));
-      Object.assign(priceCard,box(51,56,48,14));
-      Object.assign(offerCard,box(51,71,48,12));
-      Object.assign(clockCard,box(51,84,48,bottom-84));
       if(includeNews)widgets.push(headlines(box(1,71,48,12)));
       widgets.push(labels(box(1,includeNews?84:71,48,bottom-(includeNews?84:71))));
     }else{
-      Object.assign(calendarCard,box(1,47,27,22));
-      Object.assign(priceCard,box(69,47,30,22));
-      Object.assign(offerCard,box(34,70,31,bottom-70));
       if(includeNews)widgets.push(headlines(box(29,47,39,22)));
-      else Object.assign(calendarCard,box(1,47,67,22));
+      else Object.assign(widgets.find(w=>w.kind==="calendar"),box(1,47,67,22));
       widgets.push(labels(box(1,70,32,bottom-70)));
     }
   }

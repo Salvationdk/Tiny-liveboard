@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.7 · Tidsprofiler på design 11
+
+Work4 efter [d2a779e](https://github.com/Salvationdk/Tiny-liveboard/commit/d2a779e50fc3f03ffa9348c743b33d7bd49c0513). [Sammenligning](docs/design/04e7/tidsprofiler.jpg) fra venstre viser reference 11, APPC, 16:9 og mobil med simuleret HA. Vælg Dansk morgendis i Studio og brug skærmlinket til TimeSwitch. Kortet viser dagens plan, aktuelt valg og næste planlagte profil. Kun administratorer uden kiosklås får linket til ugeplanen. 30 lokale tests bestod, derefter tre gentaget efter ikoner og typografi. 24 layoutvarianter bekræftet med isoleret Python-validering. Næste skridt er A.I.O.s kvalitetsgennemgang og prioritering af resterende billedforskelle. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.
+
 ## 04e.6 · Stort ur og proportioner på design 1
 
 Work4 efter [fca9a52](https://github.com/Salvationdk/Tiny-liveboard/commit/fca9a52eea63158d30fb7e43c7bbc9bb5b54d508). [Uret](docs/design/04e6/ur.jpg) viser øverst reference 1, dernæst panel med simuleret soldata og mobil. Størrelsen følger kortet. Der er afstand til tilbudskortet. Genindlæs skabelonen i et udkast for at få ændringerne. 10 tests bestod og tre formater blev vist i Chromium. Månefelt mangler. Næste pakke er tidsprofiler på design 11. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.

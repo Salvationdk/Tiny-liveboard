@@ -155,7 +155,7 @@ def validate_layout(config):
         if not box(widget, 3) or type(widget.get("z")) is not int or not 0<=widget["z"]<=29:
             raise ValueError("Invalid widget geometry")
         kind=widget.get("kind","state")
-        if kind not in ("state","toggle","button","brightness","temperature","history","gauge","lovelace","news","calendar","clock","text","image","wall-status","wall-weather","wall-prices","wall-offers","wall-morning-controls","wall-radar"):
+        if kind not in ("state","toggle","button","brightness","temperature","history","gauge","lovelace","news","calendar","clock","text","image","wall-status","wall-weather","wall-prices","wall-offers","wall-morning-controls","wall-radar","wall-time-profiles"):
             raise ValueError("Unsupported widget type")
         options(widget)
         if kind == "news":
@@ -239,7 +239,7 @@ def validate_layout(config):
             card=widget.get("card")
             if not isinstance(card,dict) or not isinstance(card.get("type"),str) or not card["type"]:
                 raise ValueError("Invalid Lovelace card")
-        elif kind not in ("news","calendar","clock","image","text","wall-status","wall-weather","wall-prices","wall-offers","wall-morning-controls","wall-radar") and not isinstance(widget.get("entity"),str):
+        elif kind not in ("news","calendar","clock","image","text","wall-status","wall-weather","wall-prices","wall-offers","wall-morning-controls","wall-radar","wall-time-profiles") and not isinstance(widget.get("entity"),str):
             raise ValueError("Invalid widget entity")
     for key in ("visibility","layers"):
         values=config.get(key,{})

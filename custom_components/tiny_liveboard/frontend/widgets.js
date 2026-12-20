@@ -5,7 +5,7 @@ import {cloneConfig} from "./compat.js?v=0.1.78";
 
 export const widgetKinds = [
   ["lovelace", "Lovelace-kort"], ["news","Nyhedsbjælke"],
-  ["wall-status","Vægpanel · dato og ur"],["wall-morning-controls","Smart Home · hurtigbetjening"],["wall-weather","Vejrudsigt"],["wall-radar","DMI nedbørsradar"],["wall-prices","El- og benzinpriser"],["wall-offers","Ugens tilbud"],
+  ["wall-time-profiles","Tidsstyrede profiler"],["wall-status","Vægpanel · dato og ur"],["wall-morning-controls","Smart Home · hurtigbetjening"],["wall-weather","Vejrudsigt"],["wall-radar","DMI nedbørsradar"],["wall-prices","El- og benzinpriser"],["wall-offers","Ugens tilbud"],
   ["clock","Ur"], ["calendar","Kalender"], ["text","Tekst"], ["image","Billede eller billedramme"], ["state", "Sensor eller status"],
   ["toggle", "Tænd / sluk"], ["button", "Trykknap"], ["brightness", "Lysstyrke"],
   ["temperature", "Termostat"], ["history", "Historikgraf"], ["gauge", "Måleinstrument"]
@@ -470,6 +470,10 @@ function contentInputs(widget,change,sources){
 
 export function widgetInputs(hass, widget, change, sources=[]) {
   const fragment = document.createDocumentFragment();
+  if(widget.kind==="wall-time-profiles"){
+    fragment.append("Viser TimeSwitch-planen for skærmlinket. Vælg Skærme og profiler for at redigere ugeplanen.");
+    return fragment;
+  }
   if(widget.kind==="wall-morning-controls"){
     fragment.append(entityPicker(hass,widget.wallDevices||[],ids=>change("wallDevices",ids.slice(0,8)),
       {domains:["switch","light","fan","input_boolean","button","input_button","media_player",

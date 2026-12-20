@@ -8,7 +8,7 @@ import {priceContent} from "./price-view.js?v=0.1.78";
 import {weather,currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual} from "./weather-visual.js?v=0.1.78";
 export {currentWeatherIconKey,themedWeatherIcon,applyWeatherVisual};
 import {n,number,money,validState,el,button,dayKey,offsetDay,weekNumber,timeText,dateText,dataRows} from "./wall-utils.js?v=0.1.78";
-export const WALL_KINDS = ["wall-status", "wall-weather", "wall-prices", "wall-offers", "wall-morning-controls", "wall-radar"];
+export const WALL_KINDS = ["wall-status", "wall-weather", "wall-prices", "wall-offers", "wall-morning-controls", "wall-radar", "wall-time-profiles"];
 export function wallPreset(config, weatherEntity) {
   const news=(config.widgets||[]).find(widget=>widget.kind==="news")||{};
   const box=(kind,title,x,y,w,h,extra={})=>({kind,title,x,y,w,h,z:2,locked:true,...extra});

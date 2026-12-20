@@ -1,3 +1,4 @@
+import {paintTimeProfiles,timeProfileCSS} from "./time-profile-card.js?v=0.1.78";
 import {canReview,startSurveillance,surveillanceCSS} from "./surveillance-panel.js?v=0.1.78";
 import {mountRadarCard,radarCardCSS} from "./radar-card.js?v=0.1.78";
 import {mountMorningNews,mountMorningControls,quickAction} from "./morning-cards.js?v=0.1.78";
@@ -438,6 +439,7 @@ ${templatePickerCSS}
 ${timeSwitchCSS}
 ${boardSwitchCSS}
 ${wallCSS}
+${timeProfileCSS}
 ${morningClockCSS}
 ${surveillanceCSS}
 .ha-widget{min-width:0;min-height:0;box-sizing:border-box}.ha-widget>.widget-content{min-width:0;min-height:0;max-width:100%;box-sizing:border-box;overscroll-behavior:contain}.ha-widget>.widget-title{max-width:100%;flex-shrink:0;overflow-wrap:anywhere}.ha-widget .widget-content :is(img,canvas,video){max-width:100%;box-sizing:border-box}.ha-widget .widget-content :is(button,input,select){max-width:100%;box-sizing:border-box}
@@ -661,6 +663,7 @@ updateRadarCard(el){
 }
 renderContentWidget(el,widget){
   const body=el.querySelector(".widget-content");
+  if(widget.kind==="wall-time-profiles"){paintTimeProfiles(body,this);return}
   if(widget.kind==="wall-morning-controls"){this.updateMorningControls(el,widget);return}
   if(widget.kind==="wall-radar"){this.updateRadarCard(el);return}
   if(WALL_KINDS.includes(widget.kind)){
@@ -1703,6 +1706,7 @@ const compact=this.clientWidth<600;q(".date").textContent=d.toLocaleDateString("
   const widget=this.wallWidget(this.cfg.widgets[Number(el.dataset.widgetIndex)]);
   const body=el.querySelector(".widget-content");
   if(widget.kind==="wall-status")paintWallStatus(body,this,widget);
+  else if(widget.kind==="wall-time-profiles")paintTimeProfiles(body,this);
   else if(widget.kind==="wall-morning-controls")this.updateMorningControls(el,this.cfg.widgets[Number(el.dataset.widgetIndex)]);
   else if(body.wallData!==this.wallTileKey(widget)){
     body.wallData=this.wallTileKey(widget);body.replaceChildren();paintWallTile(body,this,widget);
@@ -3121,7 +3125,18 @@ if(this.layoutResetMessage){
   profileStatus.textContent=this.layoutResetMessage;
   this.layoutResetMessage="";
 }
-openTab("Layout");updateTargets.click()
+const planQuery=new URLSearchParams(location.search);
+if(this.studioRequested&&planQuery.get("timeswitch")==="1"){
+  openTab("Skærme og profiler");
+  scheduleSettings.open=true;
+  const planPicker=timeSwitch.root.querySelector("select");
+  if([...planPicker.options].some(o=>o.value===planQuery.get("plan"))){
+    planPicker.value=planQuery.get("plan");
+    planPicker.dispatchEvent(new Event("change"));
+  }
+  requestAnimationFrame(()=>scheduleSettings.scrollIntoView({block:"start"}));
+}else openTab("Layout");
+updateTargets.click()
 }
 }
 if(!customElements.get("tiny-liveboard"))customElements.define("tiny-liveboard",TinyLiveboard);
