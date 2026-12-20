@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · **18c.2 reserveret.** Samlet tjekliste i Studio → Indstillinger, lokalt rapportformat, registrering af manuel vurdering og første guidede skærmhandling. Nicolaj godkendte 20. december kl. 21.46 at udgive en testversion, når selvtesten er færdig. Ingen fysisk installation.
+
 - A.I.O · **18c.1 leveret og frigivet.** Første selvtest i Studio → Diagnostik: registreret målskærm, frisk kvittering fra samme forbindelse, separate buildmærker og én redigeringsfri rapport til telefonen. Kun opt-in og midlertidigt i HA; ingen ændring af tavlen, ingen upload. Uden frisk svar eller ved forkert build står prøven som Blokeret. [Dokumentation](docs/physical-selftest-plan.md). Næste 18c.2: samlet oversigt over alle testfunktionerne og de første vejledte handlinger med målbar kvittering og manuel vurdering efter behov. Ingen Actions, installation eller release.
 
 - A.I.O · **18c.1 reserveret.** Første selvtest: telefon starter en læseprøve mod registreret målskærm, serveren beholder et begrænset og privat resultat, og telefonen kan hente én rapport. Omfatter Remote Studio-kommandoregistrering, diagnostik-UI og lokale prøver. Ingen profilskift, Actions eller release.
