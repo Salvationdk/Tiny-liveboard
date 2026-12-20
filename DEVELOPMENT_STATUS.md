@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.15 · Design 3 – nyheder og kalender
+
+Work4 efter [0dff399](https://github.com/Salvationdk/Tiny-liveboard/commit/0dff39998364e8d1e8ddba75d59883d747560dd6). [Design 3 · Nyheder og kalender](docs/design/04e15/README.md). Browserprøve i tre størrelser bestod med kildefilter, søgning og simuleret kalender. Eksterne nyhedskilder er ikke afprøvet. Næste pakke er design 4. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.
+
 ## 04e.14 · Design 2 – tilbud og priser
 
 Work4 efter [68bb391](https://github.com/Salvationdk/Tiny-liveboard/commit/68bb39120edd3961f2d94227520b9796c610c0a3). [Design 2 · Tilbud og energi](docs/design/04e14/README.md). Browserprøve i tre formater med prisgraf, faner, søgning, mobilgenveje og frasortering af udløbne eller billedløse varer bestod. Medieknap, endnu ingen fast afspillerbjælke. Næste pakke er design 3. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.

@@ -34,6 +34,8 @@ export function newsContent(root, board, items, widget, header) {
   const api=(action,url="")=>board._hass.callWS({type:"tiny_liveboard/news_archive",profile,action,url});
   const zone=board._hass.config?.time_zone||"UTC";
   const sources=el("select");sources.setAttribute("aria-label","Nyhedskilde");
+  const center=el("section","","news-center"),filtersPanel=el("nav","","news-source-list");
+  filtersPanel.setAttribute("aria-label","Filtrér efter kilde");
   let archiveVersion=0;
   let saved=[],filter="",current=null,reading=0,query="",source="";
   let readingSize=18;
@@ -106,6 +108,14 @@ export function newsContent(root, board, items, widget, header) {
     if(!names.includes(source))source="";
     sources.replaceChildren(new Option("Alle kilder",""),...names.map(name=>new Option(name,name)));
     sources.value=source;sources.hidden=!names.length;
+    const pool=filter==="*"?saved:items;
+    filtersPanel.replaceChildren(el("strong","Kilder"));
+    for(const name of ["",...names]){
+      const choice=button(name||"Alle kilder",()=>{source=name;paint()});
+      choice.setAttribute("aria-pressed",String(source===name));
+      choice.append(el("small",String(name?pool.filter(item=>sourceName(item)===name).length:pool.length)));
+      filtersPanel.append(choice);
+    }
     tabs.replaceChildren();
     for(const [key,label] of filters){
       const choice=button(label+(key==="*"&&saved.length?" ("+saved.length+")":""),()=>{filter=key;paint()});
@@ -149,10 +159,32 @@ export function newsContent(root, board, items, widget, header) {
   search.oninput=()=>{query=search.value.trim().toLocaleLowerCase("da-DK");paint()};
   sources.onchange=()=>{source=sources.value;paint()};
   controls.append(search,sources,refresh);
-  header.insertBefore(controls,header.lastElementChild);
-  root.append(newsClockEditor(board));
+  root.append(controls);
+  if(!board.previewMode&&board.mediaButton)header.insertBefore(board.mediaButton(),header.lastElementChild);
+  root.classList.add("news-layout");
   mountCommunication(root,board);
-  list.append(lead,more,reader);root.append(status,tabs,list);
+  list.append(lead,more,reader);
+  center.append(filtersPanel,list);
+  root.append(status,tabs,center);
+  // Mirror the authorized calendar tile without issuing another calendar request.
+  const calendar=board.shadowRoot?.querySelector('.ha-widget[data-kind="calendar"]:not([hidden]) .widget-agenda');
+  if(calendar&&dialog){
+    const summary=el("aside","","news-agenda wall-panel");
+    const renderAgenda=()=>{
+      if(!root.isConnected||!calendar.isConnected||profile!==board.newsProfileName()||calendar.closest("[hidden]")){
+        summary.remove();center.classList.remove("with-calendar");return;
+      }
+      summary.replaceChildren(el("h3","Kalender"));
+      for(const row of calendar.children)summary.append(el("p",row.textContent,row.className==="agenda-row"?"news-event":"wall-muted"));
+      if(!calendar.children.length)summary.append(el("p",calendar.textContent,"wall-muted"));
+    };
+    center.classList.add("with-calendar");center.append(summary);
+    const observer=new MutationObserver(renderAgenda);
+    observer.observe(calendar,{childList:true,subtree:true,characterData:true});
+    dialog.addEventListener("close",()=>observer.disconnect(),{once:true});
+    renderAgenda();
+  }
+  root.append(newsClockEditor(board));
   status.hidden=true;
   paint();
   if(!items.length)refresh.click();
