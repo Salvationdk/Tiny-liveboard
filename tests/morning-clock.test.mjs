@@ -16,3 +16,11 @@ test("design 1 gives its digital clock the full card and leaves a gutter next to
  assert.ok(offers.x+offers.w<clock.x);
  assert.equal(buildBoardTemplate("today").widgets.find(w=>w.kind==="clock").title,"Dato og ur");
 });
+import {moonPhase} from "../custom_components/tiny_liveboard/frontend/clocks.js";
+test("moon only displays supported sensor values",()=>{
+ for(const state of ["unknown","unavailable","constructor","72%",undefined])
+  assert.equal(moonPhase({"sensor.moon_phase":{state}}),null);
+ for(const state of ["new_moon","waxing_crescent","first_quarter","waxing_gibbous","full_moon","waning_gibbous","last_quarter","waning_crescent"])
+  assert.equal(moonPhase({"sensor.moon_phase":{state}}).kind,state);
+ assert.equal(moonPhase({"sensor.moon":{state:"full_moon"}}).time,"Fuldmåne");
+});

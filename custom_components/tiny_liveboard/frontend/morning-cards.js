@@ -64,7 +64,9 @@ aside span{-webkit-line-clamp:2}
 .short .lead b{font-size:1.09em}
 .short aside button:nth-child(3){display:none}
 .grid span{-webkit-line-clamp:2;line-height:1.13}
-.grid button.on ha-icon{filter:drop-shadow(0 0 5px #93f6ff)}
+.symbol,.grid .symbol{display:block;width:1.45em;flex:none;line-height:0}
+.grid .symbol{width:1.85em}
+.grid button.on .symbol,.grid button.on ha-icon{filter:drop-shadow(0 0 5px #93f6ff)}
 .tiny{padding:4px;font-size:13px}
 .tiny header,.tiny aside,.tiny .summary,.tiny small{display:none}
 .tiny .lead{gap:5px;align-items:center}
@@ -92,7 +94,26 @@ function el(tag,text,cls){
   if(cls)node.className=cls;
   return node;
 }
+const outlines=new Map(Object.entries({
+  "lightbulb-outline":"M9 18c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9zM10 21h4",
+  television:"M2 4h20v13H2zM12 17v3M8 20h8",
+  power:"M12 2v10M7 5a9 9 0 1 0 10 0",
+  thermometer:"M9 14V5a3 3 0 1 1 6 0v9a5 5 0 1 1-6 0M12 10v8",
+  fan:"M12 12C2 4 15-3 15 6zM12 12C20 2 27 15 18 15zM12 12C22 20 9 27 9 18zM12 12C4 22-3 9 6 9z",
+  "shield-check-outline":"M12 2l9 4q0 12-9 16Q3 18 3 6zM8 12l3 3 5-6",
+  flash:"M14 2L4 14h7l-1 8 10-12h-7z",
+  garage:"M2 21V8l10-6 10 6v13M6 21V10h12v11M6 14h12M6 18h12",
+  rss:"M3 4a17 17 0 0 1 17 17M3 11a10 10 0 0 1 10 10M4 19h1v1H4z",
+  "briefcase-outline":"M2 7h20v14H2zM8 7V3h8v4M2 12h20M12 12v3"
+}));
 function icon(name){
+  const path=typeof name==="string"&&name.startsWith("mdi:")&&outlines.get(name.slice(4));
+  if(path){
+    const glyph=el("span",null,"symbol");
+    glyph.setAttribute("aria-hidden","true");
+    glyph.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+    return glyph;
+  }
   const glyph=el("ha-icon");
   glyph.setAttribute("icon",name);glyph.setAttribute("aria-hidden","true");
   return glyph;
@@ -215,6 +236,7 @@ export function mountMorningControls(host){
     const rows=(Array.isArray(widgets)?widgets:[]).filter(w=>typeof w?.entity==="string"&&w.entity&&!w.hidden&&!w.removed).slice(0,8);
     const key=JSON.stringify(rows.map(w=>[w.entity,w.title,hass?.states?.[w.entity]?.state,
       hass?.states?.[w.entity]?.attributes?.friendly_name,hass?.states?.[w.entity]?.attributes?.unit_of_measurement,
+      hass?.states?.[w.entity]?.attributes?.icon,hass?.states?.[w.entity]?.attributes?.device_class,
       quickAction(w,hass,preview),busy.has(w.entity),failed.has(w.entity)]));
     if(key===signature)return;
     signature=key;body.replaceChildren();

@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.8 · Design 1 – ur, måne og hurtigvalg
+
+Work4 efter [01a2fd3](https://github.com/Salvationdk/Tiny-liveboard/commit/01a2fd357904d4d58bd56f55903760b927984beb). Ugedag, solikoner, månefase og hurtigvalg på plads. [Tre hele tavler](docs/design/04e8/README.md). 32 lokale tests bestod, herunder to simulerede streams, genindlæsning og overlap. 12 layouts valideret separat. Vejr, priser og tilbud uden tilsluttede kilder i testen. Næste pakke er design 11. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.
+
 ## 04e.7 · Tidsprofiler på design 11
 
 Work4 efter [d2a779e](https://github.com/Salvationdk/Tiny-liveboard/commit/d2a779e50fc3f03ffa9348c743b33d7bd49c0513). [Sammenligning](docs/design/04e7/tidsprofiler.jpg) fra venstre viser reference 11, APPC, 16:9 og mobil med simuleret HA. Vælg Dansk morgendis i Studio og brug skærmlinket til TimeSwitch. Kortet viser dagens plan, aktuelt valg og næste planlagte profil. Kun administratorer uden kiosklås får linket til ugeplanen. 30 lokale tests bestod, derefter tre gentaget efter ikoner og typografi. 24 layoutvarianter bekræftet med isoleret Python-validering. Næste skridt er A.I.O.s kvalitetsgennemgang og prioritering af resterende billedforskelle. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.
