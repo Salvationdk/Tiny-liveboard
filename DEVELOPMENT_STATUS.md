@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 10-visuel · Work4 · isoleret overvågningsvisning
+
+Efter reservation [df8c084](https://github.com/Salvationdk/Tiny-liveboard/commit/df8c084fd6eb95645dd4e0d454f5ac9fa4e1cdc0) er frontend/surveillance-view.js og tests/surveillance-view.test.mjs leveret. [Original og kørende visning](docs/design/10-visuel/README.md) sammenlignet ved 1664 × 1056, 1366 × 768 og 390 × 844. Tre Node-tests bestod. Chromium med to simulerede strømme viste fri tidslinje under begge kameraer. Hændelser, arkivvalg, filtre, PiP-handling, tomme perioder, blokering i forhåndsvisning og oprydning blev afprøvet med testdata. Fælles tilkobling, ægte HA-handlinger, optagelser og fysisk accept udestår. Ingen cacheændring eller udgivelse.
+
 ## 04e.4 · Billednyheder og hurtigbetjening i det indlæselige morgenlayout
 
 Dansk morgenoverblik har Work4s billednyheder i midten og hurtigbetjening nederst til venstre. Billedkort og nyhedsbjælke er separate; hvert kort bevarer sine egne valgte kilder. Artiklen åbner i den eksisterende læser med samme filtrerede artikler. Kun eksplicit valgte enheder med tilgængelige HA-tilstande vises. Toggle/tryk begrænses til understøttede HA-tjenester på den aktive tavle; forhåndsvisning er skrivebeskyttet. Hent skabelonen igen i et udkast for at indlæse de nye kort.
