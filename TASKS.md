@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · **04e.30 reserveret.** Reference 9–10: Studios lærred, tydelige redigeringsgenveje og mobil betjening. Bevarer eksisterende draft, adgang og Live Remote. Ingen Actions eller release.
+
 - A.I.O · **04e.29 leveret og frigivet.** Skærmoversigten bruger nu hele arbejdsområdet ved siden af Studio-navigationen. På brede skærme står profiler og den åbne ugeplan side om side. På mobil ligger de under hinanden. Søgning filtrerer kun eksisterende skærmnavne, og online skærme med gemt layout viser en statisk, lokal skitse. Offline status skjuler stadig den sidst aktive profil. Ingen nye billedkald, rettigheder, skærmskift eller ændringer af planregler. [Billeder og kontrol](docs/design/04e29/README.md). 226 lokale JavaScript-tests bestod; statik 0. Næste: Studio på computer og mobil (referencer 9–10). Selvtest, Actions og release venter.
 
 - A.I.O · 19.05 UTC · **04e.29 reserveret.** Reference 8: bred skærmoversigt, læsbare skærmkort og TimeSwitch ved siden af profiler. Ændrer Studio-layout, kontrolvisning og lokal browserprøve; uændrede fjernhandlinger, adgang og planregler. Ingen Actions eller release.
