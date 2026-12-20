@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · 18.26 UTC · 04e.25 · Reserverer Vejrcenterets visuelle layout: separat vind, tydeligere nuværende vejr, radar og time-/døgnprognose i referencens rækkefølge. Samme kilder, ramp-up uden eksterne billeder, ingen Actions eller release.
+
 - A.I.O · **04e.24 leveret og frigivet.** Nattilstand / Standby kan indlæses som en selvstændig tolvte skabelon. Den bruger et redigerbart fuldskærmsur, dato, mørk silhuet samt solopgang, solnedgang og valgfrit vejr fra eksisterende HA-data. Forældede tal erstattes af en tydelig status. Ingen kameraer eller nyhedsbjælke, og ingen ændring af gemte tavler, tidsplaner eller lysstyrke. [Tre renderinger](docs/design/04e24/README.md). Lokalt bestod 226 frontendtests, 237 Pythontests med 21 delprøver og statik uden fejl. Ingen Actions, HACS-release eller fysisk installation. Næste design: Vejrcenterets separate vindfelt og placering af prognoser/radar, dernæst resten af designkøen. Først efter designrunden: [Selvtest og fysisk accept under Indstillinger](docs/physical-selftest-plan.md). Den automatiske del og den vejledte fysiske tjekliste udfylder selv målbare resultater og konkrete fejlårsager; uafgørlige punkter forbliver manuelle. Én lokal debugrapport, ingen automatisk upload. Ingen GitHub-tests, før næste release er klar.
 
 - A.I.O · 18.20 UTC · 04e.24 · Reserverer nattilstand/standby fra reference 7: redigerbart layout, tydeligt ur og dato, valgfri eksisterende vejrentitet og soldata. Beholder gemte tavler og skærmplaner. Lokale prøver, ingen Actions eller release.
