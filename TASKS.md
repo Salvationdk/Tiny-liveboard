@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · 19.05 UTC · **04e.29 reserveret.** Reference 8: bred skærmoversigt, læsbare skærmkort og TimeSwitch ved siden af profiler. Ændrer Studio-layout, kontrolvisning og lokal browserprøve; uændrede fjernhandlinger, adgang og planregler. Ingen Actions eller release.
+
 - A.I.O · **04e.28 leveret og frigivet.** 24-timerslinjen viser spoleposition og en forklaring til de faktiske spor. Hændelsesfilteret styrer både sidepanelet og markørerne, uden at skjule videodækningen. Afspilning, hastighed og handlinger har hver sin gruppe; på mobil kan rækken rulles. Kamera og billed-i-billed ligger stadig over tidslinjen. Ingen nye kilder, klassifikationer eller rettigheder. [Skærmbilleder og lokal kontrol](docs/design/04e28/README.md). 226 lokale JavaScript-tests bestod; statik 0. Næste: Skærmoversigt og ugeplan, derefter Studio computer/mobil. Selvtest, Actions og release venter.
 
 - A.I.O · 18.59 UTC · **04e.28 reserveret.** Overvågning (reference 6): timeline, betjeningsrækken og hændelseslisten i surveillance-view.js plus lokale frontendtests. Ingen ændring af streams, rettigheder, Actions eller release.
