@@ -51,6 +51,8 @@ export function shopContent(root,board,widget,expanded,openOffers) {
   const search=el("input","","wall-store-search");
   search.type="search";search.placeholder="Søg efter en vare";search.setAttribute("aria-label","Søg efter en vare");
   const main=el("div","","wall-shop-main");
+  const count=el("strong","","wall-result-count");
+  count.setAttribute("aria-live","polite");
   const markets=Object.keys(STORES);
   const zone="Europe/Copenhagen";
   let loadedDay=dayKey(new Date(),zone);
@@ -110,6 +112,8 @@ export function shopContent(root,board,widget,expanded,openOffers) {
     if(sortMode==="price")matching.sort((a,b)=>Number(a.item.price)-Number(b.item.price));
     if(sortMode==="expiry")matching.sort((a,b)=>a.item.valid_until.localeCompare(b.item.valid_until));
     cards.replaceChildren();
+    count.textContent=matching.length+" tilbud · "+(selection==="all"?"Alle butikker":STORES[selection]);
+    count.hidden=!expanded||!available.size;
     for(const {key,item,image} of matching.slice(0,expanded?limit:3)){
       const row=el("article","","wall-offer-row"),product=el("div","","wall-offer-product");
       const brand=el("div","","wall-offer-brand");brand.append(shopLogo(key),el("span",STORES[key]));product.append(brand);
@@ -177,7 +181,7 @@ export function shopContent(root,board,widget,expanded,openOffers) {
     }
     search.oninput=()=>{query=search.value.trim().toLocaleLowerCase("da-DK");limit=48;paint()};
     const sort=el("select");sort.setAttribute("aria-label","Sortér tilbud");for(const [value,label] of [["default","Butiksrækkefølge"],["price","Laveste pris"],["expiry","Udløber først"]])sort.add(new Option(label,value));sort.onchange=()=>{sortMode=sort.value;limit=48;paint()};
-    main.append(filters,cards,message,sourceStatus);
+    main.append(count,filters,cards,message,sourceStatus);
     root.append(search,sort,tabs,main);
   }else{
     root.append(cards,message,sourceStatus);

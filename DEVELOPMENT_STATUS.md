@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.14 · Design 2 – tilbud og priser
+
+Work4 efter [68bb391](https://github.com/Salvationdk/Tiny-liveboard/commit/68bb39120edd3961f2d94227520b9796c610c0a3). [Design 2 · Tilbud og energi](docs/design/04e14/README.md). Browserprøve i tre formater med prisgraf, faner, søgning, mobilgenveje og frasortering af udløbne eller billedløse varer bestod. Medieknap, endnu ingen fast afspillerbjælke. Næste pakke er design 3. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.
+
 ## 04e.13 · Design 9 og 10 – Studio på desktop og mobil
 
 Work4 efter [0b2df64](https://github.com/Salvationdk/Tiny-liveboard/commit/0b2df6443f2012224ad3170695fff594f342aa51). [Studio 9 og 10](docs/design/04e13/README.md) med målskærme, lærred og egenskaber på desktop samt mobilnavigation og tilpasning af høj tavle. 38 lokale frontendtests bestod. Fysisk Live Remote udestår. Næste pakke er design 2, økonomi. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.

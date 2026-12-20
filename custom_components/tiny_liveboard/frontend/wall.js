@@ -566,7 +566,31 @@ export function openWallView(board, kind, widget={}, items=[]) {
     if(!widget.design?.radarHide)header.insertBefore(toggle,header.lastChild);
   }
   if(kind==="wall-prices")priceContent(root,board,widget,true);
-  if(kind==="wall-offers")shopContent(root,board,widget,true);
+  if(kind==="wall-offers"){
+    const prices=board.cfg?.widgets?.find(w=>w?.kind==="wall-prices"&&!w.hidden&&!w.removed&&w.fullscreen!==false);
+    const store=el("section","","economy-store");
+    root.classList.add("economy-view");
+    root.append(store);
+    shopContent(store,board,widget,true);
+    if(prices){
+      const aside=el("aside","","economy-prices");
+      aside.append(el("h3","Energi og brændstof"));
+      store.classList.add("with-prices");root.append(aside);
+      heading.textContent="Tilbud og energi";
+      const jump=(text,destination)=>{
+        const link=button(text,()=>{
+          destination.tabIndex=-1;
+          destination.focus({preventScroll:true});
+          destination.scrollIntoView({block:"start"});
+        });
+        link.classList.add("economy-jump");return link;
+      };
+      store.insertBefore(jump("Se energi og priser ↓",aside),store.querySelector(".wall-shop-main"));
+      aside.prepend(jump("↑ Tilbage til tilbud",store));
+      priceContent(aside,board,prices,true);
+    }
+    if(!board.previewMode&&board.mediaButton)header.insertBefore(board.mediaButton(),header.lastChild);
+  }
   if(kind==="news")loadDetail(()=>import("./news-view.js?v=0.1.78"),m=>m.newsContent(root,board,items,widget,header));
 }
 
@@ -818,6 +842,33 @@ export const wallCSS = morningNavigationCSS + `
 .wall-store-logo[hidden]{display:none}
 .wall-offer-link{display:inline-flex;align-items:center;text-decoration:none}
 .wall-store-search{width:min(100%,360px);min-height:42px;padding:6px 12px;box-sizing:border-box;border:1px solid var(--wall-border);border-radius:8px;color:inherit;background:var(--wall-surface);font:inherit}
+.economy-store{display:grid;align-content:start;min-width:0;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.economy-store .wall-store-tabs,.economy-store .wall-shop-main{grid-column:1/-1}
+.economy-store .wall-store-tabs{grid-row:1;grid-template-columns:repeat(auto-fit,minmax(min(103px,100%),1fr))}
+.economy-store select{width:100%;min-width:0;min-height:44px;background:#10273a;color:#f1faff;border:1px solid #347093;border-radius:8px;padding:4px 10px}
+.economy-view .economy-jump{grid-column:1/-1;min-height:44px;margin-bottom:6px}
+@media(min-width:1000px){.economy-view .economy-jump{display:none}}
+.economy-store .wall-store-tabs button[aria-pressed=true]{color:white;border-color:#82f9a6;background:linear-gradient(130deg,#027759,#04362b);box-shadow:inset 0 0 12px #04ff9155}
+.economy-prices{min-width:0;padding:12px;border:1px solid #29787e;border-radius:12px;background:linear-gradient(140deg,#07323b,#061525);color:#e5fff7}
+.economy-prices .wall-price-grid{grid-template-columns:minmax(0,1fr)}
+.economy-prices h3{margin:0 0 8px}
+.economy-prices .wall-price-value{color:#91ffb4}
+.wall-detail .economy-store .wall-product-image{height:94px;grid-column:1/-1;grid-row:1;align-self:start}
+.wall-detail .economy-store .wall-offer-product{grid-row:2;grid-column:1/-1}
+.wall-detail .economy-store .wall-offer-row b{grid-column:1/-1;grid-row:3;justify-self:start;background:#b62028;color:white;border:1px solid #ff9599;border-radius:14px;padding:4px 10px}
+.wall-detail .economy-store .wall-offer-row{grid-template-rows:auto 1fr auto;background:linear-gradient(145deg,#103247,#071522);color:#f3fbff}
+@media(min-width:1000px){
+  .economy-view{grid-template-columns:minmax(235px,26%) minmax(0,1fr);align-items:start}
+  .economy-store{grid-column:1/-1;grid-row:1}
+  .economy-store.with-prices{grid-column:2}
+  .economy-prices{grid-column:1;grid-row:1}
+}
+@media(max-width:600px){
+  .economy-store{grid-template-columns:minmax(0,1fr)}
+  .economy-store .wall-store-tabs{display:flex;overflow-x:auto}
+  .economy-store .wall-store-tabs button{flex:none}
+  .economy-store .wall-store-tabs[hidden]{display:none}
+}
 .wall-shop-main{min-width:0;display:grid;gap:9px}
 .wall-shop-filters:empty{display:none}
 .wall-detail .wall-offer-grid{grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px}
