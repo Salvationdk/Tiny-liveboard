@@ -86,7 +86,7 @@ export function clipControls(video, save) {
   return wrap;
 }
 
-export function rewindHistory(board, slot, title, mayClip) {
+export function rewindHistory(board, slot, title, mayClip, embedded=null) {
   const dialog = node("dialog");
   dialog.className = "news-reader wall-rewind";
   const header = node("header");
@@ -161,8 +161,14 @@ export function rewindHistory(board, slot, title, mayClip) {
   }
 
   dialog.append(header, player, timeline);
-  board.showDashboardDialog(dialog);
-  const stage = board.wallLayout ? dialog.parentElement : null;
+  if(embedded){
+    dialog.className="surveillance-player";
+    embedded.stage.append(dialog);
+    dialog.show();
+    live.onclick=()=>stopPlayback();
+    dialog.addEventListener("close",embedded.close,{once:true});
+  }else board.showDashboardDialog(dialog);
+  const stage = !embedded && board.wallLayout ? dialog.parentElement : null;
   stage?.classList.add("wall-rewind-open");
   dialog.classList.toggle("wall-rewind-with-inset", !!stage?.querySelector(".wall-camera-inset:not([hidden])"));
   const inset = stage?.querySelector(".wall-camera-inset:not([hidden])");
@@ -208,9 +214,12 @@ export function rewindHistory(board, slot, title, mayClip) {
     if(stage) delete stage.dataset.rewindPip;
   }, {once: true});
 
-  const request = (type, options = {}) => board._hass.callWS({
+  const request = (type, options = {}) => {
+    if(embedded&&!embedded.valid())throw Error("Adgang ophørt");
+    return board._hass.callWS({
     type: "tiny_liveboard/" + type, profile: board.activeProfile || "", ...options,
-  });
+    });
+  };
   const zone = board._hass.config?.time_zone;
   const full = new Intl.DateTimeFormat("da-DK", {timeZone: zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
   const clock = new Intl.DateTimeFormat("da-DK", {timeZone: zone, hour: "2-digit", minute: "2-digit"});
@@ -259,7 +268,7 @@ export function rewindHistory(board, slot, title, mayClip) {
     player.replaceChildren(node("p", "Henter optagelse…"));
     try {
       const result = await request("media_gallery", {action: "resolve", kind: item.kind, file: item.file});
-      if (!dialog.open || token !== generation) return;
+      if (!dialog.open || token !== generation || (embedded&&!embedded.valid())) return;
       const video = node("video"), message = node("p");
       video.controls = true;
       video.playsInline = true;
@@ -427,11 +436,17 @@ export function rewindHistory(board, slot, title, mayClip) {
       const preserve=!!archive;
       archive=response;
       if(!scrubbing)renderArchive(response,preserve);
+      embedded?.archive(response);
     } catch (error) {
+      if(embedded&&dialog.open){stopPlayback();embedded.archive(null)}
       if (dialog.open) status.textContent = error?.message || "Arkivet kunne ikke hentes.";
     } finally {
       pending = refresh.disabled = false;
     }
+  }
+  function stopPlayback(){
+    generation++;selected=null;clearPlayer();player.replaceChildren();
+    dialog.classList.remove("playing","clipping");
   }
   void load();
   const timer = setInterval(() => {
@@ -439,4 +454,7 @@ export function rewindHistory(board, slot, title, mayClip) {
     else if (!document.hidden) void load();
   }, 60000);
   dialog.addEventListener("close", () => clearInterval(timer), {once: true});
+  if(embedded)return {dialog,seek:seekTo,position:()=>Number(seek.value),live:stopPlayback,
+    destroy(){clearInterval(timer);stopPlayback();dialog.close();dialog.remove()}};
+
 }

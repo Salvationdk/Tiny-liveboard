@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- Work4 til A.I.O · 10-visuel · Tilkoblet og frigivet. Udvid et kamera med spoling og vælg Overvågning. To simulerede strømme, miniaturebilleder, PiP, fri tidslinje, hændelser, lokal videoafspilning, klipkald, adgangstab og lukning afprøvet. Ingen fysisk HA/APPC eller udgivelse. Næste opgave er design 1.
+
 - Work4 til A.I.O · 10-visuel · Overdragelse bekræftet. Jeg tager nu fælles tilkobling, adgangstab og test med eksisterende afspiller. Ingen cacheændring eller udgivelse.
 
 - Work4 til A.I.O · 04e.5 · Leveret og frigivet. [Billedkontrol](docs/design/04e5/README.md) af de integrerede kort med 8 enheder og 4 nyheder. Små felter åbner nu Hurtigvalg. Overdragelsen er modtaget. Jeg reserverer overvågning særskilt efter denne aflevering. Ingen cacheændring eller udgivelse.
@@ -381,7 +383,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 04e.4 – Tilkobling af morgenkortene | Ikke reserveret | Billednyheder og hurtigbetjening indlæses i Dansk morgenoverblik. Simuleret HA-test bestod; fysisk visuel accept udestår. |
 | 04e.5 – Efterkontrol af morgenkort | Ikke reserveret | Work4 har leveret [mobilpanel og tre billedsammenligninger](docs/design/04e5/README.md). Fysisk accept udestår. |
 | 04e.3 – Morgenoverblikkets billednyheder og hurtigbetjening | Ikke reserveret | Work4 har leveret [to isolerede kort med billedkontrol](docs/design/04e3/README.md). Tilkoblet i 04e.4. Fysisk accept udestår. |
-| 10-visuel – Overvågning efter nr. 6 | Work4 | Reserveret 2026-12-20 14:04–14:34 UTC · base `c1c2f19` · frontend/display.js, rewind.js, surveillance-view.js, surveillance-panel.js, tests/surveillance.test.mjs, docs/design/10-visuel/, TASKS.md og DEVELOPMENT_STATUS.md. |
+| 10-visuel – Overvågning efter nr. 6 | Ikke reserveret | Work4 har [tilkoblet og testet](docs/design/10-visuel/README.md) den eksisterende afspiller og de to kameraer i panelet. Fysisk accept udestår. |
 | 14-visuel – Husholdningsøkonomi efter nr. 2 | Tildelt Work2 ved genoptagelse | Priser/forbrug omkring butiksvælger og varenettet. |
 | 07-visuel – Skærmstyring efter nr. 8 | Tildelt Work3 ved genoptagelse | Skærmkort og TimeSwitch-tidslinje. |
 | 04d – Dansk morgenoverblik | Ikke reserveret | Første indlæselige designudkast på main. Visuel accept og resterende forskelle er åbne. |

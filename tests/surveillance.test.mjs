@@ -87,6 +87,7 @@ test("wall panel reuses two moving streams for PiP, reconnect, rewind, events an
           const {theme,...patch}=buildBoardTemplate("morning-dk",config);
           return {...config,...theme,...patch};
         }
+        if(msg.action==="thumbnail")return {image:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+X9xZ5AAAAABJRU5ErkJggg=="};
         if(msg.action==="clip")return {file:"saved.mp4"};
         if(msg.type==="tiny_liveboard/rewind")return {now,items:rows,markers:[86400,3601,39,17,16,10].map(age=>({time:now-age}))};
         if(msg.action==="resolve")return {url:recording};
@@ -121,6 +122,60 @@ test("wall panel reuses two moving streams for PiP, reconnect, rewind, events an
   await page.waitForFunction(()=>peers.length===3&&peers[2].name==="front");
   await moving();
   assert.deepEqual(await page.evaluate(()=>peers.map(p=>p.track.readyState)),["ended","live","live"]);
+  const center=page.locator(".surveillance-host");
+  const openCenter=()=>c1.locator('[data-action="surveillance"]').click();
+  await openCenter();
+  await center.locator(".entry").first().waitFor();
+  await center.locator(".strip img").first().waitFor();
+  for(const [width,height] of [[1664,1056],[390,844],[1366,768]]){
+    await page.setViewportSize({width,height});
+    await page.waitForFunction(()=>{
+      const root=panel.board.shadowRoot;
+      const shell=root.querySelector(".surveillance-host").firstChild.shadowRoot;
+      const main=root.querySelector("#c1").getBoundingClientRect();
+      const pip=root.querySelector("#c0").getBoundingClientRect();
+      const line=shell.querySelector(".line").getBoundingClientRect();
+      const frame=shell.querySelector(".camera").getBoundingClientRect();
+      const small=shell.querySelector(".pip").getBoundingClientRect();
+      return Math.abs(main.right-frame.right)<3&&Math.abs(pip.bottom-small.bottom)<3&&main.width>100&&pip.width>0&&pip.top>main.top&&pip.bottom<main.bottom&&
+        main.bottom<=line.top&&pip.right<main.right;
+    });
+    if(process.env.TLB_CAPTURE_DIR)await page.screenshot({path:join(process.env.TLB_CAPTURE_DIR,"panel"+width+".png")});
+  }
+  await center.locator(".pip button").click();
+  await page.waitForFunction(()=>panel.board.mode==="c0");
+  await center.locator(".pip button").click();
+  await page.waitForFunction(()=>panel.board.mode==="c1");
+  await center.locator(".entry").first().click();
+  const embedded=page.locator("dialog.surveillance-player");
+  await page.waitForFunction(()=>panel.board.shadowRoot.querySelector(".surveillance-player video")?.currentTime>=5);
+  await center.getByRole("button",{name:"Gem klip"}).click();
+  await embedded.evaluate((dialog,now)=>{
+    const slider=dialog.querySelector(".wall-rewind-timeline input[type=range]");
+    const buttons=dialog.querySelectorAll(".wall-rewind-timeline .wall-rewind-range:last-child button");
+    slider.value=now-32;buttons[0].click();
+    slider.value=now-25;buttons[1].click();
+  },now);
+  await embedded.getByRole("button",{name:"Gem markeret klip"}).click();
+  assert.deepEqual(await page.evaluate(()=>calls.filter(m=>m.action==="clip").map(m=>[m.slot,m.start,m.end])),[[1,now-32,now-25]]);
+  await page.keyboard.press("Escape");
+  await center.getByRole("button",{name:"Live",exact:true}).click();
+  assert.equal(await embedded.locator("video").count(),0);
+  await center.getByRole("button",{name:"Luk overvågning"}).click();
+  await center.waitFor({state:"detached"});
+  await openCenter();
+  await center.locator(".entry").first().click();
+  await page.waitForFunction(()=>panel.board.shadowRoot.querySelector(".surveillance-player video")?.currentTime>=5);
+  await page.evaluate(()=>{
+    const board=panel.board;
+    window.priorVideo=board.shadowRoot.querySelector(".surveillance-player video");
+    window.previousHass=board._hass;
+    board.hass={...previousHass,user:{id:"other",is_admin:false}};
+  });
+  assert.equal(await center.count(),0);
+  assert.equal(await page.evaluate(()=>priorVideo.hasAttribute("src")),false);
+  assert.equal(await page.evaluate(()=>peers.length),3);
+  await page.evaluate(()=>{panel.board.hass=previousHass;panel.board.layout()});
   await c1.locator('[data-action="rewind"]').click();
   const dialog=page.locator("dialog.wall-rewind"),seek=dialog.locator('input[type="range"]');
   const button=text=>dialog.getByRole("button",{name:text,exact:true});
@@ -182,7 +237,7 @@ test("wall panel reuses two moving streams for PiP, reconnect, rewind, events an
   await mark(32,"Markér start på tidslinjen");
   await mark(25,"Markér slut på tidslinjen");
   await save.click();
-  const clip=await page.evaluate(()=>calls.find(m=>m.action==="clip"));
+  const clip=await page.evaluate(()=>calls.filter(m=>m.action==="clip").at(-1));
   assert.deepEqual([clip.slot,clip.start,clip.end],[1,now-32,now-25]);
   await mark(32,"Markér start på tidslinjen");
   await mark(25,"Markér slut på tidslinjen");

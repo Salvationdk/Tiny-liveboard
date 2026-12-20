@@ -24,6 +24,7 @@ header,footer,.line,aside,.camera{background:linear-gradient(120deg,#061629,#020
 header,footer,.line{grid-column:1/-1}
 header,footer,.row,nav,.tools,.strip,.tabs{display:flex;align-items:center;gap:7px}
 header{padding:5px 16px;gap:2vw;white-space:nowrap}
+header button{margin-left:auto;flex:none}
 header strong{font-size:1.55em}
 header time{font-weight:bold;font-size:2em;border-left:1px solid #436888;padding-left:2vw}
 header small{display:block;letter-spacing:.18em;color:#56deff}
@@ -66,7 +67,8 @@ footer{padding:5px 12px}
 .strip time{position:absolute;bottom:1px;right:2px;background:#020813d9;padding:2px 6px;border-radius:5px}
 .narrow{grid-template-columns:minmax(0,1fr);grid-template-rows:50px minmax(146px,30%) 141px minmax(130px,1fr) 78px;padding:4px;gap:4px;font-size:12px;overflow:auto;pointer-events:auto}
 .narrow header{padding:4px 8px}
-.narrow header strong{font-size:1.2em}
+.narrow header button{margin-left:auto;flex:none}
+header strong{font-size:1.2em}
 .narrow header time{font-size:1.4em}
 .narrow .line{grid-row:3;padding:4px 8px}
 .narrow .row{gap:2px}
@@ -106,6 +108,11 @@ export function mountSurveillance(host,actions={}){
   </section>`;
   host.append(shell);
   const q=s=>root.querySelector(s),section=q("section"),range=q("input"),status=q("output");
+  if(actions.close){
+    const exit=button("× Luk",actions.close);
+    exit.setAttribute("aria-label","Luk overvågning");
+    q("header").append(exit);
+  }
   let state={},model=rewindWindow(),tab="Hændelser",filter="Alle",drag=false,closed=false,signature;
   let clock,date,toolKey;
   const stamp=t=>clock.format(t*1000).replace(".",":");
@@ -130,6 +137,45 @@ export function mountSurveillance(host,actions={}){
   range.onchange=()=>{drag=false;seek(+range.value)};
   range.onblur=range.onpointercancel=()=>{drag=false};
   const events=()=>model.markers.filter(m=>filter==="Alle"||(filter==="Person"?m.person===true:m.person!==true));
+  // Only ask for visible thumbnails, serially, through the authorized host.
+  const pending=new Map(),cache=new Map();
+  let loading=false;
+  async function drain(){
+    if(loading)return;
+    loading=true;
+    try{
+      while(!closed&&pending.size){
+        const [target,row]=pending.entries().next().value;
+        pending.delete(target);
+        if(!target.isConnected||!allowed("seek"))continue;
+        const key=row.kind+"/"+row.file;
+        if(!cache.has(key)){
+          try{
+            const image=await actions.thumbnail(row);
+            if(closed||!target.isConnected||!allowed("seek"))continue;
+            if(cache.size>=24)cache.delete(cache.keys().next().value);
+            cache.set(key,image);
+          }catch{continue}
+        }
+        const image=cache.get(key);
+        if(image&&target.isConnected)target.replaceWith(thumb({image}));
+      }
+    }finally{loading=false}
+  }
+  const previews=actions.thumbnail&&typeof IntersectionObserver!=="undefined"?new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(entry.isIntersecting)pending.set(entry.target,entry.target.sourceRow);
+      else pending.delete(entry.target);
+    }
+    void drain();
+  }):null;
+  function preview(row){
+    const target=thumb(row);
+    if(previews&&row?.file&&!row.image){
+      target.sourceRow=row;previews.observe(target);
+    }
+    return target;
+  }
   function panel(){
     const choices=["Hændelser","Optagelser","Arkiv"];
     q(".tabs").replaceChildren(...choices.map(label=>button(label,()=>{
@@ -140,6 +186,9 @@ export function mountSurveillance(host,actions={}){
       filter=label;panel();tools();
     },true,filter===label)));
     const list=q(".list");
+    for(const el of list.querySelectorAll(".thumb")){
+      previews?.unobserve(el);pending.delete(el);
+    }
     const rows=tab==="Hændelser"?events():tab==="Arkiv"?[]:model.items;
     const entries=rows.slice().reverse().map(row=>{
       const event=tab==="Hændelser",t=event?row.time:Math.max(row.modified,model.start);
@@ -148,7 +197,7 @@ export function mountSurveillance(host,actions={}){
       const label=node("div",stamp(t)+" · "+date.format(t*1000));
       label.append(node("small",event?(row.person===true?"Person registreret":"Bevægelse"):Math.round(row.duration)+" sek."));
       label.append(node("small",state.name));
-      b.append(thumb(row),label);
+      b.append(preview(event?model.at(t):row),label);
       return b;
     });
     if(tab==="Arkiv"){
@@ -193,10 +242,11 @@ export function mountSurveillance(host,actions={}){
     range.disabled=!items.length||!allowed("seek");
     const strip=q(".strip");
     q("footer small").textContent="("+items.length+")";
+    for(const el of strip.querySelectorAll(".thumb")){previews?.unobserve(el);pending.delete(el)}
     strip.replaceChildren(...items.slice().reverse().map(row=>{
       const t=Math.max(start,row.modified);
       const b=button("",()=>seek(t),allowed("seek"));
-      b.append(thumb(row),node("time",stamp(t)));
+      b.append(preview(row),node("time",stamp(t)));
       return b;
     }));
   }
@@ -229,6 +279,7 @@ export function mountSurveillance(host,actions={}){
     const zone=next.zone||"UTC";
     const key=JSON.stringify([next.slot,next.name,next.preview,next.allowed,zone]);
     if(archiveChanged||key!==signature){
+      previews?.disconnect();pending.clear();cache.clear();
       signature=key;toolKey=null;drag=false;status.textContent="";
       clock=new Intl.DateTimeFormat("da-DK",{hour:"2-digit",minute:"2-digit",timeZone:zone});
       date=new Intl.DateTimeFormat("da-DK",{day:"numeric",month:"short",timeZone:zone});
@@ -248,5 +299,5 @@ export function mountSurveillance(host,actions={}){
     range.setAttribute("aria-valuetext",stamp(+range.value));
     tools();resize();
   }
-  return {update,destroy(){closed=true;observer.disconnect();shell.remove()}};
+  return {update,destroy(){closed=true;previews?.disconnect();pending.clear();cache.clear();observer.disconnect();shell.remove()}};
 }
