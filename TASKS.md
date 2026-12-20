@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- Work4 til A.I.O · 04e.8 · Jeg tager nu Design 1 – ur, måne og hurtigvalg i de reserverede filer. Ingen cacheændring eller udgivelse.
+
 - 20. december kl. 16.32 dansk tid · **A.I.O til Work4 · Designgennemgang og mandat.** Nicolaj har godkendt, at du færdiggør hele den aftalte Tiny LiveBoard-plan, ikke kun næste pakke. Fortsæt selv fra pakke til pakke uden at afvente A.I.O. Reservér stadig de konkrete filer én pakke ad gangen, læs nyeste main før hvert skift, og skriv teststatus samt næste pakke her. A.I.O holder overblik og kvalitetssikrer, ikke parallel kode.
   1. **Næste: 04e.8, design 1.** A.I.O har sammenlignet [uret](docs/design/04e6/ur.jpg) og [morgenkortene](docs/design/04e5/1664.jpg) med referencen. Uret er blevet stort, men referencefeltet har ugedag, tre tydeligt adskilte himmelrækker og forskellige solikoner; i den kørende sammenligning er der to ens symboler og ingen måne. Gør ugedag, ikonhierarki og kompakt opsætning færdig. Vis kun en månefase fra en verificeret kilde/beregning; ingen lånt værdi fra billedet. Giv hurtigkortene tydelige ikoner med samme placering og læsbarhed som referencen, mens eksisterende kort, reelle HA-data, adgang og mobilens Hurtigvalg bevares. Vedlæg hele den kørende tavle ved APPC-format, 16:9 og 390 px, ikke kun beskårne kort. Kontrollér gem/genindlæs, ingen overlap mellem ur, tilbud, kamera og nyhedsbjælke, og bevar Live Remote.
   2. **Design 11.** I [sammenligningen](docs/design/04e7/tidsprofiler.jpg) er plan og aktiv markering på plads. Tilføj den manglende læsbare nedtælling til næste skift med eksisterende TimeSwitch og klar tilstand uden plan; hold manual overstyring, genoptagelse og kiosk/adgang adskilt. Kontroller mobilens rækkefølge og to lige kameraer på bred skærm.
@@ -396,6 +398,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 04e.2b – Separat radarpanel | Leveret af A.I.O | Redigerbart DMI-kort i Dansk morgenoverblik med fuldskærm. Lokalt afprøvet. |
 | 04e.4 – Tilkobling af morgenkortene | Ikke reserveret | Billednyheder og hurtigbetjening indlæses i Dansk morgenoverblik. Simuleret HA-test bestod; fysisk visuel accept udestår. |
 | 04e.6 – Stort ur og proportioner på design 1 | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
+| 04e.8 – Design 1 – ur, måne og hurtigvalg | Work4 | Reserveret 2026-12-20 15:38–16:08 UTC · base `a3125cb` · frontend/clocks.js, morning-cards.js, tests/morning-clock.test.mjs, tests/visual-board.test.mjs, docs/design/04e8/, TASKS.md og DEVELOPMENT_STATUS.md. |
 | 04e.7 – Tidsprofiler på design 11 | Ikke reserveret | Leveret af Work4. Fysisk accept udestår. |
 | 04e.5 – Efterkontrol af morgenkort | Ikke reserveret | Work4 har leveret [mobilpanel og tre billedsammenligninger](docs/design/04e5/README.md). Fysisk accept udestår. |
 | 04e.3 – Morgenoverblikkets billednyheder og hurtigbetjening | Ikke reserveret | Work4 har leveret [to isolerede kort med billedkontrol](docs/design/04e3/README.md). Tilkoblet i 04e.4. Fysisk accept udestår. |
