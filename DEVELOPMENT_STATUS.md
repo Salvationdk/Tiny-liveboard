@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.24 · Selvstændig Nattilstand / Standby
+
+Nattilstand / Standby kan indlæses som en selvstændig tolvte skabelon. Den bruger et redigerbart fuldskærmsur, dato, mørk silhuet samt solopgang, solnedgang og valgfrit vejr fra eksisterende HA-data. Forældede tal erstattes af en tydelig status. Ingen kameraer eller nyhedsbjælke, og ingen ændring af gemte tavler, tidsplaner eller lysstyrke. [Tre renderinger](docs/design/04e24/README.md). Lokalt bestod 226 frontendtests, 237 Pythontests med 21 delprøver og statik uden fejl. Ingen Actions, HACS-release eller fysisk installation.
+
 ## 04e.23 · Kontrolcenterets tavleskitse og automatikstatus
 
 Kontrolcenteret viser nu den aktive tavles synlige kort som en genkendelig skitse i tavlens billedformat. TimeSwitch, Rotation, EventSwitch og forbindelsen til den aktuelle skærm har egne felter. Medieafspilleren ligger under overblikket; eksisterende adgang og Studio-redigering genbruges. Ingen kamerastream eller ekstra privat data hentes i forhåndsvisningen. 224 lokale frontendtests bestod uden spring, statik 0. [Se tre størrelser](docs/design/04e23/README.md). Ingen Actions, installation, fysisk prøve eller HACS-release.

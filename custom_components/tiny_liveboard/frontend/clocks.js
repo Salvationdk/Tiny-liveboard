@@ -1,3 +1,6 @@
+import {currentWeather} from "./weather-data.js?v=0.1.78";
+import {weather,currentWeatherIconKey} from "./weather-visual.js?v=0.1.78";
+
 // Only allow documented states of the Home Assistant Moon sensor.
 const phases=new Map([
   ["new_moon","Nymåne"],["waxing_crescent","Tiltagende"],["first_quarter","Første kvarter"],
@@ -27,20 +30,62 @@ function skyIcon(kind){
   }
   return icon;
 }
+const standbyScenery='<svg class="standby-landscape" viewBox="0 0 1000 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><path fill="#0c1e30" d="M0 156 112 106 207 143 312 92 410 142 530 103 648 158 759 94 872 143 1000 102V220H0Z"/><path fill="#071624" d="M0 176 110 147 200 178 330 138 420 166 480 155 560 186 691 139 770 151 836 119 1000 154V220H0Z"/><path fill="#050e18" d="M0 182 21 146 12 148 28 120 19 122 39 85 60 124 50 122 69 151 59 150 82 184 118 186 129 162 122 165 136 141 130 143 145 116 159 143 153 143 166 164 160 164 172 186 296 197 450 188 576 205 694 188 810 180 828 146 819 148 838 119 828 121 848 84 871 123 859 119 878 149 867 148 889 181 921 177 938 147 930 149 945 122 936 127 956 91 977 126 968 124 986 151 977 148 1000 185V220H0Z"/></svg>';
+
+function standbyClock(body,time,date,solar,wx,now,zone,hass){
+  const scene=document.createElement("div"),center=document.createElement("div");
+  scene.className="standby-scene";scene.innerHTML=standbyScenery;
+  center.className="standby-center";
+  const digits=document.createElement("strong");
+  digits.className="standby-time";digits.textContent=time.replaceAll(".",":");
+  digits.style.fontSize=Math.max(10,Math.floor(Math.min(184,body.clientHeight*.33,
+    Math.max(50,body.clientWidth-28)/(digits.textContent.length*.66))))+"px";
+  center.append(digits);
+  if(date){
+    const caption=document.createElement("p");caption.className="standby-date";
+    caption.textContent=date.charAt(0).toUpperCase()+date.slice(1);center.append(caption);
+  }
+  const facts=document.createElement("div");
+  facts.className="standby-facts";
+  if(wx){
+    const chip=document.createElement("span");
+    chip.className="standby-weather";
+    if(wx.condition){
+      const [icon,label]=weather(currentWeatherIconKey(wx.condition,hass));
+      const t=wx.attrs.temperature;
+      const temperature=typeof t==="number"&&Number.isFinite(t)&&typeof wx.attrs.temperature_unit==="string"?
+        t.toLocaleString("da-DK")+" "+wx.attrs.temperature_unit:"";
+      chip.textContent=[icon,temperature,label,wx.message].filter(Boolean).join(" · ");
+    }else chip.textContent=wx.message;
+    facts.append(chip);
+  }
+  for(const row of solarTimes(solar,zone,now)){
+    const chip=document.createElement("span"),caption=document.createElement("span");
+    caption.textContent=row.title+" "+row.time;
+    chip.append(skyIcon(row.kind),caption);facts.append(chip);
+  }
+  if(facts.childElementCount)center.append(facts);
+  scene.append(center);body.replaceChildren(scene);
+}
 export function refreshWidgetClock(body,widget,hass,morning=false){
   const now=new Date(),zone=widget.clockZone&&widget.clockZone!=="local"?widget.clockZone:hass.config?.time_zone||"UTC";
-  const large=morning&&widget.clockStyle!=="analog";
-  const sun=large?hass.states?.["sun.sun"]:null;
+  const standby=widget.clockStyle==="standby";
+  const large=morning&&!standby&&widget.clockStyle!=="analog";
+  const sun=large||standby?hass.states?.["sun.sun"]:null;
   const solar=sun&&!["unavailable","unknown"].includes(sun.state)?sun.attributes:null;
-  const width=large?body.clientWidth:0,height=large?body.clientHeight:0;
+  const width=large||standby?body.clientWidth:0,height=large||standby?body.clientHeight:0;
+  const wx=standby&&/^weather\.[a-z0-9_]{1,120}$/.test(widget.entity||"")?
+    currentWeather(hass.states?.[widget.entity],+now):null;
   const moon=large?moonPhase(hass.states):null;
-  const key=[large,moon?.kind,width,height,solar?.next_rising,solar?.next_setting,Math.floor(now.getTime()/(widget.clockSeconds?1000:60000)),zone,widget.clockFormat,widget.clockDate,widget.clockStyle,widget.clockDateStyle,widget.clockSeconds].join("/");
+  const key=[large,standby,sun?.state,wx?.condition,wx?.attrs.temperature,wx?.attrs.temperature_unit,wx?.message,moon?.kind,width,height,solar?.next_rising,solar?.next_setting,Math.floor(now.getTime()/(widget.clockSeconds?1000:60000)),zone,widget.clockFormat,widget.clockDate,widget.clockStyle,widget.clockDateStyle,widget.clockSeconds].join("/");
   if(body.clockKey===key)return;
   body.clockKey=key;
   const date=widget.clockDate===false?"":now.toLocaleDateString("da-DK",{timeZone:zone,dateStyle:widget.clockDateStyle||"long"});
   const time=now.toLocaleTimeString("da-DK",{timeZone:zone,hour:"2-digit",minute:"2-digit",...(widget.clockSeconds?{second:"2-digit"}:{}),hour12:widget.clockFormat==="12"});
   body.classList.toggle("tl-clock-analog",widget.clockStyle==="analog");
   body.classList.toggle("morning-clock",large);
+  body.classList.toggle("standby-clock",standby);
+  if(standby){standbyClock(body,time,date,solar,wx,now,zone,hass);return}
   if(large){
     const digits=document.createElement("strong"),column=document.createElement("div");
     digits.textContent=time.replaceAll(".",":");
@@ -161,6 +206,17 @@ export function solarTimes(solar,zone,now){
 }
 
 export const morningClockCSS=`
+.ha-widget>.widget-content.standby-clock{position:relative;padding:0;overflow:auto;min-width:0;min-height:0;
+  background:radial-gradient(ellipse at 68% 46%,#142f46 0%,#091727 50%,#050c17 100%);color:#e6edf6}
+.standby-scene{isolation:isolate;position:relative;display:grid;place-items:center;min-height:100%;padding:18px 10px 24px;box-sizing:border-box}
+.standby-landscape{position:absolute;inset:auto 0 0;width:100%;height:35%;pointer-events:none;z-index:-1}
+.standby-center{max-width:100%;min-width:0;text-align:center;padding:5px;line-height:1.13}
+.standby-time{font-weight:550;letter-spacing:-.045em;font-variant-numeric:tabular-nums;display:block;white-space:nowrap;line-height:1.03}
+.standby-date{margin:8px 0 0;overflow-wrap:anywhere;font-size:clamp(15px,2.4vw,27px);color:#c6d6e8}
+.standby-facts{margin:15px auto 0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-size:clamp(12px,1.35vw,18px)}
+.standby-facts>span{display:inline-flex;align-items:center;gap:5px;max-width:100%;overflow-wrap:anywhere}
+.standby-facts .sun-up,.standby-facts .sun-down{color:#d8b080;line-height:0}
+.standby-facts svg{width:21px;height:21px}
 .ha-widget>.widget-content.morning-clock{display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0;
   background:radial-gradient(ellipse at 38% 90%,#14567870,transparent 65%),linear-gradient(140deg,#071d32,#04101d)}
 .morning-clock>div{flex:1;min-width:0;text-align:center}

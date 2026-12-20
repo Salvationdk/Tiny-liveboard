@@ -43,8 +43,8 @@ test("Studio library previews layouts in both orientations before explicit use",
   await browse.click();
   const grid=root.locator(".tl-library-grid");
   await grid.scrollIntoViewIfNeeded();
-  assert.equal(await grid.locator("button").count(),11);
-  assert.equal(await grid.locator("button").filter({has:page.locator("svg.tl-mini-drawing")}).count(),11);
+  assert.equal(await grid.locator("button").count(),12);
+  assert.equal(await grid.locator("button").filter({has:page.locator("svg.tl-mini-drawing")}).count(),12);
   assert.equal(await grid.locator("img,video,iframe,canvas,svg image").count(),0);
   assert.ok(await grid.locator("svg.tl-mini-drawing").first().evaluate(svg=>{
     const art=svg.getBoundingClientRect(),cell=svg.parentElement.getBoundingClientRect();
@@ -55,7 +55,11 @@ test("Studio library previews layouts in both orientations before explicit use",
   assert.ok(await grid.evaluate(el=>el.clientWidth>0&&el.scrollWidth<=el.clientWidth+1));
   if(process.env.TLB_CAPTURE_DIR)await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/library"+width+".png"});
   await root.getByLabel("Skabelonens skærmretning").selectOption("portrait");
-  assert.equal(await grid.locator('[data-orientation="portrait"]').count(),11);
+  assert.equal(await grid.locator('[data-orientation="portrait"]').count(),12);
+  await grid.getByRole("button",{name:"Nattilstand / Standby"}).click();
+  assert.equal(await root.getByLabel("Layoutskabelon").inputValue(),"standby");
+  assert.deepEqual(await page.evaluate(()=>writes),[]);
+  await browse.click();
   await grid.getByRole("button",{name:"Tilbudscenter"}).click();
   assert.equal(await root.getByLabel("Layoutskabelon").inputValue(),"offers-center");
   assert.equal(await grid.isVisible(),false);

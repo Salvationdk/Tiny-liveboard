@@ -35,6 +35,19 @@ class ScreenConfigTests(unittest.TestCase):
         self.assertEqual(validate(self.config),self.config)
         self.config["widgets"][0]["w"]=100
         with self.assertRaises(ValueError): validate(self.config)
+    def test_standby_clock_accepts_only_optional_weather_entity(self):
+        widget = {"kind": "clock", "clockStyle": "standby", "entity": "weather.home",
+                  "clockDate": True, "clockDateStyle": "full", "x": 0, "y": 0, "w": 100, "h": 100, "z": 2}
+        self.config["widgets"] = [widget]
+        self.assertEqual(validate(self.config), self.config)
+        widget["entity"] = ""
+        self.assertEqual(validate(self.config), self.config)
+        for invalid in ("camera.private", "weather.", 42, None):
+            with self.subTest(entity=invalid):
+                widget["entity"] = invalid
+                with self.assertRaisesRegex(ValueError, "Invalid standby weather"):
+                    validate(self.config)
+
     def test_invalid_profile_layout(self):
         self.config["profiles"]["Night"]["layout"]={"c0":{"x":0,"y":0,"w":50,"h":50}}
         with self.assertRaises(ValueError): validate(self.config)

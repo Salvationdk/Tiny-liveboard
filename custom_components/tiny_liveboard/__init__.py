@@ -169,11 +169,15 @@ def validate_layout(config):
                 raise ValueError("Invalid news widget")
         if kind in ("clock","news") and widget.get("clockFormat","24") not in ("12","24"):
             raise ValueError("Invalid clock format")
-        if kind == "clock" and (widget.get("clockStyle","digital") not in ("digital","analog")
+        if kind == "clock" and (widget.get("clockStyle","digital") not in ("digital","analog","standby")
                 or widget.get("clockDateStyle","long") not in ("short","long","full")
                 or widget.get("clockZone","local") not in ("local","Europe/Copenhagen","Europe/London","America/New_York","Asia/Tokyo","UTC")
                 or any(type(widget.get(key,default)) is not bool for key,default in (("clockSeconds",False),("clockDate",True)))):
             raise ValueError("Invalid clock settings")
+        if kind == "clock" and widget.get("clockStyle") == "standby":
+            entity = widget.get("entity", "")
+            if not isinstance(entity, str) or (entity and not re.fullmatch(r"weather\.[a-z0-9_]{1,120}", entity)):
+                raise ValueError("Invalid standby weather entity")
         if kind == "image" and widget.get("imageFit","contain") not in ("contain","cover"):
             raise ValueError("Invalid image fit")
         if "frameImages" in widget:

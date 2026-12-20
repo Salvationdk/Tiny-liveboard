@@ -1,6 +1,6 @@
 # Tiny LiveBoard · hovedplan
 
-Aktuel koordinering (20. december 2026): A.I.O leder den resterende designrunde. Reference 1 og 11 har separate indlæselige morgenlayouts. Dansk morgendis bruger to lige kameraer, TimeSwitch og særskilte kort til hjem, kalender, Lovelace/hurtigvalg og billednyhed. Næste konkrete design er kontrolcenteret; se [designkøen](docs/design/remaining-visual-work.md), [referenceprøver](docs/design/04e22/README.md) og [reservationer](TASKS.md). Fysisk accept og udgivelse er særskilte trin.
+Aktuel koordinering (20. december 2026): A.I.O leder den resterende designrunde. Dansk morgendis, kontrolcenteret og det selvstændige Standby-layout er lokalt afprøvet. Se [designkøen](docs/design/remaining-visual-work.md) og [reservationer](TASKS.md). Efter design leveres en selvtest med fysisk afkrydsning og en delbar debugrapport i Indstillinger. Fysisk accept, GitHub-tests og udgivelse er særskilte trin.
 
 Målet er en modulær informations- og betjeningsplatform i Home Assistant. En fysisk skærm kan vise flere virtuelle LiveBoards, og samme LiveBoard kan vises på flere skærme. Vi genbruger den fungerende integration og dens redigeringsforløb. Nedenstående nummerering gør den samlede 18-pakkeplan operationel i GitHub; afledt af dens læsbare krav, ikke gengivet fra dens visuelle roadmap.
 

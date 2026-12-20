@@ -453,7 +453,7 @@ function contentInputs(widget,change,sources){
   }else if(widget.kind==="clock"){
     field("clockFormat","Tidsformat",[["24","24 timer"],["12","12 timer"]],"24");
     field("clockDate","Vis dato","checkbox",true);
-    field("clockStyle","Urtype",[["digital","Digital"],["analog","Analog"]],"digital");
+    field("clockStyle","Urtype",[["digital","Digital"],["analog","Analog"],["standby","Nattilstand / Standby"]],"digital");
     field("clockSeconds","Vis sekunder","checkbox",false);
     field("clockDateStyle","Datoformat",[["short","Kort"],["long","Lang"],["full","Med ugedag"]],"long");
     field("clockZone","Tidszone",[["local","Home Assistant"],["Europe/Copenhagen","Danmark"],["Europe/London","London"],["America/New_York","New York"],["Asia/Tokyo","Tokyo"],["UTC","UTC"]],"local");
@@ -531,7 +531,16 @@ export function widgetInputs(hass, widget, change, sources=[]) {
   if (widget.kind === "lovelace") {
     fragment.append(cardEditor(hass, widget, change));
   } else if(["news","clock","calendar","text","image"].includes(widget.kind)){
-    fragment.append(contentInputs(widget,change,sources));
+    if(widget.kind==="clock"){
+      const optional=document.createElement("div");
+      optional.hidden=widget.clockStyle!=="standby";
+      optional.append(entityPicker(hass,widget.entity?[widget.entity]:[],ids=>change("entity",ids[0]||""),
+        {domains:["weather"],title:"Vejr i standby (valgfrit)",placeholder:"Ingen valgt vejrentitet"}));
+      fragment.append(contentInputs(widget,(key,value)=>{
+        change(key,value);
+        if(key==="clockStyle")optional.hidden=value!=="standby";
+      },sources),optional);
+    }else fragment.append(contentInputs(widget,change,sources));
   } else {
     fragment.append(entityPicker(hass, widget.entity ? [widget.entity] : [],
       ids => change("entity", ids[0] || ""), {

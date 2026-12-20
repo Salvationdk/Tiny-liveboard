@@ -12,6 +12,7 @@ export const boardTemplates=Object.freeze([
   Object.freeze({id:"today",title:"Dagens overblik",description:"Ur, aftaler og vejr, uden at vise kameraer."}),
   Object.freeze({id:"agenda-focus",title:"Kalender i fokus",description:"Stor kalender med plads til ur og vejret."}),
   Object.freeze({id:"weather-focus",title:"Vejr i fokus",description:"Stor vejrudsigt med ur og mindre kalender."}),
+  Object.freeze({id:"standby",title:"Nattilstand / Standby",description:"Dæmpet fuldskærm med stort ur, dato, sol og valgfrit vejr. Ingen kameraer eller nyhedsbjælke."}),
   Object.freeze({id:"photo-frame",title:"Digital billedramme",description:"Brug lokale billeder uden Google. Vælg billedkortet og indsæt én /local/-sti pr. linje i Indhold."}),
 ]);
 
@@ -80,6 +81,11 @@ export function buildBoardTemplate(id,base={},options={}){
   const active=id==="camera-agenda"?cameraSlots.filter(slot=>hasCamera(base,slot)):[];
   // Both camera rectangles must exist in the layout schema, even when hidden.
   let layout={c0:box(2,12,46,22),c1:box(52,12,46,22)},widgets=[];
+  if(id==="standby"){
+    return {layout,widgets:[row("clock","",box(0,0,100,100),{
+      clockStyle:"standby",clockDate:true,clockDateStyle:"full",clockSeconds:false,entity:wx,
+    })],dockNews:"no",visibility:{c0:false,c1:false},theme:designPresetValues("midnight")};
+  }
   if(id.endsWith("-center")){
     const area=box(2,15,96,bottom-15);
     widgets=[clock(box(2,1,96,12))];

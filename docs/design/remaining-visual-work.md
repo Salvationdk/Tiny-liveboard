@@ -6,7 +6,7 @@ Nicolaj bad 20. december om at færdiggøre det hele. Arbejd mod [de 11 aftalte 
 |---|---|
 | 1 · Dansk morgenoverblik | 04e.20: kalender, vejrmålinger og energi er tættere på referencen. Rest: præcise vejrrækker/timeprognose, visuel sammenhæng omkring radar og tilbud, topbjælkens ikoner og tæthed. |
 | 11 · Dansk morgendis | [04e.22](04e22/README.md): lige kameraer, TimeSwitch, hjemmekort, kalender, Lovelace/hurtigvalg og separat billednyhed i referenceplacering. Rest: top- og bundlinjens detaljer og visning med rigtige kilder på fysisk panel. |
-| 7 · Designbibliotek | 04e.21: Miniaturer viser genkendelige, skalerede indholdstyper i rigtig skabelongeometri uden privat indhold. Rest: tættere billedlig lighed med reference og et selvstændigt valgbart standby-layout. |
+| 7 · Designbibliotek | 04e.21: Miniaturer viser genkendelige, skalerede indholdstyper i rigtig skabelongeometri uden privat indhold. [04e.24](04e24/README.md): selvstændigt valgbart Standby er leveret. Rest: tættere visuel lighed i selve biblioteket og fysisk kontrol af natlæsbarhed. |
 | 4 · Kontrolcenter | [04e.23](04e23/README.md): genkendelig skitse af aktiv tavle samt TimeSwitch, rotation, hændelsesstatus og medier i egne felter. Ingen ekstra kamerastream og ingen nye rettigheder. Rest: resterende visuelle forskelle og konkret paneltest; styring af andre skærme og regler er fortsat i Studio. |
 | 8–10 · Skærme og Studio | Skærmoversigt, profil og ugeplan samlet på bred skærm; desktop med lærred, lag og egenskaber; brugbar mobilforhåndsvisning plus navigation og knapper inden for skærmen. |
 | 2 · Tilbud og energi | Færdiggør grafik, varegruppernes layout og placér skærmens eksisterende mediekontrol. Ingen indkøbsliste og ingen uverificerede priser eller rabatter. |
