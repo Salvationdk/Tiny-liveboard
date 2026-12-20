@@ -35,7 +35,7 @@ header small{display:block;letter-spacing:.18em;color:#56deff}
 .record{left:auto;right:9px;color:#ff7277}
 .pip .tag{font-size:.88em;pointer-events:auto}
 button{color:inherit;background:linear-gradient(#0b243f,#031123);font:inherit;border:1px solid #39678a;border-radius:9px;min-height:36px;padding:5px 10px;cursor:pointer;white-space:nowrap}
-button:disabled{opacity:.55;cursor:default}
+button:disabled{opacity:.76;color:#bfd0de;border-color:#264254;cursor:default}
 button:focus-visible,input:focus-visible{outline:2px solid #55efff;outline-offset:-2px}
 button[aria-pressed=true]{background:linear-gradient(#208cef,#034585);border-color:#85eaff;box-shadow:inset 0 0 9px #41caff}
 aside{display:flex;flex-direction:column;padding:6px;min-height:0}
@@ -51,15 +51,20 @@ aside{display:flex;flex-direction:column;padding:6px;min-height:0}
 .row{flex-wrap:wrap}
 output{color:#8fddff;margin-left:auto}
 .track{position:relative;margin:0 9px;min-height:43px;align-self:center}
-.hours{display:flex;justify-content:space-between;font-size:.86em;color:#a8d7f4}
+.hours{display:flex;justify-content:space-between;font-size:1em;font-variant-numeric:tabular-nums;color:#c7e9ff}
 .rail{position:absolute;top:57%;width:100%;height:14px;border:1px solid #3694ca;border-radius:8px;overflow:hidden;background:#020919}
-.rail i{position:absolute;height:100%;background:#095399;min-width:1px}
-.rail .event{width:3px;background:#ffbc37}
+.rail i{position:absolute;height:100%;background:#168bd2;min-width:2px}
+.rail .event{width:3px;background:#ffbc37;box-shadow:0 0 5px #ffbc37}
 .rail .person{background:#ff5346}
 input{position:absolute;margin:0;top:57%;transform:translateY(calc(-50% + 7px));width:100%;height:35px;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer}
 input::-webkit-slider-thumb{-webkit-appearance:none;width:7px;height:29px;background:white;border-radius:6px;box-shadow:0 0 9px #00d9ff}
 .tools{overflow:auto;padding:3px;justify-content:space-between}
-.tools button{min-height:39px;flex:auto}
+.tools button{min-height:42px;flex:auto;white-space:nowrap;font-size:1.04em;font-weight:600}
+.camera>.tag[data-live=true]::before{content:"● ";color:#50fcb5}
+.camera>.tag{max-width:calc(100% - 126px)}
+.narrow .camera>.tag{max-width:calc(100% - 102px)}
+.narrow .record{padding:4px 7px;top:3px;right:3px}
+.rail{background:repeating-linear-gradient(90deg,#335570 0 1px,#051424 1px 4.16667%)}
 footer{padding:5px 12px}
 .strip{overflow:auto;flex:1;min-width:0;height:100%}
 .strip button{position:relative;height:90%;padding:0;overflow:hidden;flex:none}
@@ -224,8 +229,8 @@ export function mountSurveillance(host,actions={}){
   function timeline(){
     const {start,end,items,markers}=model;
     q(".period").textContent=date.format(start*1000)+" "+stamp(start)+" – "+date.format(end*1000)+" "+stamp(end);
-    const count=section.classList.contains("narrow")?6:24;
-    q(".hours").replaceChildren(...Array.from({length:count+1},(_,i)=>node("span",stamp(start+DAY*i/count).slice(0,2))));
+    const count=section.classList.contains("narrow")?6:12;
+    q(".hours").replaceChildren(...Array.from({length:count+1},(_,i)=>node("span",stamp(start+DAY*i/count))));
     const rail=q(".rail");
     rail.replaceChildren();
     function mark(t,width,cls){
@@ -289,7 +294,8 @@ export function mountSurveillance(host,actions={}){
     q("header time").textContent=stamp(next.now)+":"+String(Math.floor(next.now)%60).padStart(2,"0");
     q(".date").textContent=date.format(next.now*1000);
     q(".extra").textContent=next.summary||"";
-    q(".camera>.tag").textContent=[next.name,next.live?"Live":""].filter(Boolean).join(" · ");
+    q(".camera>.tag").dataset.live=String(next.live===true);
+    q(".camera>.tag").textContent=[next.name,next.playback?"Afspilning":next.live?"Live":"Afventer signal"].filter(Boolean).join(" · ");
     q(".record").hidden=next.recording!==true;
     q(".pip").hidden=!next.secondary;
     q(".pip button").textContent=next.secondary||"";

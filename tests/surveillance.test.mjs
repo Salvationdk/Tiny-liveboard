@@ -28,6 +28,10 @@ test("wall panel reuses two moving streams for PiP, reconnect, rewind, events an
     if(path==="/tiny-liveboard")return route.fulfill({contentType:"text/html",body:"<!doctype html><body style='margin:0'></body>"});
     if(/^\/[\w-]+\.js$/.test(path))return route.fulfill({contentType:"text/javascript",
       body:await readFile(new URL("../custom_components/tiny_liveboard/frontend"+path,import.meta.url))});
+    if(/^\/(photo[0-3]|front|back)\.jpg$/.test(path)&&process.env.TLB_FIXTURES)
+      return route.fulfill({contentType:"image/jpeg",body:await readFile(process.env.TLB_FIXTURES+path)});
+    if(path.endsWith(".jpg")||path==="/pic.svg")return route.fulfill({contentType:"image/svg+xml",
+      body:'<svg xmlns="http://www.w3.org/2000/svg" width="72" height="48"><rect width="72" height="48" fill="teal"/></svg>'});
     if(path==="/test.webm")return route.fulfill({contentType:"video/webm",body:data});
     return route.fulfill({status:404,body:""});
   });
@@ -57,12 +61,16 @@ test("wall panel reuses two moving streams for PiP, reconnect, rewind, events an
       async setRemoteDescription({sdp}){
         this.name=sdp;
         const canvas=document.createElement("canvas");
-        canvas.width=160;canvas.height=90;
+        this.canvas=canvas;
+        canvas.width=640;canvas.height=360;
+        const image=new Image();
+        image.src="/"+sdp+".jpg";
         const ctx=canvas.getContext("2d");
         let i=0;
         this.timer=setInterval(()=>{
-          ctx.fillStyle=this.name==="front"?"red":"blue";ctx.fillRect(0,0,160,90);
-          ctx.fillStyle="white";ctx.fillRect(++i%160,0,5,90);
+          ctx.fillStyle=this.name==="front"?"red":"blue";ctx.fillRect(0,0,640,360);
+          if(image.naturalWidth)ctx.drawImage(image,0,0,640,360);
+          ctx.fillStyle="white";ctx.fillRect(++i%640,359,2,1);
         },50);
         const stream=canvas.captureStream(20);
         this.track=stream.getVideoTracks()[0];
@@ -78,16 +86,24 @@ test("wall panel reuses two moving streams for PiP, reconnect, rewind, events an
     window.rows=[86400,3602,40,28,15].map((age,i)=>({
       file:i+".mp4",kind:"rolling",duration:12,modified:now-age
     }));
-    panel.hass={user:{id:"local",is_admin:true},states:{},config:{time_zone:"Europe/Copenhagen"},
+    panel.hass={user:{id:"local",is_admin:true},states:{"weather.home":{state:"cloudy",attributes:{
+      temperature:2,temperature_unit:"°C",wind_speed:6,wind_speed_unit:"m/s",humidity:92}}},config:{time_zone:"Europe/Copenhagen"},
       callWS:async msg=>{
         calls.push(msg);
         if(msg.type==="tiny_liveboard/get"){
           const config={profiles:{},dockNews:"no",autoReturn:0,go2rtc:"https://board.test",
-            streamName0:"front",streamName1:"back",rewind0:"yes",rewind1:"yes"};
-          const {theme,...patch}=buildBoardTemplate("morning-dk",config);
+            streamName0:"front",streamName1:"back",capture1:"yes",camera1:"camera.back",rewind0:"yes",rewind1:"yes"};
+          const {theme,...patch}=buildBoardTemplate("morning-dk",config,{weatherEntity:"weather.home"});
           return {...config,...theme,...patch};
         }
-        if(msg.action==="thumbnail")return {image:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+X9xZ5AAAAABJRU5ErkJggg=="};
+        if(msg.type==="tiny_liveboard/camera_media"&&msg.action==="status")return {recording:msg.slot===1};
+        if(msg.action==="thumbnail"){
+          const thumb=document.createElement("canvas");
+          thumb.width=160;thumb.height=90;
+          const source=peers.find(p=>p.name===(panel.board.mode==="c1"?"back":"front")&&p.connectionState==="connected");
+          thumb.getContext("2d").drawImage(source.canvas,0,0,160,90);
+          return {image:thumb.toDataURL("image/jpeg")};
+        }
         if(msg.action==="clip")return {file:"saved.mp4"};
         if(msg.type==="tiny_liveboard/rewind")return {now,items:rows,markers:[86400,3601,39,17,16,10].map(age=>({time:now-age}))};
         if(msg.action==="resolve")return {url:recording};
@@ -95,7 +111,7 @@ test("wall panel reuses two moving streams for PiP, reconnect, rewind, events an
       }};
   },now);
   const moving=()=>page.waitForFunction(()=>[...panel.board.shadowRoot.querySelectorAll(".camera video")]
-    .filter(v=>!v.paused&&v.videoWidth===160&&v.currentTime>0.15).length===2);
+    .filter(v=>!v.paused&&v.videoWidth===640&&v.currentTime>0.15).length===2);
   await moving();
   const c0=page.locator("#c0"),c1=page.locator("#c1");
   for(const [width,height] of [[1366,768],[1664,1056],[390,844]]){
@@ -127,6 +143,14 @@ test("wall panel reuses two moving streams for PiP, reconnect, rewind, events an
   await openCenter();
   await center.locator(".entry").first().waitFor();
   await center.locator(".strip img").first().waitFor();
+  const tag=center.locator(".camera>.tag");
+  await center.locator(".record").waitFor();
+  assert.match(await tag.innerText(),/Live/);
+  assert.match(await center.locator(".extra").innerText(),/Vind 6 m.s/);
+  const old=await c1.locator(".camera-status").evaluate(el=>{const t=el.textContent;el.textContent="Forbinder";return t});
+  await center.getByText(/Afventer signal/).waitFor();
+  await c1.locator(".camera-status").evaluate((el,t)=>el.textContent=t,old);
+  await tag.filter({hasText:"Live"}).waitFor();
   for(const [width,height] of [[1664,1056],[390,844],[1366,768]]){
     await page.setViewportSize({width,height});
     await page.waitForFunction(()=>{
@@ -140,15 +164,25 @@ test("wall panel reuses two moving streams for PiP, reconnect, rewind, events an
       return Math.abs(main.right-frame.right)<3&&Math.abs(pip.bottom-small.bottom)<3&&main.width>100&&pip.width>0&&pip.top>main.top&&pip.bottom<main.bottom&&
         main.bottom<=line.top&&pip.right<main.right;
     });
+    assert.ok(await center.locator(".hours").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     if(process.env.TLB_CAPTURE_DIR)await page.screenshot({path:join(process.env.TLB_CAPTURE_DIR,"panel"+width+".png")});
   }
   await center.locator(".pip button").click();
   await page.waitForFunction(()=>panel.board.mode==="c0");
+  await center.locator(".record").waitFor({state:"hidden"});
   await center.locator(".pip button").click();
   await page.waitForFunction(()=>panel.board.mode==="c1");
   await center.locator(".entry").first().click();
   const embedded=page.locator("dialog.surveillance-player");
   await page.waitForFunction(()=>panel.board.shadowRoot.querySelector(".surveillance-player video")?.currentTime>=5);
+  await tag.filter({hasText:"Afspilning"}).waitFor();
+  await center.getByRole("button",{name:/Pause/}).click();
+  assert.ok(await embedded.locator("video").evaluate(v=>v.paused));
+  await center.getByRole("button",{name:"2×",exact:true}).click();
+  assert.equal(await embedded.locator("video").evaluate(v=>v.playbackRate),2);
+  await center.getByRole("button",{name:"1×",exact:true}).click();
+  await center.getByRole("button",{name:/Afspil/}).click();
+  if(process.env.TLB_CAPTURE_DIR)await page.screenshot({path:join(process.env.TLB_CAPTURE_DIR,"playback.png")});
   await center.getByRole("button",{name:"Gem klip"}).click();
   await embedded.evaluate((dialog,now)=>{
     const slider=dialog.querySelector(".wall-rewind-timeline input[type=range]");

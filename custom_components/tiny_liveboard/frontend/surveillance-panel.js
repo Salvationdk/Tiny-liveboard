@@ -74,14 +74,27 @@ export function startSurveillance(board,slot){
     if(player.dialog.classList.contains("clipping"))player.dialog.classList.remove("clipping");
     else close();
   }
+  function weatherSummary(){
+    const widget=board.cfg.widgets?.find(w=>w.kind==="wall-weather"&&!w.hidden&&!w.removed&&
+      /^weather\.[a-z0-9_]+$/.test(w.entity));
+    const weather=widget&&board._hass.states?.[widget.entity];
+    if(!weather?.state||["unknown","unavailable"].includes(weather.state))return "";
+    const a=weather.attributes||{};
+    return [Number.isFinite(a.temperature)&&a.temperature_unit?a.temperature+" "+a.temperature_unit:"",
+      Number.isFinite(a.wind_speed)&&a.wind_speed_unit?"Vind "+a.wind_speed+" "+a.wind_speed_unit:"",
+      Number.isFinite(a.humidity)?"Fugt "+a.humidity+" %":""].filter(Boolean).join(" · ");
+  }
   function refresh(){
     if(!valid()){close();return}
     const video=player?.dialog.querySelector("video");
     const playing=player?.dialog.classList.contains("playing");
     const snap=main.querySelector('[data-capture-action="snapshot"]');
     view.update({slot,now:Date.now()/1000,zone:board._hass.config?.time_zone,preview:false,
-      name:name(main),secondary:inset()?name(secondary):null,archive,live:!playing,
-      summary:failed?"Arkiv utilgængeligt":archive?.status||"",
+      name:name(main),secondary:inset()?name(secondary):null,archive,
+      live:!playing&&/^LIVE(?: |$)/.test(main.querySelector(".camera-status")?.textContent||""),
+      playback:!!playing,
+      recording:mayClip&&!!main.querySelector('.capture-tools [data-recording="true"]'),
+      summary:failed?"Arkiv utilgængeligt":[archive?.status,weatherSummary()].filter(Boolean).join(" · "),
       position:playing?player.position():null,paused:video?.paused,speed:video?.playbackRate,
       allowed:{seek:!!archive,clip:mayClip&&!!archive?.items?.length,archive:true,
         swap:inset(),live:!!playing,pause:!!video,skip:!!video,speed:!!video,

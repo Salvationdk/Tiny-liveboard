@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.10 · Design 6 – overvågning på tavlen
+
+Work4 efter [da6ee61](https://github.com/Salvationdk/Tiny-liveboard/commit/da6ee61cdab330466a54a87566e0c16c003c6375). [Design 6 i panelet](docs/design/04e10/README.md). Live følger signal, Optager følger optagekontrollen. Tidslinje, knapper og vejrfelter opdateret. Browserprøve bestod med to simulerede streams, udfald, skift, adgangstab, pause, hastighed, spoling og klip. Reel 24-timers drift mangler. Næste pakke er design 7. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.
+
 ## 04e.9 · Design 11 – nedtælling og manuel visning
 
 Work4 efter [35c04fa](https://github.com/Salvationdk/Tiny-liveboard/commit/35c04fa642aea5d72ccbf7fbc5b8d0b310157dcf). [Design 11 i tre størrelser](docs/design/04e9/README.md). Nedtælling og fast/manuelt valg adskilt. Fire målrettede tests bestod med begge danske urskift, tom plan, simuleret profilvalg og genoptagelse, kiosk, mobil og to lige kameraer. Næste pakke er design 6. Ingen fysisk HA/APPC-prøve, cacheændring eller udgivelse.
