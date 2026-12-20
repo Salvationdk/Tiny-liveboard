@@ -362,6 +362,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 | 04e.1 – Morgenlayout 1 og 11 | Ikke reserveret | To indlæselige layouts og PiP-kamera i morgenoverblikket leveret og lokalt testet; fuld billedlighed åben. |
 | 04e.2a – Betjenelig topnavigation | Ikke reserveret | Leveret og lokalt afprøvet. Fysisk accept er åben. |
 | 04e.2b – Separat radarpanel | Tildelt A.I.O, ikke reserveret | Indlæs det eksisterende DMI-grundlag i sit eget morgenkort uden at sætte nye kilder op. |
+| 04e.4 – Tilkobling af morgenkortene | A.I.O (reserveret 2026-12-20 11:35 UTC til 12:45 UTC) | Base df8c084. Fælles display.js, wall.js, widgets.js, board-templates.js, template-picker.js, __init__.py, lokale tests og projektdokumenter. Work4s morning-cards.js og overvågningsfiler urørte. |
 | 04e.3 – Morgenoverblikkets billednyheder og hurtigbetjening | Ikke reserveret | Work4 har leveret [to isolerede kort med billedkontrol](docs/design/04e3/README.md). Fælles tilkobling i 04e.2 og fysisk accept udestår. |
 | 10-visuel – Overvågning efter nr. 6 | Work4 | Reserveret 2026-12-20 11:35–12:05 UTC · base `145ddcd` · frontend/surveillance-view.js, tests/surveillance-view.test.mjs, docs/design/10-visuel/, TASKS.md og DEVELOPMENT_STATUS.md. |
 | 14-visuel – Husholdningsøkonomi efter nr. 2 | Tildelt Work2 ved genoptagelse | Priser/forbrug omkring butiksvælger og varenettet. |
