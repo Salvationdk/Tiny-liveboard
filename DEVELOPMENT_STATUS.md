@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.27 · Tilbud og Energi med faktisk opsummering
+
+Tilbud og Energi har nu tre felter på bred skærm: priser og brændstof, varekort og husholdningsoversigt. Oversigten følger aktiv butik/kategori, tæller kun viste tilbud med indlæste billeder og genbruger de allerede tilgængelige prisdata. Den udelader oplysninger fra skjulte priskort. Prislinjen bruger kildens virkelige måletidspunkter; billeder beskæres ikke. Ingen beregnede rabatter, fiktivt forbrug, nye kilder eller ændrede medierettigheder. 226 lokale JavaScript-tests uden spring, statik 0. [Tre testbilleder](docs/design/04e27/README.md). Ingen GitHub Actions, fysisk prøve eller HACS-release.
+
 ## 04e.26 · Hovedhistorier og kalendergrupper
 
 Nyhedscenteret har nu op til tre hovedhistorier, en særskilt liste til seneste nyt og en kompakt hurtiglæser med billede uden beskæring. Mobilvisningen har vandret bladring i de tre historier. Kalenderen grupperer de samme allerede viste aftaler i I dag og Kommende, med en ugestribe for viste aftaler og genvej til afsnittet. Skjult kalender skjuler både aftaler og genvej. Ingen nye kilder, kalenderkald eller ændringer af gemte tavler. 226 lokale JavaScript-tests uden spring, statik 0. [Tre testbilleder](docs/design/04e26/README.md). Ingen GitHub Actions, fysisk prøve eller HACS-release.

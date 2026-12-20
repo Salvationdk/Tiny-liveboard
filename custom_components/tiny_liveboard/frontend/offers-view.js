@@ -42,7 +42,7 @@ export function activeOffer(item,today) {
   }catch{return null}
 }
 
-export function shopContent(root,board,widget,expanded,openOffers) {
+export function shopContent(root,board,widget,expanded,openOffers,onSnapshot) {
   let query="",category="",selection="all",sortMode="default",limit=48;
   const results=new Map(),failedImages=new Set(),pending=new Set(),statuses=new Map();
   const tabs=el("div","","wall-store-tabs"),cards=el("div","","wall-offer-grid"),message=el("p","","wall-muted");
@@ -56,11 +56,11 @@ export function shopContent(root,board,widget,expanded,openOffers) {
   const markets=Object.keys(STORES);
   const zone="Europe/Copenhagen";
   let loadedDay=dayKey(new Date(),zone);
-  const dialog=root.closest("dialog"),profile=board.newsProfileName();
+  const dialog=root.closest("dialog"),profile=board.newsProfileName(),viewer=board._hass.user?.id;
   if(expanded&&dialog?.classList.contains("wall-modal")){
     dialog.style.setProperty("--wall-detail-height","100%");dialog.style.setProperty("--wall-detail-top","0px");
   }
-  const live=()=>cards.isConnected&&board.newsProfileName()===profile;
+  const live=()=>cards.isConnected&&board.newsProfileName()===profile&&board._hass.user?.id===viewer;
   let queued=false;
   function repaint(){
     if(queued)return;
@@ -114,6 +114,10 @@ export function shopContent(root,board,widget,expanded,openOffers) {
     cards.replaceChildren();
     count.textContent=matching.length+" tilbud · "+(selection==="all"?"Alle butikker":STORES[selection]);
     count.hidden=!expanded||!available.size;
+    let visible=0;
+    const report=()=>onSnapshot?.({visible,selection:selection==="all"?"Alle butikker":STORES[selection],
+      category,matched:matching.length,pending:pending.size>0});
+    report();
     for(const {key,item,image} of matching.slice(0,expanded?limit:3)){
       const row=el("article","","wall-offer-row"),product=el("div","","wall-offer-product");
       const brand=el("div","","wall-offer-brand");brand.append(shopLogo(key),el("span",STORES[key]));product.append(brand);
@@ -124,6 +128,7 @@ export function shopContent(root,board,widget,expanded,openOffers) {
       const visual=el("img","","wall-product-image");
       // Keep the entire offer out of view until a real picture has loaded.
       row.style.display="none";
+      let shown=false;
       visual.alt=item.name;visual.referrerPolicy="no-referrer";
       visual.onerror=()=>{
         if(row.isConnected&&live()){failedImages.add(image);row.remove();repaint()}
@@ -133,6 +138,7 @@ export function shopContent(root,board,widget,expanded,openOffers) {
         if(!visual.naturalWidth||!visual.naturalHeight){visual.onerror();return}
         if(dayKey(new Date(),zone)!==today){repaint();return}
         row.style.removeProperty("display");message.hidden=true;
+        if(!shown){shown=true;visible++;report()}
       };
       visual.src=image;
       row.append(product,el("b",money(item.price)+" kr."),visual);
@@ -194,7 +200,7 @@ export function shopContent(root,board,widget,expanded,openOffers) {
   const sources=()=>Object.values(widget.offerSources||{}).map(id=>board._hass.states[id]);
   let previous=sources();
   const update=()=>{
-    if(!live()){cleanup();cards.replaceChildren();tabs.replaceChildren();filters.replaceChildren();return}
+    if(!live()){cleanup();cards.replaceChildren();tabs.replaceChildren();filters.replaceChildren();onSnapshot?.(null);return}
     if(document.hidden)return;
     const now=Date.now(),today=dayKey(new Date(now),zone),current=sources();
     const changed=current.some((state,index)=>previous[index]!==state);

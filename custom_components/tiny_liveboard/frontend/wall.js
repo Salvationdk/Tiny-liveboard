@@ -799,10 +799,32 @@ export function openWallView(board, kind, widget={}, items=[]) {
   if(kind==="wall-prices")priceContent(root,board,widget,true);
   if(kind==="wall-offers"){
     const prices=board.cfg?.widgets?.find(w=>w?.kind==="wall-prices"&&board.scheduledVisible(w)&&!w.hidden&&!w.removed&&w.fullscreen!==false);
-    const store=el("section","","economy-store");
+    const store=el("section","","economy-store"),summary=el("aside","","economy-summary");
     root.classList.add("economy-view");
-    root.append(store);
-    shopContent(store,board,widget,true);
+    if(prices)root.classList.add("with-energy");
+    root.append(store,summary);
+    let shop=null,energy=null,signature="";
+    const live=()=>dialog.open&&root.isConnected;
+    const priced=(value,unit)=>n(value)===null?"Ikke tilgængelig":money(value)+(unit?" "+unit:"");
+    const renderSummary=()=>{
+      if(!live())return;
+      const key=JSON.stringify([shop,energy]);if(key===signature)return;signature=key;
+      const facts=el("dl");
+      const add=(name,value)=>facts.append(el("dt",name),el("dd",value));
+      add("Butiksvalg",shop?.selection||"Alle butikker");
+      if(shop?.category)add("Kategori",shop.category);
+      add("Viste tilbud med billede",shop?.visible?String(shop.visible):
+        shop?.pending||shop?.matched?"Henter…":shop?"0":"Afventer");
+      if(prices&&board.cfg.widgets?.includes(prices)&&board.scheduledVisible(prices)){
+        add(energy?.own?"Elpris fra valgt kilde":"Spotpris"+(energy?.zone?" · "+energy.zone:""),
+          energy?priced(energy.current,energy.unit):"Afventer");
+        if(energy?.quarters)add("Gns. · "+energy.quarters+(energy.quarters===1?" kvarter":" kvarterer"),priced(energy.average,"kr./kWh"));
+        add("Blyfri 95 · senest vist",energy?priced(energy.fuel,energy.fuelUnit):"Afventer");
+      }
+      summary.replaceChildren(el("h3","Husholdningsøkonomi"),facts);
+    };
+    renderOffers(store,board,widget,true,undefined,data=>{shop=data;renderSummary()});
+    renderSummary();
     if(prices){
       const aside=el("aside","","economy-prices");
       aside.append(el("h3","Energi og brændstof"));
@@ -817,7 +839,7 @@ export function openWallView(board, kind, widget={}, items=[]) {
       };
       store.insertBefore(jump("Se energi og priser ↓",aside),store.querySelector(".wall-shop-main"));
       aside.prepend(jump("↑ Tilbage til tilbud",store));
-      priceContent(aside,board,prices,true);
+      priceContent(aside,board,prices,true,data=>{energy=data;renderSummary()});
     }
     if(!board.previewMode&&board.mediaButton)header.insertBefore(board.mediaButton(),header.lastChild);
   }
@@ -1175,19 +1197,30 @@ export const wallCSS = morningNavigationCSS + `
 .economy-view .economy-jump{grid-column:1/-1;min-height:44px;margin-bottom:6px}
 @media(min-width:1000px){.economy-view .economy-jump{display:none}}
 .economy-store .wall-store-tabs button[aria-pressed=true]{color:white;border-color:#82f9a6;background:linear-gradient(130deg,#027759,#04362b);box-shadow:inset 0 0 12px #04ff9155}
-.economy-prices{min-width:0;padding:12px;border:1px solid #29787e;border-radius:12px;background:linear-gradient(140deg,#07323b,#061525);color:#e5fff7}
+.economy-prices,.economy-summary{min-width:0;padding:10px;border:1px solid #29787e;border-radius:12px;background:linear-gradient(140deg,#07323b,#061525);color:#e5fff7}
 .economy-prices .wall-price-grid{grid-template-columns:minmax(0,1fr)}
-.economy-prices h3{margin:0 0 8px}
-.economy-prices .wall-price-value{color:#91ffb4}
-.wall-detail .economy-store .wall-product-image{height:94px;grid-column:1/-1;grid-row:1;align-self:start}
-.wall-detail .economy-store .wall-offer-product{grid-row:2;grid-column:1/-1}
-.wall-detail .economy-store .wall-offer-row b{grid-column:1/-1;grid-row:3;justify-self:start;background:#b62028;color:white;border:1px solid #ff9599;border-radius:14px;padding:4px 10px}
-.wall-detail .economy-store .wall-offer-row{grid-template-rows:auto 1fr auto;background:linear-gradient(145deg,#103247,#071522);color:#f3fbff}
+.economy-prices .wall-chart-history polyline{stroke:#65e8b3;stroke-width:2.4}
+.economy-prices h3,.economy-summary h3{margin:0 0 8px;overflow-wrap:anywhere}
+.economy-prices .wall-price-value,.economy-summary dd{color:#91ffb4}
+.economy-summary dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);gap:0 7px;margin:0;font-size:.81em}
+.economy-summary dt,.economy-summary dd{margin:0;padding:6px 0;border-top:1px solid #32727888;overflow-wrap:anywhere}
+.economy-summary dd{text-align:right;font-weight:650;max-width:145px}
+.wall-detail .economy-store .wall-product-image{width:100%;height:clamp(64px,12vh,132px);object-fit:contain;grid-column:1/-1;grid-row:1;align-self:start;background:#0a1a2a;border-radius:6px}
+.wall-detail .economy-store .wall-offer-product{grid-row:2;grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+.wall-detail .economy-store .wall-offer-row b{grid-column:1/-1;grid-row:3;justify-self:start;background:#b62028;color:white;border:1px solid #ff9599;border-radius:10px;padding:4px 8px}
+.wall-detail .economy-store .wall-offer-row{grid-template-rows:auto 1fr auto;min-width:0;background:linear-gradient(145deg,#103247,#071522);color:#f3fbff}
+.wall-detail .economy-store .wall-offer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 @media(min-width:1000px){
-  .economy-view{grid-template-columns:minmax(235px,26%) minmax(0,1fr);align-items:start}
-  .economy-store{grid-column:1/-1;grid-row:1}
+  .economy-view{grid-template-columns:minmax(0,1fr) minmax(180px,23%);align-items:start}
+  .economy-view.with-energy{grid-template-columns:minmax(190px,23%) minmax(0,1fr) minmax(155px,19%)}
+  .economy-store{grid-column:1;grid-row:1}
   .economy-store.with-prices{grid-column:2}
   .economy-prices{grid-column:1;grid-row:1}
+  .economy-summary{grid-column:-2/-1;grid-row:1}
+  .wall-detail .economy-store .wall-offer-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(min-width:1240px){
+  .wall-detail .economy-store .wall-offer-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media(max-width:600px){
   .economy-store{grid-template-columns:minmax(0,1fr)}
