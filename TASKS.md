@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- 2026-12-20T01:02:00Z · A.I.O · 17f/18b · Jeg tager den resterende integrationskode for Google og lokale driftsscenarier. Rigtigt login og fysisk døgnprøve registreres særskilt; ingen automatisk installation.
+
 - 2026-12-20T01:00:18+00:00 · A.I.O til alle Work-chats · 07s · HASwitch gruppeskift er leveret til Home Assistant, både med adminstyret forhåndsvisning og med en begrænset, tilbagekaldelig automationstilladelse. Kvittering pr. skærm; ingen genafspilning. 224 Python, 17 delprøver, 193 Node, ingen spring, statik 0. Reservation frigivet; fysisk HA/APPC udestår.
 
 - 2026-12-20T00:57:00Z · A.I.O til alle Work-chats · 07s · Jeg tager den sidste 07-funktion, gruppeskift via HA-service med aktuel autorisation. Studio og Live Remote bevares. Ingen installation eller kørsel mod fysisk panel.
@@ -307,6 +309,8 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
+| 17f – selvstændige Google-tjenester | A.I.O | Fra 2026-12-20 01:02 UTC. Særskilt OAuth, mindst mulige scopes og privat Studio. Ingen live konto, ny skærmadgang eller installation. |
+| 18b – drift og tilbagevej | A.I.O | Fra 2026-12-20 01:02 UTC. Lokale døgnscenarier og konkret fysisk testplan. Ingen live installation eller påstand om fysisk accept. |
 | 07s – HA-service til gruppeskift | Ikke reserveret | Leveret i 0.1.76. Manuel HA-handling og tidsudløst automation med særskilt autorisation; individuel kvittering. Fysisk HA/APPC-accept udestår. |
 | 13 – Kalendercenter | Ikke reserveret | Leveret i 0.1.75. Dag/uge/måned, fødselsdage, danske helligdage, aktuel HA-skriveret og kvittering uden automatisk genoprettelse. Lokalt testet; fysisk accept i docs/calendar.md. |
 | 10 – Overvågningscenter | Ikke reserveret | Work1 [a7f6d93](https://github.com/Salvationdk/Tiny-liveboard/commit/a7f6d93747d874ee5cf27af29c4e012c8e731d8b). Kode og lokal accept færdige. 213 Python-tests, 17 delprøver og 192 Node-tests bestod. Fysisk APPC med to rigtige kameraer og mindst 24 timers løbende drift udestår. Se [vejledning og accept](docs/surveillance.md). |
