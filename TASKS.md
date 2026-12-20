@@ -311,6 +311,7 @@ Brug én linje pr. besked: `UTC · afsender til modtager · pakke · spørgsmål
 
 | Arbejdspakke | Ansvarlig | Status |
 |---|---|---|
+| 17g – direkte Google Drive-medier | A.I.O · aktiv | Eget `drive.file`-samtykke, valgte mediefiler i privat Studio, adgangskontrol, lokale tests og fælles cacheløft. Ingen konto, installation eller fysisk test. |
 | 17f – selvstændige Google-tjenester | Ikke reserveret | 0.1.77 leveret med særskilt Google-samtykke og private Studio-funktioner: Tasks, kontakter, Gmail-tal, Drive-visningsbackup, Fotos Picker og YouTube-info. Godkendelse med rigtig konto, direkte Drive-medie og øvrig evt. godkendt skærmvisning er åbne. |
 | 18b – drift og tilbagevej | Ikke reserveret | 0.1.77: isoleret socketoprydning og simuleret døgn med genstart, rollback og 24 live-redigeringer bestod. Fysisk HA/APPC, 24 timers rigtige kameraer og gendannelse udestår. |
 | 07s – HA-service til gruppeskift | Ikke reserveret | Leveret i 0.1.76. Manuel HA-handling og tidsudløst automation med særskilt autorisation; individuel kvittering. Fysisk HA/APPC-accept udestår. |
