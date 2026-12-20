@@ -1434,6 +1434,18 @@ export const wallCSS = morningNavigationCSS + `
 .morning-offer-pages:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px;font-size:.83em}
 .morning-offer-pages button{padding:1px 9px;min-height:27px}
 .morning-offer-pages button:disabled{opacity:.5}
+@media(max-width:600px){
+  .wall-tile-body.morning-offer-shelf .wall-offer-grid{grid-template-columns:repeat(4,minmax(124px,1fr));scroll-snap-type:x proximity}
+  .wall-tile-body.morning-offer-shelf .wall-offer-row{display:grid;grid-template-columns:34px minmax(0,1fr);grid-template-rows:auto auto;
+    gap:0 4px;align-items:center;padding:1px 3px;scroll-snap-align:start}
+  .wall-tile-body.morning-offer-shelf .wall-product-image{grid-column:1;grid-row:1/3;min-width:0;height:26px}
+  .morning-offer-shelf .wall-offer-product{grid-column:2;grid-row:1;text-align:left}
+  .morning-offer-shelf .wall-offer-brand{justify-content:flex-start}
+  .morning-offer-shelf .wall-offer-product small{display:none}
+  .morning-offer-shelf .wall-offer-row>b{grid-column:2;grid-row:2;margin:0;justify-self:start;padding:1px 4px}
+  .morning-offer-pages button{min-height:22px}
+}
+
 .wall-tile-body .wall-offer-brand{margin-bottom:1px}
 .wall-tile-body .wall-offer-brand img{width:24px;height:11px}
 .wall-offer-dates{color:#b1ccdf}

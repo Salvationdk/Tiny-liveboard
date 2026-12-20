@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 04e.36 · Samlet visuel afstemning
+
+Alle 11 referencer er dokumenteret mod den kørende frontend med testdata i tre skærmformater. Tidspunktet i Morgendis klippes ikke ved midnat; kompakte tilbud på telefon viser billede og pris i samme kort. [Afstemning pr. reference og nye billeder](docs/design/04e36/README.md). 226 lokale JavaScript-tests bestod uden spring, og statisk kontrol fandt ingen fejl. Designleverancerne er klar til lokal selvtest og fysisk afprøvning, ikke pixelidentiske eller fysisk godkendte.
+
 ## 04e.35 · Fuldskærmsbjælker og trykskala
 
 Tilbud, Nyheder, Kontrolcenter og Vejrcenter deler nu en kompakt topbjælke med dato og klokkeslæt. Mediebjælken viser kun den rapporterede afspilningsposition fra en allerede valgt og tilladt afspiller. Vejrcenteret har en trykskala med ægte hPa, når enheden kendes og målingen passer på skalaen. Ingen nye kilder, tilladelser eller betjeningshandlinger. [Fire visninger, tre formater](docs/design/04e35/README.md). 226 lokale JavaScript-tests bestod uden spring, og statisk kontrol fandt ingen fejl. Ingen GitHub Actions, fysisk prøve eller release.

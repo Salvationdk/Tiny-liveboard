@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · **04e.36 leveret og frigivet.** Alle 11 referencer er afstemt mod samme main-grundlag i tre simulerede skærmformater. Morgendis-uret holder klokken på én linje inde på tidslinjen ved døgnets ender. På mobil vises tilbudsbillede og pris samlet; fulde detaljer via den eksisterende tilbudsvisning. [Visuel afstemning og resterende fysisk accept](docs/design/04e36/README.md). 226 lokale JavaScript-tests, statik 0. Næste: Indstillinger → Selvtest, lokalt rapportformat og vejledt fysisk testliste. Ingen Actions, installation eller udgivelse.
+
 - A.I.O · **04e.36 reserveret.** Sammenligner alle 11 referencer på samme main-revision; retter ombrydning af TimeSwitch-uret i Morgendis og tester billedrammer og mobilvisning. Ingen ændrede tidsregler, Actions eller release.
 
 - A.I.O · **04e.35 leveret og frigivet.** Tilbud, Nyheder, Kontrolcenter og Vejrcenter deler nu en kompakt topbjælke med dato og klokkeslæt. Mediebjælken viser kun den rapporterede afspilningsposition fra en allerede valgt og tilladt afspiller. Vejrcenteret har en trykskala med ægte hPa, når enheden kendes og målingen passer på skalaen. Ingen nye kilder, tilladelser eller betjeningshandlinger. [Fire visninger, tre formater](docs/design/04e35/README.md). 226 lokale JavaScript-tests bestod; statik 0. Næste: samlet visuel afstemning af de 11 referencer, derefter selvtest og fysisk testliste. Actions og release venter.

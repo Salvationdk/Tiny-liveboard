@@ -195,6 +195,19 @@ test("Morgendis shows a real screen schedule, retains a manual override and link
    if(await launcher.isVisible())await page.keyboard.press("Escape");
    if(process.env.TLB_CAPTURE_DIR)await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/mist"+width+".png"});
    if(width!==390){
+     const result=await page.evaluate(async()=>{
+       const board=panel.board;
+       const body=board.shadowRoot.querySelector('[data-kind="wall-time-profiles"]>.widget-content');
+       const {paintTimeProfiles}=await import("/time-profile-card.js");
+       return ["00:01","23:59"].map(time=>{
+         paintTimeProfiles(body,board,new Date("2026-12-19T"+time+":00+01:00"));
+         const now=body.querySelector(".profile-now"),track=body.querySelector(".profile-track").getBoundingClientRect();
+         const rect=now.getBoundingClientRect();
+         const range=document.createRange();range.selectNodeContents(now);
+         return [now.textContent,range.getClientRects().length,rect.left>=track.left&&rect.right<=track.right];
+       });
+     });
+     assert.deepEqual(result,[["00:01",1,true],["23:59",1,true]]);
      await page.evaluate(()=>{panel.board.hass={...panel.board._hass,user:{id:"guest",is_admin:false}}});
      assert.equal(await card.locator("a").count(),0);
    }

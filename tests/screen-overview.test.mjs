@@ -79,7 +79,12 @@ test("Studio shows authorized screen cards and effective weekly bands without sw
   for(const [el,id] of [[cards,"screens"],[week.locator(".week-days"),"week"]]){
     if(id==="week")await el.scrollIntoViewIfNeeded();
     assert.ok(await el.evaluate(n=>n.clientWidth>0&&n.scrollWidth<=n.clientWidth+1));
-    if(process.env.TLB_CAPTURE_DIR)await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/"+id+width+".png"});
+    if(process.env.TLB_CAPTURE_DIR){
+      if(id==="screens")await el.evaluate(n=>{
+        for(let parent=n.parentElement;parent;parent=parent.parentElement)parent.scrollTop=0;
+      });
+      await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/"+id+width+".png"});
+    }
   }
   assert.deepEqual(await page.evaluate(()=>writes),[]);
   assert.deepEqual(failures,[]);

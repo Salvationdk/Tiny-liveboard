@@ -125,7 +125,7 @@ export function paintTimeProfiles(body,board,now=new Date()){
     const cursor=node("i",null,"profile-cursor");
     cursor.style.left=plan.minute/14.4+"%";bar.append(cursor);
     const instant=node("b",format(plan.minute),"profile-now");
-    instant.style.left=Math.max(10,Math.min(90,plan.minute/14.4))+"%";
+    instant.style.left="clamp(28px, "+(plan.minute/14.4)+"%, calc(100% - 28px))";
     bar.append(instant);
     const info=node("div",null,"profile-info");
     const actual=model.profiles.get(board.activeProfile);
@@ -161,7 +161,7 @@ export const timeProfileCSS=`
 .time-profiles:not(.condensed) .profile-slot{position:relative}
 .time-profiles:not(.condensed) .profile-slot::before{position:absolute;left:-24px}
 .time-profiles:not(.condensed) .profile-ticks{margin-top:32px}
-.profile-now{position:absolute;bottom:calc(100% + 24px);transform:translateX(-50%);border-radius:16px;background:#effbff;color:#081833;font:600 13px system-ui;padding:2px 6px}
+.profile-now{position:absolute;white-space:nowrap;font-variant-numeric:tabular-nums;bottom:calc(100% + 24px);transform:translateX(-50%);border-radius:16px;background:#effbff;color:#081833;font:600 13px system-ui;padding:2px 6px}
 .condensed .profile-now,.condensed .profile-glyph{display:none}
 .profile-slot>span:last-child{margin-left:auto;color:#99ffff;font-size:1.4em}
 .time-profiles small{display:block;color:#c1def3;margin-top:3px}

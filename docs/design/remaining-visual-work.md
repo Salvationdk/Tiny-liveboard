@@ -1,4 +1,6 @@
-# Resterende visuel gennemgang
+# Designgennemgang og fysisk accept
+
+[Afstemningen af de 11 referencer er gennemført i lokal Chromium](04e36/README.md). Kort med mere indhold end rammen tillader ruller eller åbnes; billeder bevarer deres format. Tabellen nedenfor bevarer leverancehistorikken. Fysisk accept og datakilder afprøves separat efter den aftalte selvtest.
 
 Nicolaj bad 20. december om at færdiggøre det hele. Arbejd mod [de 11 aftalte referencer](README.md) og de [lokale skærmbilleder](status-2026-12-20.md), ikke mod en ny funktionsliste. Det vigtigste er indlæselige layouts og at indhold bevarer billedformat, kan ombrydes og holder sig i sine rammer. Brug ægte valgte kilder; tomme og forældede data markeres. Den gemte tavle ændres ikke automatisk.
 

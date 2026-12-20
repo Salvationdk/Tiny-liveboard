@@ -124,6 +124,9 @@ test("morning board reloads its layout with two video streams and accessible con
       callService:async(...args)=>calls.push(args),
       callWS:async ({type,feeds,retailer})=>{
         if(type==="tiny_liveboard/get")return data;
+        if(type==="tiny_liveboard/calendar")return {items:[
+          {title:"Planlægningsmøde med en længere tekst",startDay:today,when:Math.floor(Date.now()/1000)+60,until:Math.floor(Date.now()/1000)+3660},
+        ]};
         if(type==="tiny_liveboard/offers")return {items:retailer==="rema"?fixture:[]};
         if(type==="tiny_liveboard/radar_frames")return {frames:[{id:radarId,datetime:radarTime}]};
         if(type==="tiny_liveboard/radar_image")return {id:radarId,png:radarImage.toDataURL("image/png").split(",")[1],
@@ -185,9 +188,21 @@ test("morning board reloads its layout with two video streams and accessible con
   assert.equal(await offerRows.count(),4);
   assert.equal(await previous.isDisabled(),true);
   assert.equal(await offers.locator(".wall-product-image").first().evaluate(img=>getComputedStyle(img).objectFit),"contain");
+  if(width===390){
+    const bounds=await offerRows.first().evaluate(row=>{
+      const widget=row.closest(".widget-content").getBoundingClientRect();
+      const visual=row.querySelector("img.wall-product-image").getBoundingClientRect();
+      const price=row.querySelector(":scope>b").getBoundingClientRect();
+      return [widget.bottom,visual.bottom,price.bottom].map(Math.round);
+    });
+    assert.ok(bounds[1]<=bounds[0]+1&&bounds[2]<=bounds[0]+1,JSON.stringify(bounds));
+  }
   const radar=page.locator(".tl-radar-card");
   await radar.locator('time[datetime]').waitFor();
   assert.equal(await radar.locator("svg").getAttribute("preserveAspectRatio"),"xMidYMid meet");
+  await page.waitForFunction(()=>panel.board.agendaState?.items?.length===1);
+  await page.evaluate(()=>panel.board.refreshAgendaWidgets());
+  await page.locator('.ha-widget[data-kind="calendar"]').getByText("Planlægningsmøde med en længere tekst").waitFor();
   if(process.env.TLB_CAPTURE_DIR)await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/all"+width+".png"});
   await next.click();
   await offers.getByText("Kaffe",{exact:true}).waitFor();
