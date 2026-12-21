@@ -1,5 +1,7 @@
 # Tiny LiveBoard · beslutninger
 
+- **Opstart med blandede versioner.** Det aktuelle HA-panel anvender sin versionsnavngivne renderer. En allerede indlæst ældre, offentlig Lovelace-kortklasse forbliver ældre i det samme dokument; den overskrives ikke. Ved ren indlæsning anvender det aktuelle kort den aktuelle renderer. Opstartsloggen er særskilt fra selvtestrapporten og viser kun en grov fejlkode efter aktivt debugvalg. Det er ikke en fysisk godkendelse.
+
 - **0.1.79 er en afgrænset testudgivelse.** Nicolaj har godkendt release efter tjeklisten. Brugermålinger kræver aktivt opt-in; skærmkvittering, optagedækning og manuelle observationer holdes adskilt. Ingen automatisk installation, ingen upload, og en testudgivelse er ikke fysisk accept.
 
 - **Selvtest 18c.1 er opt-in og rapporteres fra telefonen.** Den eksisterende målskærmsforbindelse bærer en kortlivet prøve med kun frisk kvittering fra samme abonnement. HA holder op til otte seneste resultater, ét pr. administratorkonto, i hukommelsen i op til 30 minutter. Ingen persondata i rapporten og ingen skrivning til konfiguration, enheder eller ekstern tjeneste. Buildmærker er adskilt fra HACS-versionen; ingen antaget fysisk accept.

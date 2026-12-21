@@ -1,8 +1,10 @@
 # Udviklingsstatus
 
-## 0.1.80 · opstartsrettelse klar til ny test
+## 0.1.80 · opstartsrettelse udgivet til test
 
 0.1.79 viste en blank tavle og en generisk frontendfejl hos Nicolaj. Den samme fejltekst er genskabt i en browser med ældre interne tavleelementer og HA-lignende registrering. Det nye panel åbner sit eget versionsnavngivne tavleelement, og gentagne import-URL'er registrerer ikke samme element to gange. Lokal browsertest går gennem det registrerede opstartsmodul. Test på telefon og APPC udestår. [Skift tilbage i HACS](README.md#midlertidig-tilbagevenden-efter-0179-opstartsfejl).
+
+[GitHub-testudgivelsen v0.1.80](https://github.com/Salvationdk/Tiny-liveboard/releases/tag/v0.1.80) blev udgivet fra opstartsrettelsen i `cc97558`. 18c.4 verificerer den faktiske v0.1.78-modulgraf og den aktuelle i begge rækkefølger: panelet vælger den aktuelle renderer; hvis en gammel Lovelace-kortklasse allerede er indlæst først, beholder den sin gamle renderer i dokumentet. Begge kort testes ved at oprette dem og kontrollere deres tavleelement. Fejlsimuleringen kontrollerer at den kopierbare, anonymiserede opstartslog kun vises med `?debug=1`. Kun tests og dokumentation ændret efter udgivelsen; ingen installation eller fysisk godkendelse.
 
 ## 0.1.79 · HACS-testkandidat og fysisk tjekliste
 

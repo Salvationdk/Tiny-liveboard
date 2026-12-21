@@ -17,3 +17,18 @@ Kameraprøven **Mål døgnarkiv** måler unionen af færdige optageintervaller o
 5. Tryk **Hent selvtestrapport**. Den samler målinger, fejlårsager, brugerobservationer og punkter, der ikke er testet. Gennemse rapporten, før den deles. Den sendes ikke automatisk.
 
 Oversigten dækker APPC/Studio, tid og fjernstyring, HA og medier, kameraer, vejr/nyheder/kalender/priser, Google og 24/7-drift. Tre punkter har automatisk eller vejledt måling. Billedkvalitet, læsbarhed, fysisk betjening, faktisk Google-samtykke og genstart kræver fortsat afprøvning i dit miljø. Forbindelses- og fjernskiftprøverne beviser ikke, at alle de øvrige funktioner virker.
+
+## Opstartslog før Studio åbner
+
+Hvis v0.1.80 viser en opstartsfejl, og de øvrige Home Assistant-sider virker, åbn én gang `/tiny-liveboard-studio?debug=1` på samme Home Assistant-adresse. Hvis **Testlog** vises, brug **Hent testlog** eller **Vis log til kopiering**. Opstartsloggen er ikke den fysiske selvtestrapport. Hvis der ikke vises en logkontrol, notér den præcise fejltekst; gentagne genindlæsninger er ikke en test.
+
+### Lokal regression med den historiske frontend
+
+Hent én gang den offentlige v0.1.78-tag til et lokalt projekt-checkout: `git fetch --depth=1 origin tag v0.1.78`. Kør derefter browserprøven uden netværksopslag fra testen:
+
+```sh
+TLB_LEGACY_078=1 TLB_CHROMIUM=/sti/til/chromium TLB_PLAYWRIGHT=/sti/til/playwright-core \
+  node --test tests/panel-bootstrap.test.mjs
+```
+
+Den udvidede prøve læser den fastlåste v0.1.78-commit lokalt med Git og serverer dens JavaScript på en separat teststi, så også de relative importer kommer fra den historiske version. Uden `TLB_LEGACY_078=1` køres kun kontrol af den aktuelle frontend og den simulerede fejlsti. Ingen af prøverne erstatter fysisk APPC/HA-test.
