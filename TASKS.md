@@ -8,6 +8,9 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · **0.1.81 testpakke** med 03f/03g/05d/09d/11f samt opstartskontrol; versionsmærker og cachebinding skiftet samlet. Ingen GitHub Actions eller installation. Næste: afprøv på telefon og APPC; kontrollér faktisk DMI-forbindelse og kamerastatus, før der meldes fysisk accept.
+
+
 - A.I.O · **11f leveret og frigivet.** Vejrkort og Vejrcenter bruger automatisk en egnet lokal vejrkilde, hvis ingen er valgt, og supplerer med DMI-observationer og timeprognose for temperatur ved manglende lokal timeprognose. Vejrcenter kan vise radar uden separat radarkort, uden at dobbeltindlæse aktiv radar. Ingen prognoser opdigtet uden en prognosekilde. [Automatisk vejr](docs/weather-automatic.md). Ingen Actions, installation eller release.
 
 - A.I.O · **03g / 05d / 09d leveret og frigivet.** Fra telefonen vælges et registreret panel, derefter layouts med flueben og starttid pr. layout, når der er flere. Ét layout bruges hele døgnet; planen gemmes kun for målskærmen. Detaljerede ugeplaner og tidligere skærmlinks bevares. Hvileur kan aktiveres på det valgte panel og kræver to kendte rolige kameraer. Tema, skabeloner og enkel redigering er synlige; tekniske felter er adskilt. [Vejledning](docs/studio-screen-start.md), [fysisk prøve](tests/camera-standby-acceptance.md). Ingen Actions, installation eller release.

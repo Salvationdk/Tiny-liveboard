@@ -1,4 +1,4 @@
-import {rotationEntries,rotationSelection} from "./rotation.js?v=0.1.80";
+import {rotationEntries,rotationSelection} from "./rotation.js?v=0.1.81";
 
 const RETRY_DELAY=2500;
 

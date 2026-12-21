@@ -1,5 +1,10 @@
 # Udviklingsstatus
 
+## 0.1.81 · Testpakke til HACS
+
+Samler 03f, 03g, 05d, 09d, 11f og opstartsverifikation 18c.4. Versionsmærkerne for server, sidepanel og frontend skiftes sammen. Lokale tests erstatter ikke fysisk APPC- eller DMI-verifikation. Ingen ændring af gemte opsætninger ved versionsløftet. [Mobilvejledning](docs/studio-screen-start.md), [hvileurtest](tests/camera-standby-acceptance.md) og [vejrfallback](docs/weather-automatic.md).
+
+
 ## 11f · Automatisk vejr, DMI og radar
 
 Med et tomt vejrvalg finder tavlen selv en passende eksisterende HA-vejrkilde. Eksplicit valgte kilder bevares. Uden vejr-entitet kan aktuelle DMI-målinger, seneste radar og op til 48 timers særskilt DMI-temperaturprognose vises. Ugeprognose kræver en tilgængelig kilde, der leverer døgnprognoser. Radarkort og Vejrcenter deler den aktive radarfunktion. Internetkilder og APPC mangler fysisk prøve. [Vejrvejledning](docs/weather-automatic.md).

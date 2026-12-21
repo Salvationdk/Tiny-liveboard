@@ -1,4 +1,4 @@
-import {refreshWidgetClock} from "./clocks.js?v=0.1.80";
+import {refreshWidgetClock} from "./clocks.js?v=0.1.81";
 
 const DEFAULT_DELAY=120000;
 const options={clockStyle:"standby",clockDate:true,clockDateStyle:"full",clockSeconds:false};

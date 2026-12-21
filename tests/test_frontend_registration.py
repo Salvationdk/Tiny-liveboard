@@ -32,7 +32,7 @@ def test_relative_frontend_module_imports_use_current_cache_version():
             seen.add(module)
             expected = "3" if module == "./appc-route.js" else version
             if module in {"./remote.js", "./selftest.js"}:
-                expected += "&ui=20261220-03"
+                expected += "&ui=20261221-01"
             assert tag == expected, f"{path.name}: {module} uses {tag!r}, expected {expected}"
     assert {"./display.js", "./event-studio.js", "./control-center-view.js",
             "./control-center-studio.js", "./control-center-actions.js", "./media-center.js"} <= seen

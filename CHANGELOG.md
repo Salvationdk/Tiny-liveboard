@@ -1,3 +1,10 @@
+## 0.1.81 – panelplan, hvileur og automatisk vejr (test)
+
+- Studio på telefonen: vælg vægpanel, sæt flueben ved layouts og angiv de tider, hvor de skifter. Åbn avancerede layoutværktøjer separat.
+- Valgfrit hvileur viser ur og dato i fuld skærm efter to minutter med begge kameraer bekræftet rolige. Tryk én gang for at vende tilbage.
+- Vejr vælger en tilgængelig vejrkilde automatisk. DMI kan levere observationer, radar og timeprognose for temperatur uden en særskilt HA-vejr-entitet. Langtidsprognose kræver en kilde, der leverer den.
+- Ingen geninstallation nødvendig. Tag backup før HACS-opdateringen; tilbagevenden til v0.1.80 kan vælges via Hent igen. Fysisk APPC, DMI-forbindelse og eget Home Assistant-miljø skal stadig afprøves.
+
 ## 0.1.80 – opstartsrettelse
 
 - Sidepanelet kan åbne med en ældre indlæst Tiny LiveBoard-tavle uden at registrere samme element to gange.

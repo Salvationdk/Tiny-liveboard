@@ -20,23 +20,27 @@ test("the published HA bootstrap and manual dashboard card can coexist in either
   const {chromium}=createRequire(import.meta.url)(process.env.TLB_PLAYWRIGHT||"playwright-core");
   const browser=await chromium.launch({executablePath:process.env.TLB_CHROMIUM,headless:true});
   t.after(()=>browser.close());
-  const legacy=process.env.TLB_LEGACY_078==="1";
-  if(legacy){
-    const manifest=await git("show",legacyRevision+":custom_components/tiny_liveboard/manifest.json");
-    assert.equal(JSON.parse(manifest).version,"0.1.78");
+  const orders=["cachedBeforePanel","manualBeforePanel","panelBeforeManual"].map(order=>({order}));
+  const historical=[
+    ["TLB_LEGACY_078",legacyRevision,"0.1.78","tiny-liveboard-board-047"],
+    ["TLB_LEGACY_080","v0.1.80","0.1.80","tiny-liveboard-board-080"],
+  ];
+  for(const [flag,revision,oldVersion,oldBoard] of historical){
+    if(process.env[flag]!=="1")continue;
+    const manifest=await git("show",revision+":custom_components/tiny_liveboard/manifest.json");
+    assert.equal(JSON.parse(manifest).version,oldVersion);
+    for(const order of ["oldBeforePanel","panelBeforeOld"])orders.push({order,revision,oldVersion,oldBoard});
   }
-  const orders=["cachedBeforePanel","manualBeforePanel","panelBeforeManual"];
-  if(legacy)orders.push("oldBeforePanel","panelBeforeOld");
-  for(const order of orders){
+  for(const {order,revision,oldVersion,oldBoard} of orders){
     const context=await browser.newContext();
     const page=await context.newPage();
     const oldFiles=new Set();
     await page.route("https://board.test/**",async route=>{
       const path=new URL(route.request().url()).pathname;
       if(path==="/tiny-liveboard-studio")return route.fulfill({contentType:"text/html",body:"<!doctype html><body></body>"});
-      const old=/^\/cached-v078\/([\w-]+\.js)$/.exec(path);
-      if(legacy&&old){
-        const body=await git("show",legacyRevision+":custom_components/tiny_liveboard/frontend/"+old[1]);
+      const old=/^\/cached-legacy\/([\w-]+\.js)$/.exec(path);
+      if(revision&&old){
+        const body=await git("show",revision+":custom_components/tiny_liveboard/frontend/"+old[1]);
         oldFiles.add(old[1]);
         return route.fulfill({contentType:"text/javascript",body});
       }
@@ -44,7 +48,7 @@ test("the published HA bootstrap and manual dashboard card can coexist in either
       return route.fulfill({contentType:"text/javascript",body:await readFile(new URL("frontend/"+path.split("/").at(-1),root))});
     });
     await page.goto("https://board.test/tiny-liveboard-studio");
-    const result=await page.evaluate(async({order,panelTag,version})=>{
+    const result=await page.evaluate(async({order,panelTag,version,oldVersion})=>{
       // HA's scoped registry reports duplicate registration as a normal Error.
       const native=customElements.define.bind(customElements);
       const defs=[];
@@ -54,7 +58,7 @@ test("the published HA bootstrap and manual dashboard card can coexist in either
       };
       const manual=()=>import("/tiny_liveboard/display.js?v="+version);
       const alias=()=>import("/tiny_liveboard/display.js?resource-alias=1");
-      const old=()=>import("/cached-v078/display.js?v=0.1.78");
+      const old=()=>import("/cached-legacy/display.js?v="+oldVersion);
       const panel=()=>import("/tiny_liveboard/bootstrap.js?v="+version);
       if(order==="cachedBeforePanel"){
         native("tiny-liveboard-board-047",class extends HTMLElement {});
@@ -79,12 +83,12 @@ test("the published HA bootstrap and manual dashboard card can coexist in either
         cardReady:card.contains(card.board)&&typeof card.board?.start==="function",
         cardHeight:card.board?.style.height,cardProfile:card.board?.profileOverride,
         cardEntries:window.customCards?.filter(item=>item.type==="tiny-liveboard-card").length,aliasError,defs};
-    },{order,panelTag,version});
+    },{order,panelTag,version,oldVersion});
     await context.close();
     assert.equal(result.fallback,false,JSON.stringify(result));
     assert.equal(result.ready,true,JSON.stringify(result));
     assert.equal(result.boardTag,panelTag.replace("-panel-","-board-"));
-    assert.equal(result.cardTag,order==="oldBeforePanel"?"tiny-liveboard-board-047":result.boardTag);
+    assert.equal(result.cardTag,order==="oldBeforePanel"?oldBoard:result.boardTag);
     assert.equal(result.cardReady,true);
     assert.equal(result.cardHeight,"500px");
     assert.equal(result.cardProfile,"morning");

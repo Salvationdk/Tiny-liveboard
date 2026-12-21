@@ -18,7 +18,7 @@ test("phone downloads one report after a real target subscriber responds, or tim
     });
     await page.goto("https://board.test/");
   };
-  const expected="tlb-ui-20261220-03", token="f".repeat(32),device="b".repeat(32);
+  const expected="tlb-ui-20261221-01", token="f".repeat(32),device="b".repeat(32);
   const target=await browser.newPage({userAgent:"Mozilla/5.0 (Linux; Android 9; Wall; wv) Chrome/96.0.0.0"});
   await common(target);
   await target.evaluate(async id=>{
@@ -40,7 +40,7 @@ test("phone downloads one report after a real target subscriber responds, or tim
     if(msg.type==="tiny_liveboard/selftest_start"){
       assert.deepEqual(msg,{type:"tiny_liveboard/selftest_start",device,ui_build:expected});
       round++;
-      result={format:"tiny-liveboard-selftest-v1",backend_build:"tlb-be-20261220-03",
+      result={format:"tiny-liveboard-selftest-v1",backend_build:"tlb-be-20261221-01",
         phone_ui_build:expected,target_ui_build:null,status:"pending",reason:"waiting"};
       if(round===1){
         await target.evaluate(tok=>window.onRemoteProbe({selftest_probe:tok}),token);

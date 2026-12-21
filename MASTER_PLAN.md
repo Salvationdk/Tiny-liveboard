@@ -1,5 +1,8 @@
 # Tiny LiveBoard · hovedplan
 
+0.1.81 samler den enkle panelplan, det valgfrie hvileur og automatisk vejr til fysisk afprøvning. [Se testpunkter og aktuel status](DEVELOPMENT_STATUS.md).
+
+
 Aktuel koordinering (21. december 2026): [De 11 designreferencer er afstemt lokalt](docs/design/04e36/README.md), og 12 startlayouts kan indlæses. [Selvtesten og den fysiske tjekliste](docs/physical-selftest-plan.md) indgår i v0.1.80-testudgivelsen med opstartsrettelsen. Se [reservationer](TASKS.md). Fysisk godkendelse af APPC/HA, Google og døgnoptagelse er adskilt fra den lokale verifikation.
 
 Målet er en modulær informations- og betjeningsplatform i Home Assistant. En fysisk skærm kan vise flere virtuelle LiveBoards, og samme LiveBoard kan vises på flere skærme. Vi genbruger den fungerende integration og dens redigeringsforløb. Nedenstående nummerering gør den samlede 18-pakkeplan operationel i GitHub; afledt af dens læsbare krav, ikke gengivet fra dens visuelle roadmap.

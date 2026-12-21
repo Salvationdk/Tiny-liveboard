@@ -1,5 +1,8 @@
 # Tiny LiveBoard · beslutninger
 
+- **0.1.81 er en testpakke, ikke fysisk accept.** Ny versionsadskillelse for HA-panelet, tavlen, moduler og selvtesten. Udvid ikke offentlig Lovelace-registrering, og hold mulighed for at vende tilbage til 0.1.80 i HACS.
+
+
 - **Automatisk vejr uden nye tjenester.** Et tomt vejrvalg betyder automatisk lokal kilde. Uden lokal vejr-entitet kan DMI-målinger, radar og timeprognose for temperatur bruges; døgnprognosen kræver en reel kilde til langtidsudsigten. DMI-områder afrundes før forespørgsel, og station vælges lokalt.
 
 - **Døgnplan uden skærm-ID.** En enkel plan knyttes til registreret fysisk enhed og validerede layouts. Layoutet gælder fra eget starttidspunkt til næste; én tavle gælder hele døgnet. Detaljeret eksisterende plan overskrives ikke fra den enkle formular, og gamle delte skærmlinks bevares. Ingen ændring af direkte fastlåste links eller Live Remote-adgang.

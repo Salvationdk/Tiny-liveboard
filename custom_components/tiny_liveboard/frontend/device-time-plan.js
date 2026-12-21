@@ -1,6 +1,6 @@
-import {boardReadModel,devicePlanKey} from "./board-layout.js?v=0.1.80";
-import {cameraStandbyDelay} from "./camera-standby.js?v=0.1.80";
-import {scheduleUpdate} from "./timeswitch.js?v=0.1.80";
+import {boardReadModel,devicePlanKey} from "./board-layout.js?v=0.1.81";
+import {cameraStandbyDelay} from "./camera-standby.js?v=0.1.81";
+import {scheduleUpdate} from "./timeswitch.js?v=0.1.81";
 
 const everyDay = [0,1,2,3,4,5,6];
 const validTime = value => typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
