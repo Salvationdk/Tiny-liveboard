@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · **18c.4 reserveret.** Kun regressionstest af opstart: ægte v0.1.78-moduler fra fast revision sammen med ny panel- og Lovelace-renderer, samt afgrænset fejlsti. Ingen ændring af frontend, installation eller release.
+
 - A.I.O · **18c.3 opstartshotfix klar til testudgivelse.** Nicolajs rapport fra 0.1.79 gengives ordret i lokal browser, når ældre indlæsning allerede har registreret internt tavlenavn. Separat versionsnavn til det interne element, sikker registrering ved flere import-URL'er og samme normale URL til Lovelace og bootstrap. Testen bruger HA's bootmodul og prøver begge indlæsningsrækkefølger samt ældre navn i registeret. Ingen ændring af gemte tavler eller installation. Ingen fysisk godkendelse.
 
 - A.I.O · **18c.2 leveret og frigivet.** 0.1.79-testkandidat på main. Studio → Indstillinger → Selvtest samler den fysiske tjekliste. Forbindelse, frisk kvittering på et guidet fjernskift og faktisk optagedækning pr. kamera måles; fysisk vurdering registreres særskilt. [Vejledning](docs/physical-selftest-plan.md). 227 JavaScript- og 246 Python-tests plus 21 delprøver bestod lokalt; statik 0. Næste trin: godkendt v0.1.79-prerelease fra dette revisionsgrundlag, derefter fysisk APPC/HA hos Nicolaj. Ingen installation eller GitHub Actions i denne ændring.
