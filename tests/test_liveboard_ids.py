@@ -89,7 +89,13 @@ def test_device_assignment_read_and_write_respects_owner_and_config_revision():
                                send_error=lambda _, code, text: recording.append(code))
 
     async def check():
-        config = bind({"_revision": 8, "profiles": {"Dag": {}, "Privat": {"accessUsers": "owner"}}})
+        this_plan, other_plan = "device-" + device, "device-" + other_device
+        config = bind({"_revision": 8, "profiles": {"Dag": {}, "Privat": {"accessUsers": "owner"}},
+                       "screens": {this_plan: "Dag", other_plan: "Dag", "legacy": "Dag"},
+                       "idle_clock_devices": {device: True, other_device: 90},
+                       "schedules": [{"screen": target, "profile": "Dag", "days": [0],
+                                      "start": "06:00", "end": "22:00"}
+                                     for target in (this_plan, other_plan, "legacy")]})
         writes = []
         async def save(state):
             writes.append(state)
@@ -109,9 +115,22 @@ def test_device_assignment_read_and_write_respects_owner_and_config_revision():
         assert not writes
         assert (await set_board(config[key]["Dag"]))["_revision"] == 9
         await get(hass, conn(wall), {"id": 1, "device": device})
-        assert recording.pop()[assignments] == {device: config[key]["Dag"]}
+        owned = recording.pop()
+        assert owned[assignments] == {device: config[key]["Dag"]}
+        assert set(owned["screens"]) == {this_plan, "legacy"}
+        assert owned["idle_clock_devices"] == {device: True}
+        assert {rule["screen"] for rule in owned["schedules"]} == {this_plan, "legacy"}
         await get(hass, conn(stranger), {"id": 1, "device": device})
-        assert assignments not in recording.pop()
+        unowned = recording.pop()
+        assert assignments not in unowned
+        assert "idle_clock_devices" not in unowned
+        assert set(unowned["screens"]) == {"legacy"}
+        assert {rule["screen"] for rule in unowned["schedules"]} == {"legacy"}
+        await get(hass, conn(wall), {"id": 1})
+        anonymous_device = recording.pop()
+        assert set(anonymous_device["screens"]) == {"legacy"}
+        await get(hass, conn(admin), {"id": 1})
+        assert set(recording.pop()["screens"]) == {this_plan, other_plan, "legacy"}
         assert (await set_board("", 9))[assignments] == {}
         assert len(writes) == 2
 

@@ -193,7 +193,7 @@ export function timeSwitchEditor({readScreens,profiles,base,title,schedules,snap
     if(!assigned.has(view.screen))view.screen=assigned.values().next().value;
     picker.replaceChildren(...[...assigned].map(id=>new Option(ids.includes(id)?id:id+" (fjernet)",id)));
     picker.value=view.screen;
-    root.append(label,preview,hint,rulesBox);
+    root.append(label,preview,hint);
     rulesBox.replaceChildren();
     const visible=rules.map((r,i)=>i).filter(i=>rules[i].screen===view.screen);
     const add=button("Tilføj tidsplan",()=>{
@@ -204,7 +204,7 @@ export function timeSwitchEditor({readScreens,profiles,base,title,schedules,snap
       rulesBox.lastElementChild?.scrollIntoView({block:"nearest"});
     });
     add.disabled=!ids.includes(view.screen)||rules.length>=100;
-    root.append(add);
+    root.append(add,rulesBox);
     if(rules.length>=100)root.append(element("small","Der er plads til 100 regler i alt."));
     visible.forEach((index,pos)=>{
       const rule=rules[index],row=element("fieldset");

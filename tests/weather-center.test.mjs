@@ -109,3 +109,71 @@ test("Weather center shares the existing DMI radar and shows forecast without a 
   await page.close();
   }
 });
+
+test("Automatic weather follows current Home Assistant sources and preserves deliberate choices",async()=>{
+  const {weatherEntity,wantsDmi}=await import("../custom_components/tiny_liveboard/frontend/weather-data.js");
+  const now=Date.parse("2026-12-21T11:00:00Z");
+  const stamp=offset=>new Date(now+offset).toISOString();
+  const live={state:"cloudy",last_updated:stamp(0),attributes:{supported_features:3}};
+  const states={"weather.a":live,"weather.forecast_home":{...live,last_updated:stamp(-10800000)},"weather.home":{state:"unavailable"}};
+  assert.equal(weatherEntity(states,"",now),"weather.a");
+  assert.equal(weatherEntity({...states,"weather.home":live},"",now),"weather.home");
+  assert.equal(weatherEntity(states,"weather.home",now),"weather.home");
+  assert.equal(weatherEntity({},"",now),"");
+  assert.equal(wantsDmi({entity:""}),true);
+  assert.equal(wantsDmi({entity:"",design:{weatherDmi:false}}),false);
+  assert.equal(wantsDmi({entity:"weather.other"}),false);
+  assert.equal(wantsDmi({entity:"weather.other",design:{weatherDmi:true}}),true);
+});
+
+test("Weather-only panel uses DMI observations and standalone radar without an HA entity",
+ {skip:!process.env.TLB_CHROMIUM},async t=>{
+  const {chromium}=createRequire(import.meta.url)(process.env.TLB_PLAYWRIGHT||"playwright-core");
+  const browser=await chromium.launch({executablePath:process.env.TLB_CHROMIUM,headless:true});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  page.setDefaultTimeout(7500);
+  const errors=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  await page.route("https://board.test/**",async route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==="/tiny-liveboard")return route.fulfill({contentType:"text/html",body:"<!doctype html><body style='margin:0'></body>"});
+    if(!/^\/[\w-]+\.js$/.test(path))return route.abort();
+    return route.fulfill({contentType:"text/javascript",body:await readFile(new URL("../custom_components/tiny_liveboard/frontend"+path,import.meta.url))});
+  });
+  await page.goto("https://board.test/tiny-liveboard");
+  await page.evaluate(async()=>{
+    await import("/display.js");
+    const panel=document.createElement("tiny-liveboard-panel");
+    const calls=window.requests=[];
+    const canvas=document.createElement("canvas");canvas.width=80;canvas.height=40;
+    const png=canvas.toDataURL("image/png").split(",")[1],id="dk.com.202612211115.500_max.h5";
+    const weather={kind:"wall-weather",title:"Vejrudsigt",entity:"",x:1,y:1,w:65,h:50,z:6,fullscreen:true};
+    panel.hass={user:{id:"local",is_admin:true},config:{time_zone:"Europe/Copenhagen"},
+      states:{},connection:{connected:true},callWS:async req=>{
+        calls.push(req.type);
+        if(req.type.endsWith("/get"))return {profiles:{},widgets:[weather],autoReturn:0};
+        if(req.type.endsWith("/dmi_observations"))return {temp_dry:{value:6,station:"Teststation",
+          distance_km:9,observed:new Date(Date.now()-120000).toISOString()}};
+        if(req.type.endsWith("/dmi_hourly_forecast"))return {source:"DMI",temperature_unit:"°C",
+          rows:[{datetime:new Date(Date.now()+3600000).toISOString(),temperature:7}]};
+        if(req.type.endsWith("/radar_frames"))return {frames:[{id,datetime:new Date(Date.now()-120000).toISOString()}]};
+        if(req.type.endsWith("/radar_image"))return {id,png,metadata:{width:80,height:40}};
+        return [];
+      }};
+    document.body.append(panel);
+  });
+  const tile=page.locator('.ha-widget[data-kind="wall-weather"]');
+  await tile.getByText("6°C",{exact:true}).waitFor();
+  await tile.getByRole("button",{name:"Udvid widget til fuld skærm"}).click();
+  const detail=page.locator("dialog.wall-weather-detail");
+  await detail.locator(".wall-weather-now").getByText("6°C",{exact:true}).waitFor();
+  await detail.locator(".weather-inline-map svg image").waitFor({state:"attached"});
+  await detail.getByText("Kilde: DMI · temperatur i °C fra HARMONIE",{exact:true}).waitFor();
+  await detail.locator(".wall-hour-cards .wall-hour").getByText("7°C",{exact:true}).waitFor();
+  await detail.getByText("Kilden leverer ingen døgnprognose.",{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>requests.filter(x=>x.endsWith("/dmi_observations")).length),1);
+  assert.equal(await page.evaluate(()=>requests.filter(x=>x.endsWith("/dmi_hourly_forecast")).length),1);
+  assert.equal(await page.evaluate(()=>requests.filter(x=>x.endsWith("/radar_frames")).length),1);
+  assert.deepEqual(errors,[]);
+});

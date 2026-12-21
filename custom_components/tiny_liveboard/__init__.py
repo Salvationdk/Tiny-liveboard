@@ -267,6 +267,13 @@ def validate_screen_config(config):
                 or not isinstance(theme, dict) or len(theme) > 100
                 or any(type(value) not in (str, int, float) for value in theme.values())):
             raise ValueError("Invalid saved theme")
+    idle_devices = config.get("idle_clock_devices", {})
+    if not isinstance(idle_devices, dict) or len(idle_devices) > 100 or any(
+        not isinstance(key, str) or not re.fullmatch(r"[0-9a-f]{32}", key)
+        or not (value is True or (type(value) is int and 30 <= value <= 1800))
+        for key, value in idle_devices.items()
+    ):
+        raise ValueError("Invalid idle clock devices")
     profiles = config.get("profiles", {})
     screens = config.get("screens", {})
     schedules = config.get("schedules", [])
@@ -325,7 +332,7 @@ def view_config(config, user):
 
     def redact(profile):
         private = {"profiles", "screens", "schedules", "accessUsers", "captureUsers", "themeLibrary",
-                   "go2rtc", "customNewsFeeds", "motionConfig", "rotations", "event_rules", LIVEBOARD_IDS, LIVEBOARD_TITLES, "_liveboard_assignments"}
+                   "go2rtc", "customNewsFeeds", "motionConfig", "rotations", "event_rules", "idle_clock_devices", LIVEBOARD_IDS, LIVEBOARD_TITLES, "_liveboard_assignments"}
         result = {key: value for key, value in profile.items()
                   if key not in private and not key.startswith(("captureRtsp", "stream", "motion"))}
         allowed = user.id in {value.strip() for value in str(profile.get("captureUsers", "")).split(",")}
@@ -474,6 +481,7 @@ async def async_setup_entry(hass, entry):
         websocket_api.async_register_command(hass, grocery_offers)
         websocket_api.async_register_command(hass, wall_prices)
         websocket_api.async_register_command(hass, dmi_observations)
+        websocket_api.async_register_command(hass, dmi_hourly_forecast)
         websocket_api.async_register_command(hass, radar_frames)
         websocket_api.async_register_command(hass, radar_image)
         websocket_api.async_register_command(hass, radar_lightning)
@@ -888,6 +896,21 @@ async def get_config(hass, connection, msg):
             board = board_assignments(config).get(device)
             if board in result.get(LIVEBOARD_IDS, {}).values():
                 result[LIVEBOARD_ASSIGNMENTS] = {device: board}
+    if not user.is_admin:
+        # Keep new per-device plans private to the registered device owner.
+        # Legacy screen-link schedules are unaffected by this reserved key format.
+        import re
+        record = data["remote"].devices.get(device)
+        permitted = "device-" + device if record and record.get("owner") == user.id else ""
+        def visible_screen(key):
+            return key == permitted or not re.fullmatch(r"device-[0-9a-f]{32}", key)
+        result["screens"] = {key: value for key, value in result.get("screens", {}).items()
+                             if visible_screen(key)}
+        result["schedules"] = [rule for rule in result.get("schedules", [])
+                               if visible_screen(rule["screen"])]
+        clocks = config.get("idle_clock_devices", {})
+        if permitted and device in clocks:
+            result["idle_clock_devices"] = {device: clocks[device]}
     if user.is_admin:
         result = {**result, "rotations": filtered_plans(config, set(config.get(LIVEBOARD_IDS, {}).values()))}
     elif device:
@@ -1693,6 +1716,18 @@ async def dmi_observations(hass, connection, msg):
         return
     result = await data["dmi"].observations(hass.config.latitude, hass.config.longitude)
     connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "tiny_liveboard/dmi_hourly_forecast",
+    vol.Optional("profile", default=""): vol.All(str, vol.Length(max=64)),
+})
+@active_response
+async def dmi_hourly_forecast(hass, connection, msg):
+    if request_config(hass, connection, msg) is None:
+        return
+    rows = await hass.data[DOMAIN]["dmi"].hourly_forecast(hass.config.latitude, hass.config.longitude)
+    connection.send_result(msg["id"], {"rows": rows, "source": "DMI", "temperature_unit": "°C"})
 
 
 @websocket_api.websocket_command({

@@ -26,6 +26,26 @@ export function currentWeather(state,now=Date.now()){
   return {attrs,condition,message:age==="unknown"?"Måletidspunkt ukendt":""};
 }
 
+// Saved choices are kept even while unavailable; blank means a live automatic choice.
+export function weatherEntity(states={},preferred="",now=Date.now()){
+  const isWeather=id=>/^weather\.[a-z0-9_]+$/.test(id||"");
+  if(isWeather(preferred))return preferred;
+  const candidates=Object.entries(states).filter(([id,state])=>isWeather(id)&&currentWeather(state,now).condition);
+  const known=id=>id==="weather.forecast_home"?2:id==="weather.home"?1:0;
+  const forecasts=state=>Number(state?.attributes?.supported_features)||0;
+  const rank=([id,state])=>[observationAge(reported(state),now)==="fresh"?1:0,known(id),
+    (forecasts(state)&3)===3?2:(forecasts(state)&3)?1:0];
+  return candidates.sort((a,b)=>{
+    const x=rank(a),y=rank(b);
+    return y[0]-x[0]||y[1]-x[1]||y[2]-x[2]||(a[0]<b[0]?-1:1);
+  })[0]?.[0]||"";
+}
+
+export function wantsDmi(widget){
+  return widget.design?.weatherDmi===true||
+    (widget.design?.weatherDmi!==false&&!widget.entity);
+}
+
 export function forecastRows(rows,type,zone,now=Date.now()){
   const today=dayKey(new Date(now),zone);
   return rows.filter(row=>{

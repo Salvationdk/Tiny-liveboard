@@ -46,7 +46,7 @@ test("Desktop and mobile Studio route to existing controls without a write",
   const nav=page.locator(width===390?".studio-dock":".studio-side");
   if(width===390){
     await page.locator(".studio-screen-quick").waitFor();
-    await page.getByRole("button",{name:"Se tidsplan",exact:true}).click();
+    await page.getByRole("button",{name:"Planlæg skift",exact:true}).click();
     await page.locator(".studio-week .week-track").first().waitFor();
     await page.getByRole("button",{name:"Redigér layout",exact:true}).click();
   }

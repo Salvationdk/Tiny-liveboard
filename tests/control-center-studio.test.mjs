@@ -103,7 +103,7 @@ for (const mobile of [false,true]) test("Studio panel with " + (mobile ? "touch"
       await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/studio-mobile-home.png"});
     }
     assert.equal(await page.evaluate(()=>calls.filter(m=>m.type.endsWith("/control_switch")||m.type.endsWith("/save")).length),0);
-    await page.getByRole("button",{name:"Se tidsplan",exact:true}).tap();
+    await page.getByRole("button",{name:"Planlæg skift",exact:true}).tap();
     await page.getByText("Ingen tidsplan endnu.",{exact:false}).waitFor();
     await page.getByRole("button",{name:"Redigér layout",exact:true}).tap();
     await page.locator(".studio-canvas").waitFor();
@@ -113,7 +113,7 @@ for (const mobile of [false,true]) test("Studio panel with " + (mobile ? "touch"
   const region=page.getByRole("region",{name:"Fjernskift"});
   const screen=region.getByRole("combobox",{name:"Skærm",exact:true});
   const board=region.getByRole("combobox",{name:"Gemt layout",exact:true});
-  const send=region.getByRole("button",{name:"Skift LiveBoard"});
+  const send=region.getByRole("button",{name:"Skift nu"});
   const status=region.getByRole("status");
   const overview=page.getByRole("region",{name:"Skærmoversigt"});
   assert.match(await overview.innerText(),/2 online · 1 offline/);

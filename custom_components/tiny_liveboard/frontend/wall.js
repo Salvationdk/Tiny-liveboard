@@ -3,7 +3,8 @@ import {profileDay} from "./time-profile-card.js?v=0.1.80";
 import {rotationEntries} from "./rotation.js?v=0.1.80";
 import {mediaPlayer,mediaAction} from "./media-center.js?v=0.1.80";
 import {morningIcon,morningNavigation,morningNavigationCSS} from "./wall-navigation.js?v=0.1.80";
-import {currentWeather,observationAge,reported,forecastRows} from "./weather-data.js?v=0.1.80";
+import {mountRadarCard} from "./radar-card.js?v=0.1.80";
+import {currentWeather,observationAge,reported,forecastRows,weatherEntity,wantsDmi} from "./weather-data.js?v=0.1.80";
 import {cachedRequest} from "./request-cache.js?v=0.1.80";
 import {STORES,offerPeriod,shopContent as renderOffers} from "./offers-view.js?v=0.1.80";
 export {STORES,offerPeriod};
@@ -62,13 +63,32 @@ async function requestForecast(board,entity,type){
   return forecastRows(rows,type,board._hass.config?.time_zone||"UTC");
 }
 
+async function hourlyForecast(board,widget,entity){
+  const provided=await requestForecast(board,entity,"hourly");
+  if(provided.length||!wantsDmi(widget)||board.previewMode||board.studioRequested||
+    (entity&&entity!=="weather.forecast_home"&&entity!=="weather.home"))return provided;
+  const profile=board.newsProfileName();
+  const data=await cachedRequest(board,"dmiForecastRequests",profile,async()=>{
+    let timer;
+    try{
+      return await Promise.race([board._hass.callWS({type:"tiny_liveboard/dmi_hourly_forecast",profile}),
+        new Promise(resolve=>{timer=setTimeout(()=>resolve({}),11000)})]);
+    }finally{clearTimeout(timer)}
+  },{ttl:1800000,retry:120000,limit:8,valid:value=>Array.isArray(value?.rows)&&value.rows.length>0});
+  if(data?.source!=="DMI"||data.temperature_unit!=="°C"||!Array.isArray(data.rows))return [];
+  return forecastRows(data.rows.slice(0,49).filter(row=>Number.isFinite(row?.temperature))
+    .map(row=>({datetime:row.datetime,temperature:row.temperature,source:"DMI"})),
+    "hourly",board._hass.config?.time_zone||"UTC").filter(row=>Date.parse(row.datetime)>=Date.now());
+}
+const hourlyTemperature=(row,temp)=>row.source==="DMI"?number(row.temperature)+"°C":temp(row.temperature);
+
 function requestDmi(board,widget){
-  if(!widget.design?.weatherDmi)return Promise.resolve({});
+  if(!wantsDmi(widget)||board.previewMode||board.studioRequested)return Promise.resolve({});
   return cachedRequest(board,"dmiRequests","observations",async()=>{
     let timer;
     try{
       return await Promise.race([board._hass.callWS({type:"tiny_liveboard/dmi_observations"}),
-        new Promise(resolve=>{timer=setTimeout(()=>resolve({}),6500)})]);
+        new Promise(resolve=>{timer=setTimeout(()=>resolve({}),48000)})]);
     }finally{clearTimeout(timer)}
   },{ttl:600000,limit:1,valid:v=>!!v&&Object.keys(v).length>0});
 }
@@ -127,7 +147,8 @@ function dmiAttribution(used,zone){
   return label;
 }
 function weatherContent(root,board,widget) {
-  const state=validState(board._hass,widget.entity);
+  const entity=weatherEntity(board._hass.states,widget.entity);
+  const state=validState(board._hass,entity);
   const snapshot=currentWeather(state);
   const local=localWeather(snapshot.attrs,board._hass,widget.design),attrs=local.attrs, zone=board._hass.config?.time_zone||"UTC";
   const unit=attrs.temperature_unit||"";
@@ -154,16 +175,17 @@ function weatherContent(root,board,widget) {
   root.append(summary);
   if(snapshot.condition&&snapshot.message)summary.append(el("small",snapshot.message,"wall-muted"));
   if(local.used.length)summary.append(el("small","Lokale sensorer","wall-muted"));
-  if(widget.design?.weatherDmi)requestDmi(board,widget).then(rows=>{
+  if(wantsDmi(widget))requestDmi(board,widget).then(rows=>{
     if(!summary.isConnected)return;
     const merged=mergeDmiWeather(attrs,rows);
     if(merged.used.some(row=>row.key==="temperature")){
       value.firstChild.textContent=number(merged.attrs.temperature)+(merged.attrs.temperature_unit||"");
+      if(!snapshot.condition)value.children[1].textContent="DMI-måling";
       summary.append(dmiAttribution(merged.used.filter(row=>row.key==="temperature"),zone));
     }
   });
-  if(!state){
-    if(!widget.entity)root.append(el("p","Tilføj Met.no i Home Assistant, eller vælg en vejrentitet i Studio.","wall-muted"));
+  if(!state&&!wantsDmi(widget)){
+    root.append(el("p","Ingen vejrudsigter tilgængelige lige nu.","wall-muted"));
     return;
   }
   const detailed=morning&&board.cfg.widgets?.some(w=>w?.kind==="wall-status"&&w.wallNavigation===true&&board.scheduledVisible(w));
@@ -173,10 +195,10 @@ function weatherContent(root,board,widget) {
     if(title)parent.append(el("h3",title,"wall-morning-forecast-title"));
     parent.append(rows.childElementCount?rows:el("small",message,"wall-muted"));
   };
-  if(detailed){
+  if(detailed||!state){
     const hourly=el("section");
     forecast.append(hourly);
-    requestForecast(board,widget.entity,"hourly").then(rows=>{
+    hourlyForecast(board,widget,entity).then(rows=>{
       if(!hourly.isConnected)return;
       const hours=el("div","","wall-days wall-morning-hours");
       for(const row of rows.slice(0,6)){
@@ -184,15 +206,17 @@ function weatherContent(root,board,widget) {
         const time=el("time",timeText(row.datetime,zone).replace(".",":"));
         time.dateTime=row.datetime;
         column.title=dateText(row.datetime,zone,{weekday:"short",day:"numeric",month:"short"})+" · "+weather(row.condition)[1];
-        column.append(time,themedWeatherIcon(row.condition,widget,"wall-day-icon"),el("strong",temp(row.temperature)));
+        column.append(time);
+        if(row.condition)column.append(themedWeatherIcon(row.condition,widget,"wall-day-icon"));
+        column.append(el("strong",hourlyTemperature(row,temp)));
         if(n(row.precipitation_probability)!==null)column.append(el("small",number(row.precipitation_probability,0)+" %"));
         hours.append(column);
       }
-      heading(hourly,"Timeprognose",hours,"Kilden leverer ingen timeprognose.");
+      heading(hourly,rows[0]?.source==="DMI"?"DMI · Timeprognose, temperatur":"Timeprognose",hours,"Kilden leverer ingen timeprognose.");
     });
   }
   forecast.append(daily);root.append(forecast);
-  requestForecast(board,widget.entity,"daily").then(rows=>{
+  requestForecast(board,entity,"daily").then(rows=>{
     if(!daily.isConnected)return;
     const days=el("div","","wall-days"+(detailed?" wall-morning-days":""));
     for(const row of rows.slice(0,morning?7:5)){
@@ -342,6 +366,10 @@ function weatherDetail(root,board,widget,header) {
     root.closest("dialog")?.addEventListener("close",()=>observer.disconnect(),{once:true});
     mirror();
   }
+  const inline=!source&&!widget.design?.radarHide?mountRadarCard(map):null;
+  const refreshRadar=()=>void inline?.update(board._hass,profile,board._hass.config?.time_zone||"UTC",
+    root.isConnected&&!root.hidden&&board.newsProfileName()===profile);
+  root.closest("dialog")?.addEventListener("close",()=>inline?.destroy(),{once:true});
   const design=widget.design||{};
   widget={...widget,design:{...design,weatherIconPack:design.weatherDetailPack||design.weatherIconPack,weatherBackground:design.weatherDetailBackground||design.weatherBackground}};
   const zone=board._hass.config?.time_zone||"UTC";
@@ -349,15 +377,17 @@ function weatherDetail(root,board,widget,header) {
   names.setAttribute("aria-label","Vælg vejrsted");
   header.insertBefore(names,header.lastChild);
   const ids=Object.keys(board._hass.states).filter(id=>/^weather\.[a-z0-9_]+$/.test(id));
-  const sources=[...new Set([widget.entity,...ids].filter(Boolean))].slice(0,6);
-  let selected=sources.includes(widget.entity)?widget.entity:sources[0],generation=0;
-  async function paint() {
-    const current=++generation, entity=selected;
-    if(entity===widget.entity&&design.weatherDmi)root.replaceChildren(el("p","Henter vejrobservationer…","wall-muted"));
-    const rows=entity===widget.entity&&design.weatherDmi?await requestDmi(board,widget):{};
+  const home=()=>weatherEntity(board._hass.states,widget.entity);
+  const sources=[...new Set([home(),...ids].filter(Boolean))].slice(0,6);
+  let selected=home(),explicitTab=false,generation=0;
+  function paint(rows={},settled=false) {
+    const current=++generation, entity=selected, localSource=entity===home();
+    if(localSource&&wantsDmi(widget)&&!settled)requestDmi(board,widget).then(value=>{
+      if(current===generation&&root.isConnected&&Object.keys(value||{}).length)paint(value,true);
+    });
     if(current!==generation||!root.isConnected)return;
     const state=validState(board._hass,entity),now=new Date(),snapshot=currentWeather(state);
-    const local=localWeather(snapshot.attrs,board._hass,entity===widget.entity?widget.design:{});
+    const local=localWeather(snapshot.attrs,board._hass,localSource?widget.design:{});
     const {attrs,used}=mergeDmiWeather(local.attrs,rows);
     const condition=snapshot.condition?weather(snapshot.condition)[1]:snapshot.message;
     const unit=attrs.temperature_unit||"";
@@ -367,8 +397,8 @@ function weatherDetail(root,board,widget,header) {
     root.replaceChildren();
     if(local.used.length)root.append(el("small","Lokale sensorer · "+local.used.join(", "),"wall-muted"));
     for(const control of names.children)control.setAttribute("aria-pressed",String(control.dataset.entity===selected));
-    if(snapshot.message)root.append(el("p",selected?snapshot.message:"Tilføj en vejrentitet i Home Assistant, fx Met.no.","wall-panel"));
-    if(!state&&!used.length&&!local.used.length)return;
+    if(snapshot.message)root.append(el("p",used.length?"Aktuelt vejr fra DMI-målinger.":
+      selected?snapshot.message:"Ingen aktuelle målinger lige nu. Radar og prognose vises særskilt, når de er tilgængelige.","wall-panel"));
     const warning=activeWeatherNotice(board._hass,widget,selected,now);
     if(warning){
       const qualifier=board._hass.states[widget.weatherWarning]?.attributes?.friendly_name;
@@ -377,7 +407,7 @@ function weatherDetail(root,board,widget,header) {
     const main=el("div","","wall-weather-grid"),top=el("div","","wall-weather-top");
     const nowCard=weatherPanel("Vejret nu","wall-weather-now");
     const measured=el("div","","wall-current"),reading=el("div");
-    reading.append(el("strong",temp(attrs.temperature)),el("span",snapshot.condition?condition:""));
+    reading.append(el("strong",temp(attrs.temperature)),el("span",snapshot.condition?condition:used.length?"DMI-måling":""));
     if(n(attrs.apparent_temperature)!==null)reading.append(el("small","Føles som "+temp(attrs.apparent_temperature),"wall-muted"));
     const extremes=el("small","","wall-muted");
     reading.append(extremes);
@@ -408,7 +438,7 @@ function weatherDetail(root,board,widget,header) {
     if(metrics.childElementCount)airBody.append(metrics);
     const pressure=pressureGauge(attrs);
     if(pressure)airBody.append(pressure);
-    const sun=selected===widget.entity&&widget.weatherSun?validState(board._hass,widget.weatherSun):null;
+    const sun=localSource?validState(board._hass,widget.weatherSun||(!widget.entity?"sun.sun":"")):null;
     const solar=solarDetails(sun,attrs,zone,now);
     if(solar)airBody.append(solar);
     if(!design.weatherHideMoon)airBody.append(moonDetails(now));
@@ -424,12 +454,13 @@ function weatherDetail(root,board,widget,header) {
     const rainBody=el("div","Henter prognose…");
     hours.append(hourCards,graph);rain.append(rainBody);week.append(daily);
     for(const [panel,hide] of [[nowCard,false],[air,design.weatherHideAir],[wind,design.weatherHideWind]])if(!hide)top.append(panel);
-    if(source&&!design.radarHide){top.append(radar);mirror()}
+    if(!design.radarHide&&(source||inline)){top.append(radar);if(source)mirror()}
     if(top.childElementCount)main.append(top);
     for(const [panel,hide] of [[hours,design.weatherHideHours],[week,design.weatherHideDaily],[rain,design.weatherHideRain]])if(!hide)main.append(panel);
     const footer=el("small",(attrs.friendly_name||selected||"Vejr")+(Number.isFinite(Date.parse(reported(state)))?
       " · Opdateret "+dateText(reported(state),zone,{day:"numeric",month:"short"})+" kl. "+timeText(reported(state),zone):""),"wall-muted");
     root.append(main);
+    refreshRadar();
     root.append(footer);
     if(used.length)root.append(dmiAttribution(used,zone));
     for(const [param,label,unit,panel] of [["wind_max","Maks. vind seneste 10 min","m/s",wind],["sun_last1h_glob","Solskin seneste time","min",air],["radia_glob","Solindstråling","W/m²",air],["precip_past10min","Nedbør seneste 10 min","mm",rain]]){
@@ -466,23 +497,26 @@ function weatherDetail(root,board,widget,header) {
         more.append(el("summary","Se flere dage"),extra);daily.append(more);
       }
     });
-    requestForecast(board,selected,"hourly").then(rows=>{
+    (localSource?hourlyForecast(board,widget,selected):requestForecast(board,selected,"hourly")).then(rows=>{
       if(!relevant())return;
       const future=rows;
       const points=future.slice(0,48);
       hourCards.replaceChildren();
       for(const row of points.slice(0,12)){
         const column=el("div","","wall-hour");
-        column.append(el("time",timeText(row.datetime,zone)),themedWeatherIcon(row.condition,widget,"wall-day-icon"),
-          el("strong",temp(row.temperature)));
+        column.append(el("time",timeText(row.datetime,zone)));
+        if(row.condition)column.append(themedWeatherIcon(row.condition,widget,"wall-day-icon"));
+        column.append(el("strong",hourlyTemperature(row,temp)));
         if(n(row.precipitation_probability)!==null)column.append(el("small",number(row.precipitation_probability,0)+" % nedbør","wall-muted"));
         hourCards.append(column);
       }
       if(!hourCards.childElementCount)hourCards.textContent="Kilden leverer ingen timeprognose.";
+      if(rows[0]?.source==="DMI")
+        hourCards.before(el("small","Kilde: DMI · temperatur i °C fra HARMONIE","wall-muted"));
       chartBody.replaceChildren(chart(points.map(row=>({
         value:row.temperature,label:timeText(row.datetime,zone),condition:row.condition,
         detail:n(row.precipitation_probability)===null?"":number(row.precipitation_probability,0)+" %",
-      })),temp,"weather",widget));
+      })),rows[0]?.source==="DMI"?value=>number(value)+"°C":temp,"weather",widget));
       rainBody.replaceChildren();
       for(const [key,label,unit] of [["precipitation_probability","Sandsynlighed","%"],["precipitation","Nedbørsmængde",attrs.precipitation_unit||""]]){
         const wet=future.filter(row=>n(row[key])!==null);
@@ -493,13 +527,15 @@ function weatherDetail(root,board,widget,header) {
     });
   }
   for(const id of sources){
-    const control=button(board._hass.states[id]?.attributes?.friendly_name||id,()=>{selected=id;paint()});
+    const control=button(board._hass.states[id]?.attributes?.friendly_name||id,()=>{explicitTab=true;selected=id;paint()});
     control.dataset.entity=id;names.append(control);
   }
   let previous;
   const refresh=()=>{
     if(!root.isConnected){clearInterval(timer);return}
     if(document.hidden||root.hidden)return;
+    if(!explicitTab)selected=home();
+    refreshRadar();
     const key=board.wallTileKey?.({...widget,entity:selected})??Math.floor(Date.now()/60000);
     if(key!==previous){previous=key;void paint()}
   };

@@ -12,7 +12,7 @@ const reasons = new Map([
 ]);
 
 export function controlCenterStudio({callWS, boards, active, localDevice, onSnapshot, groupActive=()=>true,
-  doc=document, now=()=>performance.now(), showSchedule}) {
+  doc=document, now=()=>performance.now(), showSchedule,onScreenChange}) {
   const make = (tag, text="") => {
     const el = doc.createElement(tag);
     el.textContent = text;
@@ -27,14 +27,14 @@ export function controlCenterStudio({callWS, boards, active, localDevice, onSnap
     return el;
   };
   const root = make("section"), screen = make("select"), board = make("select");
-  const send = make("button", "Skift LiveBoard"), refresh = make("button", "Opdatér skærme");
+  const send = make("button", "Skift nu"), refresh = make("button", "Opdatér skærme");
   const status = make("p"), hint = make("p");
   root.setAttribute("aria-label", "Fjernskift");
   status.setAttribute("role", "status");
   hint.setAttribute("aria-live", "polite");
   send.type = refresh.type = "button";
   const heading = make("h3", "Vis layout på en skærm");
-  const description = make("p", "Vælg en skærm og et gemt layout. Et skift ændrer ikke tidsplanen.");
+  const description = make("p", "Vælg en skærm for at planlægge skift. Vil du bare se ét layout nu, kan du skifte uden at ændre tidsplanen.");
   const buttons = make("div");
   buttons.className = "studio-screen-actions";
   buttons.append(send, refresh);
@@ -133,7 +133,7 @@ export function controlCenterStudio({callWS, boards, active, localDevice, onSnap
     return "timeout";
   }
 
-  screen.onchange = () => { status.textContent = ""; autoHelp.hidden = true; changeScreen(); };
+  screen.onchange = () => { status.textContent = ""; autoHelp.hidden = true; changeScreen(); onScreenChange?.(selected()); };
   board.onchange = () => { status.textContent = ""; render(); };
   refresh.onclick = () => {
     if (valid() && !loading && !switching && !groupSwitch.busy) return load();
@@ -183,9 +183,9 @@ export function controlCenterStudio({callWS, boards, active, localDevice, onSnap
     boards, localDevice, now, otherSwitching:()=>switching, onBusy:render});
   const closeGroups=()=>{groups.reset();groupSwitch.reset();};
   if (showSchedule) {
-    const plan = make("button", "Se tidsplan");
+    const plan = make("button", "Planlæg skift");
     plan.type = "button";
-    plan.onclick = () => { if (valid()) showSchedule(screen.value); };
+    plan.onclick = () => { if (valid()) showSchedule(selected()); };
     buttons.append(plan);
   }
   const advanced = make("details");

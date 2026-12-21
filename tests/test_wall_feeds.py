@@ -186,3 +186,59 @@ def test_prej_shares_quota_cooldown_and_recovers_after_key_change():
                                               "on_offer": "1", "sort": "newest"}
 
     asyncio.run(run())
+
+
+def test_dmi_hourly_forecast_uses_bounded_rounded_request_and_kelvin_to_celsius():
+    import asyncio
+    import json
+    from types import SimpleNamespace
+    import time
+
+    api = load_functions("dmi.py", {"DMIClient", "temperature_rows"}, {
+        "asyncio": asyncio, "json": json, "time": time, "datetime": datetime, "timezone": timezone,
+        "FORECAST_WINDOW": timedelta(hours=48), "FORECAST_URL": "https://opendataapi.dmi.dk/example",
+        "FORECAST_BYTES": 192 * 1024,
+        "aiohttp": SimpleNamespace(ClientTimeout=lambda **args: args, ClientError=RuntimeError),
+    })
+    now = datetime.now(timezone.utc)
+    def step(hours, value):
+        return {"properties": {"step": (now + timedelta(hours=hours)).isoformat(), "temperature-2m": value}}
+
+    data = {"type": "FeatureCollection", "features": [
+        step(1, 280.15), step(-1, 281), step(55, 282), step(2, None),
+        {"properties": {"step": "2026-12-21T11:00:00", "temperature-2m": 14}}]}
+    rows = api["temperature_rows"](data, now)
+    assert rows == [{"datetime": (now + timedelta(hours=1)).isoformat(), "temperature": 7.0}]
+    calls = []
+
+    class Response:
+        status = 200
+        def __init__(self):
+            self.content = self
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *_):
+            pass
+        def raise_for_status(self):
+            pass
+        async def iter_chunked(self, size):
+            assert size == 16384
+            yield json.dumps(data).encode()
+
+    def get(url, **args):
+        calls.append((url, args))
+        return Response()
+
+    async def run():
+        client = api["DMIClient"](SimpleNamespace(get=get))
+        assert await client.hourly_forecast(55.71821, 12.623149) == rows
+        assert await client.hourly_forecast(55.71921, 12.621349) == rows
+        assert await client.hourly_forecast(44, 12) == []
+    asyncio.run(run())
+    assert len(calls) == 1
+    _, outgoing = calls[0]
+    assert outgoing["params"]["coords"] == "POINT(12.6 55.7)"
+    assert outgoing["params"]["parameter-name"] == "temperature-2m"
+    assert outgoing["params"]["f"] == "GeoJSON"
+    assert outgoing["allow_redirects"] is False
+    assert outgoing["timeout"] == {"total": 10}

@@ -8,7 +8,9 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
-- A.I.O · **03g reserveret.** Forenkler Studio oven på 03f: synlige dagligvalg; enklere tidsregler og temaer; præcise lag, mål, farver og særopsætning bag Avanceret. Bevarer design og eksisterende serverfunktioner. Ingen release, CI eller fysisk installation.
+- A.I.O · **11f leveret og frigivet.** Vejrkort og Vejrcenter bruger automatisk en egnet lokal vejrkilde, hvis ingen er valgt, og supplerer med DMI-observationer og timeprognose for temperatur ved manglende lokal timeprognose. Vejrcenter kan vise radar uden separat radarkort, uden at dobbeltindlæse aktiv radar. Ingen prognoser opdigtet uden en prognosekilde. [Automatisk vejr](docs/weather-automatic.md). Ingen Actions, installation eller release.
+
+- A.I.O · **03g / 05d / 09d leveret og frigivet.** Fra telefonen vælges et registreret panel, derefter layouts med flueben og starttid pr. layout, når der er flere. Ét layout bruges hele døgnet; planen gemmes kun for målskærmen. Detaljerede ugeplaner og tidligere skærmlinks bevares. Hvileur kan aktiveres på det valgte panel og kræver to kendte rolige kameraer. Tema, skabeloner og enkel redigering er synlige; tekniske felter er adskilt. [Vejledning](docs/studio-screen-start.md), [fysisk prøve](tests/camera-standby-acceptance.md). Ingen Actions, installation eller release.
 
 - A.I.O · **03f leveret og frigivet.** Direkte Studio åbner på telefonen ved skærmskift. Vælg én registreret skærm og et gemt layout, og få eksisterende kvittering. Tidsplan (TimeSwitch) er lige under skiftet og har en genvej. Farver, lag, placering og skærmgrupper ligger stadig i redigering og opsætning. Ingen ændring af skabeloner, adgang eller gemte planer. Se [mobilbetjening](docs/studio-screen-start.md). Næste: bekræft mobil og vægpanel fysisk ved særskilt aftalt testudgivelse. Ingen Actions, installation eller release i denne pakke.
 

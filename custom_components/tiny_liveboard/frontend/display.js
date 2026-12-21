@@ -1,3 +1,4 @@
+import {weatherEntity as selectWeatherEntity} from "./weather-data.js?v=0.1.80";
 import {dayKey,weekNumber} from "./wall-utils.js?v=0.1.80";
 import {paintTimeProfiles,timeProfileCSS} from "./time-profile-card.js?v=0.1.80";
 import {canReview,startSurveillance,surveillanceCSS} from "./surveillance-panel.js?v=0.1.80";
@@ -6,11 +7,13 @@ import {mountMorningNews,mountMorningControls,quickAction} from "./morning-cards
 import {googleCalendarSettings,googleScreenReader} from "./google-calendar-screen.js?v=0.1.80";
 import {mountFrame,frameCSS} from "./photo-frame.js?v=0.1.80";
 import {mediaCenter} from "./media-center.js?v=0.1.80";
+import {deviceTimePlanUpdate,quickDeviceTimePlan} from "./device-time-plan.js?v=0.1.80";
 import {controlCenterStudio} from "./control-center-studio.js?v=0.1.80";
 import {controlCenterModel} from "./control-center-model.js?v=0.1.80";
 import {controlCenterView,screenLayoutSketch} from "./control-center-view.js?v=0.1.80";
-import {fitBoardCameras,nightFilter,resolveProfile,scheduledProfile,boardReadModel,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,overviewCameraInset,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.80";
+import {fitBoardCameras,nightFilter,resolveProfile,scheduledProfile,boardReadModel,devicePlanKey,selectBoardProfile,liveboardId,liveboardTitle,defaultBoardBoxes,fitCameraStack,cameraInsetBox,overviewCameraInset,scaleWidget,withLayoutDefaults,boardScale} from "./board-layout.js?v=0.1.80";
 export {resolveProfile,scheduledProfile,defaultBoardBoxes,fitCameraStack,cameraInsetBox,scaleWidget,withLayoutDefaults,boardScale};
+import {refreshCameraStandby} from "./camera-standby.js?v=0.1.80";
 import {refreshWidgetClock,refreshNewsClock,morningClockCSS} from "./clocks.js?v=0.1.80";
 import {clipControls, rewindHistory} from "./rewind.js?v=0.1.80";
 import {wallCSS, WALL_KINDS, openWallView, paintWallStatus, paintWallTile, wallArea, wallPreset} from "./wall.js?v=0.1.80";
@@ -318,7 +321,7 @@ this.lastVisibleRefresh=Date.now();
 this.resumeBoard=()=>{
   if(!this.ready||!this.isConnected)return;
   this.toggleAttribute("data-tl-suspended",document.hidden);
-  if(document.hidden){this.invalidateGoogleBusy();this.rotationClock?.reset();this.eventClient?.reset();void this.heartbeat();return}
+  if(document.hidden){refreshCameraStandby(this);this.invalidateGoogleBusy();this.rotationClock?.reset();this.eventClient?.reset();void this.heartbeat();return}
   this.lastVisibleRefresh=Date.now();
   this.layout();this.refresh();applyTheme(this,this.cfg);this.updateTickerSpeed();
   void this.syncConfig();void this.heartbeat();this.displayConnection?.measure();
@@ -335,9 +338,16 @@ this.timer=setInterval(()=>{
   this.lastVisibleRefresh=now;void this.tickRotation();this.refresh();if(["schedule","auto","sun"].includes(this.cfg.boardTheme))applyTheme(this,this.cfg)
 },1000);if(!this.studioRequested)this.newsTimer=setInterval(()=>{if(!document.hidden)this.updateNews()},60000);this.syncTimer=setInterval(()=>{if(!document.hidden)this.syncConfig()},10000);this.heartbeatTimer=setInterval(()=>this.heartbeat(),30000);this.heartbeat();if(!this.studioRequested)this.updateNews()}
 async heartbeat(){if(this.studioRequested||!this.clientWidth||!this.clientHeight)return;const screen=new URLSearchParams(location.search).get("screen");if(!screen||!this.isConnected||!hasOwn(this.baseConfig?.screens||{},screen)||this.heartbeatBusy)return;this.heartbeatBusy=true;try{await this._hass.callWS({type:"tiny_liveboard/screen_heartbeat",screen,profile:this.activeProfile||"",visible:!document.hidden,revision:this.baseConfig._revision??0,viewport:{width:this.clientWidth,height:this.clientHeight}})}catch{}finally{this.heartbeatBusy=false}}
-async syncConfig(){if(this.syncing||this.controlRequest||this.displayConnection?.profileSwitch||!this.isConnected||this.shadowRoot.querySelector(".editor"))return;this.syncing=true;const connection=this.displayConnection,generation=connection?.generation;try{const cfg=await this.requestBoardConfig();if(connection!==this.displayConnection||generation!==connection?.generation||!this.isConnected||this.displayConnection?.profileSwitch||this.shadowRoot.querySelector(".editor")||!cfg||typeof cfg!=="object")return;this.eventRulesGeneration=generation;if(JSON.stringify(cfg)!==JSON.stringify(this.baseConfig)||this.activeProfile!==this.profileName){this.applyConfig(this.setBaseConfig(cfg))}}catch{/* Keep last working configuration while disconnected. */}finally{this.syncing=false}}
+async syncConfig(){if(this.syncing||this.controlRequest||this.displayConnection?.profileSwitch||!this.isConnected||this.shadowRoot.querySelector(".editor"))return;this.syncing=true;const connection=this.displayConnection,generation=connection?.generation;try{const cfg=await this.requestBoardConfig();if(connection!==this.displayConnection||generation!==connection?.generation||!this.isConnected||this.displayConnection?.profileSwitch||this.shadowRoot.querySelector(".editor")||!cfg||typeof cfg!=="object")return;this.eventRulesGeneration=generation;
+  const key=devicePlanKey(this.registeredDeviceId);
+  const ownPlan=config=>JSON.stringify([config?.screens?.[key],(config?.schedules||[]).filter(rule=>rule.screen===key)]);
+  if(key&&cfg.screens?.[key]&&ownPlan(cfg)!==ownPlan(this.baseConfig)){
+    this.manualBoardProfile=null;this.rotationActive=false;this.eventActive=false;
+    this.eventClient?.reset();this.rotationClock?.reset();
+  }
+  if(JSON.stringify(cfg)!==JSON.stringify(this.baseConfig)||this.activeProfile!==this.profileName){this.applyConfig(this.setBaseConfig(cfg))}}catch{/* Keep last working configuration while disconnected. */}finally{this.syncing=false}}
 closeDetailDialogs(){for(const dialog of this.shadowRoot?.querySelectorAll('dialog[open]')||[]){try{dialog.close()}catch{}}}
-disconnectedCallback(){this.surveillance?.close(false);this.destroyMorningCards();this.invalidateGoogleBusy();this.rotationActive=false;this.eventActive=false;this.eventClient?.reset();this.rotationClock?.reset();this.closeDetailDialogs();if(this.resumeBoard){document.removeEventListener("visibilitychange",this.resumeBoard);window.removeEventListener("online",this.resumeBoard);window.removeEventListener("pageshow",this.resumeBoard);this.resumeBoard=null}this.debugCameraObserver?.disconnect();this.displayConnection?.close();this.displayConnection=null;this.remoteLayout={};clearTimeout(this.startRetry);this.startRetry=0;this.generation=(this.generation??0)+1;clearInterval(this.syncTimer);clearInterval(this.heartbeatTimer);clearTimeout(this.returnTimer);clearInterval(this.timer);clearInterval(this.newsTimer);this.shadowRoot?.querySelector(".editor")?.dispose?.();this.observer?.disconnect();this.cameras?.forEach(c=>c.close());this.publicPrices?.clear();this.wallOffers?.clear();this.dmiRequests?.clear();this.ready=false;this.studioOpened=false}
+disconnectedCallback(){this.surveillance?.close(false);this.destroyMorningCards();this.invalidateGoogleBusy();this.rotationActive=false;this.eventActive=false;this.eventClient?.reset();this.rotationClock?.reset();this.closeDetailDialogs();if(this.resumeBoard){document.removeEventListener("visibilitychange",this.resumeBoard);window.removeEventListener("online",this.resumeBoard);window.removeEventListener("pageshow",this.resumeBoard);this.resumeBoard=null}this.debugCameraObserver?.disconnect();this.displayConnection?.close();this.displayConnection=null;this.remoteLayout={};clearTimeout(this.startRetry);this.startRetry=0;this.generation=(this.generation??0)+1;clearInterval(this.syncTimer);clearInterval(this.heartbeatTimer);clearTimeout(this.returnTimer);clearInterval(this.timer);clearInterval(this.newsTimer);this.shadowRoot?.querySelector(".editor")?.dispose?.();this.observer?.disconnect();this.cameras?.forEach(c=>c.close());this.publicPrices?.clear();this.wallOffers?.clear();this.dmiRequests?.clear();this.dmiForecastRequests?.clear();this.ready=false;this.studioOpened=false}
 render(){this.surveillance?.close(false);this.destroyMorningCards();this.closeDetailDialogs();this.debugCameraObserver?.disconnect();applyTheme(this,this.cfg);this.observer?.disconnect();this.cameras?.forEach(c=>c.close());this.shadowRoot.innerHTML=`<style>:host{display:block;position:relative;height:100%;background:#07111e;color:#eef6ff;font:16px system-ui;}.board{position:absolute;inset:0;margin:auto;width:var(--tl-width,100%);height:var(--tl-height,100%);display:grid;grid-template-rows:minmax(0,1fr) clamp(20px,calc(6 * var(--tl-host-height,3px)),52px);overflow:hidden}.stage{position:relative;overflow:hidden}.camera{position:absolute;transition:left .55s cubic-bezier(.22,1,.36,1),top .55s cubic-bezier(.22,1,.36,1),width .55s cubic-bezier(.22,1,.36,1),height .55s cubic-bezier(.22,1,.36,1),opacity .35s ease;overflow:hidden;border-radius:12px;cursor:pointer}.camera{background:#172636}.camera video{width:100%;height:100%;object-fit:contain;display:block}.camera-status{position:absolute;bottom:8px;left:8px;background:#07111ecc;padding:4px 8px;border-radius:4px;font-size:12px;pointer-events:none}.camera-diag{position:absolute;right:8px;bottom:8px;z-index:3;background:#07111ee8;color:white;border:1px solid #ffffff44;border-radius:6px;padding:5px 9px}.camera-metrics{position:absolute;right:8px;bottom:44px;z-index:3;background:#07111eee;padding:10px;border-radius:8px;max-width:85%;font-size:13px;white-space:pre-line;pointer-events:none}.camera-metrics[hidden]{display:none}.temp{font-size:clamp(30px,7vw,110px)}.ticker{display:flex;align-items:center;background:#174e85;overflow:hidden}.ticker b,.date{padding:0 16px;white-space:nowrap}.date{background:#0b192b;height:100%;display:flex;align-items:center}.track{flex:1;overflow:hidden}.news{width:max-content;white-space:nowrap;animation:scroll 25s linear infinite}@media(prefers-reduced-motion:reduce){.camera{transition:none}}@keyframes scroll{from{transform:translateX(var(--ticker-start,50vw))}to{transform:translateX(-100%)}}button,input,select{font:inherit}button{cursor:pointer}.editor{position:absolute;inset:5%;background:#15273b;padding:20px;z-index:20;overflow:auto}.editor label{display:block;margin:12px}.editor select,.editor input{max-width:90%}.day{background:#ffffff12;padding:12px;border-radius:8px}.tools{position:absolute;right:12px;top:12px;z-index:40}.ticker{min-width:0;gap:0}.track{min-width:0}.ticker b,.date{font-size:clamp(10px,1.6vw,16px);padding-inline:clamp(4px,1vw,16px)}.date{flex-shrink:0;font-variant-numeric:tabular-nums}.news{font-size:clamp(12px,1.8vw,19px)}.camera,.ha-widget{box-shadow:0 4px 18px #0003}.tools button,.editor button{border:1px solid #ffffff30;border-radius:8px;background:#233d56;color:#eef6ff;padding:7px 12px}.tools button:focus-visible,.editor button:focus-visible{outline:2px solid #9cd5ff;outline-offset:2px}.editor{box-sizing:border-box;inset:clamp(4px,3%,24px);border:1px solid #ffffff30;border-radius:14px;overscroll-behavior:contain}.editor fieldset{min-width:0;border:1px solid #ffffff25;border-radius:10px;margin:12px 0;padding:12px}.editor input,.editor select,.editor textarea{box-sizing:border-box;background:#0d1c2c;color:#eef6ff;border:1px solid #ffffff40;border-radius:6px;padding:6px;max-width:100%}.editor input[type=checkbox]{accent-color:#77b9ef}.editor textarea{width:100%;min-height:70px}.editor button{margin:3px}.editor button:disabled{opacity:.5;cursor:wait}.camera-status{max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board[data-narrow="true"] .ticker b{overflow:hidden;text-overflow:ellipsis}.board[data-narrow="true"] .date{overflow:hidden}@media(max-width:600px){.editor{padding:10px}.editor label{margin:6px}.tools{top:4px;right:4px}}@media(prefers-reduced-motion:reduce){.news{animation:none;white-space:normal;width:auto;max-height:2.5em;overflow:hidden}.camera{transition:none!important}}${themeCSS}${radarCardCSS}
 .news-source-icon{width:1.25em;height:1.25em;object-fit:contain;vertical-align:middle}.news-badge{display:inline-flex;align-items:center}
 .news-article-image{display:block;max-width:100%;max-height:38vh;object-fit:contain;margin:12px auto;border-radius:var(--tl-radius)}.news-article-image[hidden]{display:none}
@@ -1047,13 +1057,14 @@ if(fallbackName)badge.append(fallback);
 return badge}
 wallWidget(widget){
   if(!["wall-status","wall-weather"].includes(widget.kind)||widget.entity)return widget;
-  const entity=Object.keys(this._hass.states).find(id=>id.startsWith("weather.")&&!["unknown","unavailable"].includes(this._hass.states[id].state));
-  return {...widget,entity:entity||""};
+  // Keep the weather widget blank in automatic mode; its renderer also enables DMI.
+  if(widget.kind==="wall-weather")return widget;
+  return {...widget,entity:selectWeatherEntity(this._hass.states)};
 }
 wallTileKey(widget){
   const weather=widget.kind==="wall-weather";
   const minute=Math.floor(Date.now()/(weather?60000:300000));
-  const ids=new Set([weather&&"sun.sun",widget.entity,widget.fuelEntity,widget.weatherWarning,widget.weatherSun,...Object.values(widget.offerSources||{}),...Object.entries(widget.design||{}).filter(([key])=>key.startsWith("weatherSensor_")).map(([,value])=>value)]);
+  const ids=new Set([weather&&"sun.sun",weather?selectWeatherEntity(this._hass.states,widget.entity):widget.entity,widget.fuelEntity,widget.weatherWarning,widget.weatherSun,...Object.values(widget.offerSources||{}),...Object.entries(widget.design||{}).filter(([key])=>key.startsWith("weatherSensor_")).map(([,value])=>value)]);
   return JSON.stringify([minute,this.newsProfileName(),[...ids].filter(Boolean).map(id=>[id,this._hass.states[id]?.last_updated,weather&&this._hass.states[id]?.last_reported,weather&&this._hass.states[id]?.state])]);
 }
 showDashboardDialog(dialog){
@@ -1758,7 +1769,7 @@ refreshMotionNotice(){
   }
   previous?.remove();
 }
-refresh(){if(document.hidden&&!this.previewMode)return;this.syncSchedules();this.cameras?.forEach(c=>c.refresh?.());this.refreshMotionNotice();if(this.wallLayout)for(const id of ["c0","c1"]){
+refresh(){if(document.hidden&&!this.previewMode)return;this.syncSchedules();this.cameras?.forEach(c=>c.refresh?.());this.refreshMotionNotice();refreshCameraStandby(this);if(this.wallLayout)for(const id of ["c0","c1"]){
   const camera=this.shadowRoot.querySelector("#"+id);
   if(!camera)continue;
   camera.dataset.live=String((camera.querySelector(".camera-status")?.textContent||"").startsWith("LIVE"));
@@ -2204,10 +2215,11 @@ const drawLayerInspector=()=>{
   if(!active){widgetList.append(document.createTextNode("Vælg et element på skærmen eller i lagene."));return}
   const status=document.createElement("strong");status.className="studio-selected-name";status.textContent=active.name;widgetList.append(status);
   const index=sorted.findIndex(item=>item.id===active.id);
+  const advancedElement=details("Avanceret · lås, position og design");
   for(const [label,to] of [["Helt frem",sorted.length-1],["Ét lag frem",index+1],["Ét lag tilbage",index-1],["Helt tilbage",0]]){
     const btn=command(label,()=>reorder(active.id,to));
     btn.disabled=to<0||to>=sorted.length||to===index;
-    widgetList.append(btn);
+    advancedElement.append(btn);
   }
   const item=active.settings;
   const redrawInspector=()=>{
@@ -2238,9 +2250,10 @@ const drawLayerInspector=()=>{
     const l=document.createElement("label"),input=document.createElement("input");
     input.type="checkbox";input.checked=checked;
     input.onchange=()=>{change(key,input.checked);redrawInspector()};
-    l.append(input,document.createTextNode(" "+label));widgetList.append(l);
+    l.append(input,document.createTextNode(" "+label));
+    (["locked","fade"].includes(key)?advancedElement:widgetList).append(l);
   }
-  const geometry=details("Position og størrelse");geometry.open=true;
+  const geometry=details("Position og størrelse");
   const bottomTicker=item.kind==="news"&&item.y+item.h>=99.9;
   if(active.index===undefined){
     const help=document.createElement("small");
@@ -2277,7 +2290,7 @@ const drawLayerInspector=()=>{
     };
     label.append(scale);geometry.append(label,note);
   }
-  widgetList.append(geometry);
+  advancedElement.append(geometry);
   const designTools=details("Kopiér og nulstil design");
   const copyStatus=document.createElement("small");
   const paste=command("Indsæt design",()=>{
@@ -2289,7 +2302,7 @@ const drawLayerInspector=()=>{
     copiedDesign={kind:item.kind||"camera",value:cloneConfig(item.design||{})};
     paste.disabled=false;copyStatus.textContent="Design kopieret";
   }),paste,command("Nulstil design",()=>{change("design",{});redrawInspector()}),copyStatus);
-  widgetList.append(designTools);
+  advancedElement.append(designTools);
   const alignment=details("Justér element til layout");
   for(const [label,axis,position] of [["Venstre","x",0],["Vandret center","x",.5],["Højre","x",1],["Top","y",0],["Lodret center","y",.5],["Bund","y",1]]){
     const btn=command(label,()=>{
@@ -2300,7 +2313,7 @@ const drawLayerInspector=()=>{
     });
     btn.disabled=!!item.locked||bottomTicker;alignment.append(btn);
   }
-  widgetList.append(alignment);
+  advancedElement.append(alignment);
   const design=designEditor(item,change,this._hass),timing=elementScheduleEditor(item,change,redrawInspector);
   design.open=false;timing.open=false;
   if(active.index===undefined){
@@ -2316,7 +2329,8 @@ const drawLayerInspector=()=>{
     duplicate.disabled=!entity;
     widgetList.append(duplicate,command("Fjern kamera fra layout",()=>{
       snapshot();mainElements[active.id]={...item,removed:true};selection=entries()[0]?.id;drawWidgets();queuePreview();
-    }),design,timing);
+    }));
+    advancedElement.append(design,timing);widgetList.append(advancedElement);
     return;
   }
   widgetList.append(command("Duplikér",()=>{
@@ -2353,7 +2367,7 @@ const drawLayerInspector=()=>{
     label.textContent=name;field.type="number";field.value=item[key]??defaultValue;
     field.onchange=()=>change(key,Number(field.value));label.append(field);fields.append(label);
   }
-  widgetList.append(fields,design,timing);
+  advancedElement.append(design,timing);widgetList.append(fields,advancedElement);
 };
 const drawWidgets=()=>{
   layout.querySelectorAll(".layout-element").forEach(el=>el.remove());
@@ -2717,6 +2731,42 @@ const showOverview=rows=>{
   overviewRows=rows;
   controlOverview.replaceChildren(controlCenterView(controlCenterModel(rows,boardReadModel(this.baseConfig)),document,name=>screenLayoutSketch(this.baseConfig?.profiles?.[name]),screenSearch));
 };
+const quickSchedule=quickDeviceTimePlan({
+  getConfig:()=>this.baseConfig,
+  onAdvanced:device=>jumpStudio("plan",devicePlanKey(device)),
+  save:async (base,row,entries,idleEnabled)=>{
+    const valid=()=>e.isConnected&&!remoteEdit&&!controlActions.switching&&
+      this._hass.user?.id===studioUser&&this._hass.user?.is_admin===true&&
+      this._hass.connection===studioConnection&&studioConnection?.connected!==false;
+    if(base!==this.baseConfig||!valid()||save.disabled||planChanged())throw Error("changed");
+    save.disabled=saveShared.disabled=remoteButton.disabled=true;
+    try{
+      const latest=await this._hass.callWS({type:"tiny_liveboard/control_snapshot"});
+      if(base!==this.baseConfig||!valid()||planChanged())throw Error("changed");
+      const fresh=Array.isArray(latest)?latest.find(item=>item.device===row.device):null;
+      if(!fresh||fresh.online!==true||fresh.locked!==false)throw Error("offline");
+      let request;
+      if(entries)request=deviceTimePlanUpdate(base,fresh,entries);
+      else {
+        const idle_clock_devices={...base.idle_clock_devices};
+        if(idleEnabled)idle_clock_devices[fresh.device]=true;
+        else delete idle_clock_devices[fresh.device];
+        request={type:"tiny_liveboard/save",expected_revision:base._revision??0,config:{...base,idle_clock_devices}};
+      }
+      const config=await this._hass.callWS(request);
+      if(!valid())throw Error("changed");
+      this.baseConfig=config;
+      this.cfg={...this.cfg,_revision:config._revision,screens:config.screens,schedules:config.schedules};
+      if(local?.base_revision===request.expected_revision)local.base_revision=config._revision;
+      originalScreens=screenAssignments.value=JSON.stringify(config.screens,null,2);
+      originalRules=schedules.value=JSON.stringify(config.schedules,null,2);
+      drawSchedules();
+    }finally{
+      save.disabled=saveShared.disabled=false;
+      if(e.isConnected){updateSelection();queuePreview()}
+    }
+  },
+});
 const controlActions=controlCenterStudio({
   callWS:msg=>{
     if(this._hass.connection?.connected===false)throw Error("disconnected");
@@ -2727,7 +2777,10 @@ const controlActions=controlCenterStudio({
   groupActive:()=>this._hass.connection===studioConnection&&studioConnection?.connected!==false,
   localDevice:this.displayConnection?deviceId():null,
   onSnapshot:showOverview,
-  showSchedule:device=>jumpStudio("plan",device),
+  showSchedule:row=>{
+    if(!quickSchedule.show(row))jumpStudio("plan",row?.device);
+  },
+  onScreenChange:row=>{if(!quickSchedule.show(row,false))quickSchedule.close()},
 });
 const pickedTarget=()=>targets.find(row=>row.device===target.value);
 const queuePreview=()=>{
@@ -2882,7 +2935,7 @@ nameSave.onclick=async()=>{
   }catch(error){remoteMessage.textContent=error?.message||"Skærmnavnet kunne ikke gemmes."}
 };
 remoteButton.onclick=()=>{
-  if(controlActions.switching){remoteMessage.textContent="Vent på svar fra fjernskiftet.";return}
+  if(controlActions.switching||quickSchedule.saving){remoteMessage.textContent="Vent på svar fra skærmen.";return}
   if(remoteEdit||renameBoard.disabled||!pickedTarget()?.online||pickedTarget().device===local?.device)return;
   remoteOriginal={...editorState(),cleanSignature};
   remoteMessage.textContent="Forbinder til målskærmen…";
@@ -3078,12 +3131,8 @@ const applyTemplateDraft=patch=>{
 templateGallery=templatePicker(document,{
   onBrowse:open=>{body.dataset.templateLibrary=String(open);if(open)workspace.show("controls");queuePreview()},
   readDraft:()=>capture(true),
-  readWeather:()=>{
-    const available=id=>typeof id==="string"&&id.startsWith("weather.")&&
-      !!this._hass.states[id]&&!["unknown","unavailable"].includes(this._hass.states[id].state);
-    return widgets.find(w=>w.kind==="wall-weather"&&available(w.entity))?.entity||
-      Object.keys(this._hass.states).find(available)||"";
-  },
+  // Do not save an automatically picked entity into a new template.
+  readWeather:()=>widgets.find(w=>w.kind==="wall-weather"&&/^weather\.[a-z0-9_]+$/.test(w.entity||""))?.entity||"",
   canApply:()=>!remoteEdit,
   onApply:applyTemplateDraft,
 });
@@ -3093,8 +3142,8 @@ const wallDesign=details("Vægpanel fra dine billeder");
 const wallHelp=document.createElement("p");
 wallHelp.textContent="To kameraer side om side, fire informationskort, dato og ur øverst og nyheder nederst. Valget ændrer Studio-udkastet og kan fortrydes.";
 wallDesign.append(wallHelp,command("Anvend vægpanellayout",()=>{
-  const existing=Object.keys(this._hass.states).find(id=>id.startsWith("weather.")&&!["unknown","unavailable"].includes(this._hass.states[id].state));
   const config=capture();
+  const existing=config.widgets.find(w=>w.kind==="wall-weather"&&/^weather\.[a-z0-9_]+$/.test(w.entity||""))?.entity;
   applyProfile({...config,...wallPreset(config,existing)});
   selection="c0";drawWidgets();queuePreview();
 }));
@@ -3129,25 +3178,29 @@ controlPanel.dataset.full="true";
 const quickLinks=document.createElement("div");
 quickLinks.className="studio-screen-actions";
 quickLinks.append(command("Redigér layout",()=>jumpStudio("layout")),
-  command("Designbibliotek",()=>jumpStudio("design")));
-controlPanel.append(controlActions.root,quickLinks);
+  command("Designbibliotek",()=>jumpStudio("design")),command("Tema",()=>jumpStudio("theme")));
+controlPanel.append(controlActions.root,quickSchedule.root,quickLinks);
 scheduleSettings.open=true;
 const screenWorkspace=document.createElement("div");
 screenWorkspace.className="studio-screen-workspace";
 screenWorkspace.append(controlPanel,controlOverview,profileSettings,scheduleSettings);
 const namingSettings=group("Registreret skærm",naming);
 for(const block of [assignmentSettings,namingSettings])block.dataset.full="true";
-screenWorkspace.append(assignmentSettings,namingSettings);
+screenWorkspace.append(assignmentSettings);
 if(matchMedia("(max-width:660px)").matches){
   profileSettings.open=false;
   scheduleSettings.open=false;
 }
 scheduleSettings.classList.add("studio-screen-schedule");
 assignmentSettings.classList.add("studio-screen-assignment");
+const themeSettings=group("Tema",themePanel);
+const layoutTools=group("Avanceret · lag og præcis placering",layerPanel,settings);
+const advancedScreens=group("Avanceret · opsætning og backup",namingSettings,
+  group("Skærmens drift",kl,...nightFields),group("Backup",backup),resetGroup,help);
 const tabs=[
-  {name:"Layout",icon:"view-dashboard-outline",controls:[templatePanel,wallDesign,inspector,widgetPanel,layerPanel,group("Tema og layoutindstillinger",themePanel,newsStyle,captionLabel,settings)],live:true},
+  {name:"Layout",icon:"view-dashboard-outline",controls:[templatePanel,themeSettings,inspector,widgetPanel,layoutTools,group("Standardbjælke",newsStyle,captionLabel),wallDesign],live:true},
   {name:"Datakilder",icon:"database-outline",controls:[sourceSettings,calendarSettings,cameraSettings,command("Gem fælles datakilder",()=>saveLayout(true))]},
-  {name:"Skærme og tidsplan",icon:"monitor-dashboard",controls:[screenWorkspace,googleSettings,group("Skærmens drift",kl,...nightFields),group("Backup",backup),resetGroup,saveShared,help]},
+  {name:"Skærme og tidsplan",icon:"monitor-dashboard",controls:[screenWorkspace,googleSettings,saveShared,advancedScreens]},
   {name:"Indstillinger",icon:"cog-outline",controls:[screenSelftest(msg=>{
     if(this._hass.user?.id!==studioUser||this._hass.user.is_admin!==true||this._hass.connection!==studioConnection)throw new Error("Studio is no longer authorized");
     return this._hass.callWS(msg);
@@ -3184,7 +3237,7 @@ const openTab=name=>{
   workspace.section(name);
   shortcuts?.select(name==="Layout"?"layout":name==="Skærme og tidsplan"?"screens":"");
   if(name==="Skærme og tidsplan")void controlActions.refresh();
-  else {controlActions.closeGroups();privateGooglePanel?.clearPrivatePreview();}
+  else {quickSchedule.close();controlActions.closeGroups();privateGooglePanel?.clearPrivatePreview();}
   if(name==="Layout"&&templatePanel.open)templateGallery.refresh();
   if(scheduleSettings.open)timeSwitch.tick();
   queuePreview();
@@ -3263,7 +3316,8 @@ jumpStudio=(id,device)=>{
   if(remoteEdit&&(screens||id==="design"))return;
   openTab(screens?"Skærme og tidsplan":"Layout");
   const panel={profiles:profileSettings,plan:scheduleSettings,design:templatePanel,
-    layers:layerPanel,properties:inspector,screens:screenWorkspace,add:widgetPanel}[id];
+    layers:layerPanel,properties:inspector,screens:screenWorkspace,add:widgetPanel,theme:themeSettings}[id];
+  if(id==="layers")layoutTools.open=true;
   if(id!=="design")templateGallery.close();
   if(id==="layout"){templatePanel.open=false;workspace.show("preview")}
   if(id==="plan"&&device){

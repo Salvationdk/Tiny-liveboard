@@ -1,5 +1,15 @@
 # Udviklingsstatus
 
+## 11f · Automatisk vejr, DMI og radar
+
+Med et tomt vejrvalg finder tavlen selv en passende eksisterende HA-vejrkilde. Eksplicit valgte kilder bevares. Uden vejr-entitet kan aktuelle DMI-målinger, seneste radar og op til 48 timers særskilt DMI-temperaturprognose vises. Ugeprognose kræver en tilgængelig kilde, der leverer døgnprognoser. Radarkort og Vejrcenter deler den aktive radarfunktion. Internetkilder og APPC mangler fysisk prøve. [Vejrvejledning](docs/weather-automatic.md).
+
+## 03g / 05d / 09d · Vælg panel, layouts og skiftetider fra telefonen
+
+Det enkle forløb gemmer en døgnplan pr. registreret vægpanel. Med flere valgte layouts bruges starttid til næste starttid, også over midnat; ét layout bruges hele dagen. Der er fortsat adgang til den detaljerede ugeplan, skabeloner og tema. Farver, præcise lag og teknisk opsætning ligger bag Avanceret. Panelet skal være online med tilladte layouts ved gemning. Direkte fastlåste LiveBoard-links har fortsat forrang.
+
+Hvileur er valgfrit pr. panel og viser tid og dato efter to minutter med to bekræftet rolige kameraer. Første tryk lukker uret uden at betjene den tidligere tavle. Ingen gemte layouts eller links ændres, og fysisk APPC er ikke testet lokalt. [Mobilvejledning](docs/studio-screen-start.md).
+
 ## 03f · Skærmskift og tidsplan først på telefonen
 
 På den direkte Studio-side starter en smal visning ved skærmvalg og gemte layouts. Skift bruger den eksisterende godkendte fjernforbindelse og viser først succes efter skærmens kvittering. TimeSwitch ligger i samme visning, men gemmes særskilt og knyttes som hidtil til det valgte skærmlink. Designbibliotek, detaljeret redigering og skærmgrupper er stadig tilgængelige. Fysiske tests med brugerens telefon og APPC mangler; v0.1.80 er uændret. [Kort vejledning](docs/studio-screen-start.md).

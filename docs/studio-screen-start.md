@@ -1,12 +1,12 @@
-# Skift tavle og find tidsplan fra telefonen
+# Betjen vægpanelet fra telefonen
 
-Denne visning ligger på main efter v0.1.80. Den direkte Studio-side viser på telefonen først **Vis layout på en skærm** i **Skærme og tidsplan**.
+**Studio → Skærme og tidsplan.** Vælg dit vægpanel efter navn. Sæt flueben ved de gemte layouts, du vil bruge. Ét layout vises hele dagen. Ved flere vælger du det klokkeslæt, hvert layout starter. Det fortsætter til næste skift, også over midnat. Tryk **Gem tidsplan**.
 
-1. Vælg vægpanelet under **Skærm**. Hvis listen er tom, åbnes Tiny LiveBoard først på vægpanelet. Vælg derefter **Opdatér skærme**.
-2. Vælg et gemt layout under **Gemt layout**, og tryk **Skift LiveBoard**. “Sendt” betyder, at skærmen endnu ikke har kvitteret. “Skift bekræftet” betyder, at skærmen har bekræftet den nye tavle. En offline skærm eller en skærm i Live Remote-redigering skiftes ikke ad denne vej.
-3. Tryk **Se tidsplan** for at åbne **Tidsplan · TimeSwitch**. Vælg det skærmlink, panelet bruger, hvis det ikke allerede er valgt. Et registreret enhedsnavn er ikke nødvendigvis skærmlinkets ID. Mangler skærmlinket, ligger **Skærmtilknytning** lige under tidsplanen. Tidsplanen gemmes særskilt. Efter et manuelt skift vælger du **Følg automatisk** i LiveBoard-menuen på vægpanelet for at vende tilbage til planen. Et direkte link til ét LiveBoard går som hidtil forud for planen.
+Planen gælder kun dette registrerede panel. Panelet skal være online, og det kan kun bruge layouts, det i forvejen har adgang til. En særskilt gemt døgnplan går forud for det gamle delte skærmlink på netop det panel. Hvis panelet er åbnet med et direkte link til ét bestemt layout, skal det åbne den almindelige Tiny LiveBoard-side for at følge planen. Brug **Detaljeret ugeplan** til forskellige ugedage og prioriteter. Et manuelt fjernskift kan fortsat tilsidesætte tidsplanen; **Følg automatisk** på panelet genoptager den.
 
-Designene er uændrede. **Designbibliotek** åbner skabelonerne. **Redigér layout** åbner lærred, lag, placering, lås og tema. En skabelon anvendes fortsat i et udkast; den skal gemmes under **Gemte layouts** med et navn, før den kan vælges som gemt layout. Afslut med **Gem som fælles standard** i **Skærme og tidsplan**, hvis du redigerer fra en særskilt registreret enhed. Skærmgrupper og fælles skift har deres eget fold-ud.
+**Hvileur** kan gemmes for det valgte panel uden at ændre dets tidsplan. Uret vises efter to minutters bekræftet ro fra begge Tiny LiveBoard-bevægelsessensorer. Med manglende eller ukendt signal vises den normale tavle. Tryk én gang på panelet for at lukke uret.
+
+**Designbibliotek** åbner skabeloner. **Tema** åbner forvalg. **Redigér layout** åbner redigering; præcise mål, lås og egne farver ligger under **Avanceret**. Skabeloner bliver først til gemte layouts, når de er gemt under **Gemte layouts**. Det justerer ikke i sig selv en eksisterende skærmplan.
 
 ## v0.1.80
 

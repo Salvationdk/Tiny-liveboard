@@ -123,6 +123,10 @@ export function assignedLiveboardProfile(base,device){return boardReadModel(base
 const selected=(row,source)=>row?{profile:row.name,boardId:row.id,source}:
   {profile:"",boardId:"",source:"default"};
 
+export function devicePlanKey(device){
+  return typeof device==="string"&&/^[0-9a-f]{32}$/.test(device)?"device-"+device:"";
+}
+
 export function selectBoardProfile(model,{
   studio=false,override="",profile="",board="",screen="",device="",auto=false,
   width=0,height=0,now=new Date(),zone="UTC",
@@ -133,7 +137,10 @@ export function selectBoardProfile(model,{
   if(override||profile)return selected(model.profiles.get(override||profile),override?"override":"profile");
   const direct=model.boards.get(board);
   if(direct)return selected(direct,"board");
-  const legacy=screen&&screenSelection(model,screen,now,zone);
+  const devicePlan=devicePlanKey(device);
+  const ownPlan=devicePlan&&screenSelection(model,devicePlan,now,zone);
+  if(ownPlan)return selected(ownPlan.profile,ownPlan.source);
+  const legacy=screen&&!/^device-[0-9a-f]{32}$/.test(screen)&&screenSelection(model,screen,now,zone);
   if(legacy)return selected(legacy.profile,legacy.source);
   const assignment=model.devices.get(device);
   if(assignment)return selected(assignment,"device");

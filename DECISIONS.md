@@ -1,5 +1,11 @@
 # Tiny LiveBoard · beslutninger
 
+- **Automatisk vejr uden nye tjenester.** Et tomt vejrvalg betyder automatisk lokal kilde. Uden lokal vejr-entitet kan DMI-målinger, radar og timeprognose for temperatur bruges; døgnprognosen kræver en reel kilde til langtidsudsigten. DMI-områder afrundes før forespørgsel, og station vælges lokalt.
+
+- **Døgnplan uden skærm-ID.** En enkel plan knyttes til registreret fysisk enhed og validerede layouts. Layoutet gælder fra eget starttidspunkt til næste; én tavle gælder hele døgnet. Detaljeret eksisterende plan overskrives ikke fra den enkle formular, og gamle delte skærmlinks bevares. Ingen ændring af direkte fastlåste links eller Live Remote-adgang.
+
+- **Hvileur er et lag over den eksisterende tavle.** Det gemmer ingen ændret tavle og kræver verificeret, stille kameraaktivitet for begge kilder. Ukendt status, bevægelse eller berøring lukker uret. Funktionen er et separat valg på målskærmen.
+
 - **Daglig betjening før redigeringsværktøjer.** Telefonens direkte Studio-side viser målskærm, gemt layout og tidsplan uden farvekoder og lag. Skærmskift er en eksplicit handling med separat kvittering. TimeSwitch hører til et skærmlink; et fysisk panelnavn må ikke bruges til at gætte, hvilket link der har en tidsplan. Ingen ændring af udgivne designs, gemte layouts eller eksisterende adgang.
 
 - **Opstart med blandede versioner.** Det aktuelle HA-panel anvender sin versionsnavngivne renderer. En allerede indlæst ældre, offentlig Lovelace-kortklasse forbliver ældre i det samme dokument; den overskrives ikke. Ved ren indlæsning anvender det aktuelle kort den aktuelle renderer. Opstartsloggen er særskilt fra selvtestrapporten og viser kun en grov fejlkode efter aktivt debugvalg. Det er ikke en fysisk godkendelse.

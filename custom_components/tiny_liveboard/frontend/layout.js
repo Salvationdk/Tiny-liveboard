@@ -114,7 +114,7 @@ export function designEditor(widget,onChange,hass){
     section.addEventListener("change",refresh);
   }
   const fields=widget.kind==="wall-weather"?[
-    ...designFields,["weatherSensor_temperature","Lokal sensor · temperatur","sensor"],["weatherSensor_humidity","Lokal sensor · luftfugtighed","sensor"],["weatherSensor_wind_speed","Lokal sensor · vindhastighed","sensor"],["weatherSensor_wind_bearing","Lokal sensor · vindretning","sensor"],["weatherSensor_wind_gust_speed","Lokal sensor · vindstød","sensor"],["weatherSensor_pressure","Lokal sensor · lufttryk","sensor"],["weatherSensor_uv_index","Lokal sensor · UV-indeks","sensor"],["weatherSensor_dew_point","Lokal sensor · dugpunkt","sensor"],["weatherSensor_precipitation_rate","Lokal sensor · nedbørsintensitet","sensor"],["weatherDmi","Suppler med lokale DMI-observationer (sender HA-position til DMI)","check"],["weatherIconAnimated","Animer vejrikoner","check"],
+    ...designFields,["weatherSensor_temperature","Lokal sensor · temperatur","sensor"],["weatherSensor_humidity","Lokal sensor · luftfugtighed","sensor"],["weatherSensor_wind_speed","Lokal sensor · vindhastighed","sensor"],["weatherSensor_wind_bearing","Lokal sensor · vindretning","sensor"],["weatherSensor_wind_gust_speed","Lokal sensor · vindstød","sensor"],["weatherSensor_pressure","Lokal sensor · lufttryk","sensor"],["weatherSensor_uv_index","Lokal sensor · UV-indeks","sensor"],["weatherSensor_dew_point","Lokal sensor · dugpunkt","sensor"],["weatherSensor_precipitation_rate","Lokal sensor · nedbørsintensitet","sensor"],["weatherDmi","Suppler med DMI-observationer (forespørger efter et afrundet område)","check"],["weatherIconAnimated","Animer vejrikoner","check"],
     ["weatherBackground","Vejrbaggrund",["none","dynamic","animated"]],
     ["weatherIconColor","Vejrikon · farve","color"],
     ["weatherIconScale","Vejrikon · størrelse (%)",50,180],
@@ -145,7 +145,8 @@ export function designEditor(widget,onChange,hass){
       for(const value of type)input.add(new Option(value,value));
       input.value=widget.design?.[key]||"";
     }else if(type==="check"){
-      input.type="checkbox";input.checked=!!widget.design?.[key];
+      input.type="checkbox";input.checked=key==="weatherDmi"?
+        widget.design?.[key]===true||(widget.design?.[key]!==false&&!widget.entity):!!widget.design?.[key];
     }else if(type==="sensor"){
       input.add(new Option("Automatisk · vejrintegration",""));
       const selected=widget.design?.[key]||"";

@@ -45,6 +45,15 @@ export const studioCSS = `
 .studio-screen-actions>button{min-height:44px}
 .studio-screen-quick [aria-label="Fjernskift"]>label:first-of-type{margin-top:8px}
 .studio-screen-groups{border-top:1px solid #416683}
+.studio-device-plan{padding:10px 0;margin-top:8px;border-block-start:1px solid #416683}
+.studio-device-plan[hidden],.studio-device-plan [hidden]{display:none!important}
+.studio-device-plan h3:focus{outline:none}
+.studio-device-plan .device-plan-choice{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(100px,1fr);gap:8px;align-items:center}
+.studio-device-plan .device-plan-choice>label{display:flex;align-items:center;min-height:44px;margin:0}
+.studio-device-plan .device-plan-choice>label:last-child{display:block;font-size:.87em}
+.studio-device-plan input[type=checkbox]{flex-shrink:0}
+.studio-device-plan button:first-of-type{background:var(--tl-accent);color:#041224;font-weight:650}
+
 .editor[data-compact=true][data-screen-home=true] .studio-preview-controls,
 .editor[data-compact=true][data-screen-home=true] .studio-actions,
 .editor[data-compact=true][data-screen-home=true] .studio-dock{display:none}
