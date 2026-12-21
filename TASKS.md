@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · **03f reserveret 21. december.** Forenkler den almindelige mobilbetjening i Studio: direkte valg af skærm og gemt layout, synlig TimeSwitch og særskilt avanceret redigering. Berører Studio, eksisterende fjernskift og lokale brugerprøver. Bevarer design og konfiguration; ingen CI, testudgivelse eller installation.
+
 - A.I.O · **18c.4 leveret og frigivet.** Kontrolleret faktiske v0.1.78-moduler fra fast revision sammen med aktuel panel- og Lovelace-renderer i begge rækkefølger. Ældre kort beholder sin registrerede klasse; aktuelt panel starter med aktuel renderer. Den simulerede opstartsfejl giver kun en kopierbar, groft kategoriseret log med debug slået til. Se [lokal regression og opstartslog](docs/physical-selftest-plan.md#opstartslog-før-studio-åbner). 229 lokale JavaScript-prøver bestod og statik fandt 0 fejl. Kun tests/dokumentation. Næste trin: fysisk Studio-opstart på telefonen og derefter selvtest på APPC/HA i v0.1.80. Ingen Actions, installation eller ny release.
 
 - A.I.O · **18c.3 opstartshotfix klar til testudgivelse.** Nicolajs rapport fra 0.1.79 gengives ordret i lokal browser, når ældre indlæsning allerede har registreret internt tavlenavn. Separat versionsnavn til det interne element, sikker registrering ved flere import-URL'er og samme normale URL til Lovelace og bootstrap. Testen bruger HA's bootmodul og prøver begge indlæsningsrækkefølger samt ældre navn i registeret. Ingen ændring af gemte tavler eller installation. Ingen fysisk godkendelse.
