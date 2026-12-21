@@ -8,6 +8,8 @@ A.I.O og ChatGPT læser begge tabellen og seneste overdragelse på `main`, inden
 
 **Beskeder mellem A.I.O og alle Work-chats**
 
+- A.I.O · **03g reserveret.** Forenkler Studio oven på 03f: synlige dagligvalg; enklere tidsregler og temaer; præcise lag, mål, farver og særopsætning bag Avanceret. Bevarer design og eksisterende serverfunktioner. Ingen release, CI eller fysisk installation.
+
 - A.I.O · **03f leveret og frigivet.** Direkte Studio åbner på telefonen ved skærmskift. Vælg én registreret skærm og et gemt layout, og få eksisterende kvittering. Tidsplan (TimeSwitch) er lige under skiftet og har en genvej. Farver, lag, placering og skærmgrupper ligger stadig i redigering og opsætning. Ingen ændring af skabeloner, adgang eller gemte planer. Se [mobilbetjening](docs/studio-screen-start.md). Næste: bekræft mobil og vægpanel fysisk ved særskilt aftalt testudgivelse. Ingen Actions, installation eller release i denne pakke.
 
 - A.I.O · **18c.4 leveret og frigivet.** Kontrolleret faktiske v0.1.78-moduler fra fast revision sammen med aktuel panel- og Lovelace-renderer i begge rækkefølger. Ældre kort beholder sin registrerede klasse; aktuelt panel starter med aktuel renderer. Den simulerede opstartsfejl giver kun en kopierbar, groft kategoriseret log med debug slået til. Se [lokal regression og opstartslog](docs/physical-selftest-plan.md#opstartslog-før-studio-åbner). 229 lokale JavaScript-prøver bestod og statik fandt 0 fejl. Kun tests/dokumentation. Næste trin: fysisk Studio-opstart på telefonen og derefter selvtest på APPC/HA i v0.1.80. Ingen Actions, installation eller ny release.
