@@ -89,7 +89,7 @@ test("real Studio requires confirmation; a live wall clears on role loss and ser
 
   await page.goto("https://calendar.test/tiny-liveboard-studio");
   await page.evaluate(fixtures,false);
-  await page.getByRole("button",{name:"Skærme og profiler",exact:true}).click();
+  await page.getByRole("button",{name:"Skærme og tidsplan",exact:true}).click();
   await page.getByText("Google-konto",{exact:true}).click();
   const panel=page.getByRole("group",{name:"Google Kalender på skærm"});
   await panel.getByRole("button",{name:"Hent skærme og LiveBoards"}).click();

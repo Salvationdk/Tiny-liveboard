@@ -1,5 +1,9 @@
 # Udviklingsstatus
 
+## 03f · Skærmskift og tidsplan først på telefonen
+
+På den direkte Studio-side starter en smal visning ved skærmvalg og gemte layouts. Skift bruger den eksisterende godkendte fjernforbindelse og viser først succes efter skærmens kvittering. TimeSwitch ligger i samme visning, men gemmes særskilt og knyttes som hidtil til det valgte skærmlink. Designbibliotek, detaljeret redigering og skærmgrupper er stadig tilgængelige. Fysiske tests med brugerens telefon og APPC mangler; v0.1.80 er uændret. [Kort vejledning](docs/studio-screen-start.md).
+
 ## 0.1.80 · opstartsrettelse udgivet til test
 
 0.1.79 viste en blank tavle og en generisk frontendfejl hos Nicolaj. Den samme fejltekst er genskabt i en browser med ældre interne tavleelementer og HA-lignende registrering. Det nye panel åbner sit eget versionsnavngivne tavleelement, og gentagne import-URL'er registrerer ikke samme element to gange. Lokal browsertest går gennem det registrerede opstartsmodul. Test på telefon og APPC udestår. [Skift tilbage i HACS](README.md#midlertidig-tilbagevenden-efter-0179-opstartsfejl).

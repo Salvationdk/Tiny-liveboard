@@ -44,6 +44,12 @@ test("Desktop and mobile Studio route to existing controls without a write",
     document.body.append(panel);
   });
   const nav=page.locator(width===390?".studio-dock":".studio-side");
+  if(width===390){
+    await page.locator(".studio-screen-quick").waitFor();
+    await page.getByRole("button",{name:"Se tidsplan",exact:true}).click();
+    await page.locator(".studio-week .week-track").first().waitFor();
+    await page.getByRole("button",{name:"Redigér layout",exact:true}).click();
+  }
   await nav.waitFor();
   if(width!==390){
     const target=nav.getByRole("button",{name:/Køkken/});
@@ -53,7 +59,8 @@ test("Desktop and mobile Studio route to existing controls without a write",
   }
   await nav.getByRole("button",{name:/Tids/}).click();
   await page.locator(".studio-week .week-track").first().waitFor();
-  await nav.getByRole("button",{name:/Design/}).click();
+  if(width===390)await page.locator(".studio-screen-quick").getByRole("button",{name:"Designbibliotek",exact:true}).click();
+  else await nav.getByRole("button",{name:/Design/}).click();
   await page.locator(".tl-library-grid").waitFor();
   await nav.getByRole("button",{name:"Layout",exact:true}).click();
   const canvas=page.locator(".studio-canvas");

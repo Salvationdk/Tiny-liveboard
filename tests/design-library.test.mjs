@@ -35,7 +35,10 @@ test("Studio library previews layouts in both orientations before explicit use",
   });
   const root=page.locator(".studio-template-picker");
   await root.waitFor({state:"attached"});
-  if(width===390)await page.locator(".studio-compact-views").getByRole("button",{name:"Indstillinger"}).click();
+  if(width===390){
+    await page.getByRole("button",{name:"Redigér layout",exact:true}).click();
+    await page.locator(".studio-compact-views").getByRole("button",{name:"Indstillinger"}).click();
+  }
   await root.evaluate(el=>{
     for(let n=el.parentElement;n;n=n.parentElement)if(n.tagName==="DETAILS")n.open=true;
   });

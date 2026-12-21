@@ -1,5 +1,7 @@
 # Tiny LiveBoard · beslutninger
 
+- **Daglig betjening før redigeringsværktøjer.** Telefonens direkte Studio-side viser målskærm, gemt layout og tidsplan uden farvekoder og lag. Skærmskift er en eksplicit handling med separat kvittering. TimeSwitch hører til et skærmlink; et fysisk panelnavn må ikke bruges til at gætte, hvilket link der har en tidsplan. Ingen ændring af udgivne designs, gemte layouts eller eksisterende adgang.
+
 - **Opstart med blandede versioner.** Det aktuelle HA-panel anvender sin versionsnavngivne renderer. En allerede indlæst ældre, offentlig Lovelace-kortklasse forbliver ældre i det samme dokument; den overskrives ikke. Ved ren indlæsning anvender det aktuelle kort den aktuelle renderer. Opstartsloggen er særskilt fra selvtestrapporten og viser kun en grov fejlkode efter aktivt debugvalg. Det er ikke en fysisk godkendelse.
 
 - **0.1.79 er en afgrænset testudgivelse.** Nicolaj har godkendt release efter tjeklisten. Brugermålinger kræver aktivt opt-in; skærmkvittering, optagedækning og manuelle observationer holdes adskilt. Ingen automatisk installation, ingen upload, og en testudgivelse er ikke fysisk accept.

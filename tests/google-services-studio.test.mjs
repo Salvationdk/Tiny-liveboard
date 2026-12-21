@@ -50,7 +50,7 @@ test("Google tools in actual Studio: per-service opt-in, private projections, no
         return status;
       }};
   });
-  await page.getByRole("button",{name:"Skærme og profiler",exact:true}).click();
+  await page.getByRole("button",{name:"Skærme og tidsplan",exact:true}).click();
   await page.getByText("Google-konto",{exact:true}).click();
   await page.getByRole("button",{name:"Åbn Google-indstillinger"}).click();
   await page.getByRole("button",{name:"Tjek kontostatus"}).click();

@@ -148,9 +148,9 @@ export function timeSwitchEditor({readScreens,profiles,base,title,schedules,snap
   const root=element("div",null,"studio-week");
   const view={screen:"",day:null};
   const preview=element("div"),rulesBox=element("div");
-  const picker=element("select"),label=element("label","Skærm");
+  const picker=element("select"),label=element("label","Skærmlink til tidsplan");
   picker.setAttribute("aria-label","Skærm til ugeplan");label.append(picker);
-  const hint=element("small","Brug skærmlinket på din enhed. Direkte links til et bestemt LiveBoard har forrang.");
+  const hint=element("small","Tidsplanen gælder for det valgte skærmlink. Et direkte link til ét LiveBoard har forrang.");
   let screens={},rules=[],stamp="";
   const invalid=rule=>!Array.isArray(rule.days)||!rule.days.length||!rule.start||
     !rule.end||rule.start===rule.end||!Object.prototype.hasOwnProperty.call(profiles,rule.profile);
@@ -159,7 +159,7 @@ export function timeSwitchEditor({readScreens,profiles,base,title,schedules,snap
     stamp=zone+"/"+Math.floor(now.getTime()/60000);
     if(!Object.prototype.hasOwnProperty.call(screens,view.screen)||
        !Object.prototype.hasOwnProperty.call(profiles,screens[view.screen])){
-      preview.replaceChildren(element("p","Vælg en gemt profil under Skærmtilknytning, før du bruger ugeplanen.","week-error"));
+      preview.replaceChildren(element("p","Vælg et gemt layout under Skærmtilknytning, før du bruger ugeplanen.","week-error"));
       return;
     }
     const model=boardReadModel({...base(),profiles,screens,schedules:rules});
@@ -167,7 +167,7 @@ export function timeSwitchEditor({readScreens,profiles,base,title,schedules,snap
     if(!week){preview.replaceChildren();return}
     overview(preview,week,zone,view);
     if(rules.some(rule=>rule.screen===view.screen&&invalid(rule))){
-      preview.prepend(element("p","Ufuldstændige regler vises ikke i planen. Vælg profil, dage og to forskellige tidspunkter.","week-error"));
+      preview.prepend(element("p","Ufuldstændige regler vises ikke i planen. Vælg layout, dage og to forskellige tidspunkter.","week-error"));
     }
   };
   const write=()=>{
@@ -187,7 +187,7 @@ export function timeSwitchEditor({readScreens,profiles,base,title,schedules,snap
     const ids=Object.keys(screens),assigned=new Set(ids);
     for(const rule of rules)assigned.add(rule.screen);
     if(!assigned.size){
-      root.append(element("p","Opret en skærm med en gemt profil under Skærmtilknytning. Så kan du planlægge skift her."));
+      root.append(element("p","Ingen tidsplan endnu. Tilknyt en gemt tavle under Skærmtilknytning, og brug det skærmlink på vægpanelet."));
       return true;
     }
     if(!assigned.has(view.screen))view.screen=assigned.values().next().value;
@@ -211,7 +211,7 @@ export function timeSwitchEditor({readScreens,profiles,base,title,schedules,snap
       row.append(element("legend","Regel "+(index+1)));
       const select=(key,name,values,text)=>{
         const field=element("select"),label=element("label",name);
-        for(const value of new Set([rule[key],...values]))field.add(new Option(text(value)||"Vælg profil",value));
+        for(const value of new Set([rule[key],...values]))field.add(new Option(text(value)||"Vælg layout",value));
         field.value=rule[key];
         field.onchange=()=>{
           snapshot();rule[key]=field.value;
@@ -221,7 +221,7 @@ export function timeSwitchEditor({readScreens,profiles,base,title,schedules,snap
         label.append(field);row.append(label);
       };
       if(ids.length>1||!ids.includes(rule.screen))select("screen","Skærm",ids,id=>id);
-      select("profile","LiveBoard",Object.keys(profiles),title);
+      select("profile","Gemt layout",Object.keys(profiles),title);
       const times=element("div",null,"week-times");
       for(const [key,name] of [["start","Fra"],["end","Til"]]){
         const field=element("input"),label=element("label",name);

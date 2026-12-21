@@ -38,6 +38,22 @@ export const studioCSS = `
 
 .studio-screen-workspace{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2fr);align-items:start;gap:8px 12px}
 .studio-screen-workspace>[data-full]{grid-column:1/-1}
+.studio-screen-quick{padding:10px 12px;border:1px solid #416683;border-radius:11px;background:#102840}
+.studio-screen-quick h3{margin:0 0 4px;font-size:1.15rem}
+.studio-screen-quick p{margin:4px 0}
+.studio-screen-actions{display:flex;flex-wrap:wrap;gap:4px}
+.studio-screen-actions>button{min-height:44px}
+.studio-screen-quick [aria-label="Fjernskift"]>label:first-of-type{margin-top:8px}
+.studio-screen-groups{border-top:1px solid #416683}
+.editor[data-compact=true][data-screen-home=true] .studio-preview-controls,
+.editor[data-compact=true][data-screen-home=true] .studio-actions,
+.editor[data-compact=true][data-screen-home=true] .studio-dock{display:none}
+@media(min-width:751px){
+  .studio-screen-quick>section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
+  .studio-screen-quick>section>:not(label){grid-column:1/-1}
+}
+.editor[data-compact=true] .studio-screen-schedule{grid-row:2}
+.editor[data-compact=true] .studio-screen-assignment{grid-row:3}
 .studio-screen-workspace>details{background:#122840;border:1px solid #416683;border-radius:10px;padding:5px 9px}
 .studio-screen-overview{padding:9px 10px;border:1px solid #416683;border-radius:11px;background:linear-gradient(130deg,#102c45,#061528);color:#eaf8ff}
 .studio-screen-toolbar{display:flex;align-items:end;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -228,7 +244,7 @@ export function studioWorkspace(editor,body,canvas,panels,views,preview,controls
     show,
     section(name){
       layout=name==="Layout";
-      body.dataset.section=name==="Skærme og profiler"?"screens":layout?"layout":"other";
+      body.dataset.section=name==="Skærme og tidsplan"?"screens":layout?"layout":"other";
       paint();
       body.scrollTop=0;panels.scrollTop=0;canvas.scrollTop=0;
     },
@@ -327,7 +343,7 @@ export function studioShortcuts({target,body,footer,go}){
   dock.setAttribute("aria-label","Genveje i Studio");
   const links=[];
   for(const [id,title,mobile] of [["layout","Layout","Layout"],["screens","Skærmoversigt","Skærme"],
-    ["profiles","Dashboardprofiler"],["plan","Tidsstyring","Tidsplan"],["design","Designbibliotek","Design"],
+    ["profiles","Gemte layouts"],["plan","Tidsstyring","Tidsplan"],["design","Designbibliotek","Design"],
     ["layers","Lagoversigt"],["properties","Egenskaber","Opsætning"]]){
     for(const host of mobile?[side,dock]:[side]){
       const link=button(host===dock?mobile:title,()=>go(id));

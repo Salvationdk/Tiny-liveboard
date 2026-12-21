@@ -41,10 +41,10 @@ test("Studio shows authorized screen cards and effective weekly bands without sw
       }};
     document.body.append(panel);
   });
-  const tab=page.getByRole("button",{name:"Skærme og profiler",exact:true});
+  const tab=page.getByRole("button",{name:"Skærme og tidsplan",exact:true});
   await page.locator(".studio-panel-stack").waitFor({state:"attached"});
   if(await tab.isVisible())await tab.click();
-  else await page.getByLabel("Studio sektion",{exact:true}).selectOption("Skærme og profiler");
+  else await page.getByLabel("Studio sektion",{exact:true}).selectOption("Skærme og tidsplan");
   const cards=page.locator(".tl-screen-cards");
   await cards.waitFor();
   assert.equal(await cards.locator("li").count(),3);
@@ -53,8 +53,8 @@ test("Studio shows authorized screen cards and effective weekly bands without sw
   assert.equal(await cards.locator("li").filter({hasText:"Have"}).getByRole("img").count(),0);
   assert.equal(await page.locator(".studio-canvas").isVisible(),false);
   if(width>=1200){
-    const [side,overview]=await Promise.all([page.locator(".studio-side").boundingBox(),cards.boundingBox()]);
-    assert.ok(side.width<300&&overview.x>=side.x+side.width&&overview.y<side.y+180);
+    const [side,quick,overview]=await Promise.all([page.locator(".studio-side").boundingBox(),page.locator(".studio-screen-quick").boundingBox(),cards.boundingBox()]);
+    assert.ok(side.width<300&&quick.x>=side.x+side.width&&quick.y<side.y+40&&overview.y>quick.y);
   }
   const search=page.getByRole("searchbox",{name:"Søg blandt skærme"});
   await search.fill("KØKKEN");
@@ -63,15 +63,15 @@ test("Studio shows authorized screen cards and effective weekly bands without sw
   await page.getByText("Ingen skærme matcher søgningen.").waitFor();
   await search.clear();
   assert.equal(await cards.locator("li:visible").count(),3);
-  const schedule=page.getByText("Automatiske profilskift · TimeSwitch",{exact:true});
+  const schedule=page.getByText("Tidsplan · TimeSwitch",{exact:true});
   if(!(await schedule.evaluate(el=>el.parentElement.open)))await schedule.click();
   const week=page.locator(".studio-week");
   await week.locator(".week-days button").first().waitFor();
   assert.equal(await week.locator(".week-days button").count(),7);
   const [profileBox,planBox]=await Promise.all([
-    page.locator("summary").getByText("Dashboardprofiler",{exact:true}).boundingBox(),schedule.boundingBox()]);
+    page.locator("summary").getByText("Gemte layouts",{exact:true}).boundingBox(),schedule.boundingBox()]);
   if(width>750)assert.ok(profileBox.x<planBox.x&&Math.abs(profileBox.y-planBox.y)<10);
-  else assert.ok(planBox.y>profileBox.y);
+  else assert.ok(planBox.y<profileBox.y);
   assert.equal(await week.locator(".week-axis span:visible").count(),width>600?9:5);
   assert.match(await week.locator(".week-track").first().textContent(),/Morgen/);
   await week.locator(".week-days button").last().click();

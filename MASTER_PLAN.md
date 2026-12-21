@@ -8,7 +8,7 @@ Målet er en modulær informations- og betjeningsplatform i Home Assistant. En f
 |---|---|---|
 | 01. Fundament og regressionskontrol | – | Kortlæg main og dokumentér udgangspunkt. Lokale tests dækker de faktiske frontendmoduler, APPC-routing og eksisterende servergrænser. Ingen CI-kørsel. |
 | 02. Fysiske skærme, virtuelle LiveBoards og migration | 01 | Stabilt ID for skærm, LiveBoard og visningsprofil, uafhængigt af navn og browser. Genbrug Live Remote-registrering. Ældre konfiguration migreres idempotent med uændret visning og en dokumenteret tilbagevej. |
-| 03. Studio 2.0 og responsiv redigering | 02 | Telefon, tablet og TV kan redigere uden vandret overløb. Lag, præcis placering, lås, synlighed, fortryd, tastatur og touch virker i samme layoutmotor og visningspreview. |
+| 03. Studio 2.0 og responsiv redigering | 02 | Telefon, tablet og TV kan redigere uden vandret overløb. Daglig mobilbetjening starter med skærm, gemt layout og tidsplan. Lag, præcis placering, lås, synlighed og fortryd ligger adskilt i layoutredigeringen. |
 | 04. Designmotor og redigerbare skabeloner | 03 | Neon Blue, Purple Glass, Emerald Tech og Midnight med farver, typografi, kontrast, ikoner, kanter, skygger, glas og animation. Ældre temaer bevares. Skabeloner er data, ikke statiske billeder. |
 | 05. Manuel styring og TimeSwitch | 02–03 | Skift med menu og, hvor relevant, swipe. Ugeplan pr. skærm, tidszone, midnat og sommertid testes. Viser årsag til aktivt valg og sikker standardvisning. |
 | 06. Rotation og EventSwitch | 05 | Tidsafgrænset rotation, HA-hændelser, brugerprioriteter og sikkert tilbageskift. Ingen hændelsesstorm eller uventet frigivelse af en gammel hændelse. |

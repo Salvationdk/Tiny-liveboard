@@ -88,13 +88,31 @@ for (const mobile of [false,true]) test("Studio panel with " + (mobile ? "touch"
         }
       }};
   });
-  const tab="Skærme og profiler";
+  const tab="Skærme og tidsplan";
   const open=()=>mobile ? page.locator(".studio-nav-select").selectOption(tab) :
     page.getByRole("button",{name:tab,exact:true}).click();
+  if(mobile){
+    await page.locator(".studio-screen-quick").waitFor();
+    assert.ok(await page.locator(".studio-preview-controls").isHidden());
+    assert.ok(await page.locator(".studio-actions").isHidden());
+    assert.ok(await page.locator(".studio-canvas").isHidden());
+    assert.ok(await page.locator(".studio-dock").isHidden());
+    assert.ok(await page.locator(".studio-screen-quick").evaluate(el=>el.clientWidth>0&&el.scrollWidth<=el.clientWidth+1));
+    if(process.env.TLB_CAPTURE_DIR){
+      await page.getByRole("combobox",{name:"Skærm",exact:true}).selectOption("panel");
+      await page.screenshot({path:process.env.TLB_CAPTURE_DIR+"/studio-mobile-home.png"});
+    }
+    assert.equal(await page.evaluate(()=>calls.filter(m=>m.type.endsWith("/control_switch")||m.type.endsWith("/save")).length),0);
+    await page.getByRole("button",{name:"Se tidsplan",exact:true}).tap();
+    await page.getByText("Ingen tidsplan endnu.",{exact:false}).waitFor();
+    await page.getByRole("button",{name:"Redigér layout",exact:true}).tap();
+    await page.locator(".studio-canvas").waitFor();
+    assert.ok(await page.locator(".studio-preview-controls").isVisible());
+  }
   await open();
   const region=page.getByRole("region",{name:"Fjernskift"});
   const screen=region.getByRole("combobox",{name:"Skærm",exact:true});
-  const board=region.getByRole("combobox",{name:"LiveBoard",exact:true});
+  const board=region.getByRole("combobox",{name:"Gemt layout",exact:true});
   const send=region.getByRole("button",{name:"Skift LiveBoard"});
   const status=region.getByRole("status");
   const overview=page.getByRole("region",{name:"Skærmoversigt"});
@@ -105,7 +123,7 @@ for (const mobile of [false,true]) test("Studio panel with " + (mobile ? "touch"
     assert.match(await region.innerText(),reason);
   }
   await screen.selectOption("panel");
-  assert.deepEqual(await board.locator("option").allTextContents(),["Vælg LiveBoard","Aften"]);
+  assert.deepEqual(await board.locator("option").allTextContents(),["Vælg layout","Aften"]);
   if(mobile){
     await board.selectOption("b".repeat(32));
     for(const element of [screen,board,send]){
@@ -152,6 +170,7 @@ for (const mobile of [false,true]) test("Studio panel with " + (mobile ? "touch"
     assert.equal(await page.evaluate(()=>calls.filter(m=>m.type.endsWith("/control_switch")).length),2);
   }
   await page.evaluate(()=>{window.groupTest=true;});
+  await page.getByText("Skærmgrupper og fælles skift",{exact:true}).click();
   const groupArea=page.getByRole("region",{name:"Skærmgrupper",exact:true});
   await groupArea.getByRole("button",{name:"Skærmgrupper",exact:true})[mobile ? "tap" : "click"]();
   await groupArea.getByRole("textbox",{name:"Gruppenavn"}).fill("Aftenhold");
@@ -209,7 +228,8 @@ async function setup(t, overrides={}){
     callWS:message=>{calls.push(message);return handlers[message.type.split("/").pop()](message);}
   });
   t.after(()=>widget.dispose());
-  const [,screenLabel,boardLabel,hint,send,refresh,status]=widget.root.children;
+  const [,,screenLabel,boardLabel,hint,buttons,status]=widget.root.children;
+  const [send,refresh]=buttons.children;
   const [screen]=screenLabel.children,[board]=boardLabel.children;
   await widget.refresh();
   screen.value=row.device;

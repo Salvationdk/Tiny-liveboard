@@ -12,7 +12,7 @@ const reasons = new Map([
 ]);
 
 export function controlCenterStudio({callWS, boards, active, localDevice, onSnapshot, groupActive=()=>true,
-  doc=document, now=()=>performance.now()}) {
+  doc=document, now=()=>performance.now(), showSchedule}) {
   const make = (tag, text="") => {
     const el = doc.createElement(tag);
     el.textContent = text;
@@ -33,11 +33,19 @@ export function controlCenterStudio({callWS, boards, active, localDevice, onSnap
   status.setAttribute("role", "status");
   hint.setAttribute("aria-live", "polite");
   send.type = refresh.type = "button";
-  root.append(make("h3", "Fjernskift"), label("Skærm", screen), label("LiveBoard", board),
-    hint, send, refresh, status);
+  const heading = make("h3", "Vis layout på en skærm");
+  const description = make("p", "Vælg en skærm og et gemt layout. Et skift ændrer ikke tidsplanen.");
+  const buttons = make("div");
+  buttons.className = "studio-screen-actions";
+  buttons.append(send, refresh);
+  root.append(heading, description, label("Skærm", screen), label("Gemt layout", board),
+    hint, buttons, status);
+  const autoHelp = make("small", "Efter et manuelt skift: vælg Følg automatisk i LiveBoard-menuen på vægpanelet for at vende tilbage til tidsplanen.");
+  autoHelp.hidden = true;
+  root.append(autoHelp);
 
   let rows = [], loading = false, switching = false, locked = false, closed = false;
-  let cancel, deadline, notice = "";
+  let cancel, deadline, notice = "Hent eller opdatér skærmlisten.";
   const valid = () => !closed && !locked && active();
   const selected = () => rows.find(row => row.device === screen.value);
   const blocked = (row, id) => row && row.device === localDevice ? "local" : switchBlock(row, id);
@@ -69,10 +77,12 @@ export function controlCenterStudio({callWS, boards, active, localDevice, onSnap
     board.disabled = busy || !!reason;
     send.disabled = busy || !!blocked(row, board.value) || !available.some(b => b.id === board.value);
     hint.textContent = loading ? "Henter skærmstatus…" : !row ? notice :
-      reason === "unauthorized" ? "Ingen tilgængelige LiveBoards for skærmen." : reasons.get(reason) || "";
+      reason === "unauthorized" ? "Ingen gemte layouts er tilgængelige for denne skærm." :
+      reasons.get(reason) || "Viser nu: " +
+      (Array.from(boards()).find(item=>item.name === row.profile)?.title || row.profile || "Standardlayout");
   }
   function changeScreen() {
-    board.replaceChildren(option("", "Vælg LiveBoard"));
+    board.replaceChildren(option("", "Vælg layout"));
     for (const item of choices(selected())) board.append(option(item.id, item.title));
     render();
   }
@@ -95,7 +105,7 @@ export function controlCenterStudio({callWS, boards, active, localDevice, onSnap
       if (!valid()) return;
       showRows(fresh);
       onSnapshot?.(rows);
-      notice = rows.length ? "" : "Ingen registrerede skærme.";
+      notice = rows.length ? "Vælg det vægpanel, du vil skifte." : "Ingen registrerede skærme. Åbn Tiny LiveBoard på vægpanelet først.";
     } catch {
       if (!valid()) return;
       showRows([]);
@@ -123,7 +133,7 @@ export function controlCenterStudio({callWS, boards, active, localDevice, onSnap
     return "timeout";
   }
 
-  screen.onchange = () => { status.textContent = ""; changeScreen(); };
+  screen.onchange = () => { status.textContent = ""; autoHelp.hidden = true; changeScreen(); };
   board.onchange = () => { status.textContent = ""; render(); };
   refresh.onclick = () => {
     if (valid() && !loading && !switching && !groupSwitch.busy) return load();
@@ -150,7 +160,10 @@ export function controlCenterStudio({callWS, boards, active, localDevice, onSnap
       if (!valid()) return;
       status.textContent = controlStatusText("requested");
       const result = await poll();
-      if (valid()) status.textContent = controlStatusText(result);
+      if (valid()) {
+        status.textContent = controlStatusText(result);
+        autoHelp.hidden = result !== "applied";
+      }
     } catch (error) {
       if (!valid()) return;
       const reason = reasons.get(error?.code);
@@ -169,7 +182,16 @@ export function controlCenterStudio({callWS, boards, active, localDevice, onSnap
   const groupSwitch = groupDispatchStudio({doc, callWS, active:()=>valid() && groupActive(),
     boards, localDevice, now, otherSwitching:()=>switching, onBusy:render});
   const closeGroups=()=>{groups.reset();groupSwitch.reset();};
-  root.append(groups.root,groupSwitch.root);
+  if (showSchedule) {
+    const plan = make("button", "Se tidsplan");
+    plan.type = "button";
+    plan.onclick = () => { if (valid()) showSchedule(screen.value); };
+    buttons.append(plan);
+  }
+  const advanced = make("details");
+  advanced.className = "studio-screen-groups";
+  advanced.append(make("summary", "Skærmgrupper og fælles skift"), groups.root, groupSwitch.root);
+  root.append(advanced);
   showRows([]);
   return {
     root, refresh:refresh.onclick, closeGroups,

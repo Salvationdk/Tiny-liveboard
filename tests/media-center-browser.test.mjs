@@ -72,6 +72,7 @@ async function panel(t,width,studio=false){
     }};
     panel.hass=session;
   },studio);
+  if(studio&&width<=660)await page.getByRole("button",{name:"Redigér layout",exact:true}).click();
   const open=page.getByRole("button",{name:"Mediecenter",exact:true});
   const dialog=page.getByRole("dialog",{name:"Mediecenter"});
   await open.waitFor();

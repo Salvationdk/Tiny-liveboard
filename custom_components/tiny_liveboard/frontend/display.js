@@ -2423,7 +2423,7 @@ widgetPanel.append(kindSearch,addKind,command("Tilføj element",()=>{
   add(addKind.value);inspector.scrollIntoView({block:"nearest"});
 }),widgetStatus);
 drawWidgets();
-const profiles=cloneConfig(this.cfg.profiles||{});const profileName=document.createElement("input");profileName.placeholder="Profilnavn";const profileSelect=document.createElement("select");const boardLabel=name=>liveboardTitle(this.baseConfig||{},name);const refreshProfiles=()=>{profileSelect.replaceChildren(new Option("Vælg profil",""));for(const name of Object.keys(profiles).sort())profileSelect.add(new Option(boardLabel(name),name))};refreshProfiles();const profileStatus=document.createElement("small");const capture=(includeDrafts=false)=>{const v={elementSettings:cloneConfig(mainElements),widgets:cloneConfig(includeDrafts?widgets:widgets.filter(widgetConfigured)),news:input.value,sources:sources.filter((_,i)=>checks[i].checked),layout:custom.checked?cloneConfig(draft):null,visibility:Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,v.visible.checked])),layers:Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,Number(v.layer.value)||0]))};for(const k in inputs)v[k]=inputs[k].value;return v};const profileSave=document.createElement("button");profileSave.textContent="Gem profil";profileSave.onclick=()=>{const name=profileName.value.trim();if(!name||name.length>64||["__proto__","constructor","prototype"].includes(name)){profileStatus.textContent="Ugyldigt profilnavn";return}snapshot();Object.defineProperty(profiles,name,{value:capture(),enumerable:true,writable:true,configurable:true});refreshProfiles();profileSelect.value=name;profileStatus.textContent="Profil klar – tryk Gem for permanent lagring"};const profileLoad=document.createElement("button");profileLoad.textContent="Indlæs profil";const applyProfile=(v,record=true,restoredDraft)=>{if(!v)return;if(record)snapshot();multiSelection.clear();v=withLayoutDefaults(v);
+const profiles=cloneConfig(this.cfg.profiles||{});const profileName=document.createElement("input");profileName.placeholder="Layoutnavn";const profileSelect=document.createElement("select");const boardLabel=name=>liveboardTitle(this.baseConfig||{},name);const refreshProfiles=()=>{profileSelect.replaceChildren(new Option("Vælg gemt layout",""));for(const name of Object.keys(profiles).sort())profileSelect.add(new Option(boardLabel(name),name))};refreshProfiles();const profileStatus=document.createElement("small");const capture=(includeDrafts=false)=>{const v={elementSettings:cloneConfig(mainElements),widgets:cloneConfig(includeDrafts?widgets:widgets.filter(widgetConfigured)),news:input.value,sources:sources.filter((_,i)=>checks[i].checked),layout:custom.checked?cloneConfig(draft):null,visibility:Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,v.visible.checked])),layers:Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,Number(v.layer.value)||0]))};for(const k in inputs)v[k]=inputs[k].value;return v};const profileSave=document.createElement("button");profileSave.textContent="Gem layout";profileSave.onclick=()=>{const name=profileName.value.trim();if(!name||name.length>64||["__proto__","constructor","prototype"].includes(name)){profileStatus.textContent="Ugyldigt layoutnavn";return}snapshot();Object.defineProperty(profiles,name,{value:capture(),enumerable:true,writable:true,configurable:true});refreshProfiles();profileSelect.value=name;profileStatus.textContent="Layout klar – tryk Gem for permanent lagring"};const profileLoad=document.createElement("button");profileLoad.textContent="Indlæs layout";const applyProfile=(v,record=true,restoredDraft)=>{if(!v)return;if(record)snapshot();multiSelection.clear();v=withLayoutDefaults(v);
 accessInput.value=v.accessUsers||"";screenFormat.value=v.screenFormat==="16:9"?"16:9":"auto";screenScale.value=String(v.screenScale||100);
 if(v.themeLibrary&&Object.getPrototypeOf(v.themeLibrary)===Object.prototype)Object.assign(themeLibrary,v.themeLibrary);
 for(const k in inputs){
@@ -2440,12 +2440,12 @@ for(const [id,controls] of Object.entries(layerInputs)){
   controls.layer.value=v.layers?.[id]??0;
 }
 custom.checked=!!v.layout;draft=cloneConfig(restoredDraft||v.layout||defaultDraft());
-drawWidgets();if(record)profileStatus.textContent="Profil indlæst – tryk Gem for at aktivere"};profileLoad.onclick=()=>{if(profileSelect.value)applyProfile({...this.baseConfig,...profiles[profileSelect.value]})};const profileDelete=document.createElement("button");profileDelete.textContent="Slet profil";profileDelete.onclick=()=>{if(profileSelect.value){snapshot();delete profiles[profileSelect.value];refreshProfiles();profileStatus.textContent="Profil fjernet – tryk Gem"}};const formatProfile=document.createElement("select");formatProfile.setAttribute("aria-label","Profil til skærmformat");
+drawWidgets();if(record)profileStatus.textContent="Layout indlæst – tryk Gem for at aktivere"};profileLoad.onclick=()=>{if(profileSelect.value)applyProfile({...this.baseConfig,...profiles[profileSelect.value]})};const profileDelete=document.createElement("button");profileDelete.textContent="Fjern gemt layout";profileDelete.onclick=()=>{if(profileSelect.value){snapshot();delete profiles[profileSelect.value];refreshProfiles();profileStatus.textContent="Layout fjernet – tryk Gem"}};const formatProfile=document.createElement("select");formatProfile.setAttribute("aria-label","Profil til skærmformat");
 for(const name of ["TV 16-9","Tablet liggende","Tablet stående","Telefon liggende","Telefon stående","APPC vægpanel"])formatProfile.add(new Option(name,name));
-const createFormatProfile=command("Gem layout som skærmprofil",()=>{const name=formatProfile.value;if(hasOwn(profiles,name)){profileStatus.textContent="Profilen findes allerede. Indlæs den eller brug Gem profil for at overskrive.";return}profileName.value=name;profileSave.click()});
+const createFormatProfile=command("Gem layout som skærmprofil",()=>{const name=formatProfile.value;if(hasOwn(profiles,name)){profileStatus.textContent="Profilen findes allerede. Indlæs den eller brug Gem layout for at overskrive.";return}profileName.value=name;profileSave.click()});
 const openLiveboard=command("Åbn dette LiveBoard",()=>{
   const id=liveboardId(this.baseConfig||{},profileSelect.value);
-  if(!id){profileStatus.textContent="Vælg en gemt profil. Gem nye profiler, og åbn Studio igen først.";return}
+  if(!id){profileStatus.textContent="Vælg et gemt layout. Gem nye profiler, og åbn Studio igen først.";return}
   const link=new URL("/tiny-liveboard",location.origin);
   link.searchParams.set("board",id);
   window.open(link.href,"_blank","noopener");
@@ -2457,7 +2457,7 @@ accessInput.value=this.cfg.accessUsers||"";
 inputs.accessUsers=accessInput;
 profileAccess.append(accessInput);
 e.append(profileAccess);
-const screenLabel=document.createElement("label");screenLabel.textContent="Skærm-ID → profil (URL ?screen=kitchen)";screenLabel.append(screenAssignments);settings.append(screenLabel);const screenEditor=document.createElement("fieldset");screenEditor.innerHTML="<legend>Visuel skærmtilknytning</legend>";const screenHelp=document.createElement("small");screenHelp.textContent="Tilknyt en gemt profil til et unikt skærm-ID med ?screen=ID. Brug ?auto_profile=1 for automatisk valg blandt skærmformatprofiler, når ingen manuel profil er valgt.";screenEditor.append(screenHelp);const screenRows=document.createElement("div"),newScreen=document.createElement("input"),newProfile=document.createElement("select"),addScreen=document.createElement("button"),screenError=document.createElement("small");newScreen.placeholder="Skærm-ID";addScreen.textContent="Tilføj skærm";addScreen.type="button";screenEditor.append(screenRows,newScreen,newProfile,addScreen,screenError);settings.append(screenEditor);const readScreens=()=>{const value=JSON.parse(screenAssignments.value||"{}");if(!value||typeof value!=="object"||Array.isArray(value))throw Error("Ugyldig skærmoversigt");return value};const paintScreens=()=>{screenRows.replaceChildren();newProfile.replaceChildren(new Option("Vælg en gemt profil",""));for(const name of Object.keys(profiles).sort())newProfile.add(new Option(boardLabel(name),name));try{for(const [id,name] of Object.entries(readScreens())){const row=document.createElement("div"),label=document.createElement("span"),remove=document.createElement("button"),link=document.createElement("a");label.textContent=id+" → "+(boardLabel(name)||"Standardprofil");link.href=location.origin+"/tiny-liveboard?screen="+encodeURIComponent(id);link.target="_blank";link.rel="noopener";link.textContent="Åbn";remove.type="button";remove.textContent="Fjern";remove.onclick=()=>{const value=readScreens();snapshot();delete value[id];screenAssignments.value=JSON.stringify(value,null,2);drawSchedules()};row.append(label,link,remove);screenRows.append(row)}screenError.textContent=""}catch(e){screenError.textContent=e.message}};addScreen.onclick=()=>{try{const id=newScreen.value.trim();if(!/^[a-zA-Z0-9_-]{1,64}$/.test(id)||["__proto__","constructor","prototype"].includes(id))throw Error("Brug 1–64 bogstaver, tal, bindestreger eller underscore");if(!newProfile.value)throw Error("Vælg en gemt profil til skærmen");const value=readScreens();snapshot();value[id]=newProfile.value;screenAssignments.value=JSON.stringify(value,null,2);newScreen.value="";drawSchedules()}catch(e){screenError.textContent=e.message}};screenAssignments.addEventListener("input",paintScreens);
+const screenLabel=document.createElement("label");screenLabel.textContent="Skærm-ID → gemt layout (URL ?screen=kitchen)";screenLabel.append(screenAssignments);settings.append(screenLabel);const screenEditor=document.createElement("fieldset");screenEditor.innerHTML="<legend>Visuel skærmtilknytning</legend>";const screenHelp=document.createElement("small");screenHelp.textContent="Tilknyt en gemt profil til et unikt skærm-ID med ?screen=ID. Brug ?auto_profile=1 for automatisk valg blandt skærmformatprofiler, når ingen manuel profil er valgt.";screenEditor.append(screenHelp);const screenRows=document.createElement("div"),newScreen=document.createElement("input"),newProfile=document.createElement("select"),addScreen=document.createElement("button"),screenError=document.createElement("small");newScreen.placeholder="Skærm-ID";addScreen.textContent="Tilføj skærm";addScreen.type="button";screenEditor.append(screenRows,newScreen,newProfile,addScreen,screenError);settings.append(screenEditor);const readScreens=()=>{const value=JSON.parse(screenAssignments.value||"{}");if(!value||typeof value!=="object"||Array.isArray(value))throw Error("Ugyldig skærmoversigt");return value};const paintScreens=()=>{screenRows.replaceChildren();newProfile.replaceChildren(new Option("Vælg et gemt layout",""));for(const name of Object.keys(profiles).sort())newProfile.add(new Option(boardLabel(name),name));try{for(const [id,name] of Object.entries(readScreens())){const row=document.createElement("div"),label=document.createElement("span"),remove=document.createElement("button"),link=document.createElement("a");label.textContent=id+" → "+(boardLabel(name)||"Standardprofil");link.href=location.origin+"/tiny-liveboard?screen="+encodeURIComponent(id);link.target="_blank";link.rel="noopener";link.textContent="Åbn";remove.type="button";remove.textContent="Fjern";remove.onclick=()=>{const value=readScreens();snapshot();delete value[id];screenAssignments.value=JSON.stringify(value,null,2);drawSchedules()};row.append(label,link,remove);screenRows.append(row)}screenError.textContent=""}catch(e){screenError.textContent=e.message}};addScreen.onclick=()=>{try{const id=newScreen.value.trim();if(!/^[a-zA-Z0-9_-]{1,64}$/.test(id)||["__proto__","constructor","prototype"].includes(id))throw Error("Brug 1–64 bogstaver, tal, bindestreger eller underscore");if(!newProfile.value)throw Error("Vælg et gemt layout til skærmen");const value=readScreens();snapshot();value[id]=newProfile.value;screenAssignments.value=JSON.stringify(value,null,2);newScreen.value="";drawSchedules()}catch(e){screenError.textContent=e.message}};screenAssignments.addEventListener("input",paintScreens);
 const systemReport=document.createElement("div"),systemCheck=command("Kontrollér systemstatus",async()=>{systemCheck.disabled=true;try{const data=await this._hass.callWS({type:"tiny_liveboard/system_status"});systemReport.replaceChildren();for(const [label,value] of [["Frontend",frontendVersion],["Layoutschema",data.schema],["Revision",data.revision],["Profiler",data.profiles],["Skærme",data.screens],["Elementer",data.widgets],["Aktive afspilningstilladelser",data.playback_grants],["Drift",data.closing?"Lukker":"Aktiv"]]){const row=document.createElement("p");row.textContent=label+" · "+value;systemReport.append(row)}}catch{systemReport.textContent="Systemstatus utilgængelig. Kontrollér backendversion."}finally{systemCheck.disabled=false}});
 const monitor=document.createElement("div"),monitorButton=document.createElement("button");monitorButton.textContent="Opdatér skærmstatus";monitorButton.onclick=async()=>{monitorButton.disabled=true;try{const rows=await this._hass.callWS({type:"tiny_liveboard/screen_status"});monitor.replaceChildren();for(const row of rows){const line=document.createElement("p");line.textContent=row.screen+" · "+(row.online?"Online":"Offline")+" · "+(boardLabel(row.profile||row.assigned_profile)||"Standardprofil")+(row.visible===false?" · skjult":"")+(row.age==null?" · aldrig set":" · "+Math.round(row.age)+" sek. siden");monitor.append(line)}if(!rows.length)monitor.textContent="Ingen registrerede skærme"}catch{monitor.textContent="Status utilgængelig"}finally{monitorButton.disabled=false}};settings.append(monitorButton,monitor);monitorButton.click();const schedules=document.createElement("textarea");schedules.value=JSON.stringify(this.cfg.schedules||[],null,2);schedules.placeholder='[{"screen":"kitchen","profile":"Aften","days":[0,1,2,3,4,5,6],"start":"18:00","end":"23:00"}]';const scheduleLabel=document.createElement("label");scheduleLabel.textContent="Profilplan (JSON, 0=søndag, 6=lørdag; første match vinder)";scheduleLabel.append(schedules);settings.append(scheduleLabel);
 let originalScreens=screenAssignments.value,originalRules=schedules.value;
@@ -2483,7 +2483,7 @@ for(const [key,title,initial] of [["nightStart","Dæmp fra","22:00"],["nightEnd"
   inputs[key]=field;label.textContent=title+" ";label.append(field);nightFields.push(label);
 }
 const backup=document.createElement("fieldset");backup.innerHTML="<legend>Backup og gendannelse</legend>";const exportAll=document.createElement("button");exportAll.textContent="Eksportér konfiguration";exportAll.onclick=()=>{try{const data={format:"tiny-liveboard",version:1,config:{...capture(),themeLibrary,profiles:cloneConfig(profiles),screens:JSON.parse(screenAssignments.value),schedules:JSON.parse(schedules.value)}};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="tiny-liveboard-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch{profileStatus.textContent="Ret ugyldige skærmtildelinger eller tidsplaner før eksport"}};const file=document.createElement("input");file.type="file";file.accept=".json,application/json";const importAll=document.createElement("button");importAll.textContent="Indlæs backup";importAll.onclick=async()=>{try{const selected=file.files[0];if(!selected||selected.size>1048576)throw Error("file");const data=JSON.parse(await selected.text());if(data.format!=="tiny-liveboard"||data.version!==1)throw Error("version");const valid=v=>{if(!v||typeof v!=="object"||Array.isArray(v)||(v.widgets!=null&&(!Array.isArray(v.widgets)||v.widgets.length>22))||(v.sources!=null&&!Array.isArray(v.sources)))return false;const box=(b,min=10)=>b&&["x","y","w","h"].every(k=>Number.isFinite(b[k]))&&b.x>=0&&b.y>=0&&b.w>=min&&b.h>=min&&b.x+b.w<=100.000001&&b.y+b.h<=100.000001;return (!v.layout||Object.keys(defaults).every(id=>box(v.layout[id])))&&(v.widgets||[]).every(w=>box(w,3)&&Number.isInteger(w.z)&&w.z>=0&&w.z<=29&&widgetConfigured(w))&&["auto","16:9"].includes(v.screenFormat??"auto")&&Number(v.screenScale??100)>=90&&Number(v.screenScale??100)<=150&&Object.keys(inputs).every(k=>v[k]==null||["string","number","boolean"].includes(typeof v[k]))};const v=await this._hass.callWS({type:"tiny_liveboard/import_config",config:data.config});if(!valid(v)||!v.profiles||typeof v.profiles!=="object"||Array.isArray(v.profiles)||Object.keys(v.profiles).length>100||Object.entries(v.profiles).some(([k,p])=>!k||k.length>64||["__proto__","constructor","prototype"].includes(k)||!valid(p)))throw Error("config");const importedScreens=v.screens??{},importedRules=v.schedules??[];if(!importedScreens||typeof importedScreens!=="object"||Array.isArray(importedScreens)||Object.keys(importedScreens).length>100||Object.entries(importedScreens).some(([id,name])=>! /^[a-zA-Z0-9_-]{1,64}$/.test(id)||typeof name!=="string"||!hasOwn(v.profiles,name))||!Array.isArray(importedRules)||importedRules.length>100||importedRules.some(rule=>!rule||!hasOwn(importedScreens,rule.screen)||!hasOwn(v.profiles,rule.profile)||!Array.isArray(rule.days)||!rule.days.length||rule.days.some(d=>!Number.isInteger(d)||d<0||d>6)||![rule.start,rule.end].every(t=>typeof t==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t))||rule.start===rule.end))throw Error("screens");if(!window.confirm("Erstat Studio-konfigurationen med denne backup? Ændringer aktiveres først ved Gem."))return;applyProfile(v);for(const k of Object.keys(profiles))delete profiles[k];for(const [k,p] of Object.entries(v.profiles))Object.defineProperty(profiles,k,{value:p,enumerable:true,writable:true,configurable:true});refreshProfiles();screenAssignments.value=JSON.stringify(importedScreens,null,2);schedules.value=JSON.stringify(importedRules,null,2);drawSchedules();profileStatus.textContent="Backup indlæst – kontrollér entiteter og tryk Gem for at aktivere"}catch{profileStatus.textContent="Backup afvist: ugyldigt format, version eller indhold"}};const backupWarning=document.createElement("p");backupWarning.textContent="En fuld backup kan indeholde private adresser, kamerastreams og brugerindstillinger. Opbevar filen sikkert. Import aktiveres først ved Gem.";
-const exportProfile=command("Eksportér valgt profil",()=>{const name=profileSelect.value;if(!hasOwn(profiles,name)){profileStatus.textContent="Vælg en gemt profil";return}const url=URL.createObjectURL(new Blob([JSON.stringify({format:"tiny-liveboard-profile",version:1,name,profile:profiles[name]},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="tiny-liveboard-profile.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+const exportProfile=command("Eksportér valgt profil",()=>{const name=profileSelect.value;if(!hasOwn(profiles,name)){profileStatus.textContent="Vælg et gemt layout";return}const url=URL.createObjectURL(new Blob([JSON.stringify({format:"tiny-liveboard-profile",version:1,name,profile:profiles[name]},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="tiny-liveboard-profile.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 const profileFile=document.createElement("input");profileFile.type="file";profileFile.accept=".json,application/json";
 const importProfile=command("Importér profil",async()=>{try{const selected=profileFile.files[0];if(!selected||selected.size>524288)throw Error();const data=JSON.parse(await selected.text());const name=String(data.name||"").trim();if(data.format!=="tiny-liveboard-profile"||data.version!==1||!name||name.length>64||["__proto__","constructor","prototype"].includes(name)||hasOwn(profiles,name)||!data.profile||typeof data.profile!=="object"||Array.isArray(data.profile))throw Error();const result=await this._hass.callWS({type:"tiny_liveboard/import_config",config:{...capture(),profiles:{[name]:data.profile},screens:{},schedules:[]}});if(!hasOwn(result.profiles||{},name))throw Error();snapshot();Object.defineProperty(profiles,name,{value:result.profiles[name],enumerable:true,writable:true,configurable:true});refreshProfiles();profileSelect.value=name;profileStatus.textContent="Profil importeret – tryk Gem for at aktivere"}catch{profileStatus.textContent="Profil afvist: ugyldig fil eller eksisterende profilnavn"}});
 backup.append(backupWarning,exportAll,file,importAll,exportProfile,profileFile,importProfile);
@@ -2535,14 +2535,14 @@ try{
 cfg.widgets=widgets.filter(widgetConfigured).map(v=>({...v,w:Math.min(v.w,100-v.x),h:Math.min(v.h,100-v.y)}));cfg.visibility=Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,v.visible.checked]));cfg.layers=Object.fromEntries(Object.entries(layerInputs).map(([id,v])=>[id,Number(v.layer.value)||0]));save.disabled=true;try{const latest=await this._hass.callWS({type:"tiny_liveboard/get"});if(JSON.stringify(latest)!==JSON.stringify(this.baseConfig)){profileStatus.textContent="Konfigurationen er ændret på en anden skærm. Luk og genåbn Studio før du gemmer.";save.disabled=false;return}const saved=await this._hass.callWS({type:"tiny_liveboard/save",config:cfg,expected_revision:this.cfg._revision??0});Object.assign(cfg,saved);delete cfg._activeProfile;this.debug("layout_save","confirmed")}catch(err){this.debug("layout_save",errorKind(err));profileStatus.textContent=err?.code==="conflict"?"Konfigurationen er ændret på en anden skærm – eksportér eventuelt dine ændringer før genåbning":"Kunne ikke gemme – dine ændringer er bevaret i Studio";save.disabled=false;return}e.dispose();e.remove();this.applyConfig(this.setBaseConfig(cfg))};
 save.onclick=()=>saveLayout();
 const saveShared=command("Gem som fælles standard",()=>saveLayout(true));
-const savePlan=command("Gem kun skærmplan",async()=>{
+const savePlan=command("Gem tidsplan",async()=>{
   if(remoteEdit||save.disabled||!planChanged())return;
   const screenText=screenAssignments.value,ruleText=schedules.value;
   let request;
   try{request=scheduleUpdate(this.baseConfig,screenText,ruleText)}
   catch(error){
     profileStatus.textContent=error.message==="profile"?
-      "Vælg en allerede gemt profil, eller gem den nye profil med fælles standard først.":
+      "Vælg et allerede gemt layout, eller gem det nye layout med fælles standard først.":
       "Kontrollér skærm, dage og tidspunkter. Udkastet er bevaret.";
     return;
   }
@@ -2726,7 +2726,8 @@ const controlActions=controlCenterStudio({
   active:()=>e.isConnected&&this._hass.user?.is_admin===true&&this._hass.user.id===studioUser,
   groupActive:()=>this._hass.connection===studioConnection&&studioConnection?.connected!==false,
   localDevice:this.displayConnection?deviceId():null,
-  onSnapshot:showOverview
+  onSnapshot:showOverview,
+  showSchedule:device=>jumpStudio("plan",device),
 });
 const pickedTarget=()=>targets.find(row=>row.device===target.value);
 const queuePreview=()=>{
@@ -2947,7 +2948,7 @@ const titleStatus=document.createElement("output");titleStatus.setAttribute("rol
 const renameBoard=command("Omdøb LiveBoard",async()=>{
   const name=profileSelect.value,board=liveboardId(this.baseConfig||{},name),title=titleField.value.trim();
   if(remoteEdit){titleStatus.textContent="Afslut live-redigeringen først.";return}
-  if(!board){titleStatus.textContent="Vælg en allerede gemt profil.";return}
+  if(!board){titleStatus.textContent="Vælg et allerede gemt layout.";return}
   if(!title){titleStatus.textContent="Skriv det nye visningsnavn.";return}
   renameBoard.disabled=true;
   const revision=this.baseConfig._revision??0;
@@ -2967,12 +2968,12 @@ const renameBoard=command("Omdøb LiveBoard",async()=>{
   finally{renameBoard.disabled=false}
 });
 profileSelect.addEventListener("change",()=>{titleField.value=boardLabel(profileSelect.value);titleStatus.textContent=""});
-const profileSettings=group("Dashboardprofiler",profileSelect,profileName,profileLoad,profileSave,profileDelete,openLiveboard,titleLabel,renameBoard,titleStatus,profileAccess);
+const profileSettings=group("Gemte layouts",profileSelect,profileName,profileLoad,profileSave,profileDelete,openLiveboard,titleLabel,renameBoard,titleStatus,profileAccess);
 profileSettings.open=true;
 const assignmentSettings=group("Skærmtilknytning",screenEditor,group("Skærmtilknytning som JSON",screenLabel));
 const planHelp=document.createElement("small");
-planHelp.textContent="Gemmer skærmtilknytninger og ugeplaner for alle skærme. Andre ændringer forbliver i udkastet.";
-const scheduleSettings=group("Automatiske profilskift · TimeSwitch",savePlan,planHelp,timeSwitch.root,scheduleLabel);
+planHelp.textContent="Vælg skærmlink, se ugens skift, og gem kun tidsplanen. Dit layoutudkast forbliver uændret.";
+const scheduleSettings=group("Tidsplan · TimeSwitch",savePlan,planHelp,timeSwitch.root,scheduleLabel);
 scheduleSettings.ontoggle=()=>{
   clearInterval(weekTimer);
   if(!scheduleSettings.open||!e.isConnected)return;
@@ -3003,7 +3004,7 @@ newsSources.prepend(checkNews,newsReport);
 const sharedNews=group("Nyhedskilder",newsSources);
 sharedNews.open=true;
 const newsStyle=group("Standardbjælkens udseende og hastighed",newsDisplay);
-const help=details("Hjælp til opsætning af en ekstra skærm");const steps=["Opret en almindelig bruger i Home Assistant under Indstillinger → Personer → Brugere. Brug ikke administratorens login på vægpanelet.","Åbn Tiny LiveBoard uden skærmparameter som administrator. Vælg kameraer, layout og tema i Studio.","Under Kameraer → Optagelse, lager og adgang: vælg bruger, aktivér kameraoptagelse for de relevante kameraer, og giv kun de nødvendige tilladelser.","Under Skærme og profiler: skriv et profilnavn, tryk Gem profil, og tildel et unikt skærm-ID i feltet Skærm-ID → profil.","Tryk Gem nederst i Studio. Log ind som den nye bruger på den anden enhed og åbn skærmens adresse.","Aktivér eventuelt kiosk i profilen. Kiosk skjuler LiveBoards værktøjer, ikke nødvendigvis Home Assistants menu. Kontrollér skærmstatus under Diagnostik."];const ol=document.createElement("ol");for(const step of steps){const li=document.createElement("li");li.textContent=step;ol.append(li)}help.append(ol);const screen=document.createElement("input");screen.placeholder="Skærm-ID, fx kitchen";const url=document.createElement("input");url.readOnly=true;const update=()=>{const id=screen.value.trim();url.value=id?location.origin+"/tiny-liveboard?screen="+encodeURIComponent(id):""};screen.oninput=update;const copy=document.createElement("button");copy.type="button";copy.textContent="Kopiér skærmadresse";copy.onclick=async()=>{if(!url.value)return;try{await navigator.clipboard.writeText(url.value);copy.textContent="Kopieret"}catch{url.select();copy.textContent="Markér og kopiér adressen"}};help.append(screen,url,copy);
+const help=details("Hjælp til opsætning af en ekstra skærm");const steps=["Opret en almindelig bruger i Home Assistant under Indstillinger → Personer → Brugere. Brug ikke administratorens login på vægpanelet.","Åbn Tiny LiveBoard uden skærmparameter som administrator. Vælg kameraer, layout og tema i Studio.","Under Kameraer → Optagelse, lager og adgang: vælg bruger, aktivér kameraoptagelse for de relevante kameraer, og giv kun de nødvendige tilladelser.","Under Skærme og tidsplan: skriv et layoutnavn, tryk Gem layout, og tildel et unikt skærm-ID i feltet Skærm-ID → gemt layout.","Tryk Gem nederst i Studio. Log ind som den nye bruger på den anden enhed og åbn skærmens adresse.","Aktivér eventuelt kiosk i profilen. Kiosk skjuler LiveBoards værktøjer, ikke nødvendigvis Home Assistants menu. Kontrollér skærmstatus under Diagnostik."];const ol=document.createElement("ol");for(const step of steps){const li=document.createElement("li");li.textContent=step;ol.append(li)}help.append(ol);const screen=document.createElement("input");screen.placeholder="Skærm-ID, fx kitchen";const url=document.createElement("input");url.readOnly=true;const update=()=>{const id=screen.value.trim();url.value=id?location.origin+"/tiny-liveboard?screen="+encodeURIComponent(id):""};screen.oninput=update;const copy=document.createElement("button");copy.type="button";copy.textContent="Kopiér skærmadresse";copy.onclick=async()=>{if(!url.value)return;try{await navigator.clipboard.writeText(url.value);copy.textContent="Kopieret"}catch{url.select();copy.textContent="Markér og kopiér adressen"}};help.append(screen,url,copy);
 
 const sourceSettings=group("Nyheder",sharedNews);
 const calendarHelp=document.createElement("p");
@@ -3122,20 +3123,31 @@ googleSettings.append(openGoogleSettings,googleCalendarSettings(document,{
   call:msg=>this._hass.callWS(msg),
   onSaved:()=>this.invalidateGoogleBusy()
 }));
-const controlPanel=group("Kontrolcenter",controlActions.root);
+const controlPanel=document.createElement("div");
+controlPanel.className="studio-screen-quick";
 controlPanel.dataset.full="true";
+const quickLinks=document.createElement("div");
+quickLinks.className="studio-screen-actions";
+quickLinks.append(command("Redigér layout",()=>jumpStudio("layout")),
+  command("Designbibliotek",()=>jumpStudio("design")));
+controlPanel.append(controlActions.root,quickLinks);
 scheduleSettings.open=true;
 const screenWorkspace=document.createElement("div");
 screenWorkspace.className="studio-screen-workspace";
-screenWorkspace.append(controlOverview,profileSettings,scheduleSettings);
+screenWorkspace.append(controlPanel,controlOverview,profileSettings,scheduleSettings);
 const namingSettings=group("Registreret skærm",naming);
 for(const block of [assignmentSettings,namingSettings])block.dataset.full="true";
-screenWorkspace.append(assignmentSettings,namingSettings,controlPanel);
-controlPanel.open=true;
+screenWorkspace.append(assignmentSettings,namingSettings);
+if(matchMedia("(max-width:660px)").matches){
+  profileSettings.open=false;
+  scheduleSettings.open=false;
+}
+scheduleSettings.classList.add("studio-screen-schedule");
+assignmentSettings.classList.add("studio-screen-assignment");
 const tabs=[
   {name:"Layout",icon:"view-dashboard-outline",controls:[templatePanel,wallDesign,inspector,widgetPanel,layerPanel,group("Tema og layoutindstillinger",themePanel,newsStyle,captionLabel,settings)],live:true},
   {name:"Datakilder",icon:"database-outline",controls:[sourceSettings,calendarSettings,cameraSettings,command("Gem fælles datakilder",()=>saveLayout(true))]},
-  {name:"Skærme og profiler",icon:"monitor-dashboard",controls:[screenWorkspace,googleSettings,group("Skærmens drift",kl,...nightFields),group("Backup",backup),resetGroup,saveShared,help]},
+  {name:"Skærme og tidsplan",icon:"monitor-dashboard",controls:[screenWorkspace,googleSettings,group("Skærmens drift",kl,...nightFields),group("Backup",backup),resetGroup,saveShared,help]},
   {name:"Indstillinger",icon:"cog-outline",controls:[screenSelftest(msg=>{
     if(this._hass.user?.id!==studioUser||this._hass.user.is_admin!==true||this._hass.connection!==studioConnection)throw new Error("Studio is no longer authorized");
     return this._hass.callWS(msg);
@@ -3168,9 +3180,10 @@ const openTab=name=>{
     entry.button.setAttribute("aria-pressed",String(entry===selected));
   }
   navSelect.value=name;
+  e.dataset.screenHome=String(name==="Skærme og tidsplan");
   workspace.section(name);
-  shortcuts?.select(name==="Layout"?"layout":name==="Skærme og profiler"?"screens":"");
-  if(name==="Skærme og profiler")void controlActions.refresh();
+  shortcuts?.select(name==="Layout"?"layout":name==="Skærme og tidsplan"?"screens":"");
+  if(name==="Skærme og tidsplan")void controlActions.refresh();
   else {controlActions.closeGroups();privateGooglePanel?.clearPrivatePreview();}
   if(name==="Layout"&&templatePanel.open)templateGallery.refresh();
   if(scheduleSettings.open)timeSwitch.tick();
@@ -3182,7 +3195,7 @@ profileDelete.addEventListener("click",()=>{drawSchedules()});
 for(const tab of tabs){
   tab.panel=document.createElement("section");
   tab.panel.className="studio-section";
-  if(tab.name==="Skærme og profiler")tab.panel.dataset.section="screens";
+  if(tab.name==="Skærme og tidsplan")tab.panel.dataset.section="screens";
   if(tab.name==="Layout")tab.panel.dataset.section="layout";
   tab.panel.setAttribute("aria-label",tab.name);
   tab.panel.append(...tab.controls);
@@ -3245,14 +3258,21 @@ for(const [id,label,accessible] of [["layout","Lærred","Vis layoutlærred"],["a
 }
 canvas.append(canvasTools,previewHeading,cardLibrary,layout,placement.bar,placement.coordinates);
 body.append(canvas,panels);
-jumpStudio=id=>{
+jumpStudio=(id,device)=>{
   const screens=["screens","profiles","plan"].includes(id);
   if(remoteEdit&&(screens||id==="design"))return;
-  openTab(screens?"Skærme og profiler":"Layout");
+  openTab(screens?"Skærme og tidsplan":"Layout");
   const panel={profiles:profileSettings,plan:scheduleSettings,design:templatePanel,
     layers:layerPanel,properties:inspector,screens:screenWorkspace,add:widgetPanel}[id];
   if(id!=="design")templateGallery.close();
   if(id==="layout"){templatePanel.open=false;workspace.show("preview")}
+  if(id==="plan"&&device){
+    const select=timeSwitch.root.querySelector("select");
+    if(select&&[...select.options].some(o=>o.value===device)){
+      select.value=device;
+      select.dispatchEvent(new Event("change",{bubbles:true}));
+    }
+  }
   if(panel){
     if(!screens)workspace.show("controls");
     if(panel.tagName==="DETAILS")panel.open=true;
@@ -3286,7 +3306,7 @@ if(this.layoutResetMessage){
 }
 const planQuery=new URLSearchParams(location.search);
 if(this.studioRequested&&planQuery.get("timeswitch")==="1"){
-  openTab("Skærme og profiler");
+  openTab("Skærme og tidsplan");
   scheduleSettings.open=true;
   const planPicker=timeSwitch.root.querySelector("select");
   if([...planPicker.options].some(o=>o.value===planQuery.get("plan"))){
@@ -3294,6 +3314,8 @@ if(this.studioRequested&&planQuery.get("timeswitch")==="1"){
     planPicker.dispatchEvent(new Event("change"));
   }
   requestAnimationFrame(()=>scheduleSettings.scrollIntoView({block:"start"}));
+}else if(this.studioRequested&&!planQuery.has("debug")&&e.dataset.compact==="true"){
+  openTab("Skærme og tidsplan");
 }else openTab("Layout");
 updateTargets.click()
 }

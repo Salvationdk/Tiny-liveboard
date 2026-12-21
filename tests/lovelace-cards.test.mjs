@@ -159,7 +159,10 @@ async function studio(t,width){
       }};
     panel.hass=session;
   });
-  if(mobile)await page.getByRole("button",{name:"Forhåndsvisning",exact:true}).click();
+  if(mobile){
+    await page.getByRole("button",{name:"Redigér layout",exact:true}).click();
+    await page.getByRole("button",{name:"Forhåndsvisning",exact:true}).click();
+  }
   await page.getByText("Vælg og træk Home Assistant-kort",{exact:true}).click();
   const picker=page.locator(".studio-canvas .studio-card-picker");
   await picker.getByRole("button",{name:"Tilføj Rum",exact:true}).waitFor();
